@@ -7,11 +7,14 @@ export const CoachFeedbackSchema = z.object({
   estimatedLevel: z
     .enum(["A1", "A2", "B1", "B2", "C1", "C2"])
     .describe("Estimated CEFR speaking level based on grammar, vocabulary and coherence."),
-  scores: z.object({
-    grammar: z.number().int().min(0).max(100),
-    vocabulary: z.number().int().min(0).max(100),
-    clarity: z.number().int().min(0).max(100).describe("Organisation and clarity of ideas."),
-  }),
+  // Some providers don't enforce min/max, so the 0-100 scale is also spelled out in each description.
+  scores: z
+    .object({
+      grammar: z.number().int().min(0).max(100).describe("Grammar score on a 0-100 scale (not 0-10). 90+ = near-native, 70 = B2, 50 = B1."),
+      vocabulary: z.number().int().min(0).max(100).describe("Vocabulary range and precision on a 0-100 scale (not 0-10)."),
+      clarity: z.number().int().min(0).max(100).describe("Organisation and clarity of ideas on a 0-100 scale (not 0-10)."),
+    })
+    .describe("Each score is an integer from 0 to 100."),
   grammarIssues: z
     .array(
       z.object({
@@ -44,7 +47,7 @@ export const CoachFeedbackSchema = z.object({
         priority: z.enum(["high", "medium", "low"]),
         why: z.string().describe("Why this matters for this speaker, referring to what they actually said."),
         explanation: z.string().describe("Short teaching content: the rule or technique, explained simply."),
-        examples: z.array(z.string()).describe("Two to four examples, ideally built from the speaker's own sentences."),
+        examples: z.array(z.string()).describe("Two to four examples (never empty), ideally built from the speaker's own sentences."),
         exercise: z.object({
           instructions: z.string(),
           items: z.array(z.string()).describe("Three to five practice items: sentences to say aloud, fill-ins, or prompts to answer."),

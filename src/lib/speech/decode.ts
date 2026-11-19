@@ -15,7 +15,7 @@ export async function decodeAudio(buf: Buffer): Promise<WavData> {
   } catch {
     // Not the exact WAV format we need: convert below.
   }
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "talk-"));
+  const dir = await fs.mkdtemp(path.join(/*turbopackIgnore: true*/ os.tmpdir(), "talk-"));
   const input = path.join(dir, "input");
   try {
     await fs.writeFile(input, buf);
@@ -29,7 +29,7 @@ export async function decodeAudio(buf: Buffer): Promise<WavData> {
 
 function ffmpegToPcm(input: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const proc = spawn(process.env.FFMPEG_PATH || "ffmpeg", [
+    const proc = spawn(/*turbopackIgnore: true*/ process.env.FFMPEG_PATH || "ffmpeg", [
       "-hide_banner", "-loglevel", "error",
       "-i", input,
       "-vn", "-ac", "1", "-ar", String(REQUIRED_SAMPLE_RATE), "-f", "s16le", "-acodec", "pcm_s16le",

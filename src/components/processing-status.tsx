@@ -30,10 +30,18 @@ export function ProcessingStatus({ id }: { id: string }) {
   }, [id, router]);
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-card p-10 text-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" aria-hidden />
-      <p className="font-medium">Analysing your speech…</p>
-      <p className="text-sm text-muted">Scoring pronunciation, then reviewing grammar and vocabulary. This usually takes under a minute.</p>
+    <div className="flex flex-col items-center gap-4 rounded-[2.5rem] bg-paper/70 px-6 py-14 text-center">
+      <div className="flex h-12 items-end gap-1.5" aria-hidden>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span
+            key={i}
+            className="w-2.5 animate-pulse rounded-full bg-ultra"
+            style={{ height: `${[40, 80, 100, 65, 30][i]}%`, animationDelay: `${i * 150}ms` }}
+          />
+        ))}
+      </div>
+      <p className="font-display text-2xl font-bold">Listening to your recording</p>
+      <p className="max-w-md text-ink-soft">Scoring pronunciation, then reviewing grammar, word choice and how you answered. This takes about a minute.</p>
     </div>
   );
 }

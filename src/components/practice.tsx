@@ -9,7 +9,7 @@ const PROMPTS = [
   "Pitch an idea that would improve how your team works.",
   "Give a quick status update on your week, as you would in a stand-up.",
   "Explain a concept from your field to a smart 12-year-old.",
-  "Argue for or against working remotely, and give reasons.",
+  "Argue for or against working remotely, and give your reasons.",
   "Describe a decision you disagreed with and how you handled it.",
   "Walk through how you would plan a product launch.",
 ];
@@ -17,46 +17,48 @@ const PROMPTS = [
 export function Practice() {
   const [index, setIndex] = useState(0);
   const [custom, setCustom] = useState("");
-  const [mode, setMode] = useState<"prompt" | "free">("prompt");
+  const [mode, setMode] = useState<"prompt" | "own">("prompt");
   const topic = mode === "prompt" ? PROMPTS[index] : custom.trim() || null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex gap-2 text-sm">
-        {(["prompt", "free"] as const).map((m) => (
-          <button
-            key={m}
-            onClick={() => setMode(m)}
-            className={`rounded-full px-4 py-1.5 ${mode === m ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}
-          >
-            {m === "prompt" ? "Use a prompt" : "My own topic"}
-          </button>
-        ))}
+    <div className="grid items-center gap-8 rounded-[2.5rem] bg-paper/70 p-6 sm:p-10 lg:grid-cols-[1fr_auto]">
+      <div className="max-w-lg">
+        <div className="flex gap-1 rounded-full bg-sky-deep/70 p-1 text-[15px] font-semibold" role="radiogroup" aria-label="Topic">
+          {(["prompt", "own"] as const).map((m) => (
+            <button
+              key={m}
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setMode(m)}
+              className={`flex-1 rounded-full px-4 py-2 ${mode === m ? "bg-paper text-ink shadow-[0_2px_0_var(--line)]" : "text-ink-soft"}`}
+            >
+              {m === "prompt" ? "Give me a prompt" : "My own topic"}
+            </button>
+          ))}
+        </div>
+        {mode === "prompt" ? (
+          <div className="mt-6">
+            <p className="font-display text-3xl font-bold leading-tight">{PROMPTS[index]}</p>
+            <button onClick={() => setIndex((i) => (i + 1) % PROMPTS.length)} className="mt-4 font-semibold text-ultra hover:underline">
+              Give me another
+            </button>
+          </div>
+        ) : (
+          <div className="mt-6">
+            <label htmlFor="topic" className="font-display text-xl font-bold">
+              What will you talk about?
+            </label>
+            <input
+              id="topic"
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+              placeholder="Explaining my startup idea to an investor"
+              className="mt-2 w-full rounded-2xl border-2 border-line bg-paper px-4 py-3 text-lg outline-none focus:border-ultra"
+            />
+            <p className="mt-2 text-sm text-ink-soft">Optional. It helps the coach judge whether you got your point across.</p>
+          </div>
+        )}
       </div>
-
-      {mode === "prompt" ? (
-        <div className="rounded-2xl border border-line bg-card p-6">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Talk about</p>
-          <p className="mt-2 text-xl leading-snug">{PROMPTS[index]}</p>
-          <button onClick={() => setIndex((i) => (i + 1) % PROMPTS.length)} className="mt-4 text-sm text-accent hover:underline">
-            Try a different prompt
-          </button>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-line bg-card p-6">
-          <label htmlFor="topic" className="text-xs font-medium uppercase tracking-wide text-muted">
-            What will you talk about? (optional)
-          </label>
-          <input
-            id="topic"
-            value={custom}
-            onChange={(e) => setCustom(e.target.value)}
-            placeholder="e.g. Explaining my startup idea to an investor"
-            className="mt-2 w-full rounded-lg border border-line bg-bg px-3 py-2 outline-none focus:border-accent"
-          />
-        </div>
-      )}
-
       <Recorder topic={topic} />
     </div>
   );

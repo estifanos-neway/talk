@@ -1,58 +1,95 @@
 @import "tailwindcss";
 
+/* Talk's palette: bright sky background, ultramarine brand, marigold energy. See docs/design.md. */
 :root {
-  --bg: #f7f7f5;
-  --fg: #1c1c1a;
-  --card: #ffffff;
-  --line: #e4e3df;
-  --muted: #6b6a65;
-  --accent: #3b5bdb;
-  --accent-soft: #eef1fd;
-  --good: #2f9e44;
-  --good-soft: #ebf7ee;
-  --warn: #c77700;
-  --warn-soft: #fdf4e6;
-  --bad: #d6336c;
-  --bad-soft: #fcebf1;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141413;
-    --fg: #ecebe7;
-    --card: #1d1d1b;
-    --line: #2f2e2b;
-    --muted: #9b9a94;
-    --accent: #748ffc;
-    --accent-soft: #1f2440;
-    --good: #69db7c;
-    --good-soft: #1a2b1e;
-    --warn: #ffc078;
-    --warn-soft: #33281a;
-    --bad: #f783ac;
-    --bad-soft: #3a1f29;
-  }
+  --sky: #dceeff;
+  --sky-deep: #c4e1ff;
+  --paper: #f6faff;
+  --ink: #17184a;
+  --ink-soft: #4a4d7d;
+  --ultra: #3b3bf0;
+  --ultra-deep: #2a29c4;
+  --ultra-soft: #e3e4ff;
+  --marigold: #ffc23d;
+  --marigold-soft: #fff1cc;
+  --mint: #0e9f6e;
+  --mint-soft: #d5f5e8;
+  --amber: #e07b00;
+  --amber-soft: #ffe9cc;
+  --rose: #e3416a;
+  --rose-soft: #ffdfe7;
+  --line: #b9d6f5;
 }
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-fg: var(--fg);
-  --color-card: var(--card);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ultra: var(--ultra);
+  --color-ultra-deep: var(--ultra-deep);
+  --color-ultra-soft: var(--ultra-soft);
+  --color-marigold: var(--marigold);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
   --color-line: var(--line);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-good: var(--good);
-  --color-good-soft: var(--good-soft);
-  --color-warn: var(--warn);
-  --color-warn-soft: var(--warn-soft);
-  --color-bad: var(--bad);
-  --color-bad-soft: var(--bad-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-figtree);
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--sky);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ultra);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* The voiceprint draws in once when the dashboard loads. */
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.voice-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: bar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes level-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-bar {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

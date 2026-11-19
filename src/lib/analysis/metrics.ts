@@ -1,14 +1,27 @@
 import type { AssessedWord, FluencyMetrics } from "../types";
 
 // Single-word fillers. Multi-word ones ("you know", "I mean", "sort of") are counted as phrases below.
-const FILLER_WORDS = new Set(["um", "umm", "uh", "uhh", "er", "erm", "ah", "hmm", "mm", "like", "basically", "literally", "actually"]);
+const FILLER_WORDS = new Set(["um", "umm", "uh", "uhh", "er", "erm", "ah", "hmm", "mm", "like", "basically", "literally"]);
+/** "like" after these words is a verb or comparison ("I like", "looks like"), not a filler. */
+const LIKE_AS_VERB_AFTER = new Set(["i", "you", "we", "they", "would", "don't", "didn't", "do", "does", "look", "looks", "looked", "feel", "feels", "felt", "seem", "seems", "sounds", "something", "things", "just", "really", "it's", "is", "was"]);
 const FILLER_PHRASES = ["you know", "i mean", "sort of", "kind of"];
 /** A gap between words longer than this counts as a long pause. */
 const LONG_PAUSE_MS = 1500;
+/** Gaps longer than this are someone else talking or a break, not a hesitation. */
+const NOT_A_PAUSE_MS = 6000;
 
 const normalise = (w: string) => w.toLowerCase().replace(/[^a-z']/g, "");
 
-export function computeFluency(words: AssessedWord[], durationSec: number): FluencyMetrics {
+/**
+ * @param hesitations counts of "um"/"uh" etc. from a separate transcriber, because the main transcript drops them.
+ */
+export function computeFluency(
+  words: AssessedWord[],
+  durationSec: number,
+  hesitations?: Record<string, number> | null,
+  /** When other people are talking in a gap, it's listening, not a pause. */
+  othersSpeaking: { startMs: number; endMs: number }[] = [],
+): FluencyMetrics {
   const tokens = words.map((w) => normalise(w.word)).filter(Boolean);
 
   const fillerCounts = new Map<string, number>();
@@ -20,16 +33,26 @@ export function computeFluency(words: AssessedWord[], durationSec: number): Flue
       bump(phrase);
       i++;
     } else if (FILLER_WORDS.has(tokens[i])) {
+      if (tokens[i] === "like" && LIKE_AS_VERB_AFTER.has(tokens[i - 1] ?? "")) continue;
       bump(tokens[i]);
     }
+  }
+  for (const [word, count] of Object.entries(hesitations ?? {})) {
+    // Only add what the main transcript missed, so nothing is counted twice.
+    const missing = count - (fillerCounts.get(word) ?? 0);
+    if (missing > 0) fillerCounts.set(word, (fillerCounts.get(word) ?? 0) + missing);
   }
   const fillerCount = [...fillerCounts.values()].reduce((a, b) => a + b, 0);
 
   let longPauseCount = 0;
   let pausedMs = 0;
   for (let i = 1; i < words.length; i++) {
-    const gap = words[i].offsetMs - (words[i - 1].offsetMs + words[i - 1].durationMs);
-    if (gap > LONG_PAUSE_MS) {
+    const gapStart = words[i - 1].offsetMs + words[i - 1].durationMs;
+    const gap = words[i].offsetMs - gapStart;
+    const listening = gap > NOT_A_PAUSE_MS || othersSpeaking.some((o) => o.startMs < words[i].offsetMs && o.endMs > gapStart);
+    if (listening) {
+      pausedMs += gap; // not speaking time, but not a hesitation either
+    } else if (gap > LONG_PAUSE_MS) {
       longPauseCount++;
       pausedMs += gap;
     }

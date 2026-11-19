@@ -1,0 +1,36 @@
+@AGENTS.md
+
+# Talk: project guide
+
+A speaking coach that learns from how you actually speak: meetings (via a desktop app), dictation and practice sessions.
+The web app always shows the user's current level, goals, focus areas, lessons and practice, updated after every recording.
+
+## Product decisions (from the owner)
+
+- **Capture**: a desktop app (menu bar / tray) the user installs once. It records two separate tracks during calls:
+  - `mic`: the user's own voice. This is what gets scored.
+  - `others`: the call audio. Only transcribed, for context ("did you answer the question / explain it well?").
+  Separate tracks mean no speaker identification is needed for meetings.
+- **AI provider**: OpenAI (`LLM_PROVIDER=openai`, `OPENAI_MODEL=gpt-6.2-sol`). Anthropic code stays as an option.
+- **Speech**: Azure Speech (pronunciation assessment + transcription), region `eastus`.
+- **UI**: bright, with its own colour (not black, not white), engaging and interactive rather than lists of facts.
+  Use the `frontend-design` skill in `.claude/skills/` for UI work.
+- **Owner prefers short replies**: one-line outcome + a few bullets; details on request.
+
+## Running
+
+```bash
+npm run dev -- -H 127.0.0.1          # web app on :3000 (bind to localhost: there is no login)
+npm run fixtures                     # generate test meeting audio (cached in test/fixtures/.cache)
+npm run test:e2e                     # upload fixtures to a running server and check results
+```
+
+Keys live in `.env.local` (git-ignored). Never print them.
+
+## Testing on this VPS
+
+- Headless Chromium + Playwright for the web UI; fake mic from a WAV file:
+  `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<file.wav>`.
+- Desktop app: Electron under `xvfb-run`, with PulseAudio null sinks as virtual mic / call audio.
+- `ANALYSIS_CACHE=1` caches Azure and model results by audio hash in `data/cache/`, so repeated test runs cost nothing.
+- Each real analysis costs a few cents (OpenAI) and uses Azure free-tier minutes (5 h/month). Keep test audio short.

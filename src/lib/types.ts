@@ -17,8 +17,21 @@ export interface AssessedWord {
   phonemes: { phoneme: string; accuracy: number }[];
 }
 
+/** A stretch of speech with its timing, as recognised by the speech service. */
+export interface TranscriptSegment {
+  startMs: number;
+  endMs: number;
+  text: string;
+}
+
+/** One turn in a conversation: "me" is the user (mic track), "others" is everyone else (call audio). */
+export interface ConversationTurn extends TranscriptSegment {
+  speaker: "me" | "others";
+}
+
 export interface PronunciationResult {
   transcript: string;
+  segments: TranscriptSegment[];
   words: AssessedWord[];
   scores: {
     pronunciation: number;
@@ -43,8 +56,8 @@ export interface FluencyMetrics {
   lexicalDiversity: number;
 }
 
-/** The six skills tracked over time, each 0-100. */
-export type SkillName = "pronunciation" | "fluency" | "grammar" | "vocabulary" | "clarity" | "prosody";
+/** The skills tracked over time, each 0-100. */
+export type SkillName = "pronunciation" | "fluency" | "grammar" | "vocabulary" | "clarity" | "prosody" | "relevance";
 
 export const SKILLS: { key: SkillName; label: string; description: string }[] = [
   { key: "pronunciation", label: "Pronunciation", description: "How accurately you produce individual sounds and words." },
@@ -53,6 +66,7 @@ export const SKILLS: { key: SkillName; label: string; description: string }[] = 
   { key: "grammar", label: "Grammar", description: "Correct sentence structure, tenses and agreement." },
   { key: "vocabulary", label: "Vocabulary", description: "Range and precision of the words you choose." },
   { key: "clarity", label: "Clarity & structure", description: "How clearly your ideas are organised and expressed." },
+  { key: "relevance", label: "Answers & explanations", description: "Whether you answer what was asked and explain what your listeners need." },
 ];
 
 export type SkillScores = Record<SkillName, number | null>;
@@ -62,6 +76,10 @@ export interface SessionReport {
   fluency: FluencyMetrics;
   coach: CoachFeedback;
   skills: SkillScores;
+  /** Full conversation, when the recording had a call-audio track. */
+  conversation: ConversationTurn[] | null;
+  /** Mic segments dropped because they were other people's voices leaking into the mic. */
+  leakageRemoved: number;
   /** Which AI provider/model produced the coaching, for comparing providers later. */
   model: string;
 }

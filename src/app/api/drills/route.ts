@@ -1,0 +1,42 @@
+import type { NextRequest } from "next/server";
+import { isAuthorized, unauthorized } from "@/lib/auth";
+import { saveDrill } from "@/lib/db";
+import { assessScripted } from "@/lib/speech/azure";
+import { decodeAudio } from "@/lib/speech/decode";
+
+/**
+ * Read-aloud practice: scores one sentence the user read out.
+ * Multipart form: audio (any format, max 30 s), text (the sentence), optional sessionId + lessonIndex.
+ * Returns the scores and a per-word breakdown straight away.
+ */
+export async function POST(request: NextRequest) {
+  if (!isAuthorized(request)) return unauthorized();
+  const form = await request.formData();
+  const audio = form.get("audio");
+  const text = String(form.get("text") ?? "").trim();
+  if (!(audio instanceof File) || !text) return Response.json({ error: "Send 'audio' and 'text'." }, { status: 400 });
+  if (text.length > 300) return Response.json({ error: "Practice sentences can be at most 300 characters." }, { status: 400 });
+
+  let decoded;
+  try {
+    decoded = await decodeAudio(Buffer.from(await audio.arrayBuffer()));
+  } catch (err) {
+    return Response.json({ error: (err as Error).message }, { status: 400 });
+  }
+  if (decoded.durationSec > 30) return Response.json({ error: "Keep practice recordings under 30 seconds." }, { status: 400 });
+
+  try {
+    const result = await assessScripted(decoded.pcm, text);
+    if (!result.words.length || !result.recognizedText) {
+      return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });
+    }
+    const sessionId = String(form.get("sessionId") ?? "") || null;
+    const lessonIndexRaw = form.get("lessonIndex");
+    const lessonIndex = lessonIndexRaw === null || lessonIndexRaw === "" ? null : Number(lessonIndexRaw);
+    const id = saveDrill({ sessionId, lessonIndex, text, score: result.scores.pronunciation, result });
+    return Response.json({ id, ...result });
+  } catch (err) {
+    console.error("Drill scoring failed:", err);
+    return Response.json({ error: (err as Error).message }, { status: 502 });
+  }
+}

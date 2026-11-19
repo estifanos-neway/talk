@@ -44,3 +44,8 @@ next-env.d.ts
 # local database
 /data/*
 !/data/.gitkeep
+
+# generated test audio
+/test/fixtures/*/
+
+/test/results/

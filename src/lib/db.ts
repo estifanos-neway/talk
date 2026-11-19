@@ -30,6 +30,27 @@ function getDb(): DatabaseSync {
       report       TEXT
     );
     CREATE INDEX IF NOT EXISTS sessions_created_at ON sessions (created_at);
+
+    -- Which lessons the user has finished. A lesson is identified by its session and position.
+    CREATE TABLE IF NOT EXISTS lesson_progress (
+      session_id   TEXT NOT NULL,
+      lesson_index INTEGER NOT NULL,
+      status       TEXT NOT NULL,
+      updated_at   TEXT NOT NULL,
+      PRIMARY KEY (session_id, lesson_index)
+    );
+
+    -- Read-aloud practice attempts.
+    CREATE TABLE IF NOT EXISTS drills (
+      id           TEXT PRIMARY KEY,
+      created_at   TEXT NOT NULL,
+      session_id   TEXT,
+      lesson_index INTEGER,
+      text         TEXT NOT NULL,
+      score        REAL NOT NULL,
+      result       TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS drills_created_at ON drills (created_at);
   `);
   return db;
 }
@@ -90,4 +111,52 @@ export async function listSessions(limit = 100): Promise<SessionRecord[]> {
   await connection();
   const rows = getDb().prepare("SELECT * FROM sessions ORDER BY created_at DESC LIMIT ?").all(limit) as Row[];
   return rows.map(toRecord);
+}
+
+// --- Lessons and practice -------------------------------------------------------------------------
+
+export type LessonStatus = "todo" | "done";
+
+export function setLessonStatus(sessionId: string, lessonIndex: number, status: LessonStatus) {
+  getDb()
+    .prepare(
+      `INSERT INTO lesson_progress (session_id, lesson_index, status, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (session_id, lesson_index) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
+    )
+    .run(sessionId, lessonIndex, status, new Date().toISOString());
+}
+
+export async function getLessonStatuses(): Promise<Map<string, LessonStatus>> {
+  await connection();
+  const rows = getDb().prepare("SELECT session_id, lesson_index, status FROM lesson_progress").all() as {
+    session_id: string;
+    lesson_index: number;
+    status: LessonStatus;
+  }[];
+  return new Map(rows.map((r) => [`${r.session_id}:${r.lesson_index}`, r.status]));
+}
+
+export interface DrillRecord {
+  id: string;
+  createdAt: string;
+  sessionId: string | null;
+  lessonIndex: number | null;
+  text: string;
+  score: number;
+}
+
+export function saveDrill(input: { sessionId: string | null; lessonIndex: number | null; text: string; score: number; result: unknown }): string {
+  const id = crypto.randomUUID();
+  getDb()
+    .prepare("INSERT INTO drills (id, created_at, session_id, lesson_index, text, score, result) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(id, new Date().toISOString(), input.sessionId, input.lessonIndex, input.text, input.score, JSON.stringify(input.result));
+  return id;
+}
+
+export async function listDrills(limit = 500): Promise<DrillRecord[]> {
+  await connection();
+  const rows = getDb()
+    .prepare("SELECT id, created_at, session_id, lesson_index, text, score FROM drills ORDER BY created_at DESC LIMIT ?")
+    .all(limit) as { id: string; created_at: string; session_id: string | null; lesson_index: number | null; text: string; score: number }[];
+  return rows.map((r) => ({ id: r.id, createdAt: r.created_at, sessionId: r.session_id, lessonIndex: r.lesson_index, text: r.text, score: r.score }));
 }

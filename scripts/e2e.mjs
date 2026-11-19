@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+/**
+ * End-to-end check of the analysis pipeline against the generated fixtures (run `npm run fixtures` first).
+ * Uploads each case to a running server, waits for the analysis, then checks the report.
+ *
+ *   E2E_URL=http://127.0.0.1:3100 npm run test:e2e [case ...]
+ *
+ * Use a server started with ANALYSIS_CACHE=1 and its own DATABASE_PATH so re-runs are free and don't touch real data.
+ * Full reports are written to test/results/<case>.json for inspection.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { loadEnv } from "./env.mjs";
+
+loadEnv();
+const BASE = process.env.E2E_URL || "http://127.0.0.1:3100";
+const FIX = "test/fixtures";
+const OUT = "test/results";
+const headers = process.env.TALK_API_TOKEN ? { Authorization: `Bearer ${process.env.TALK_API_TOKEN}` } : {};
+
+const lower = (s) => (s ?? "").toLowerCase();
+const has = (text, needle) => lower(text).includes(lower(needle));
+
+const CASES = {
+  "standup-two-track": {
+    form: { audio: "standup/mic.wav", others: "standup/others.wav", source: "meeting", topic: "Team stand-up" },
+    checks: (r) => [
+      ["has a conversation with other speakers", r.conversation?.some((t) => t.speaker === "others")],
+      ["caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
+      ["caught 'results is'", r.coach.grammarIssues.some((g) => has(g.original, "results is"))],
+      ["flagged the dodged question about blockers", r.coach.conversationFeedback.moments.some((m) => has(m.context, "block") && m.verdict !== "answered well")],
+      ["flagged the vague timeline", r.coach.conversationFeedback.moments.some((m) => (has(m.context, "video") || has(m.context, "ready")) && m.verdict !== "answered well")],
+      ["answers score reflects the dodge (< 75)", r.skills.relevance < 75],
+      ["counted 'hmm' as a filler", r.fluency.fillers.some((f) => f.word === "hmm")],
+      ["mic transcript has no colleague lines", !has(r.pronunciation.transcript, "is anything blocking you")],
+      ["lessons have drill sentences", r.coach.lessons.every((l) => l.drillSentences.length >= 2)],
+      ["no long pauses counted while listening", r.fluency.longPauseCount <= 2],
+    ],
+  },
+  "standup-leaky-mic": {
+    form: { audio: "standup/mic-leak.wav", others: "standup/others.wav", source: "meeting", topic: "Team stand-up" },
+    checks: (r) => [
+      ["mic transcript has no colleague lines", !has(r.pronunciation.transcript, "is anything blocking you") && !has(r.pronunciation.transcript, "let's move on")],
+      ["still caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
+    ],
+  },
+  "explain-jargon": {
+    form: { audio: "explain/mic.wav", others: "explain/others.wav", source: "meeting", topic: "Database migration review" },
+    checks: (r) => [
+      ["flagged jargon for a non-technical listener", has(JSON.stringify(r.coach.conversationFeedback) + JSON.stringify(r.coach.lessons), "jargon") || has(JSON.stringify(r.coach.conversationFeedback), "technical")],
+      ["caught 'more faster' or 'much more better'", r.coach.grammarIssues.some((g) => has(g.original, "more faster") || has(g.original, "more better"))],
+    ],
+  },
+  "practice-mic-only": {
+    form: { audio: "standup/mic.wav", source: "practice", topic: "Give an update on your project" },
+    checks: (r) => [
+      ["no conversation for mic-only", r.conversation === null],
+      ["caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
+    ],
+  },
+};
+
+async function upload(form) {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(form)) {
+    if (k === "audio" || k === "others") body.append(k, new Blob([fs.readFileSync(path.join(FIX, v))], { type: "audio/wav" }), path.basename(v));
+    else body.append(k, v);
+  }
+  const res = await fetch(`${BASE}/api/sessions`, { method: "POST", body, headers });
+  const json = await res.json();
+  if (!res.ok) throw new Error(`Upload failed: ${res.status} ${json.error}`);
+  return json.id;
+}
+
+async function waitFor(id) {
+  for (let i = 0; i < 120; i++) {
+    const res = await fetch(`${BASE}/api/sessions/${id}`, { headers });
+    const json = await res.json();
+    if (json.status !== "processing") return json;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("Timed out waiting for analysis");
+}
+
+/** Reads the finished report straight from the test database. */
+async function readReport(id) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(process.env.E2E_DB || "data/test.db", { readOnly: true });
+  const row = db.prepare("SELECT report FROM sessions WHERE id = ?").get(id);
+  db.close();
+  return JSON.parse(row.report);
+}
+
+async function drillCheck() {
+  const file = path.join(FIX, "drill/sentence.wav");
+  if (!fs.existsSync(file)) return [["drill fixture missing (run npm run fixtures)", false]];
+  const body = new FormData();
+  body.append("audio", new Blob([fs.readFileSync(file)], { type: "audio/wav" }), "sentence.wav");
+  body.append("text", fs.readFileSync(path.join(FIX, "drill/sentence.txt"), "utf8"));
+  const res = await fetch(`${BASE}/api/drills`, { method: "POST", body, headers });
+  const json = await res.json();
+  fs.writeFileSync(path.join(OUT, "drill.json"), JSON.stringify(json, null, 2));
+  return [
+    ["drill scored", res.ok && json.scores?.pronunciation > 50],
+    ["drill per-word results", (json.words?.length ?? 0) >= 5],
+  ];
+}
+
+fs.mkdirSync(OUT, { recursive: true });
+const only = process.argv.slice(2);
+let failures = 0;
+for (const [name, c] of Object.entries(CASES)) {
+  if (only.length && !only.includes(name)) continue;
+  const t0 = Date.now();
+  try {
+    const id = await upload(c.form);
+    const status = await waitFor(id);
+    if (status.status !== "done") throw new Error(`Analysis failed: ${status.error}`);
+    const report = await readReport(id);
+    fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(report, null, 2));
+    console.log(`\n${name} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+    for (const [label, ok] of c.checks(report)) {
+      console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
+      if (!ok) failures++;
+    }
+  } catch (err) {
+    console.log(`\n${name}\n  FAIL  ${err.message}`);
+    failures++;
+  }
+}
+if (!only.length || only.includes("drill")) {
+  console.log("\ndrill");
+  for (const [label, ok] of await drillCheck()) {
+    console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
+    if (!ok) failures++;
+  }
+}
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
+process.exit(failures ? 1 : 0);

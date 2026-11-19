@@ -1,45 +1,48 @@
 import { after, type NextRequest } from "next/server";
 import { analyseRecording } from "@/lib/analysis/pipeline";
+import { isAuthorized, unauthorized } from "@/lib/auth";
 import { createSession } from "@/lib/db";
-import { readWav } from "@/lib/speech/wav";
+import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
 
-const MAX_DURATION_SEC = 15 * 60;
+const MAX_DURATION_SEC: Record<SessionSource, number> = { practice: 15 * 60, dictation: 30 * 60, meeting: 2 * 60 * 60 };
 const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
 
 /**
- * Upload a recording for analysis. Used by the web practice tool now, and later by the Chrome
- * extension and desktop app. Expects multipart form data:
- *   audio  - WAV file, 16 kHz 16-bit mono PCM
- *   topic  - optional prompt the user was answering
+ * Upload a recording for analysis. Used by the web app and the desktop app. Multipart form data:
+ *   audio  - the user's own voice (mic track). Any audio or video format.
+ *   others - optional: everyone else on the call (call-audio track), same length/timeline as `audio`.
+ *   topic  - optional prompt or meeting title
  *   source - "practice" (default), "meeting" or "dictation"
  * Returns { id } immediately; analysis runs in the background. Poll GET /api/sessions/:id for status.
  */
 export async function POST(request: NextRequest) {
+  if (!isAuthorized(request)) return unauthorized();
   const form = await request.formData();
-  const audio = form.get("audio");
-  if (!(audio instanceof File)) {
-    return Response.json({ error: "Missing 'audio' file." }, { status: 400 });
-  }
 
-  let wav;
+  const sourceRaw = form.get("source");
+  const source = SOURCES.includes(sourceRaw as SessionSource) ? (sourceRaw as SessionSource) : "practice";
+  const topicRaw = form.get("topic");
+  const topic = typeof topicRaw === "string" && topicRaw.trim() ? topicRaw.trim().slice(0, 500) : null;
+
+  const audio = form.get("audio");
+  if (!(audio instanceof File)) return Response.json({ error: "Missing 'audio' file." }, { status: 400 });
+  const othersFile = form.get("others");
+
+  let mic, others;
   try {
-    wav = readWav(Buffer.from(await audio.arrayBuffer()));
+    mic = await decodeAudio(Buffer.from(await audio.arrayBuffer()));
+    others = othersFile instanceof File && othersFile.size > 0 ? await decodeAudio(Buffer.from(await othersFile.arrayBuffer())) : null;
   } catch (err) {
     return Response.json({ error: (err as Error).message }, { status: 400 });
   }
-  if (wav.durationSec > MAX_DURATION_SEC) {
-    return Response.json({ error: "Recordings can be at most 15 minutes for now." }, { status: 400 });
+  if (mic.durationSec > MAX_DURATION_SEC[source]) {
+    return Response.json({ error: `Recordings of this type can be at most ${MAX_DURATION_SEC[source] / 60} minutes.` }, { status: 400 });
   }
 
-  const topicRaw = form.get("topic");
-  const topic = typeof topicRaw === "string" && topicRaw.trim() ? topicRaw.trim().slice(0, 500) : null;
-  const sourceRaw = form.get("source");
-  const source = SOURCES.includes(sourceRaw as SessionSource) ? (sourceRaw as SessionSource) : "practice";
-
-  const id = createSession({ source, topic, durationSec: wav.durationSec });
-  // The audio is only held in memory for analysis and never written to disk.
-  after(() => analyseRecording(id, wav.pcm, wav.durationSec, topic));
+  const id = createSession({ source, topic, durationSec: mic.durationSec });
+  // Audio is only held in memory for analysis and never written to disk.
+  after(() => analyseRecording({ sessionId: id, source, topic, mic, others }));
 
   return Response.json({ id }, { status: 202 });
 }

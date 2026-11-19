@@ -2,25 +2,26 @@
 @import "tailwindcss" source(none);
 @source "../";
 
-/* Talk's palette: bright sky background, ultramarine brand, marigold energy. See docs/design.md. */
+/* Talk's palette: Soft Sand and Mocha Green, with muted, warm score colours. See docs/design.md.
+   Token names are roles, not hues: "sky" is the page background, "ultra" the brand colour, "marigold" the highlight. */
 :root {
-  --sky: #dceeff;
-  --sky-deep: #c4e1ff;
-  --paper: #f6faff;
-  --ink: #17184a;
-  --ink-soft: #4a4d7d;
-  --ultra: #3b3bf0;
-  --ultra-deep: #2a29c4;
-  --ultra-soft: #e3e4ff;
-  --marigold: #ffc23d;
-  --marigold-soft: #fff1cc;
-  --mint: #0e9f6e;
-  --mint-soft: #d5f5e8;
-  --amber: #e07b00;
-  --amber-soft: #ffe9cc;
-  --rose: #e3416a;
-  --rose-soft: #ffdfe7;
-  --line: #b9d6f5;
+  --sky: #f0e5db; /* Soft Sand: page */
+  --sky-deep: #e4d6c7; /* sand, one step darker: tracks, toggles */
+  --paper: #f8f2ec; /* raised surfaces */
+  --ink: #2f2c1b; /* text: mocha green, deepened for long reading */
+  --ink-soft: #6b6650;
+  --ultra: #474329; /* Mocha Green: brand, primary actions, "you" */
+  --ultra-deep: #2f2c1b;
+  --ultra-soft: #e3dfcc;
+  --marigold: #c2b47a; /* khaki: progress and highlights */
+  --marigold-soft: #ebe3c8;
+  --mint: #5b7a3a; /* strong */
+  --mint-soft: #dfe5cc;
+  --amber: #a8711f; /* getting there */
+  --amber-soft: #f0dfc2;
+  --rose: #a5402e; /* needs work */
+  --rose-soft: #f0d5cc;
+  --line: #d8c8b6;
 }
 
 @theme inline {

@@ -21,7 +21,7 @@ export function Tabs({ tabs }: { tabs: { id: string; label: string; badge?: stri
             }`}
           >
             {t.label}
-            {t.badge && <span className="rounded-full bg-rose px-1.5 text-xs text-white">{t.badge}</span>}
+            {t.badge && <span className="rounded-full bg-rose px-1.5 text-xs text-paper">{t.badge}</span>}
           </button>
         ))}
       </div>

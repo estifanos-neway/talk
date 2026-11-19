@@ -33,7 +33,7 @@ export function LessonDoneButton({ sessionId, index, done }: { sessionId: string
         onClick={toggle}
         disabled={saving}
         className={`rounded-full px-6 py-3 font-semibold transition-transform hover:-translate-y-0.5 disabled:opacity-60 ${
-          done ? "bg-mint-soft text-mint" : "bg-mint text-white shadow-[0_3px_0_#087a54]"
+          done ? "bg-mint-soft text-mint" : "bg-mint text-paper shadow-[0_3px_0_#3f5627]"
         }`}
       >
         {saving ? "Saving…" : done ? "Done. Mark as not done" : "Mark lesson as done"}

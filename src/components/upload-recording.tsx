@@ -75,7 +75,7 @@ export function UploadRecording() {
         <button
           onClick={upload}
           disabled={!file || progress !== null}
-          className="rounded-full bg-ultra px-6 py-3 font-semibold text-white shadow-[0_3px_0_var(--ultra-deep)] disabled:opacity-50"
+          className="rounded-full bg-ultra px-6 py-3 font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] disabled:opacity-50"
         >
           {progress === null ? "Upload and analyse" : progress < 1 ? `Uploading ${Math.round(progress * 100)}%` : "Processing…"}
         </button>

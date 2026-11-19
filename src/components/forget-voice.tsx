@@ -17,7 +17,7 @@ export function ForgetVoiceButton() {
             setState("idle");
             router.refresh();
           }}
-          className="rounded-full bg-rose px-4 py-1.5 text-sm font-semibold text-white"
+          className="rounded-full bg-rose px-4 py-1.5 text-sm font-semibold text-paper"
         >
           Forget my voice
         </button>

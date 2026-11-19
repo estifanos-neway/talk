@@ -146,7 +146,7 @@ function ConversationView({ turns, coach }: { turns: ConversationTurn[]; coach: 
             </span>
             <p
               className={`max-w-[85%] rounded-3xl px-4 py-2.5 text-[15px] sm:max-w-[70%] ${
-                t.speaker === "me" ? "rounded-br-md bg-ultra text-white" : "rounded-bl-md bg-paper"
+                t.speaker === "me" ? "rounded-br-md bg-ultra text-paper" : "rounded-bl-md bg-paper"
               }`}
             >
               {t.text}
@@ -155,6 +155,14 @@ function ConversationView({ turns, coach }: { turns: ConversationTurn[]; coach: 
               <div key={j} className="mt-2 w-full max-w-[85%] rounded-3xl border-2 border-dashed border-line bg-sky/60 p-4 sm:max-w-[70%]">
                 <VerdictChip verdict={m.verdict} />
                 <p className="mt-2 text-[15px]">{m.feedback}</p>
+                {m.verdict !== "answered well" && (
+                  <Link
+                    href={`/practice?topic=${encodeURIComponent(m.context)}`}
+                    className="mt-2 inline-block rounded-full bg-paper px-4 py-1.5 text-sm font-semibold text-ultra shadow-[0_2px_0_var(--line)] hover:bg-ultra-soft"
+                  >
+                    Practise this answer
+                  </Link>
+                )}
                 {m.strongerAnswer && (
                   <details className="group mt-2 rounded-2xl bg-marigold-soft px-4 py-2.5">
                     <summary className="cursor-pointer list-none font-semibold">
@@ -197,7 +205,7 @@ function MonologueView({ report }: { report: SessionReport }) {
       </div>
       <div>
         <SectionTitle>What you said</SectionTitle>
-        <p className="max-w-2xl rounded-3xl rounded-br-md bg-ultra p-5 leading-relaxed text-white">{report.pronunciation.transcript}</p>
+        <p className="max-w-2xl rounded-3xl rounded-br-md bg-ultra p-5 leading-relaxed text-paper">{report.pronunciation.transcript}</p>
       </div>
     </div>
   );
@@ -213,7 +221,7 @@ function LessonsView({ sessionId, coach, statuses }: { sessionId: string; coach:
             <Link href={`/lessons/${sessionId}/${i}`} className="flex items-center gap-4 rounded-3xl bg-paper p-5 hover:bg-ultra-soft">
               <span
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display font-bold ${
-                  done ? "bg-mint text-white" : l.priority === "high" ? "bg-rose-soft text-rose" : "bg-sky-deep text-ink"
+                  done ? "bg-mint text-paper" : l.priority === "high" ? "bg-rose-soft text-rose" : "bg-sky-deep text-ink"
                 }`}
                 aria-label={done ? "Done" : `${l.priority} priority`}
               >
@@ -223,7 +231,7 @@ function LessonsView({ sessionId, coach, statuses }: { sessionId: string; coach:
                 <span className="block font-display text-lg font-bold leading-snug">{l.title}</span>
                 <span className="block text-[15px] text-ink-soft">{l.why}</span>
               </span>
-              <span className="hidden shrink-0 rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-white sm:block">
+              <span className="hidden shrink-0 rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-paper sm:block">
                 {done ? "Review" : "Start"}
               </span>
             </Link>

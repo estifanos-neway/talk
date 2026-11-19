@@ -65,7 +65,7 @@ async function Today() {
       </section>
 
       {next && (
-        <section className="flex flex-col gap-4 rounded-[2rem] bg-ultra p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <section className="flex flex-col gap-4 rounded-[2rem] bg-ultra p-6 text-paper sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div className="max-w-xl">
             <p className="text-[15px] font-medium text-ultra-soft">Next up</p>
             <h2 className="mt-1 font-display text-3xl font-bold leading-tight">{next.lesson.title}</h2>
@@ -73,7 +73,7 @@ async function Today() {
           </div>
           <Link
             href={`/lessons/${next.sessionId}/${next.index}`}
-            className="shrink-0 self-start rounded-full bg-marigold px-6 py-3 font-semibold text-ink shadow-[0_3px_0_#c98f00] transition-transform hover:-translate-y-0.5 sm:self-center"
+            className="shrink-0 self-start rounded-full bg-sky px-6 py-3 font-semibold text-ultra shadow-[0_3px_0_#c9b8a4] transition-transform hover:-translate-y-0.5 sm:self-center"
           >
             Start lesson
           </Link>

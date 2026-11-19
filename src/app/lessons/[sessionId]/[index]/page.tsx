@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Drill } from "@/components/drill";
+import { LessonDrills } from "@/components/lesson-drills";
 import { LessonDoneButton } from "@/components/lesson-done";
 import { SectionTitle } from "@/components/ui";
 import { getLessonStatuses, getSession } from "@/lib/db";
@@ -50,12 +50,10 @@ async function Lesson({ params }: { params: PageProps<"/lessons/[sessionId]/[ind
 
       <section>
         <SectionTitle>Say it out loud</SectionTitle>
-        <p className="-mt-1 mb-4 max-w-2xl text-ink-soft">Read each sentence aloud. Every word is scored, so you can see exactly what to fix.</p>
-        <div className="flex flex-col gap-3">
-          {drills.map((sentence, i) => (
-            <Drill key={i} text={sentence} sessionId={sessionId} lessonIndex={index} />
-          ))}
-        </div>
+        <p className="-mt-1 mb-4 max-w-2xl text-ink-soft">
+          Read each sentence aloud. Every word is scored, so you can see exactly what to fix. Say them all clearly to finish the lesson.
+        </p>
+        <LessonDrills sentences={drills} sessionId={sessionId} lessonIndex={index} done={done} />
       </section>
 
       <section className="max-w-2xl rounded-3xl bg-marigold-soft p-6">

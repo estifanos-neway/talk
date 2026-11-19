@@ -51,8 +51,8 @@ for (const [suffix, size] of [["", 16], ["@2x", 32]]) {
   // macOS template images: black + alpha, the system recolours them.
   out(`trayTemplate${suffix}.png`, size, (x, y, s) => (inBar(x, y, s) ? [0, 0, 0, 255] : [0, 0, 0, 0]));
   // Coloured versions for Windows/Linux, and the recording state everywhere.
-  out(`tray${suffix}.png`, size, (x, y, s) => (inBar(x, y, s) ? [59, 59, 240, 255] : [0, 0, 0, 0]));
-  out(`tray-recording${suffix}.png`, size, (x, y, s) => (dot(x, y, s) ? [227, 65, 106, 255] : inBar(x, y, s) ? [59, 59, 240, 255] : [0, 0, 0, 0]));
+  out(`tray${suffix}.png`, size, (x, y, s) => (inBar(x, y, s) ? [71, 67, 41, 255] : [0, 0, 0, 0]));
+  out(`tray-recording${suffix}.png`, size, (x, y, s) => (dot(x, y, s) ? [165, 64, 46, 255] : inBar(x, y, s) ? [71, 67, 41, 255] : [0, 0, 0, 0]));
 }
-out("icon.png", 256, (x, y, s) => (inBar(x, y, s) ? [59, 59, 240, 255] : [220, 238, 255, 255]));
+out("icon.png", 256, (x, y, s) => (inBar(x, y, s) ? [71, 67, 41, 255] : [240, 229, 219, 255]));
 console.log("icons written");

@@ -39,7 +39,7 @@ export function Recorder({ topic }: { topic: string | null }) {
           <button
             onClick={rec.stop}
             disabled={tooShort}
-            className="relative flex h-36 w-36 flex-col items-center justify-center rounded-full bg-rose text-white shadow-[0_5px_0_#b02a4f] disabled:cursor-not-allowed disabled:opacity-80"
+            className="relative flex h-36 w-36 flex-col items-center justify-center rounded-full bg-rose text-paper shadow-[0_5px_0_#7a2e20] disabled:cursor-not-allowed disabled:opacity-80"
             aria-label="Stop and analyse"
           >
             <span className="font-display text-3xl font-extrabold tabular-nums">{formatSeconds(rec.seconds)}</span>
@@ -52,7 +52,7 @@ export function Recorder({ topic }: { topic: string | null }) {
         ) : (
           <button
             onClick={rec.start}
-            className="relative flex h-36 w-36 flex-col items-center justify-center rounded-full bg-ultra text-white shadow-[0_5px_0_var(--ultra-deep)] transition-transform hover:-translate-y-1"
+            className="relative flex h-36 w-36 flex-col items-center justify-center rounded-full bg-ultra text-paper shadow-[0_5px_0_var(--ultra-deep)] transition-transform hover:-translate-y-1"
           >
             <MicIcon />
             <span className="mt-1 font-semibold">Start</span>

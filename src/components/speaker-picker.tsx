@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SpeakerSummary } from "@/lib/speech/diarize";
 
-const COLORS = ["bg-ultra text-white", "bg-marigold text-ink", "bg-mint text-white", "bg-rose text-white", "bg-ink text-paper"];
+const COLORS = ["bg-ultra text-paper", "bg-marigold text-ink", "bg-mint text-paper", "bg-rose text-paper", "bg-ink text-paper"];
 
 /** "Which one is you?" for uploaded recordings with several voices. */
 export function SpeakerPicker({ sessionId, speakers, suggested }: { sessionId: string; speakers: SpeakerSummary[]; suggested?: string | null }) {
@@ -57,7 +57,7 @@ export function SpeakerPicker({ sessionId, speakers, suggested }: { sessionId: s
             <button
               onClick={() => pick(s.speaker)}
               disabled={saving !== null}
-              className="mt-auto self-start rounded-full bg-ultra px-5 py-2.5 font-semibold text-white shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+              className="mt-auto self-start rounded-full bg-ultra px-5 py-2.5 font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
             >
               {saving === s.speaker ? "Starting analysis…" : "This is me"}
             </button>

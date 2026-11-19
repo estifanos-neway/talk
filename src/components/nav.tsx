@@ -40,7 +40,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
       </nav>
       <Link
         href="/practice"
-        className="ml-auto rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-white shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+        className="ml-auto rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
       >
         Practise now
       </Link>
@@ -52,8 +52,8 @@ export function NavView({ pathname }: { pathname: string | null }) {
 function Logo() {
   return (
     <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
-      <rect x="3" y="9" width="5" height="8" rx="2.5" fill="var(--ultra)" />
-      <rect x="10.5" y="4" width="5" height="18" rx="2.5" fill="var(--ink)" />
+      <rect x="3" y="9" width="5" height="8" rx="2.5" fill="var(--marigold)" />
+      <rect x="10.5" y="4" width="5" height="18" rx="2.5" fill="var(--ultra)" />
       <rect x="18" y="7" width="5" height="12" rx="2.5" fill="var(--marigold)" />
     </svg>
   );

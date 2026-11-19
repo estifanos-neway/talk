@@ -21,7 +21,7 @@ export function CopyField({ label, value, secret = false }: { label: string; val
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="rounded-full bg-ultra px-3 py-1 text-sm font-semibold text-white"
+          className="rounded-full bg-ultra px-3 py-1 text-sm font-semibold text-paper"
         >
           {copied ? "Copied" : "Copy"}
         </button>

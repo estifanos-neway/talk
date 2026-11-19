@@ -37,7 +37,7 @@ function alignToSentence(text: string, words: DrillWord[]) {
 /**
  * Read-aloud practice for one sentence: tap to record, tap to stop, see each word scored.
  */
-export function Drill({ text, sessionId, lessonIndex }: { text: string; sessionId?: string; lessonIndex?: number }) {
+export function Drill({ text, sessionId, lessonIndex, onScore }: { text: string; sessionId?: string; lessonIndex?: number; onScore?: (score: number) => void }) {
   const [result, setResult] = useState<DrillResult | null>(null);
   const [best, setBest] = useState<number | null>(null);
 
@@ -54,6 +54,7 @@ export function Drill({ text, sessionId, lessonIndex }: { text: string; sessionI
       if (!res.ok) throw new Error(json.error || "Scoring failed. Try again.");
       setResult(json);
       setBest((b) => Math.max(b ?? 0, json.scores.pronunciation));
+      onScore?.(json.scores.pronunciation);
       rec.reset();
     },
   });
@@ -88,7 +89,7 @@ export function Drill({ text, sessionId, lessonIndex }: { text: string; sessionI
         {rec.state === "recording" ? (
           <button
             onClick={rec.stop}
-            className="flex items-center gap-3 rounded-full bg-rose px-5 py-2.5 font-semibold text-white"
+            className="flex items-center gap-3 rounded-full bg-rose px-5 py-2.5 font-semibold text-paper"
             aria-label="Stop recording"
           >
             <span className="flex h-5 items-end gap-0.5" aria-hidden>
@@ -103,7 +104,7 @@ export function Drill({ text, sessionId, lessonIndex }: { text: string; sessionI
         ) : (
           <button
             onClick={rec.start}
-            className="rounded-full bg-ultra px-5 py-2.5 font-semibold text-white shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5"
+            className="rounded-full bg-ultra px-5 py-2.5 font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5"
           >
             {result ? "Try again" : "Say it"}
           </button>

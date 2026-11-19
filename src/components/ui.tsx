@@ -25,7 +25,7 @@ const GENERIC_ADVICE: Record<SkillName, string> = {
 };
 
 export function toVoiceprintSkills(
-  skills: { key: SkillName; current: number | null; change: number | null }[],
+  skills: { key: SkillName; current: number | null; change: number | null; history?: { score: number }[] }[],
   adviceFor?: (key: SkillName) => string | undefined,
 ): VoiceprintSkill[] {
   return SKILLS.map((meta) => {
@@ -38,6 +38,7 @@ export function toVoiceprintSkills(
       score: s?.current ?? null,
       change: s?.change ?? null,
       advice: adviceFor?.(meta.key) ?? GENERIC_ADVICE[meta.key],
+      history: s?.history?.map((h) => h.score),
     };
   });
 }
@@ -111,11 +112,17 @@ export function MomentCard({
   return (
     <div className="flex flex-col gap-2">
       <div className="max-w-[85%] self-start rounded-3xl rounded-bl-md bg-paper px-4 py-2.5 text-[15px]">{context}</div>
-      <div className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-ultra px-4 py-2.5 text-[15px] text-white">{whatYouSaid}</div>
+      <div className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-ultra px-4 py-2.5 text-[15px] text-paper">{whatYouSaid}</div>
       <div className="self-end text-right">
         <VerdictChip verdict={verdict} />
       </div>
       <p className="text-[15px] text-ink-soft">{feedback}</p>
+      <Link
+        href={`/practice?topic=${encodeURIComponent(context)}`}
+        className="w-fit rounded-full bg-paper px-4 py-1.5 text-sm font-semibold text-ultra shadow-[0_2px_0_var(--line)] hover:bg-ultra-soft"
+      >
+        Practise this answer
+      </Link>
       {strongerAnswer && (
         <details className="group rounded-2xl bg-marigold-soft px-4 py-2.5">
           <summary className="cursor-pointer list-none font-semibold marker:hidden">
@@ -144,7 +151,7 @@ export function formatDate(iso: string, withTime = true) {
 
 export function ButtonLink({ href, children, variant = "primary" }: { href: string; children: ReactNode; variant?: "primary" | "light" | "ghost" }) {
   const styles = {
-    primary: "bg-ultra text-white shadow-[0_3px_0_var(--ultra-deep)] hover:-translate-y-0.5",
+    primary: "bg-ultra text-paper shadow-[0_3px_0_var(--ultra-deep)] hover:-translate-y-0.5",
     light: "bg-paper text-ink shadow-[0_3px_0_var(--line)] hover:-translate-y-0.5",
     ghost: "text-ultra hover:bg-ultra-soft",
   };

@@ -12,6 +12,25 @@ export interface VoiceprintSkill {
   score: number | null;
   change: number | null;
   advice: string;
+  /** Scores over time, oldest first, for the trend line. */
+  history?: number[];
+}
+
+/** A small line of the skill's scores over time. */
+function Trend({ points, color }: { points: number[]; color: string }) {
+  const w = 220;
+  const h = 44;
+  const min = Math.max(0, Math.min(...points) - 8);
+  const max = Math.min(100, Math.max(...points) + 8);
+  const x = (i: number) => (points.length === 1 ? w / 2 : (i / (points.length - 1)) * (w - 8) + 4);
+  const y = (v: number) => h - 4 - ((v - min) / (max - min || 1)) * (h - 8);
+  const d = points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="mt-3 block max-w-full" role="img" aria-label={`Scores over your last ${points.length} recordings: ${points.join(", ")}`}>
+      <path d={d} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={x(points.length - 1)} cy={y(points[points.length - 1])} r="4.5" fill={color} />
+    </svg>
+  );
 }
 
 export function band(score: number | null) {
@@ -140,6 +159,7 @@ export function Voiceprint({
           )}
         </div>
         <p className="font-display text-xl font-bold">{current.label}</p>
+        {current.history && current.history.length >= 2 && <Trend points={current.history.slice(-12)} color={b.color} />}
         <p className="mt-1 text-[15px] text-ink-soft">{current.description}</p>
         <p className="mt-3 rounded-2xl px-3 py-2 text-[15px]" style={{ background: b.soft }}>
           {current.advice}

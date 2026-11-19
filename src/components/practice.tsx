@@ -14,10 +14,11 @@ const PROMPTS = [
   "Walk through how you would plan a product launch.",
 ];
 
-export function Practice() {
+/** `initialTopic` comes from "Practise this answer" on a question the user missed. */
+export function Practice({ initialTopic }: { initialTopic?: string }) {
   const [index, setIndex] = useState(0);
-  const [custom, setCustom] = useState("");
-  const [mode, setMode] = useState<"prompt" | "own">("prompt");
+  const [custom, setCustom] = useState(initialTopic ?? "");
+  const [mode, setMode] = useState<"prompt" | "own">(initialTopic ? "own" : "prompt");
   const topic = mode === "prompt" ? PROMPTS[index] : custom.trim() || null;
 
   return (
@@ -55,7 +56,9 @@ export function Practice() {
               placeholder="Explaining my startup idea to an investor"
               className="mt-2 w-full rounded-2xl border-2 border-line bg-paper px-4 py-3 text-lg outline-none focus:border-ultra"
             />
-            <p className="mt-2 text-sm text-ink-soft">Optional. It helps the coach judge whether you got your point across.</p>
+            <p className="mt-2 text-sm text-ink-soft">
+              {initialTopic ? "Answer it out loud as if you were asked again. Start with the direct answer." : "Optional. It helps the coach judge whether you got your point across."}
+            </p>
           </div>
         )}
       </div>

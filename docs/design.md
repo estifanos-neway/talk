@@ -4,14 +4,16 @@
 
 ## Tokens
 
-| Name | Hex | Use |
+Palette chosen by the owner: **Soft Sand** and **Mocha Green**, plus muted, warm score colours.
+
+| Token (role) | Hex | Use |
 |---|---|---|
-| Sky | `#DCEEFF` | page background: bright, own colour, not white |
-| Paper | `#F6FAFF` | raised surfaces (panels, bubbles) |
-| Ink | `#17184A` | text; deep ultramarine-navy instead of black |
-| Ultramarine | `#3B3BF0` | brand, primary actions, "you" in conversations |
-| Marigold | `#FFC23D` | energy: streak, goal progress, highlights |
-| Mint `#0E9F6E` / Amber `#E07B00` / Rose `#E3416A` | | score bands: good / getting there / needs work |
+| sky (page) | `#F0E5DB` | Soft Sand: page background |
+| paper | `#F8F2EC` | raised surfaces (panels, bubbles) |
+| ultra (brand) | `#474329` | Mocha Green: primary actions, "you" in conversations, the Next-up block |
+| ink | `#2F2C1B` | text: mocha, deepened for reading |
+| marigold (highlight) | `#C2B47A` | khaki: goal progress, highlights |
+| mint / amber / rose | `#5B7A3A` / `#A8711F` / `#A5402E` | score bands: strong / getting there / needs work |
 
 **Type**: Bricolage Grotesque for display and numbers (its variable width and optical size give headlines a spoken, characterful feel); Figtree for body. No monospace, no all-caps labels.
 
@@ -43,4 +45,6 @@ Left aligned throughout. Hierarchy comes from colour blocks and scale, not ident
 
 ## Tried / notes
 
-- v1 (Phase 1): neutral grey cards with blue accent; read as a generic dashboard. Replaced by this direction.
+- v1 (Phase 1): neutral grey cards with blue accent; read as a generic dashboard.
+- v2: sky blue + ultramarine + marigold.
+- v3 (current): owner's Soft Sand + Mocha Green. Token names kept from v2 (they describe roles now, not hues).

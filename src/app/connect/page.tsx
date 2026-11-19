@@ -41,7 +41,7 @@ async function Setup() {
       <ol className="grid gap-4 sm:grid-cols-2">
         {STEPS.map((s, i) => (
           <li key={s.title} className="flex gap-4 rounded-3xl bg-paper p-5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ultra font-display text-lg font-bold text-white">{i + 1}</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ultra font-display text-lg font-bold text-paper">{i + 1}</span>
             <span>
               <span className="block font-display text-lg font-bold leading-snug">{s.title}</span>
               <span className="mt-1 block text-[15px] text-ink-soft">{s.body}</span>

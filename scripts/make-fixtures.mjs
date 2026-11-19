@@ -144,6 +144,14 @@ async function build(name, scenario) {
       2,
     ),
   );
+  // A video version of the mixed recording, to test video uploads.
+  const { execFileSync } = await import("node:child_process");
+  try {
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x3b3bf0:s=320x240:r=5", "-i", path.join(dir, "mixed.wav"),
+      "-shortest", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", path.join(dir, "mixed.mp4")]);
+  } catch {
+    console.warn("ffmpeg not found: skipped the video fixture");
+  }
   console.log(`${name}: ${(total / RATE).toFixed(1)}s, ${clips.length} lines`);
 }
 

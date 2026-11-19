@@ -3,7 +3,8 @@ import type { CoachFeedback } from "./analysis/coach-schema";
 /** Where a recording came from. Phase 1 only has "practice"; the extension and desktop app add the others. */
 export type SessionSource = "practice" | "meeting" | "dictation";
 
-export type SessionStatus = "processing" | "done" | "failed";
+/** "needs_speaker": an uploaded recording with several voices, waiting for the user to say which one is theirs. */
+export type SessionStatus = "processing" | "needs_speaker" | "done" | "failed";
 
 /** One recognised word with its timing and pronunciation result (from Azure). */
 export interface AssessedWord {
@@ -93,4 +94,6 @@ export interface SessionRecord {
   error: string | null;
   durationSec: number | null;
   report: SessionReport | null;
+  /** For "needs_speaker": the voices found, so the user can pick theirs. */
+  speakers: import("./speech/diarize").SpeakerSummary[] | null;
 }

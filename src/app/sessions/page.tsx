@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { RecentList } from "@/components/recent-list";
 import { ButtonLink } from "@/components/ui";
+import { UploadRecording } from "@/components/upload-recording";
 import { listSessions } from "@/lib/db";
 
 export default function SessionsPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-display text-4xl font-extrabold tracking-tight">Recordings</h1>
+      <UploadRecording />
       <Suspense fallback={<p className="text-ink-soft">Loading…</p>}>
         <AllSessions />
       </Suspense>

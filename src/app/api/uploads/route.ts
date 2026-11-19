@@ -1,0 +1,39 @@
+import { after, type NextRequest } from "next/server";
+import { processUpload } from "@/lib/analysis/upload";
+import { isAuthorized, unauthorized } from "@/lib/auth";
+import { createSession } from "@/lib/db";
+import { decodeAudio } from "@/lib/speech/decode";
+import type { SessionSource } from "@/lib/types";
+
+const MAX_BYTES = 300 * 1024 * 1024;
+const MAX_DURATION_SEC = 2 * 60 * 60;
+
+/**
+ * Upload an existing recording (audio or video) where everyone is on one track, e.g. a meeting recording.
+ * Multipart form: file, optional topic, optional source ("meeting" by default).
+ * The recording is split by speaker; if there are several voices, the session waits for the user to pick theirs.
+ */
+export async function POST(request: NextRequest) {
+  if (!isAuthorized(request)) return unauthorized();
+  const form = await request.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) return Response.json({ error: "Choose a recording to upload." }, { status: 400 });
+  if (file.size > MAX_BYTES) return Response.json({ error: "Recordings can be at most 300 MB." }, { status: 400 });
+
+  const topicRaw = form.get("topic");
+  const topic = typeof topicRaw === "string" && topicRaw.trim() ? topicRaw.trim().slice(0, 500) : file.name.replace(/\.[^.]+$/, "").slice(0, 120);
+  const source: SessionSource = form.get("source") === "practice" ? "practice" : form.get("source") === "dictation" ? "dictation" : "meeting";
+
+  let audio;
+  try {
+    audio = await decodeAudio(Buffer.from(await file.arrayBuffer()));
+  } catch (err) {
+    return Response.json({ error: (err as Error).message }, { status: 400 });
+  }
+  if (audio.durationSec > MAX_DURATION_SEC) return Response.json({ error: "Recordings can be at most 2 hours." }, { status: 400 });
+  if (audio.durationSec < 20) return Response.json({ error: "This recording is too short. Upload at least 20 seconds of speech." }, { status: 400 });
+
+  const id = createSession({ source, topic, durationSec: audio.durationSec });
+  after(() => processUpload({ sessionId: id, pcm: audio.pcm, durationSec: audio.durationSec, topic, source }));
+  return Response.json({ id }, { status: 202 });
+}

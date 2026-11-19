@@ -128,6 +128,51 @@ for (const [name, c] of Object.entries(CASES)) {
     failures++;
   }
 }
+/** Uploads a single-track video with three voices, picks the user's voice, and checks the result. */
+async function uploadCheck() {
+  const body = new FormData();
+  body.append("file", new Blob([fs.readFileSync(path.join(FIX, "standup/mixed.mp4"))], { type: "video/mp4" }), "standup.mp4");
+  body.append("topic", "Uploaded stand-up video");
+  const res = await fetch(`${BASE}/api/uploads`, { method: "POST", body, headers });
+  const { id, error } = await res.json();
+  if (!res.ok) return [[`upload accepted (${error})`, false]];
+  let status = await waitFor(id);
+  const checks = [["asked which voice is the user's", status.status === "needs_speaker"]];
+  if (status.status !== "needs_speaker") return checks;
+
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(process.env.E2E_DB || "data/test.db", { readOnly: true });
+  const { speakers } = JSON.parse(db.prepare("SELECT pending FROM sessions WHERE id = ?").get(id).pending);
+  db.close();
+  checks.push(["found 3 speakers", speakers.length === 3]);
+  const me = speakers.find((s) => s.samples.some((t) => /onboarding|was looking|results is/i.test(t)));
+  checks.push(["the user's samples identify them", Boolean(me)]);
+  if (!me) return checks;
+
+  const pick = await fetch(`${BASE}/api/sessions/${id}/speaker`, { method: "POST", body: JSON.stringify({ speaker: me.speaker }), headers: { ...headers, "Content-Type": "application/json" } });
+  checks.push(["speaker choice accepted", pick.ok]);
+  status = await waitFor(id);
+  checks.push([`analysis finished (${status.error ?? status.status})`, status.status === "done"]);
+  if (status.status !== "done") return checks;
+  const r = await readReport(id);
+  fs.writeFileSync(path.join(OUT, "upload-video.json"), JSON.stringify(r, null, 2));
+  checks.push(
+    ["conversation has the others", r.conversation?.some((t) => t.speaker === "others")],
+    ["user's track has no colleague lines", !has(r.pronunciation.transcript, "anything blocking you")],
+    ["caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
+    ["audio deleted after analysis", !fs.existsSync(`data/pending-audio/${id}.pcm`)],
+  );
+  return checks;
+}
+
+if (!only.length || only.includes("upload")) {
+  console.log("\nupload (video, 3 voices)");
+  for (const [label, ok] of await uploadCheck()) {
+    console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
+    if (!ok) failures++;
+  }
+}
+
 if (!only.length || only.includes("drill")) {
   console.log("\ndrill");
   for (const [label, ok] of await drillCheck()) {

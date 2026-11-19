@@ -52,6 +52,9 @@ function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS drills_created_at ON drills (created_at);
   `);
+  // Added after the first release: speaker-picking data for uploaded recordings.
+  const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
+  if (!columns.includes("pending")) db.exec("ALTER TABLE sessions ADD COLUMN pending TEXT");
   return db;
 }
 
@@ -64,6 +67,7 @@ type Row = {
   error: string | null;
   duration_sec: number | null;
   report: string | null;
+  pending: string | null;
 };
 
 function toRecord(row: Row): SessionRecord {
@@ -76,6 +80,7 @@ function toRecord(row: Row): SessionRecord {
     error: row.error,
     durationSec: row.duration_sec,
     report: row.report ? (JSON.parse(row.report) as SessionReport) : null,
+    speakers: row.pending ? (JSON.parse(row.pending) as { speakers: SessionRecord["speakers"] }).speakers : null,
   };
 }
 
@@ -91,8 +96,22 @@ export function createSession(input: { source: SessionSource; topic: string | nu
 
 export function completeSession(id: string, report: SessionReport) {
   getDb()
-    .prepare("UPDATE sessions SET status = 'done', error = NULL, report = ? WHERE id = ?")
+    .prepare("UPDATE sessions SET status = 'done', error = NULL, pending = NULL, report = ? WHERE id = ?")
     .run(JSON.stringify(report), id);
+}
+
+/** Parks an uploaded recording until the user says which voice is theirs. */
+export function awaitSpeakerChoice(id: string, pending: unknown) {
+  getDb().prepare("UPDATE sessions SET status = 'needs_speaker', pending = ? WHERE id = ?").run(JSON.stringify(pending), id);
+}
+
+export function getPending<T>(id: string): T | null {
+  const row = getDb().prepare("SELECT pending FROM sessions WHERE id = ?").get(id) as { pending: string | null } | undefined;
+  return row?.pending ? (JSON.parse(row.pending) as T) : null;
+}
+
+export function markProcessing(id: string) {
+  getDb().prepare("UPDATE sessions SET status = 'processing', error = NULL WHERE id = ?").run(id);
 }
 
 export function failSession(id: string, error: string) {

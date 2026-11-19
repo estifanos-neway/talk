@@ -17,7 +17,7 @@ export default function TodayPage() {
 async function Today() {
   const [sessions, drills, statuses] = await Promise.all([listSessions(), listDrills(), getLessonStatuses()]);
   const profile = buildProfile(sessions, drills, statuses);
-  const processing = sessions.filter((s) => s.status === "processing");
+  const processing = sessions.filter((s) => s.status === "processing" || s.status === "needs_speaker");
 
   if (profile.sessionCount === 0) return <Welcome processingId={processing[0]?.id} />;
 
@@ -32,8 +32,10 @@ async function Today() {
     <div className="flex flex-col gap-10">
       {processing.length > 0 && (
         <Link href={`/sessions/${processing[0].id}`} className="flex items-center gap-3 rounded-full bg-paper px-4 py-2.5 text-[15px] hover:bg-ultra-soft">
-          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-ultra" aria-hidden />
-          Analysing {processing.length === 1 ? "a new recording" : `${processing.length} new recordings`}. Your progress updates when it&apos;s done.
+          <span className={`h-2.5 w-2.5 rounded-full ${processing[0].status === "needs_speaker" ? "bg-marigold" : "animate-pulse bg-ultra"}`} aria-hidden />
+          {processing[0].status === "needs_speaker"
+            ? "An uploaded recording needs you: pick which voice is yours."
+            : `Analysing ${processing.length === 1 ? "a new recording" : `${processing.length} new recordings`}. Your progress updates when it's done.`}
         </Link>
       )}
 

@@ -12,13 +12,14 @@ export function RecentList({ sessions }: { sessions: SessionRecord[] }) {
           <li key={s.id}>
             <Link href={`/sessions/${s.id}`} className="flex items-center gap-4 rounded-2xl px-4 py-3 hover:bg-paper">
               <span className={`w-10 shrink-0 font-display text-2xl font-extrabold tabular-nums ${scoreClass(overall)}`}>
-                {s.status === "done" ? overall : s.status === "processing" ? "…" : "!"}
+                {s.status === "done" ? overall : s.status === "processing" ? "…" : s.status === "needs_speaker" ? "?" : "!"}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.topic ?? "Untitled recording"}</span>
                 <span className="text-sm text-ink-soft">
                   {formatDate(s.createdAt)}
                   {s.status === "failed" && ", analysis failed"}
+                  {s.status === "needs_speaker" && ", pick your voice to finish"}
                 </span>
               </span>
               <SourceTag source={s.source} />

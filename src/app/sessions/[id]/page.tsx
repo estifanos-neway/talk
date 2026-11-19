@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProcessingStatus } from "@/components/processing-status";
+import { SpeakerPicker } from "@/components/speaker-picker";
 import { Tabs } from "@/components/tabs";
 import { ButtonLink, formatDate, MomentCard, scoreClass, SectionTitle, SourceTag, toVoiceprintSkills, VerdictChip } from "@/components/ui";
 import { Voiceprint } from "@/components/voiceprint";
@@ -34,6 +35,8 @@ async function SessionContent({ params }: { params: PageProps<"/sessions/[id]">[
       </header>
 
       {session.status === "processing" && <ProcessingStatus id={session.id} />}
+
+      {session.status === "needs_speaker" && session.speakers && <SpeakerPicker sessionId={session.id} speakers={session.speakers} />}
 
       {session.status === "failed" && (
         <div className="rounded-3xl bg-rose-soft p-6">

@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f7f7f5;
+  --fg: #1c1c1a;
+  --card: #ffffff;
+  --line: #e4e3df;
+  --muted: #6b6a65;
+  --accent: #3b5bdb;
+  --accent-soft: #eef1fd;
+  --good: #2f9e44;
+  --good-soft: #ebf7ee;
+  --warn: #c77700;
+  --warn-soft: #fdf4e6;
+  --bad: #d6336c;
+  --bad-soft: #fcebf1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --fg: #ecebe7;
+    --card: #1d1d1b;
+    --line: #2f2e2b;
+    --muted: #9b9a94;
+    --accent: #748ffc;
+    --accent-soft: #1f2440;
+    --good: #69db7c;
+    --good-soft: #1a2b1e;
+    --warn: #ffc078;
+    --warn-soft: #33281a;
+    --bad: #f783ac;
+    --bad-soft: #3a1f29;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}

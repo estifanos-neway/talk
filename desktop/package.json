@@ -7,9 +7,61 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
-    "test:e2e": "bash test/e2e.sh"
+    "test:e2e": "bash test/e2e.sh",
+    "dist": "electron-builder"
   },
   "devDependencies": {
-    "electron": "^45.4.1"
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Talk",
+  "build": {
+    "appId": "app.talk.desktop",
+    "productName": "Talk",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "assets/icon.png",
+      "identity": null,
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSMicrophoneUsageDescription": "Talk records your voice during calls so your speaking coach can give you feedback.",
+        "NSAudioCaptureUsageDescription": "Talk records the call audio so the coach knows what you were asked.",
+        "NSScreenCaptureUsageDescription": "Talk uses screen recording permission to capture call audio and to notice when a call starts."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "assets/icon.png",
+      "category": "Education"
+    }
   }
 }

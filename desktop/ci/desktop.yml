@@ -1,0 +1,58 @@
+name: Desktop app
+
+# Builds the Talk desktop app for macOS and Windows. Download the results from the run's "Artifacts".
+# The builds are not code-signed yet: see desktop/README.md for how to open them.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --mac
+            artifact: Talk-mac
+            files: desktop/dist/*.zip
+          - os: windows-latest
+            args: --win
+            artifact: Talk-windows
+            files: desktop/dist/*.exe
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Build
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Ad-hoc sign the macOS app (required on Apple silicon)
+        if: runner.os == 'macOS'
+        run: |
+          for zip in dist/*.zip; do
+            dir="$(mktemp -d)"
+            ditto -x -k "$zip" "$dir"
+            codesign --force --deep --sign - "$dir/Talk.app"
+            codesign --verify --deep --strict "$dir/Talk.app"
+            rm "$zip"
+            ditto -c -k --keepParent "$dir/Talk.app" "$zip"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

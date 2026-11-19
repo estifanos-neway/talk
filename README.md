@@ -61,7 +61,7 @@ cd desktop && npm test && npm run test:e2e                        # desktop app 
 
 ## Known limitations
 
-- Single user, no accounts. The web app has no login, so keep it on localhost or behind a VPN until accounts exist.
+- Single user: one password (`TALK_PASSWORD`) protects the web app, and the desktop app uses its own key. Real accounts come later.
 - English only for now.
 - Desktop app builds aren't code-signed, and Mac system-audio capture still needs testing on a real Mac
   (see [docs/mac-checklist.md](docs/mac-checklist.md)).

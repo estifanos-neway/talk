@@ -28,13 +28,20 @@ npm run test:e2e                     # upload fixtures to a running server and c
 
 Keys live in `.env.local` (git-ignored). Never print them.
 
+## Deployment
+
+- Live at https://talk.estifanos.dev: Caddy (`/etc/caddy/Caddyfile`) proxies to `next start` on 127.0.0.1:3000, run by
+  the `talk` systemd service. After code changes: `npx next build && sudo systemctl restart talk`.
+- Sign-in: single password (`TALK_PASSWORD`); the desktop app uses `TALK_API_TOKEN`. Real data is in `~/.talk`.
+
 ## Testing on this VPS
 
 - Headless Chromium + Playwright for the web UI; fake mic from a WAV file:
   `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<file.wav>`.
 - Desktop app: Electron under `xvfb-run`, with PulseAudio null sinks as virtual mic / call audio.
 - Runtime data lives in `~/.talk` (real) and `~/.talk-test` (tests), outside the project. Test server:
-  `TALK_DATA_DIR=~/.talk-test ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100`. Only one `next dev` per project.
+  `TALK_PASSWORD= TALK_DATA_DIR=~/.talk-test ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100` (empty password = no
+  sign-in, for screenshots). Only one `next dev` per project.
 - Dev-server quirk: for ~10 seconds after `next dev` starts, the first page opened reloads repeatedly (Turbopack
   sends "restart" for a chunk while warming up). Wait it out before screenshots; production builds are unaffected.
 - `ANALYSIS_CACHE=1` caches Azure and model results by audio hash in `<data dir>/cache/`, so repeated test runs cost nothing.

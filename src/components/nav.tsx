@@ -16,6 +16,16 @@ export function Nav() {
 
 /** The nav without the active-page highlight, shown while the current URL is resolved. */
 export function NavView({ pathname }: { pathname: string | null }) {
+  if (pathname === "/login") {
+    return (
+      <header className="mx-auto flex w-full max-w-5xl px-4 pt-5 sm:px-6">
+        <span className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-ink">
+          <Logo />
+          talk
+        </span>
+      </header>
+    );
+  }
   const isActive = (href: string) => (pathname === null ? false : href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
@@ -38,9 +48,12 @@ export function NavView({ pathname }: { pathname: string | null }) {
           </Link>
         ))}
       </nav>
+      <form method="post" action="/api/logout" className="ml-auto">
+        <button className="rounded-full px-3 py-1.5 text-[15px] font-medium text-ink-soft hover:bg-sky-deep hover:text-ink">Sign out</button>
+      </form>
       <Link
         href="/practice"
-        className="ml-auto rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+        className=" rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
       >
         Practise now
       </Link>

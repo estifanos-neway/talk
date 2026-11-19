@@ -17,8 +17,7 @@ cd desktop && npm install && npm start
 
 1. The Settings window opens on first start. Paste the **server address** and **key** from the web app's
    **Desktop app** page.
-   - If the web app runs on the VPS behind your SSH tunnel, the address is `http://localhost:3333` (keep the
-     tunnel open).
+   - The address is `https://talk.estifanos.dev`.
 2. Click **Test connection**: it should say "Connected."
 
 ## 3. Check each of these

@@ -1,22 +1,22 @@
 import "server-only";
 import crypto from "node:crypto";
+import { isValidSessionToken, passwordRequired, readCookie, SESSION_COOKIE } from "./session";
 
 /**
- * Phase 1 access control (single user, no accounts yet):
- * - Requests from the web app itself (same-origin browser requests) are allowed.
- * - Other clients (the desktop app) must send `Authorization: Bearer <TALK_API_TOKEN>`.
- * - If TALK_API_TOKEN isn't set, everything is allowed (local development).
- * Real user accounts replace this before the app is deployed publicly.
+ * Who may call the API:
+ * - the signed-in user (session cookie from the login page), or
+ * - the desktop app, with `Authorization: Bearer <TALK_API_TOKEN>`.
+ * Without TALK_PASSWORD outside production (local development), everything is allowed.
  */
 export function isAuthorized(request: Request): boolean {
+  if (!passwordRequired()) return true;
+  if (isValidSessionToken(readCookie(request.headers.get("cookie"), SESSION_COOKIE))) return true;
   const token = process.env.TALK_API_TOKEN;
-  if (!token) return true;
-  if (request.headers.get("sec-fetch-site") === "same-origin") return true;
+  if (!token) return false;
   const header = request.headers.get("authorization") ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice(7) : "";
-  const a = Buffer.from(given);
-  const b = Buffer.from(token);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const given = Buffer.from(header.startsWith("Bearer ") ? header.slice(7) : "");
+  const expected = Buffer.from(token);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 }
 
-export const unauthorized = () => Response.json({ error: "Missing or invalid API token." }, { status: 401 });
+export const unauthorized = () => Response.json({ error: "Sign in, or send a valid desktop app key." }, { status: 401 });

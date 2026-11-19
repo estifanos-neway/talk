@@ -2,7 +2,7 @@
 # End-to-end test of the desktop app on a Linux machine with no screen or sound card:
 #   virtual screen (Xvfb + openbox), virtual audio (PulseAudio null sinks), a fake "Google Meet" window,
 #   and the stand-up fixture played into a virtual mic and virtual call audio.
-# Expects the web app running at $TALK_SERVER_URL (default http://127.0.0.1:3100) with DATABASE_PATH=./data/test.db.
+# Expects the web app running at $TALK_SERVER_URL (default http://127.0.0.1:3100) with TALK_DATA_DIR=~/.talk-test.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(cd .. && pwd)"
@@ -82,5 +82,5 @@ let failed = 0;
 for (const [label, ok] of checks) { console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`); if (!ok) failed++; }
 console.log(`  topic: ${row.topic}; words: ${r.pronunciation.words.length}; turns: ${(r.conversation || []).length}`);
 process.exit(failed ? 1 : 0);
-' "$ROOT/data/test.db" "$SESSION" 2>/dev/null
+' "${TALK_TEST_DATA_DIR:-$HOME/.talk-test}/talk.db" "$SESSION" 2>/dev/null
 echo "Desktop end-to-end test passed"

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Downloads the speaker-recognition model (WeSpeaker ResNet34, ~26 MB) used to recognise the user's voice.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { loadEnv } from "./env.mjs";
 
 loadEnv();
-const target = path.resolve(process.env.VOICE_MODEL_PATH || "./data/models/wespeaker_en_voxceleb_resnet34.onnx");
+const dataDir = path.resolve(process.env.TALK_DATA_DIR || path.join(os.homedir(), ".talk"));
+const target = path.resolve(process.env.VOICE_MODEL_PATH || path.join(dataDir, "models", "wespeaker_en_voxceleb_resnet34.onnx"));
 const url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx";
 if (fs.existsSync(target)) {
   console.log(`Already downloaded: ${target}`);

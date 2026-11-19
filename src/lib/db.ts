@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
+import { dataPath, legacyDataPath } from "./paths";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "./types";
 
 /**
@@ -14,8 +15,9 @@ let db: DatabaseSync | null = null;
 
 function getDb(): DatabaseSync {
   if (db) return db;
-  const file = path.resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH || "./data/talk.db");
+  const file = process.env.DATABASE_PATH ? path.resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH) : dataPath("talk.db");
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (!process.env.DATABASE_PATH) migrateLegacyDatabase(file);
   db = new DatabaseSync(file);
   db.exec(`
     PRAGMA journal_mode = WAL;
@@ -65,6 +67,16 @@ function getDb(): DatabaseSync {
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
   if (!columns.includes("pending")) db.exec("ALTER TABLE sessions ADD COLUMN pending TEXT");
   return db;
+}
+
+/** Copies the database from its old location (./data/talk.db in the project) the first time. The old file is kept. */
+function migrateLegacyDatabase(target: string) {
+  const legacy = legacyDataPath("talk.db");
+  if (fs.existsSync(target) || !fs.existsSync(legacy)) return;
+  const old = new DatabaseSync(legacy);
+  old.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`); // a consistent copy, including unflushed changes
+  old.close();
+  console.log(`Moved the database to ${target} (the old copy is still at ${legacy}).`);
 }
 
 type Row = {

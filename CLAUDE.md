@@ -21,6 +21,7 @@ The web app always shows the user's current level, goals, focus areas, lessons a
 
 ```bash
 npm run dev -- -H 127.0.0.1          # web app on :3000 (bind to localhost: there is no login)
+npm run voice-model                  # once: download the voice-recognition model (~26 MB)
 npm run fixtures                     # generate test meeting audio (cached in test/fixtures/.cache)
 npm run test:e2e                     # upload fixtures to a running server and check results
 ```
@@ -32,5 +33,9 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Headless Chromium + Playwright for the web UI; fake mic from a WAV file:
   `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<file.wav>`.
 - Desktop app: Electron under `xvfb-run`, with PulseAudio null sinks as virtual mic / call audio.
-- `ANALYSIS_CACHE=1` caches Azure and model results by audio hash in `data/cache/`, so repeated test runs cost nothing.
+- Runtime data lives in `~/.talk` (real) and `~/.talk-test` (tests), outside the project. Test server:
+  `TALK_DATA_DIR=~/.talk-test ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100`. Only one `next dev` per project.
+- Dev-server quirk: for ~10 seconds after `next dev` starts, the first page opened reloads repeatedly (Turbopack
+  sends "restart" for a chunk while warming up). Wait it out before screenshots; production builds are unaffected.
+- `ANALYSIS_CACHE=1` caches Azure and model results by audio hash in `<data dir>/cache/`, so repeated test runs cost nothing.
 - Each real analysis costs a few cents (OpenAI) and uses Azure free-tier minutes (5 h/month). Keep test audio short.

@@ -5,10 +5,11 @@
  *
  *   E2E_URL=http://127.0.0.1:3100 npm run test:e2e [case ...]
  *
- * Use a server started with ANALYSIS_CACHE=1 and its own DATABASE_PATH so re-runs are free and don't touch real data.
+ * Use a server started with ANALYSIS_CACHE=1 and TALK_DATA_DIR=~/.talk-test so re-runs are free and don't touch real data.
  * Full reports are written to test/results/<case>.json for inspection.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { loadEnv } from "./env.mjs";
 
@@ -16,6 +17,8 @@ loadEnv();
 const BASE = process.env.E2E_URL || "http://127.0.0.1:3100";
 const FIX = "test/fixtures";
 const OUT = "test/results";
+const TEST_DATA = path.resolve(process.env.TALK_TEST_DATA_DIR || path.join(os.homedir(), ".talk-test"));
+const DB = process.env.E2E_DB || path.join(TEST_DATA, "talk.db");
 const headers = process.env.TALK_API_TOKEN ? { Authorization: `Bearer ${process.env.TALK_API_TOKEN}` } : {};
 
 const lower = (s) => (s ?? "").toLowerCase();
@@ -85,7 +88,7 @@ async function waitFor(id) {
 /** Reads the finished report straight from the test database. */
 async function readReport(id) {
   const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(process.env.E2E_DB || "data/test.db", { readOnly: true });
+  const db = new DatabaseSync(DB, { readOnly: true });
   const row = db.prepare("SELECT report FROM sessions WHERE id = ?").get(id);
   db.close();
   return JSON.parse(row.report);
@@ -142,7 +145,7 @@ async function uploadCheck() {
   if (status.status !== "needs_speaker") return checks;
 
   const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(process.env.E2E_DB || "data/test.db", { readOnly: true });
+  const db = new DatabaseSync(DB, { readOnly: true });
   const { speakers } = JSON.parse(db.prepare("SELECT pending FROM sessions WHERE id = ?").get(id).pending);
   db.close();
   checks.push(["found 3 speakers", speakers.length === 3]);
@@ -161,7 +164,7 @@ async function uploadCheck() {
     ["conversation has the others", r.conversation?.some((t) => t.speaker === "others")],
     ["user's track has no colleague lines", !has(r.pronunciation.transcript, "anything blocking you")],
     ["caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
-    ["audio deleted after analysis", !fs.existsSync(`data/pending-audio/${id}.pcm`)],
+    ["audio deleted after analysis", !fs.existsSync(path.join(TEST_DATA, "pending-audio", `${id}.pcm`))],
   );
   return checks;
 }

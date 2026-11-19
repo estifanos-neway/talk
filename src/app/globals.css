@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Only scan our source code for class names, not the whole project (logs, test output, data). */
+@import "tailwindcss" source(none);
+@source "../";
 
 /* Talk's palette: bright sky background, ultramarine brand, marigold energy. See docs/design.md. */
 :root {

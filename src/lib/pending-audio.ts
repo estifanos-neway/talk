@@ -1,12 +1,13 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
+import { dataPath } from "./paths";
 
 /**
  * Temporary audio storage for uploaded recordings that wait for the user to pick their voice.
  * This is the only place audio touches the disk; files are deleted after analysis, or after 24 hours.
  */
-const dir = () => path.resolve(/*turbopackIgnore: true*/ process.env.PENDING_AUDIO_DIR || "./data/pending-audio");
+const dir = () => dataPath("pending-audio");
 const file = (id: string) => path.join(dir(), `${id.replace(/[^a-z0-9-]/gi, "")}.pcm`);
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 

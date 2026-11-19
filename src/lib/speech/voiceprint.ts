@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { getVoiceProfile, saveVoiceProfile } from "../db";
+import { dataPath } from "../paths";
 import type { TranscriptSegment } from "../types";
 import { REQUIRED_SAMPLE_RATE } from "./wav";
 
@@ -14,7 +15,8 @@ import { REQUIRED_SAMPLE_RATE } from "./wav";
  * the mic track of meetings, and voices they picked in uploads. Optional: without the model file, it's skipped.
  */
 
-const MODEL = () => path.resolve(/*turbopackIgnore: true*/ process.env.VOICE_MODEL_PATH || "./data/models/wespeaker_en_voxceleb_resnet34.onnx");
+export const VOICE_MODEL_FILE = "wespeaker_en_voxceleb_resnet34.onnx";
+const MODEL = () => (process.env.VOICE_MODEL_PATH ? path.resolve(/*turbopackIgnore: true*/ process.env.VOICE_MODEL_PATH) : dataPath("models", VOICE_MODEL_FILE));
 const MAX_SECONDS = 60;
 /** Profile updates average over at most this many recordings, so the profile can adapt over time. */
 const MAX_WEIGHT = 20;

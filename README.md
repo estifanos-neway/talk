@@ -1,76 +1,68 @@
 # talk
 
-A speaking coach that improves how you speak, using how you actually speak: practice sessions now, and later your meetings and voice dictation.
+A speaking coach that learns from how you actually speak: your meetings, dictation and practice sessions.
+It always shows your current level, goals, focus areas, lessons and practice, updated after every recording.
 
-Record yourself talking and Talk scores six skills (pronunciation, fluency, intonation and rhythm, grammar, vocabulary, clarity), shows exactly where you slipped, gives lessons built from your own sentences, and tracks your progress over time.
+## What's here
 
-## Status: Phase 1 (web practice tool)
-
-| Phase | What | Status |
-|---|---|---|
-| 1 | Web practice tool + analysis engine | ✅ this repo |
-| 2 | Chrome extension for Google Meet (records your own mic only) | planned |
-| 3 | Desktop app for any app: Zoom, Teams, dictation | planned |
-| 4 | Adaptive learning: spaced repetition, drills, weekly reports | planned |
+| Part | What it does |
+|---|---|
+| **Web app** (`src/`) | Today page (level, skills, goals, next lesson), recordings with conversation feedback, lessons with read-aloud drills, practice, uploads |
+| **Desktop app** (`desktop/`) | Menu-bar app that notices calls (Meet, Zoom, Teams, Slack huddles) and records your mic and the call audio as two tracks. See [desktop/README.md](desktop/README.md) |
+| **Analysis engine** (`src/lib/`) | Pronunciation, delivery, grammar, word choice, and whether you answered what you were asked |
 
 ## Getting started
 
-Requires Node.js 22.13 or later.
+Requires Node.js 22.13+ and ffmpeg.
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in the keys below
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local   # fill in the keys
+npm run voice-model          # once: download the voice-recognition model (~26 MB)
+npm run dev -- -H 127.0.0.1  # http://localhost:3000
 ```
 
-You need two keys:
+Keys in `.env.local`:
 
-1. **Anthropic API key** from [console.anthropic.com](https://console.anthropic.com) → `ANTHROPIC_API_KEY`
-2. **Azure Speech key + region**: in the Azure portal create a *Speech* resource, then copy a key and its region from *Keys and Endpoint* → `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`. The free tier (F0) includes several hours of audio a month.
+- `OPENAI_API_KEY`, `OPENAI_MODEL` (with `LLM_PROVIDER=openai`), or `ANTHROPIC_API_KEY` for Claude.
+- `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`: Azure Speech, for transcripts and pronunciation scores.
+- `TALK_API_TOKEN`: the key the desktop app uses to upload recordings.
 
-To use OpenAI instead of Claude, set `LLM_PROVIDER=openai`, `OPENAI_API_KEY` and `OPENAI_MODEL`.
+Data (database, voice model, temporary audio) lives in `~/.talk`; set `TALK_DATA_DIR` to change it.
 
-## How it works
+## How a recording is analysed
 
 ```
-Browser                                   Server
-───────                                   ──────
-Record mic (MediaRecorder)
-Convert to 16 kHz mono WAV  ──POST /api/sessions──▶  create session, respond 202
-Poll GET /api/sessions/:id                           in the background:
-                                                     1. Azure Speech: transcript, word timings,
-                                                        pronunciation scores for each sound
-                                                     2. Delivery metrics: pace, fillers, pauses,
-                                                        word variety
-                                                     3. AI coach (Claude): grammar, vocabulary,
-                                                        clarity, CEFR level, lessons
-                                                     4. Combine into 6 skill scores → SQLite
-Results page + progress page  ◀───────────────────
+mic track (you) ──────► Azure: transcript + pronunciation per sound ─┐
+                 └────► Whisper: counts "um"/"uh" (Azure drops them)  ├─► AI coach ─► lessons, scores, feedback
+call track (others) ──► Azure: transcript, for context ──────────────┘    on answers in context
 ```
 
-The upload endpoint is the same one the Chrome extension and desktop app will use (`source: "meeting" | "dictation"`).
+- **Meetings** (desktop app): two separate tracks, so your voice is never confused with others'. Other people's
+  voices that leak into your mic (no headphones) are detected and removed.
+- **Uploads** (audio or video, one track): split by speaker. Your voice is recognised automatically once Talk has
+  learned it from your practice sessions; otherwise you pick it on a "Which one is you?" screen.
+- **Practice**: talk about a prompt in the browser.
+- Audio is deleted after analysis. Transcripts and scores are kept.
 
-**Privacy:** audio is held in memory only while it's analysed and is never written to disk. Only the transcript and scores are stored.
+## Testing
 
-## Code map
+Everything can be tested without a human speaker: test meetings are generated with text-to-speech (several voices,
+planted mistakes) and run through the whole system.
 
-| Path | What |
-|---|---|
-| `src/app/page.tsx`, `src/components/practice.tsx`, `recorder.tsx` | Practice page: prompts, recording, upload |
-| `src/lib/audio/to-wav.ts` | Browser-side conversion to 16 kHz WAV |
-| `src/app/api/sessions/` | Upload and status endpoints |
-| `src/lib/analysis/pipeline.ts` | Runs the full analysis for one recording |
-| `src/lib/speech/azure.ts` | Azure pronunciation assessment (unscripted, phoneme level, prosody) |
-| `src/lib/analysis/metrics.ts` | Pace, fillers, pauses, word variety, fluency score |
-| `src/lib/analysis/coach.ts`, `coach-schema.ts` | AI coaching prompt and the structured output schema |
-| `src/lib/llm/` | Provider layer: `anthropic.ts` (default), `openai.ts` |
-| `src/lib/profile.ts` | Skill profile and trends across sessions |
-| `src/lib/db.ts` | Storage (SQLite now, the only file to change for Postgres) |
-| `src/app/sessions/[id]/page.tsx`, `src/app/progress/page.tsx` | Results and progress pages |
+```bash
+npm run fixtures                                                  # generate test audio (cached)
+TALK_DATA_DIR=~/.talk-test ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100   # test server
+npm run test:e2e                                                  # meetings, leaky mic, uploads, voice recognition, drills
+cd desktop && npm test && npm run test:e2e                        # desktop app (Linux: virtual screen + audio)
+```
+
+`ANALYSIS_CACHE=1` caches speech and AI results by audio hash, so repeat runs cost nothing.
 
 ## Known limitations
 
-- Single user, no accounts yet. Add auth before deploying anywhere public.
-- English (`en-US`) only for now. Azure supports other locales through `SPEECH_LANGUAGE`, but the prompts assume English.
-- Recordings are capped at 15 minutes per upload. Long meetings will need chunked uploads (Phase 2).
-- Analysis runs in the web server process. That's fine for a single server, but needs a job queue for scale.
+- Single user, no accounts. The web app has no login, so keep it on localhost or behind a VPN until accounts exist.
+- English only for now.
+- Desktop app builds aren't code-signed, and Mac system-audio capture still needs testing on a real Mac
+  (see [docs/mac-checklist.md](docs/mac-checklist.md)).
+- Analysis runs inside the web server process; a job queue is needed before many users.

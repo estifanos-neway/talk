@@ -1,0 +1,15 @@
+{
+  "name": "talk-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Talk desktop app: records your calls in the background for your speaking coach.",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "test:e2e": "bash test/e2e.sh"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1"
+  }
+}

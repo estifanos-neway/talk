@@ -130,6 +130,7 @@ for (const [name, c] of Object.entries(CASES)) {
 }
 /** Uploads a single-track video with three voices, picks the user's voice, and checks the result. */
 async function uploadCheck() {
+  await fetch(`${BASE}/api/voice`, { method: "DELETE", headers }); // start without a known voice, so we're asked
   const body = new FormData();
   body.append("file", new Blob([fs.readFileSync(path.join(FIX, "standup/mixed.mp4"))], { type: "video/mp4" }), "standup.mp4");
   body.append("topic", "Uploaded stand-up video");
@@ -168,6 +169,35 @@ async function uploadCheck() {
 if (!only.length || only.includes("upload")) {
   console.log("\nupload (video, 3 voices)");
   for (const [label, ok] of await uploadCheck()) {
+    console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
+    if (!ok) failures++;
+  }
+}
+
+/** With a learned voice (from a practice session), an upload is matched to the user without asking. */
+async function autoMatchCheck() {
+  await fetch(`${BASE}/api/voice`, { method: "DELETE", headers });
+  const practiceId = await upload({ audio: "explain/mic.wav", source: "practice", topic: "Explain a technical decision" });
+  await waitFor(practiceId);
+  const voice = await (await fetch(`${BASE}/api/voice`, { headers })).json();
+  const checks = [["learned the voice from a practice session", voice.learned]];
+  const body = new FormData();
+  body.append("file", new Blob([fs.readFileSync(path.join(FIX, "standup/mixed.mp4"))], { type: "video/mp4" }), "standup.mp4");
+  body.append("topic", "Uploaded stand-up, voice known");
+  const res = await fetch(`${BASE}/api/uploads`, { method: "POST", body, headers });
+  const { id } = await res.json();
+  const status = await waitFor(id);
+  checks.push([`picked the user automatically (status: ${status.status})`, status.status === "done"]);
+  if (status.status === "done") {
+    const r = await readReport(id);
+    checks.push(["analysed the right voice", r.coach.grammarIssues.some((g) => has(g.original, "users was")) && !has(r.pronunciation.transcript, "anything blocking you")]);
+  }
+  return checks;
+}
+
+if (!only.length || only.includes("voice")) {
+  console.log("\nvoice recognition");
+  for (const [label, ok] of await autoMatchCheck()) {
     console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`);
     if (!ok) failures++;
   }

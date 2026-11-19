@@ -7,7 +7,7 @@ import type { SpeakerSummary } from "@/lib/speech/diarize";
 const COLORS = ["bg-ultra text-white", "bg-marigold text-ink", "bg-mint text-white", "bg-rose text-white", "bg-ink text-paper"];
 
 /** "Which one is you?" for uploaded recordings with several voices. */
-export function SpeakerPicker({ sessionId, speakers }: { sessionId: string; speakers: SpeakerSummary[] }) {
+export function SpeakerPicker({ sessionId, speakers, suggested }: { sessionId: string; speakers: SpeakerSummary[]; suggested?: string | null }) {
   const router = useRouter();
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,8 @@ export function SpeakerPicker({ sessionId, speakers }: { sessionId: string; spea
       </p>
       <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {speakers.map((s, i) => (
-          <li key={s.speaker} className="flex flex-col gap-3 rounded-3xl bg-paper p-5">
+          <li key={s.speaker} className={`flex flex-col gap-3 rounded-3xl bg-paper p-5 ${s.speaker === suggested ? "ring-4 ring-marigold" : ""}`}>
+            {s.speaker === suggested && <p className="w-fit rounded-full bg-marigold-soft px-3 py-0.5 text-sm font-semibold">Sounds most like you</p>}
             <div className="flex items-center gap-3">
               <span className={`flex h-10 w-10 items-center justify-center rounded-full font-display text-lg font-bold ${COLORS[i % COLORS.length]}`} aria-hidden>
                 {String.fromCharCode(65 + i)}

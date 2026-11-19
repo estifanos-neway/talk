@@ -52,6 +52,15 @@ function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS drills_created_at ON drills (created_at);
   `);
+  db.exec(`
+    -- The user's voice fingerprint, learned from their own recordings (one row).
+    CREATE TABLE IF NOT EXISTS voice_profile (
+      id          INTEGER PRIMARY KEY CHECK (id = 1),
+      embedding   TEXT NOT NULL,
+      recordings  INTEGER NOT NULL,
+      updated_at  TEXT NOT NULL
+    );
+  `);
   // Added after the first release: speaker-picking data for uploaded recordings.
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
   if (!columns.includes("pending")) db.exec("ALTER TABLE sessions ADD COLUMN pending TEXT");
@@ -81,6 +90,7 @@ function toRecord(row: Row): SessionRecord {
     durationSec: row.duration_sec,
     report: row.report ? (JSON.parse(row.report) as SessionReport) : null,
     speakers: row.pending ? (JSON.parse(row.pending) as { speakers: SessionRecord["speakers"] }).speakers : null,
+    suggestedSpeaker: row.pending ? ((JSON.parse(row.pending) as { match?: { speaker: string } | null }).match?.speaker ?? null) : null,
   };
 }
 
@@ -178,4 +188,26 @@ export async function listDrills(limit = 500): Promise<DrillRecord[]> {
     .prepare("SELECT id, created_at, session_id, lesson_index, text, score FROM drills ORDER BY created_at DESC LIMIT ?")
     .all(limit) as { id: string; created_at: string; session_id: string | null; lesson_index: number | null; text: string; score: number }[];
   return rows.map((r) => ({ id: r.id, createdAt: r.created_at, sessionId: r.session_id, lessonIndex: r.lesson_index, text: r.text, score: r.score }));
+}
+
+// --- Voice profile --------------------------------------------------------------------------------
+
+export function getVoiceProfile(): { embedding: number[]; recordings: number; updatedAt: string } | null {
+  const row = getDb().prepare("SELECT embedding, recordings, updated_at FROM voice_profile WHERE id = 1").get() as
+    | { embedding: string; recordings: number; updated_at: string }
+    | undefined;
+  return row ? { embedding: JSON.parse(row.embedding), recordings: row.recordings, updatedAt: row.updated_at } : null;
+}
+
+export function saveVoiceProfile(embedding: number[], recordings: number) {
+  getDb()
+    .prepare(
+      `INSERT INTO voice_profile (id, embedding, recordings, updated_at) VALUES (1, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET embedding = excluded.embedding, recordings = excluded.recordings, updated_at = excluded.updated_at`,
+    )
+    .run(JSON.stringify(embedding), recordings, new Date().toISOString());
+}
+
+export function deleteVoiceProfile() {
+  getDb().prepare("DELETE FROM voice_profile").run();
 }

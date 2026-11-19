@@ -3,6 +3,7 @@ import { completeSession, failSession } from "../db";
 import { getLanguageModel } from "../llm";
 import { assessPronunciation, resummarise, transcribe } from "../speech/azure";
 import { countHesitations } from "../speech/fillers";
+import { learnVoice } from "../speech/voiceprint";
 import type { SessionReport, SessionSource, TranscriptSegment } from "../types";
 import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
@@ -80,6 +81,11 @@ export async function analyseRecording({ sessionId, source, topic, mic, others }
       },
     };
     completeSession(sessionId, report);
+    try {
+      learnVoice(mic.pcm, pronunciation.segments);
+    } catch (err) {
+      console.warn("Couldn't update the voice profile:", err);
+    }
   } catch (err) {
     console.error(`Analysis failed for session ${sessionId}:`, err);
     failSession(sessionId, err instanceof Error ? err.message : "Analysis failed.");

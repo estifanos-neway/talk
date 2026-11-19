@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { CopyField } from "@/components/copy-field";
+import { ForgetVoiceButton } from "@/components/forget-voice";
 import { SectionTitle } from "@/components/ui";
+import { getVoiceProfile } from "@/lib/db";
+import { isVoiceRecognitionAvailable } from "@/lib/speech/voiceprint";
 
 export default function ConnectPage() {
   return (
@@ -62,6 +65,11 @@ async function Setup() {
         )}
       </section>
 
+      <section className="max-w-xl">
+        <SectionTitle>Your voice</SectionTitle>
+        <VoiceStatus />
+      </section>
+
       <section className="max-w-2xl rounded-3xl bg-marigold-soft p-6">
         <SectionTitle>What gets recorded</SectionTitle>
         <ul className="flex flex-col gap-2 text-[15px]">
@@ -72,5 +80,27 @@ async function Setup() {
         </ul>
       </section>
     </>
+  );
+}
+
+function VoiceStatus() {
+  if (!isVoiceRecognitionAvailable()) {
+    return (
+      <p className="rounded-3xl bg-paper p-5 text-ink-soft">
+        Voice recognition isn&apos;t set up on this server, so you&apos;ll pick your voice in uploaded recordings yourself. Run{" "}
+        <code className="font-semibold text-ink">npm run voice-model</code> to enable it.
+      </p>
+    );
+  }
+  const profile = getVoiceProfile();
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl bg-paper p-5">
+      <p>
+        {profile
+          ? `Talk knows your voice, learned from ${profile.recordings} recording${profile.recordings === 1 ? "" : "s"}. In uploaded recordings with several people, it picks you out automatically.`
+          : "Talk learns your voice from your practice sessions and meetings. Until then, you pick your voice in uploaded recordings yourself."}
+      </p>
+      {profile && <ForgetVoiceButton />}
+    </div>
   );
 }

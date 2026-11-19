@@ -96,4 +96,6 @@ export interface SessionRecord {
   report: SessionReport | null;
   /** For "needs_speaker": the voices found, so the user can pick theirs. */
   speakers: import("./speech/diarize").SpeakerSummary[] | null;
+  /** The voice that sounds most like the user, when not certain enough to pick automatically. */
+  suggestedSpeaker: string | null;
 }

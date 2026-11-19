@@ -36,7 +36,7 @@ async function SessionContent({ params }: { params: PageProps<"/sessions/[id]">[
 
       {session.status === "processing" && <ProcessingStatus id={session.id} />}
 
-      {session.status === "needs_speaker" && session.speakers && <SpeakerPicker sessionId={session.id} speakers={session.speakers} />}
+      {session.status === "needs_speaker" && session.speakers && <SpeakerPicker sessionId={session.id} speakers={session.speakers} suggested={session.suggestedSpeaker} />}
 
       {session.status === "failed" && (
         <div className="rounded-3xl bg-rose-soft p-6">

@@ -2,6 +2,7 @@ import "server-only";
 import { awaitSpeakerChoice, failSession, getPending, markProcessing } from "../db";
 import { deletePendingAudio, loadPendingAudio, savePendingAudio } from "../pending-audio";
 import { diarize, splitTracks, summariseSpeakers, type SpeakerSegment, type SpeakerSummary } from "../speech/diarize";
+import { matchSpeaker, type SpeakerMatch } from "../speech/voiceprint";
 import { REQUIRED_SAMPLE_RATE } from "../speech/wav";
 import type { SessionSource } from "../types";
 import { analyseRecording } from "./pipeline";
@@ -11,6 +12,8 @@ interface PendingUpload {
   source: SessionSource;
   segments: SpeakerSegment[];
   speakers: SpeakerSummary[];
+  /** The speaker whose voice matches the user's profile best, if any; shown as a suggestion. */
+  match: SpeakerMatch | null;
 }
 
 /**
@@ -25,8 +28,14 @@ export async function processUpload(input: { sessionId: string; pcm: Buffer; dur
     if (speakers.length <= 1) {
       return analyseRecording({ sessionId, source, topic, mic: { pcm, durationSec }, others: null });
     }
+    const match = matchSpeaker(pcm, segments);
+    if (match?.confident) {
+      // The user's voice is clearly recognised: no need to ask.
+      const { mine, others } = splitTracks(pcm, segments, match.speaker);
+      return analyseRecording({ sessionId, source, topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
+    }
     savePendingAudio(sessionId, pcm);
-    awaitSpeakerChoice(sessionId, { topic, source, segments, speakers } satisfies PendingUpload);
+    awaitSpeakerChoice(sessionId, { topic, source, segments, speakers, match } satisfies PendingUpload);
   } catch (err) {
     console.error(`Upload processing failed for ${sessionId}:`, err);
     failSession(sessionId, err instanceof Error ? err.message : "Couldn't process this recording.");

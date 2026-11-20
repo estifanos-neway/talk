@@ -1,0 +1,47 @@
+# Modern Gallery working prototype
+
+Standalone review at `/gallery/index.html`; production product screens and data remain unchanged.
+
+## Approved direction
+
+Open gallery composition, original sky and field artwork, expressive Newsreader serif headings with Figtree functional text. Artwork is identity; controls remain conventional. Two-bar menu. The whole six-band speaking range stays visible, with current B1 placement marked. Color is restrained: warm white `#FBFAF6`, charcoal `#292929`, neutral `#E7E5DF`, olive `#626744` for current/selected states, muted grey `#74716C`, and natural blue/gold in artwork only.
+
+```
+Home:    level title | art + level scale | next practice
+Review:  moment selection | question + clip | start practice
+Practice: listen | choose a correction | record | compare | finish
+```
+
+Mobile keeps the same hierarchy without a large marketing introduction. The scale sits beside the art; review and practice reduce the art to a small crop. Left-aligned content, one clear next action. This evolves the approved concepts rather than adding another comparison dashboard.
+
+## Prototype boundaries
+
+- Fictional B1 estimate and meeting metadata. Audio is computer-voiced material from the repository's existing synthetic fixtures, not the owner's recordings. No external analysis or speech API calls.
+- Actual audio playback, seeking, measured waveform and duration. Waveforms are computed from the synthetic audio; playback position follows the audio clock. The excerpt is displayed alongside its full clip, not presented as a word-aligned transcript.
+- Optional local microphone retry with playback and deletion. No audio upload or scoring. Memory recording is discarded on leaving practice, changing moment, or closing the page.
+- Quiet mode stops audio and keeps visible transcripts. Speaking can be skipped without penalty.
+- Completion records prototype session state only. No proficiency increases or fabricated retry scores.
+- Dialog-based menu with exactly two bars, focus management, escape, keyboard controls, reduced motion and narrow layouts.
+- Original generated painting: `public/gallery/assets/sky-and-fields.png`. Built-in image generator prompt recorded alongside this document. Fonts are Google Fonts Newsreader and Figtree with accompanying OFL licenses.
+
+## Design review
+
+The warm ivory and serif are explicit owner choices. Avoid repetitive cards, banners, decorative arrows and brace-labelled schoolbook diagrams. Short directions and the actual sentence are learning content; optional explanation is progressively revealed. Do not let the artwork push the primary exercise below the first screen on common phone sizes.
+
+## Assets and provenance
+
+- Original painting generated with the built-in image tool. Exact prompt: `design/concepts/gallery-artwork-prompt.txt`.
+- Newsreader font files and license: https://github.com/google/fonts/tree/main/ofl/newsreader. Figtree Latin font and license reuse the existing Talk prototype assets.
+- Sample MP3s are converted from existing synthetic fixture cache entries `4c3e66e9ecd654c1` (original) and `26f922a9fa916115` (example), whose source scripts are in `scripts/make-fixtures.mjs`. No new speech API requests. The original clip is shared by two excerpt-based coaching moments; the full transcript is available in meeting review.
+- `audio/waveforms.json` contains RMS envelope measurements from those exact cached PCM files. The clip's displayed duration is its measured media duration; meeting timestamps are fictional scenario labels.
+
+## Verification
+
+- Browser tests cover actual MP3 playback and seeking, both correction choices, incorrect-answer gating, optional explanations, retry capture and local playback, comparison, completion, deletion on leaving practice, and quiet mode for both sample and local audio.
+- Microphone tracks stop after capture. Object URLs are revoked on disposal. Separate tests cover permission denial and permission arriving after navigation.
+- All seven screens checked at 320, 390 and 768 CSS pixels without horizontal overflow. Desktop and phone screenshots inspected. Two-bar menu, modal escape, level descriptions and reduced-motion preference checked.
+- Axe WCAG A/AA scans pass on all seven screens. This is automated checking, not a complete accessibility audit.
+- Browser checks observed no runtime page errors and no write requests to any app API. Repository ESLint and JavaScript syntax checks pass.
+- Local audio QA uses a byte-range-capable static preview server; Python's basic HTTP server alone does not support reliable seeking. Production Next.js serves range requests.
+- Physical iPhone microphone/audio behavior and subjective audio quality still need review on the owner's device.
+- Live HTTPS smoke check passed at `https://talk.estifanos.dev/gallery/index.html`: existing sign-in protects the preview; all assets load; sample audio playback and seeking work; correction/skip/completion works; MP3 byte-range requests return 206; the existing app still returns 200.

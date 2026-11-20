@@ -17,10 +17,13 @@
     </div>
     <div class="shell">
       <header class="site-header">
-        <a href="#home" class="wordmark" aria-label="Talk home">talk</a>
+        <div class="brand-context">
+          <a href="#home" class="wordmark" aria-label="Talk home">talk</a
+          ><span class="header-pipe" aria-hidden="true">|</span
+          ><span id="current-section" class="current-section">Today</span>
+        </div>
         <div class="header-actions">
-          <button id="quiet" class="quiet" aria-pressed="false">Sound on</button
-          ><button
+          <button
             id="menu-button"
             class="menu-button"
             aria-label="Open menu"
@@ -36,18 +39,46 @@
         ><button data-action="about">About this preview</button>
       </footer>
     </div>
-    <dialog id="menu" aria-labelledby="menu-title">
-      <div class="dialog-top">
-        <h2 id="menu-title">Your space</h2>
-        <button data-close="menu" aria-label="Close menu" class="close">
-          ×
-        </button>
+    <dialog id="menu" class="app-index" aria-labelledby="menu-title">
+      <div class="index-shell">
+        <header class="site-header">
+          <div class="brand-context">
+            <a href="#home" class="wordmark" aria-label="Talk home">talk</a
+            ><span class="header-pipe" aria-hidden="true">|</span
+            ><span id="index-section" class="current-section">Today</span>
+          </div>
+          <button
+            data-close="menu"
+            class="menu-button"
+            aria-label="Close index"
+          >
+            <span></span><span></span>
+          </button>
+        </header>
+        <div class="index-body">
+          <h2 id="menu-title">Your space.</h2>
+          <p id="index-context" class="index-context"></p>
+          <nav id="index-nav" aria-label="Main navigation"></nav>
+          <div class="index-secondary">
+            <a href="#connect">Connect</a><a href="#settings">Settings</a>
+          </div>
+          <div class="index-controls">
+            <button data-close="menu" class="text-button index-close">
+              Close</button
+            ><button
+              id="quiet"
+              data-quiet
+              class="text-button"
+              aria-pressed="false"
+            >
+              Sound on
+            </button>
+          </div>
+          <figure class="artwork index-art">
+            <img src="./assets/sky-and-fields.png" alt="" />
+          </figure>
+        </div>
       </div>
-      <nav aria-label="Main navigation">
-        <a href="#home">Your level</a><a href="#review">Meeting moments</a
-        ><a href="#listen">Practice</a>
-      </nav>
-      <p class="small muted">A working concept with fictional data.</p>
     </dialog>
     <dialog
       id="moments-dialog"

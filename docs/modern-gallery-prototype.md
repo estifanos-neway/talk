@@ -53,3 +53,15 @@ The review now uses a compact borderless surface with current position, title, m
 The full site design inventory and proposed review order are in `docs/site-design-inventory.md`.
 
 Chooser verification: browser tests passed for phone bottom alignment, title/type filtering, no results, choosing a moment, focus return, Escape, and a temporary 52-item sample list. Layouts checked at 320/390/1280 pixels. Axe scans passed for the open sheet and the review screen after strengthening metadata contrast. The full sample practice and audio regression checks also passed.
+
+## Approved editorial navigation
+
+- Header reads `talk | Current section`. The section label is noninteractive. The logo returns to Today.
+- Menu has a long upper stroke and shorter lower stroke, right-aligned. It opens a full-page editorial index with the current section marked, four primary destinations (Today, Recordings, Learning, Progress), Connect and Settings, and a short Close action. No bottom tabs or extra breadcrumb row.
+- Review uses a small back chevron beside the meeting metadata. Practice uses the same treatment beside its meeting or lesson name. Returns preserve selected moment and, on explicit contextual return, source-page scroll position. The sample recordings search also survives returns.
+- A meeting practice remains under Recordings; a lesson launched from Learning remains under Learning. Direct practice links default to Learning; direct meeting links default to the Recordings parent.
+- Closing the index does not route, rerender the exercise or discard a local retry. Sound mode remains available in the index and Settings, keeping the page header clear.
+- The index destinations have lightweight, explicitly labelled sample previews so the navigation can be evaluated. Recordings contains the single sample meeting; Learning exposes the two sample activities. Progress and Connect explain their not-yet-connected status, and Settings exposes the actual prototype sound control and recording policy. These are not complete product integrations or newly approved detailed designs.
+- No account, audio retention, backend, production product page or native app behavior changed.
+
+Navigation validation covers all 12 preview routes at 320, 390 and 1280 pixels, two-bar geometry, source-specific returns, selected moment/filter preservation, index close and keyboard focus, and automated WCAG A/AA scans of pages and the open index. Original audio/practice and microphone lifecycle checks are also rerun after moving the sound control.

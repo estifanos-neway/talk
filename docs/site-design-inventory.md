@@ -2,6 +2,8 @@
 
 Work through this list together using concept images before implementing each new area. Modern Gallery is the chosen identity: borderless editorial composition, original painterly artwork, crisp controls, restrained semantic color, two-bar menu. Meeting moments use a single compact chooser opening a searchable sheet, rather than a row of bordered cards.
 
+The approved navigation is now implemented in the standalone Modern Gallery preview: `talk | Section`, asymmetric two-bar menu, editorial app index, and a back chevron beside the object name. The index includes lightweight section previews; those destinations still need the detailed design passes listed below.
+
 ## Screen map
 
 | Area                            | What we need to design                                                                                                   | Existing implementation                                             | Current design state                                                                                                                                 |

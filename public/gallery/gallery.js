@@ -8,6 +8,10 @@ const state = {
   quiet: false,
   complete: new Set(),
   hint: false,
+  reviewParent: "recordings",
+  practiceParent: "learning",
+  practiceSection: "Learning",
+  recordingQuery: "",
 };
 const moments = [
   {
@@ -62,6 +66,11 @@ const routes = new Set([
   "retry",
   "compare",
   "complete",
+  "recordings",
+  "learning",
+  "progress",
+  "connect",
+  "settings",
 ]);
 const audio = new Audio();
 audio.preload = "metadata";
@@ -212,12 +221,82 @@ function discardRetry() {
   recordedURL = null;
   chunks.length = 0;
 }
+const scrollPositions = new Map();
+const sectionNames = {
+  home: "Today",
+  recordings: "Recordings",
+  learning: "Learning",
+  progress: "Progress",
+  connect: "Connect",
+  settings: "Settings",
+};
+const backIcon =
+  '<svg viewBox="0 0 12 20" aria-hidden="true"><path d="m9 2-7 8 7 8"/></svg>';
+function currentSection() {
+  if (state.screen === "review") return "Recordings";
+  if (practiceScreens.has(state.screen) || state.screen === "complete")
+    return state.practiceSection;
+  return sectionNames[state.screen] || "Today";
+}
+function contextBack(target, label, accessibleLabel) {
+  return `<div class="context-heading"><a class="context-back" href="#${target}" data-return="true" aria-label="${escape(accessibleLabel)}">${backIcon}</a><span>${escape(label)}</span></div>`;
+}
+function updateHeader() {
+  const section = currentSection();
+  $("#current-section").textContent = section;
+  $("#index-section").textContent = section;
+  $("#index-context").textContent =
+    state.screen === "review" ||
+    practiceScreens.has(state.screen) ||
+    state.screen === "complete"
+      ? state.practiceSection === "Learning" && state.screen !== "review"
+        ? moments[state.moment].title
+        : "Product standup"
+      : "";
+  const entries = [
+    ["home", "Today", "Your level and next step"],
+    ["recordings", "Recordings", "Meetings and practice"],
+    ["learning", "Learning", "Your lessons"],
+    ["progress", "Progress", "Your improvement"],
+  ];
+  $("#index-nav").innerHTML = entries
+    .map(
+      ([route, title, caption]) =>
+        `<a href="#${route}" ${section === title ? 'aria-current="page"' : ""}><span class="index-name">${title}${section === title ? '<span class="index-current" aria-hidden="true"></span>' : ""}</span><span class="index-caption">${caption}</span></a>`,
+    )
+    .join("");
+  document.querySelectorAll(".index-secondary a").forEach((a) => {
+    if (sectionNames[a.hash.slice(1)] === section)
+      a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+}
+function sectionPreview() {
+  if (state.screen === "recordings")
+    return `<section class="section-preview"><div class="section-intro"><h1>Your<br><em>recordings.</em></h1>${art("section-art")}</div><p class="section-note">Library preview · One sample meeting</p><label class="sr-only" for="recording-search">Search recordings</label><input id="recording-search" class="library-search" type="search" placeholder="Search recordings" value="${escape(state.recordingQuery)}"><div id="recording-results">${recordingResults()}</div></section>`;
+  if (state.screen === "learning")
+    return `<section class="section-preview"><div class="section-intro"><h1>Your next<br><em>small step.</em></h1>${art("section-art")}</div><p class="section-note">Sample lessons · A focused practice from your recordings</p><div class="section-list">${moments.map((m, i) => `<a href="#listen" data-lesson="${i}"><span><strong>${escape(m.title)}</strong><span class="small muted">${m.area} · Product standup${state.complete.has(i) ? " · Practised" : ""}</span></span><span class="row-disclosure" aria-hidden="true">›</span></a>`).join("")}</div></section>`;
+  if (state.screen === "progress")
+    return `<section class="section-preview"><div class="section-intro"><h1>Hear how far<br><em>you’ve come.</em></h1>${art("section-art")}</div><p class="section-note">Progress preview</p><div class="preview-copy"><h2>Evidence over time.</h2><p>Your meeting history will show how your speaking changes. This prototype has sample clips, so there is no personal trend to measure yet.</p><a class="primary" href="#home">Explore the sample level</a><a class="text-button" href="#recordings">Revisit a recording</a></div></section>`;
+  if (state.screen === "connect")
+    return `<section class="section-preview"><div class="section-intro"><h1>Let meetings<br><em>come to you.</em></h1>${art("section-art")}</div><p class="section-note">Connection preview · No device connected here</p><div class="preview-copy"><p>The desktop companion brings recordings from your calls into Talk. This mobile preview demonstrates navigation; it does not capture calls or change your connections.</p><a class="primary" href="#recordings">Explore sample recordings</a></div></section>`;
+  return `<section class="section-preview"><div class="section-intro"><h1>Your space,<br><em>your choice.</em></h1>${art("section-art")}</div><p class="section-note">Preferences for this preview</p><div class="settings-line"><div><strong>Sound and guidance</strong><p class="small muted">Pause playback and read the visible transcript.</p></div><button id="settings-quiet" data-quiet class="secondary" aria-pressed="${state.quiet}">${state.quiet ? "Quiet mode" : "Sound on"}</button></div><div class="preview-copy"><h2>Your recordings stay yours.</h2><p>Microphone retries stay in browser memory and are discarded when you leave practice. Nothing is uploaded or scored.</p><button class="text-button" data-action="about">About this preview</button></div></section>`;
+}
+function recordingResults() {
+  if (
+    !"product standup sample meeting".includes(
+      state.recordingQuery.trim().toLowerCase(),
+    )
+  )
+    return '<p class="library-empty">No matching recordings. Try another word.</p>';
+  return '<div class="section-list"><a href="#review"><span><strong>Product standup</strong><span class="small muted">Sample meeting · 2 moments to revisit</span></span><span class="row-disclosure" aria-hidden="true">›</span></a></div>';
+}
 function home() {
   return `<section class="home-heading"><span class="label">Speaking level</span><h1>Independent<span>speaker</span></h1></section><div class="home-composition"><div class="home-left"><div class="level-index" aria-label="Illustrative B1 position on the full A1 to C2 speaking scale">${levels.map(([code, label]) => `<button class="level-row ${code === "B1" ? "current" : ""}" data-level="${code}" aria-label="${code}${code === "B1" ? ", current illustrative level" : ""}"><span class="category">${label}</span><span class="code">${code}${code === "B1" ? '<span class="current-label">Current level</span>' : ""}</span></button>`).join("")}</div></div>${art("home-art")}</div><div class="home-bottom"><div><strong>Clear on familiar ground.</strong><p class="muted">New discussions take more effort.</p><a class="primary" href="#listen">Practise next</a><p class="note">Illustrative estimate. Your real level is unchanged.</p>${state.complete.size ? `<p class="completed-note">✓ ${state.complete.size} sample ${state.complete.size === 1 ? "moment" : "moments"} practised</p>` : ""}</div><aside class="meeting-peek"><span class="small muted">From your meetings</span><p><strong>Product team standup</strong></p><span class="small muted">2 moments to revisit · Computer-voiced sample</span><a class="text-button" href="#review">Explore the meeting</a></aside></div>`;
 }
 function review() {
   const m = moments[state.moment];
-  return `<a href="#home" class="back">Back to your level</a><div class="review-title"><div><span class="small muted">Product standup · Sample meeting</span><h1>A moment worth<br><em>another listen.</em></h1></div>${art("review-art")}</div><div class="review-layout"><button id="moment-chooser" class="moment-chooser" data-action="choose-moment" aria-haspopup="dialog" aria-controls="moments-dialog"><span><span class="chooser-position">Moment ${state.moment + 1} of ${moments.length}</span><strong>${m.title}</strong><span class="chooser-meta">${m.time} · ${m.area}</span></span><svg viewBox="0 0 20 12" aria-hidden="true"><path d="m2 2 8 8 8-8"/></svg></button><section><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full sample clip · Synthetic voice</p><details style="margin-top:22px"><summary class="small muted">Read the full clip</summary><p class="small" style="margin-top:12px">${transcript}</p></details><p class="small muted" style="margin-top:22px">${m.positive}</p><div class="review-actions"><a class="primary" href="#listen">Practise this moment</a><button class="text-button" data-action="next-moment">Next moment</button></div><p class="note">${state.moment + 1} of ${moments.length} moments · Excerpts share one sample clip.</p></section></div>`;
+  return `<div class="review-title"><div>${contextBack(state.reviewParent, "Product standup · Sample meeting", `Back to ${sectionNames[state.reviewParent] || "Recordings"}`)}<h1>A moment worth<br><em>another listen.</em></h1></div>${art("review-art")}</div><div class="review-layout"><button id="moment-chooser" class="moment-chooser" data-action="choose-moment" aria-haspopup="dialog" aria-controls="moments-dialog"><span><span class="chooser-position">Moment ${state.moment + 1} of ${moments.length}</span><strong>${m.title}</strong><span class="chooser-meta">${m.time} · ${m.area}</span></span><svg viewBox="0 0 20 12" aria-hidden="true"><path d="m2 2 8 8 8-8"/></svg></button><section><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full sample clip · Synthetic voice</p><details style="margin-top:22px"><summary class="small muted">Read the full clip</summary><p class="small" style="margin-top:12px">${transcript}</p></details><p class="small muted" style="margin-top:22px">${m.positive}</p><div class="review-actions"><a class="primary" href="#listen">Practise this moment</a><button class="text-button" data-action="next-moment">Next moment</button></div><p class="note">${state.moment + 1} of ${moments.length} moments · Excerpts share one sample clip.</p></section></div>`;
 }
 function title(first, second = "") {
   return `<div class="practice-title"><h1>${first}${second ? `<br><span>${second}</span>` : ""}</h1>${art("practice-art")}</div>`;
@@ -227,7 +306,7 @@ function practice() {
   const stage = ["listen", "change"].includes(state.screen)
     ? state.screen
     : "retry";
-  const header = `<div class="practice"><div class="stages" aria-label="Practice stages">${["listen", "change", "retry"].map((s, i) => `<span class="stage ${stage === s ? "active" : ""}" ${stage === s ? 'aria-current="step"' : ""}>${["Listen", "Change", "Retry"][i]}</span>`).join("")}</div><p class="practice-meta">Product standup · Sample meeting</p>`;
+  const header = `<div class="practice"><div class="stages" aria-label="Practice stages">${["listen", "change", "retry"].map((s, i) => `<span class="stage ${stage === s ? "active" : ""}" ${stage === s ? 'aria-current="step"' : ""}>${["Listen", "Change", "Retry"][i]}</span>`).join("")}</div>${contextBack(state.practiceParent, state.practiceSection === "Learning" ? `${moments[state.moment].title} · Lesson` : "Product standup · Sample meeting", state.practiceParent === "review" ? "Back to meeting" : `Back to ${sectionNames[state.practiceParent] || "Learning"}`)}`;
   let content = "";
   if (state.screen === "listen")
     content = `${title("A moment worth", "another listen.")}<div class="exercise-body"><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full clip · Computer-voiced sample</p><p style="margin-top:26px">What would you change?</p><div class="practice-actions"><a href="#change" class="primary">Try a change</a><button class="text-button" data-action="replay">Hear it again</button></div><p class="note">${state.moment + 1} of 2 moments</p></div>`;
@@ -240,38 +319,62 @@ function practice() {
   return header + content + "</div>";
 }
 function completed() {
-  return `<section class="complete">${art("")}<span class="completion-mark">✓ Sample practice complete</span><h1>A small change.<br>A clearer thought.</h1><p class="quote">${moments[state.moment].fixed}</p><p class="muted">Try it in your next conversation. Your level stays based on evidence from your meetings.</p><div class="practice-actions"><button class="primary" data-action="next-practice">Try another moment</button><a href="#home" class="text-button">Back to your level</a></div><p class="note">Preview session only. No profile or recording was saved.</p></section>`;
+  return `<section class="complete">${contextBack(state.practiceParent, state.practiceSection === "Learning" ? `${moments[state.moment].title} · Lesson` : "Product standup", state.practiceParent === "review" ? "Back to meeting" : "Back to your practice source")}${art("")}<span class="completion-mark">✓ Sample practice complete</span><h1>A small change.<br>A clearer thought.</h1><p class="quote">${moments[state.moment].fixed}</p><p class="muted">Try it in your next conversation. Your level stays based on evidence from your meetings.</p><div class="practice-actions"><button class="primary" data-action="next-practice">Try another moment</button><a href="#home" class="text-button">Back to your level</a></div><p class="note">Preview session only. No profile or recording was saved.</p></section>`;
 }
 function render(focus = false) {
   stopPlayback();
   main.innerHTML =
-    state.screen === "home"
-      ? home()
-      : state.screen === "review"
-        ? review()
-        : state.screen === "complete"
-          ? completed()
-          : practice();
-  document.title = `Talk · ${state.screen === "home" ? "Your level" : state.screen === "review" ? "Meeting moments" : "Practice"} · Preview`;
+    sectionNames[state.screen] && state.screen !== "home"
+      ? sectionPreview()
+      : state.screen === "home"
+        ? home()
+        : state.screen === "review"
+          ? review()
+          : state.screen === "complete"
+            ? completed()
+            : practice();
+  updateHeader();
+  document.title = `Talk · ${currentSection()} · Preview`;
   if (focus) main.focus({ preventScroll: true });
 }
+let returnNavigation = false;
+let hasRouted = false;
 function route() {
   const requested = location.hash.slice(1) || "home";
   const next = routes.has(requested) ? requested : "home";
-  routeVersion++;
-  if (!practiceScreens.has(next) || recording || permissionPending) {
-    discardRetry();
+  const previous = state.screen;
+  scrollPositions.set(previous, window.scrollY);
+  if (hasRouted && next === "review" && sectionNames[previous])
+    state.reviewParent = previous;
+  if (
+    hasRouted &&
+    practiceScreens.has(next) &&
+    !practiceScreens.has(previous) &&
+    previous !== "complete"
+  ) {
+    state.practiceParent = ["review", "learning", "home"].includes(previous)
+      ? previous
+      : "learning";
+    state.practiceSection = previous === "review" ? "Recordings" : "Learning";
   }
+  routeVersion++;
+  if (!practiceScreens.has(next) || recording || permissionPending)
+    discardRetry();
   permissionPending = false;
   state.screen = next;
-  if (next === "change") {
+  if (next === "change" && previous !== "retry" && previous !== "compare") {
     state.selected = "";
     state.hint = false;
   }
   $("#menu").close();
   $("#moments-dialog").close();
   render(true);
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({
+    top: returnNavigation ? scrollPositions.get(next) || 0 : 0,
+    behavior: "instant",
+  });
+  returnNavigation = false;
+  hasRouted = true;
 }
 async function record() {
   stopPlayback();
@@ -404,6 +507,24 @@ function openMomentChooser() {
 }
 const originalInfo = $("#info").innerHTML;
 document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link) {
+    returnNavigation = link.hasAttribute("data-return");
+    if (link.dataset.lesson !== undefined) {
+      discardRetry();
+      state.moment = Number(link.dataset.lesson);
+      state.selected = "";
+      state.hint = false;
+    }
+    if (
+      link.hash === location.hash ||
+      (!location.hash && link.hash === "#home")
+    ) {
+      $("#menu").close();
+      if (link.closest("#menu")) main.focus({ preventScroll: true });
+    }
+    return;
+  }
   const b = event.target.closest("button");
   if (!b || b.disabled) return;
   if (b.dataset.close) {
@@ -415,11 +536,13 @@ document.addEventListener("click", (event) => {
     $("#menu").showModal();
     return;
   }
-  if (b.id === "quiet") {
+  if (b.hasAttribute("data-quiet")) {
     state.quiet = !state.quiet;
     stopPlayback();
-    b.textContent = state.quiet ? "Quiet mode" : "Sound on";
-    b.setAttribute("aria-pressed", String(state.quiet));
+    document.querySelectorAll("[data-quiet]").forEach((control) => {
+      control.textContent = state.quiet ? "Quiet mode" : "Sound on";
+      control.setAttribute("aria-pressed", String(state.quiet));
+    });
     say(
       state.quiet
         ? "Quiet mode on. Audio is paused; transcripts remain visible."
@@ -509,6 +632,11 @@ document.addEventListener("click", (event) => {
   }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.id === "recording-search") {
+    state.recordingQuery = e.target.value;
+    $("#recording-results").innerHTML = recordingResults();
+    return;
+  }
   if (e.target.id === "moment-search") {
     renderMomentOptions(e.target.value);
     return;

@@ -1240,6 +1240,9 @@ dialog nav a {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+main:focus {
+  outline: none;
+}
 main:has(> .page-back) {
   padding-top: 0;
 }

@@ -45,3 +45,11 @@ The warm ivory and serif are explicit owner choices. Avoid repetitive cards, ban
 - Local audio QA uses a byte-range-capable static preview server; Python's basic HTTP server alone does not support reliable seeking. Production Next.js serves range requests.
 - Physical iPhone microphone/audio behavior and subjective audio quality still need review on the owner's device.
 - Live HTTPS smoke check passed at `https://talk.estifanos.dev/gallery/index.html`: existing sign-in protects the preview; all assets load; sample audio playback and seeking work; correction/skip/completion works; MP3 byte-range requests return 206; the existing app still returns 200.
+
+## Single moment chooser update
+
+The review now uses a compact borderless surface with current position, title, metadata and disclosure chevron. It opens a searchable native dialog, styled as a bottom sheet on phones and a centered chooser on larger screens. Only the open sheet lists the moments. The large editorial heading and artwork are preserved. Search matches title, type or timestamp; the selected item and practice state remain visible. Selecting a moment stops playback, closes the sheet and restores focus to the updated trigger. The list has bounded scrolling and an empty-results state.
+
+The full site design inventory and proposed review order are in `docs/site-design-inventory.md`.
+
+Chooser verification: browser tests passed for phone bottom alignment, title/type filtering, no results, choosing a moment, focus return, Escape, and a temporary 52-item sample list. Layouts checked at 320/390/1280 pixels. Axe scans passed for the open sheet and the review screen after strengthening metadata contrast. The full sample practice and audio regression checks also passed.

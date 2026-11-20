@@ -350,36 +350,104 @@ main {
   flex-shrink: 0;
 }
 .review-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 60px;
+  max-width: 800px;
 }
-.moment-list {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-}
-.moment-choice {
-  background: none;
+.moment-chooser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  max-width: 540px;
+  padding: 16px 19px;
+  margin-bottom: 30px;
   text-align: left;
-  padding: 17px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
+  background: var(--tint);
+  border-radius: 9px;
 }
-.moment-choice.active {
-  color: var(--ink);
-}
-.moment-choice strong {
+.moment-chooser strong {
   display: block;
   font-size: 18px;
-  font-weight: 500;
-  margin: 2px 0;
+  font-weight: 550;
+  line-height: 1.35;
+  margin: 3px 0;
 }
-.moment-choice.active strong {
+.chooser-position,
+.chooser-meta {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.moment-chooser svg {
+  width: 18px;
+  height: 12px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  flex-shrink: 0;
+}
+.moment-chooser:hover {
+  background: #e8e6df;
+}
+.moment-sheet {
+  border: 0;
+  width: min(560px, calc(100% - 32px));
+  max-height: 78dvh;
+  padding: 26px;
+}
+.moment-sheet .dialog-top {
+  margin-bottom: 8px;
+}
+.sheet-context {
+  margin: 0 0 18px;
+}
+#moment-search {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--tint);
+  border: 0;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 16px;
+}
+#moment-results {
+  margin: 16px 0 8px;
+}
+.moment-options {
+  display: grid;
+  gap: 2px;
+}
+.sheet-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 12px;
+  background: none;
+  border-radius: 7px;
+  text-align: left;
+}
+.sheet-option:hover {
+  background: var(--tint);
+}
+.sheet-option[aria-pressed="true"] {
+  background: var(--tint);
+}
+.sheet-option strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 550;
+  margin: 3px 0;
+}
+.sheet-selection {
+  width: 20px;
+  flex-shrink: 0;
   color: var(--olive);
 }
-.moment-choice small {
-  font-size: 13px;
+.sheet-empty {
+  padding: 22px 0;
 }
 .context {
   font-size: 16px;
@@ -911,21 +979,20 @@ dialog nav a {
     width: 80px;
     height: 110px;
   }
-  .review-layout {
-    grid-template-columns: 1fr;
-    gap: 22px;
+  .moment-chooser {
+    margin-bottom: 27px;
+    padding: 14px 16px;
   }
-  .moment-list {
-    display: flex;
-    gap: 20px;
-    overflow-x: auto;
-  }
-  .moment-choice {
-    min-width: 190px;
-    padding: 10px 0 14px;
-  }
-  .moment-choice strong {
+  .moment-chooser strong {
     font-size: 17px;
+  }
+  .moment-sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 78dvh;
+    border-radius: 18px 18px 0 0;
+    padding: 24px;
   }
   .quote {
     font-size: 32px;
@@ -1130,4 +1197,9 @@ dialog nav a {
   .level-row.current:before {
     left: 76px;
   }
+}
+.chooser-position,
+.chooser-meta,
+.sheet-option .muted {
+  color: #64615b;
 }

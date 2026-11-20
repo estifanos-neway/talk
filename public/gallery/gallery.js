@@ -217,7 +217,7 @@ function home() {
 }
 function review() {
   const m = moments[state.moment];
-  return `<a href="#home" class="back">Back to your level</a><div class="review-title"><div><span class="small muted">Product standup · Sample meeting</span><h1>A moment worth<br><em>another listen.</em></h1></div>${art("review-art")}</div><div class="review-layout"><aside class="moment-list" aria-label="Choose a meeting moment">${moments.map((m, i) => `<button class="moment-choice ${i === state.moment ? "active" : ""}" data-moment="${i}" aria-pressed="${i === state.moment}"><small>${m.time} · ${m.area}</small><strong>${m.title}</strong><small>${state.complete.has(i) ? "Practised" : "Ready to revisit"}</small></button>`).join("")}</aside><section><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full sample clip · Synthetic voice</p><details style="margin-top:22px"><summary class="small muted">Read the full clip</summary><p class="small" style="margin-top:12px">${transcript}</p></details><p class="small muted" style="margin-top:22px">${m.positive}</p><div class="review-actions"><a class="primary" href="#listen">Practise this moment</a><button class="text-button" data-action="next-moment">Next moment</button></div><p class="note">${state.moment + 1} of 2 moments · Excerpts share one sample clip.</p></section></div>`;
+  return `<a href="#home" class="back">Back to your level</a><div class="review-title"><div><span class="small muted">Product standup · Sample meeting</span><h1>A moment worth<br><em>another listen.</em></h1></div>${art("review-art")}</div><div class="review-layout"><button id="moment-chooser" class="moment-chooser" data-action="choose-moment" aria-haspopup="dialog" aria-controls="moments-dialog"><span><span class="chooser-position">Moment ${state.moment + 1} of ${moments.length}</span><strong>${m.title}</strong><span class="chooser-meta">${m.time} · ${m.area}</span></span><svg viewBox="0 0 20 12" aria-hidden="true"><path d="m2 2 8 8 8-8"/></svg></button><section><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full sample clip · Synthetic voice</p><details style="margin-top:22px"><summary class="small muted">Read the full clip</summary><p class="small" style="margin-top:12px">${transcript}</p></details><p class="small muted" style="margin-top:22px">${m.positive}</p><div class="review-actions"><a class="primary" href="#listen">Practise this moment</a><button class="text-button" data-action="next-moment">Next moment</button></div><p class="note">${state.moment + 1} of ${moments.length} moments · Excerpts share one sample clip.</p></section></div>`;
 }
 function title(first, second = "") {
   return `<div class="practice-title"><h1>${first}${second ? `<br><span>${second}</span>` : ""}</h1>${art("practice-art")}</div>`;
@@ -269,6 +269,7 @@ function route() {
     state.hint = false;
   }
   $("#menu").close();
+  $("#moments-dialog").close();
   render(true);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -372,6 +373,35 @@ function showLevel(code) {
   );
   info.showModal();
 }
+function renderMomentOptions(query = "") {
+  const term = query.trim().toLocaleLowerCase();
+  const matches = moments
+    .map((moment, index) => ({ moment, index }))
+    .filter(({ moment }) =>
+      `${moment.title} ${moment.area} ${moment.time}`
+        .toLocaleLowerCase()
+        .includes(term),
+    );
+  $("#moment-results").textContent =
+    `${matches.length} ${matches.length === 1 ? "moment" : "moments"}${term ? " found" : " in this meeting"}`;
+  $("#moment-options").innerHTML = matches.length
+    ? matches
+        .map(
+          ({ moment: m, index: i }) =>
+            `<button class="sheet-option" data-moment="${i}" aria-pressed="${i === state.moment}"><span><span class="small muted">${m.time} · ${m.area}</span><strong>${escape(m.title)}</strong><span class="small muted">${state.complete.has(i) ? "Practised" : "Ready to revisit"}</span></span><span class="sheet-selection" aria-hidden="true">${i === state.moment ? "✓" : ""}</span></button>`,
+        )
+        .join("")
+    : '<p class="sheet-empty">No matching moments. Try another word.</p>';
+}
+function openMomentChooser() {
+  stopPlayback();
+  $("#moment-search").value = "";
+  renderMomentOptions();
+  $("#moments-dialog").showModal();
+  const selected = $("#moment-options [aria-pressed=true]");
+  selected?.focus({ preventScroll: true });
+  selected?.scrollIntoView({ block: "nearest" });
+}
 const originalInfo = $("#info").innerHTML;
 document.addEventListener("click", (event) => {
   const b = event.target.closest("button");
@@ -407,10 +437,16 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (b.dataset.moment !== undefined) {
+    const index = Number(b.dataset.moment);
+    if (!Number.isInteger(index) || !moments[index]) return;
+    $("#moments-dialog").close();
     discardRetry();
-    state.moment = Number(b.dataset.moment);
+    state.moment = index;
     state.selected = "";
+    state.hint = false;
     render();
+    $("#moment-chooser")?.focus({ preventScroll: true });
+    say(`Moment ${index + 1} selected: ${moments[index].title}`);
     return;
   }
   if (b.dataset.choice) {
@@ -422,6 +458,9 @@ document.addEventListener("click", (event) => {
     return;
   }
   switch (b.dataset.action) {
+    case "choose-moment":
+      openMomentChooser();
+      break;
     case "about":
       stopPlayback();
       $("#info").innerHTML = originalInfo;
@@ -470,6 +509,10 @@ document.addEventListener("click", (event) => {
   }
 });
 document.addEventListener("input", (e) => {
+  if (e.target.id === "moment-search") {
+    renderMomentOptions(e.target.value);
+    return;
+  }
   if (!e.target.matches("[data-seek]")) return;
   const kind = e.target.dataset.seek;
   if (playbackKey !== kind) {

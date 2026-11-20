@@ -49,6 +49,32 @@
       </nav>
       <p class="small muted">A working concept with fictional data.</p>
     </dialog>
+    <dialog
+      id="moments-dialog"
+      class="moment-sheet"
+      aria-labelledby="moments-title"
+    >
+      <div class="dialog-top">
+        <h2 id="moments-title">Choose a moment</h2>
+        <button
+          data-close="moments-dialog"
+          aria-label="Close moment chooser"
+          class="close"
+        >
+          ×
+        </button>
+      </div>
+      <p class="small muted sheet-context">Product standup · Sample meeting</p>
+      <label class="sr-only" for="moment-search">Search moments</label>
+      <input
+        id="moment-search"
+        type="search"
+        placeholder="Search by topic or type"
+        autocomplete="off"
+      />
+      <p id="moment-results" class="small muted" role="status"></p>
+      <div id="moment-options" class="moment-options"></div>
+    </dialog>
     <dialog id="info" aria-labelledby="info-title">
       <div class="dialog-top">
         <h2 id="info-title">A space to try it.</h2>

@@ -1240,13 +1240,24 @@ dialog nav a {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+main:has(> .page-back) {
+  padding-top: 0;
+}
+.shell:has(> main > .page-back) > .site-header {
+  height: 76px;
+}
+@media (max-width: 760px) {
+  .shell:has(> main > .page-back) > .site-header {
+    height: 64px;
+  }
+}
 .page-back {
   display: flex;
   align-items: center;
   gap: 10px;
   width: fit-content;
   min-height: 44px;
-  margin: 0 0 22px;
+  margin: 0 0 6px;
   padding: 0 9px 0 0;
   color: var(--ink);
   font-size: 14px;

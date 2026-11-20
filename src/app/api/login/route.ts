@@ -14,11 +14,11 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const next = String(form.get("next") || "/");
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  // Relative redirects: behind the reverse proxy, request.url carries the internal address, not the public one.
   const back = (error: string) => {
-    const url = new URL("/login", request.url);
-    url.searchParams.set("error", error);
-    if (safeNext !== "/") url.searchParams.set("next", safeNext);
-    return Response.redirect(url, 303);
+    const params = new URLSearchParams({ error });
+    if (safeNext !== "/") params.set("next", safeNext);
+    return new Response(null, { status: 303, headers: { Location: `/login?${params}` } });
   };
 
   if (misconfigured()) return back("setup");
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   }
   failures.delete(ip);
 
-  const secure = new URL(request.url).protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+  const secure = request.headers.get("x-forwarded-proto") === "https" || new URL(request.url).protocol === "https:";
   const cookie = [
     `${SESSION_COOKIE}=${createSessionToken()}`,
     "Path=/",
@@ -44,5 +44,5 @@ export async function POST(request: Request) {
   ]
     .filter(Boolean)
     .join("; ");
-  return new Response(null, { status: 303, headers: { Location: new URL(safeNext, request.url).toString(), "Set-Cookie": cookie } });
+  return new Response(null, { status: 303, headers: { Location: safeNext, "Set-Cookie": cookie } });
 }

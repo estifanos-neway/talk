@@ -238,8 +238,14 @@ function currentSection() {
     return state.practiceSection;
   return sectionNames[state.screen] || "Today";
 }
-function contextBack(target, label, accessibleLabel) {
-  return `<div class="context-heading"><a class="context-back" href="#${target}" data-return="true" aria-label="${escape(accessibleLabel)}">${backIcon}</a><span>${escape(label)}</span></div>`;
+function backControl(target) {
+  const label =
+    target === "home"
+      ? "Home"
+      : target === "review"
+        ? "Product standup"
+        : sectionNames[target] || "Learning";
+  return `<a class="page-back" href="#${target}" data-return="true" aria-label="Back to ${escape(label)}">${backIcon}<span>${escape(label)}</span></a>`;
 }
 function updateHeader() {
   const section = currentSection();
@@ -296,7 +302,7 @@ function home() {
 }
 function review() {
   const m = moments[state.moment];
-  return `<div class="review-title"><div>${contextBack(state.reviewParent, "Product standup · Sample meeting", `Back to ${sectionNames[state.reviewParent] || "Recordings"}`)}<h1>A moment worth<br><em>another listen.</em></h1></div>${art("review-art")}</div><div class="review-layout"><button id="moment-chooser" class="moment-chooser" data-action="choose-moment" aria-haspopup="dialog" aria-controls="moments-dialog"><span><span class="chooser-position">Moment ${state.moment + 1} of ${moments.length}</span><strong>${m.title}</strong><span class="chooser-meta">${m.time} · ${m.area}</span></span><svg viewBox="0 0 20 12" aria-hidden="true"><path d="m2 2 8 8 8-8"/></svg></button><section><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full sample clip · Synthetic voice</p><details style="margin-top:22px"><summary class="small muted">Read the full clip</summary><p class="small" style="margin-top:12px">${transcript}</p></details><p class="small muted" style="margin-top:22px">${m.positive}</p><div class="review-actions"><a class="primary" href="#listen">Practise this moment</a><button class="text-button" data-action="next-moment">Next moment</button></div><p class="note">${state.moment + 1} of ${moments.length} moments · Excerpts share one sample clip.</p></section></div>`;
+  return `<div class="review-title"><div><p class="practice-meta">Product standup · Sample meeting</p><h1>A moment worth<br><em>another listen.</em></h1></div>${art("review-art")}</div><div class="review-layout"><button id="moment-chooser" class="moment-chooser" data-action="choose-moment" aria-haspopup="dialog" aria-controls="moments-dialog"><span><span class="chooser-position">Moment ${state.moment + 1} of ${moments.length}</span><strong>${m.title}</strong><span class="chooser-meta">${m.time} · ${m.area}</span></span><svg viewBox="0 0 20 12" aria-hidden="true"><path d="m2 2 8 8 8-8"/></svg></button><section><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full sample clip · Synthetic voice</p><details style="margin-top:22px"><summary class="small muted">Read the full clip</summary><p class="small" style="margin-top:12px">${transcript}</p></details><p class="small muted" style="margin-top:22px">${m.positive}</p><div class="review-actions"><a class="primary" href="#listen">Practise this moment</a><button class="text-button" data-action="next-moment">Next moment</button></div><p class="note">${state.moment + 1} of ${moments.length} moments · Excerpts share one sample clip.</p></section></div>`;
 }
 function title(first, second = "") {
   return `<div class="practice-title"><h1>${first}${second ? `<br><span>${second}</span>` : ""}</h1>${art("practice-art")}</div>`;
@@ -306,7 +312,7 @@ function practice() {
   const stage = ["listen", "change"].includes(state.screen)
     ? state.screen
     : "retry";
-  const header = `<div class="practice"><div class="stages" aria-label="Practice stages">${["listen", "change", "retry"].map((s, i) => `<span class="stage ${stage === s ? "active" : ""}" ${stage === s ? 'aria-current="step"' : ""}>${["Listen", "Change", "Retry"][i]}</span>`).join("")}</div>${contextBack(state.practiceParent, state.practiceSection === "Learning" ? `${moments[state.moment].title} · Lesson` : "Product standup · Sample meeting", state.practiceParent === "review" ? "Back to meeting" : `Back to ${sectionNames[state.practiceParent] || "Learning"}`)}`;
+  const header = `<div class="practice"><div class="stages" aria-label="Practice stages">${["listen", "change", "retry"].map((s, i) => `<span class="stage ${stage === s ? "active" : ""}" ${stage === s ? 'aria-current="step"' : ""}>${["Listen", "Change", "Retry"][i]}</span>`).join("")}</div><p class="practice-meta">${escape(state.practiceSection === "Learning" ? `${moments[state.moment].title} · Lesson` : "Product standup · Sample meeting")}</p>`;
   let content = "";
   if (state.screen === "listen")
     content = `${title("A moment worth", "another listen.")}<div class="exercise-body"><div class="context"><span class="muted">Your teammate asked</span><p>${m.question}</p></div><p class="quote context-rule">${m.excerpt}</p>${player()}<p class="player-caption">Full clip · Computer-voiced sample</p><p style="margin-top:26px">What would you change?</p><div class="practice-actions"><a href="#change" class="primary">Try a change</a><button class="text-button" data-action="replay">Hear it again</button></div><p class="note">${state.moment + 1} of 2 moments</p></div>`;
@@ -319,7 +325,7 @@ function practice() {
   return header + content + "</div>";
 }
 function completed() {
-  return `<section class="complete">${contextBack(state.practiceParent, state.practiceSection === "Learning" ? `${moments[state.moment].title} · Lesson` : "Product standup", state.practiceParent === "review" ? "Back to meeting" : "Back to your practice source")}${art("")}<span class="completion-mark">✓ Sample practice complete</span><h1>A small change.<br>A clearer thought.</h1><p class="quote">${moments[state.moment].fixed}</p><p class="muted">Try it in your next conversation. Your level stays based on evidence from your meetings.</p><div class="practice-actions"><button class="primary" data-action="next-practice">Try another moment</button><a href="#home" class="text-button">Back to your level</a></div><p class="note">Preview session only. No profile or recording was saved.</p></section>`;
+  return `<section class="complete">${art("")}<span class="completion-mark">✓ Sample practice complete</span><h1>A small change.<br>A clearer thought.</h1><p class="quote">${moments[state.moment].fixed}</p><p class="muted">Try it in your next conversation. Your level stays based on evidence from your meetings.</p><div class="practice-actions"><button class="primary" data-action="next-practice">Try another moment</button><a href="#home" class="text-button">Back to your level</a></div><p class="note">Preview session only. No profile or recording was saved.</p></section>`;
 }
 function render(focus = false) {
   stopPlayback();
@@ -333,6 +339,18 @@ function render(focus = false) {
           : state.screen === "complete"
             ? completed()
             : practice();
+  if (
+    state.screen === "review" ||
+    practiceScreens.has(state.screen) ||
+    state.screen === "complete"
+  ) {
+    main.insertAdjacentHTML(
+      "afterbegin",
+      backControl(
+        state.screen === "review" ? state.reviewParent : state.practiceParent,
+      ),
+    );
+  }
   updateHeader();
   document.title = `Talk · ${currentSection()} · Preview`;
   if (focus) main.focus({ preventScroll: true });

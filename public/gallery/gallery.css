@@ -1240,22 +1240,29 @@ dialog nav a {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.context-back {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 44px;
-  margin-left: -9px;
-  flex-shrink: 0;
+.page-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  margin: 0 0 22px;
+  padding: 0 9px 0 0;
   color: var(--ink);
+  font-size: 14px;
   text-decoration: none;
 }
-.context-back svg {
+.page-back svg {
   width: 9px;
   height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
+  flex-shrink: 0;
+}
+.page-back:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .app-index {
   position: fixed;

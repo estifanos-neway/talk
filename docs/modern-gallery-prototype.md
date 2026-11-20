@@ -65,3 +65,7 @@ Chooser verification: browser tests passed for phone bottom alignment, title/typ
 - No account, audio retention, backend, production product page or native app behavior changed.
 
 Navigation validation covers all 12 preview routes at 320, 390 and 1280 pixels, two-bar geometry, source-specific returns, selected moment/filter preservation, index close and keyboard focus, and automated WCAG A/AA scans of pages and the open index. Original audio/practice and microphone lifecycle checks are also rerun after moving the sound control.
+
+## Labelled return control
+
+The return chevron now includes its visible destination and appears once below the main logo header, before any practice-step tabs. The label and URL share the same target: Home for Today, Learning for the lesson library, Recordings for the recording library, or Product standup for the sample meeting. Meeting/lesson metadata remains a separate line after the step indicator. This replaces the previous bare chevron beside metadata; it does not change the return destinations, selected moment, or source-page scroll behavior.

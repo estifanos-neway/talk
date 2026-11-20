@@ -1,0 +1,39 @@
+Use case: ui-mockup. Create a precise high-fidelity LANDSCAPE mobile UI mockup with TWO large portrait app views side by side for Talk. The ONLY new design change is a very minimal page indicator integrated in the LOGO HEADER: "talk | Recordings". User wants to preserve clean MODERN GALLERY identity and has rejected extra breadcrumb/location rows and bottom tab bars. This is image-only exploration, not app code.
+
+REFERENCE: attached editorial-navigation sheet. Preserve the FIRST screen's meeting-review content and THIRD screen's approved editorial app-index design, while REMOVING the extra top location controls from A/B. Output two screens only. External understated captions "Meeting review" and "Index open". Small footer "Talk · Header orientation study · Sample data". No giant explanatory board title.
+
+SAME HEADER BOTH SCREENS:
+Left logo "talk" in familiar bold clean sans-serif, around 32px equivalent. Immediately to its right, a THIN LIGHT-GREY VERTICAL PIPE about 21px high, plenty of small horizontal breathing space. Then "Recordings" in a smaller quiet upright sans-serif around 16px equivalent, medium grey/dark grey and clearly subordinate to logo, same baseline. It is a NONINTERACTIVE current-section label: NO underline, chevron, pill, button background or big headline. Entire "talk | Recordings" fits on ONE line with plenty of room before menu. No second location row, breadcrumb path, current-page label or section switcher anywhere.
+Top-right EXACTLY TWO thin charcoal horizontal menu strokes, upper 28 units wide and lower 16 units wide, RIGHT edges perfectly aligned. Lower starts 12 units further right. Never equal lengths, never three strokes. Same header position and size across two screens. No thick enclosing toolbar or background strip, open page canvas.
+
+VISUAL STYLE:
+Warm off-white #FBFAF6, expressive Newsreader-like elegant serif content, clear sans-serif UI text, charcoal buttons, small original blue-sky/golden-field painterly fragment, olive only for selection. Painting only decorative artwork, all buttons/controls/text crisp unpainted. Borderless spacious editorial composition, not generic SaaS. No bottom navigation or sidebars. No phone hardware, status bar or browser chrome.
+
+LEFT MEETING REVIEW:
+Header exactly as above.
+One modest quiet underlined "Back to Today" link below with restrained spacing, NOT a location path or second navigation masthead.
+Small content metadata "Product standup · Yesterday" identifies meeting itself, not global app section.
+Huge elegant headline "A moment worth another listen." with final phrase italic and small tall sky/field art crop on right. Preserve its prominence and gallery feel from reference.
+Below a SINGLE compact lightly tinted BORDERLESS moment chooser: top small "Moment 1 of 8", title "Subject agreement", small down chevron at right. No multiple moment cards.
+Short context "Your teammate asked" and "What did you find?".
+Large serif excerpt "The users was dropping off." Keep intentional grammatical error.
+A conventional round charcoal PLAY button with a precise light grey waveform and small time "02:14".
+One clean charcoal button "Practise this moment". Everything fits within view, no excessive top padding.
+Do NOT add "Recordings / Product standup", "Meeting review" above title, duplicated page name, navigation tabs or other orientation rows. Header alone locates global section; meeting metadata locates object.
+
+RIGHT INDEX OPEN:
+Same "talk | Recordings" header and asymmetric menu, no replacement logo or active index page title in header.
+Large editorial heading "Your space." with sophisticated italic serif.
+A small quiet "Product standup" subtitle can identify the return context. REMOVE redundant "Currently in Recordings" because header already communicates it.
+Spacious four-item typographic app index:
+"Today" with small caption "Your level and next step"
+"Recordings" with small caption "Meetings and practice" — current item italic olive serif with ONE tiny olive dot
+"Learning" with small caption "Your lessons"
+"Progress" with small caption "Your improvement".
+Large finger-friendly text targets, no decorative numbers, arrows, boxes or repeated dividing lines.
+Below smaller underlined links "Connect" and "Settings".
+At right margin a modest tall blue/gold painting fragment echoing left screen, not behind text.
+At bottom clear quiet underlined "Return to Product standup".
+All app destinations visible. Preserve approved C editorial index personality and calm room, not a generic mobile settings menu.
+
+Important: show how a SMALL pipe + quiet section name solves orientation without adding a NEW navigation row. This minimal header change should leave content and page simplicity intact. All short text spelled exactly; perfect menu geometry, usable spacing, no clutter.

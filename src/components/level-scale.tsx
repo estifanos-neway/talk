@@ -15,7 +15,7 @@ export function LevelScale({ current }: { current: LevelCode | null }) {
 
   return (
     // Six equal rows that grow with the space they're given (taller phones get a taller ladder), capped so they never sprawl.
-    <ol className="relative flex h-full max-h-[420px] min-h-[216px] flex-col lg:h-[312px]" aria-label="Speaking levels">
+    <ol className="relative flex h-full max-h-[420px] min-h-[216px] flex-col lg:max-h-[560px] lg:min-h-[320px]" aria-label="Speaking levels">
       {/* The vertical rule, from the middle of the first row to the middle of the last (half a row = 1/12). */}
       <span className="absolute top-[8.333%] bottom-[8.333%] left-[104px] w-px bg-rule lg:left-[150px]" aria-hidden />
       {LEVELS.map((l) => {

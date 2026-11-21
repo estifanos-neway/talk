@@ -71,7 +71,7 @@ async function Today() {
         <div className="hidden lg:block">{actions}</div>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_76px] items-stretch gap-4 lg:contents">
-        <div className="flex flex-col justify-center lg:self-center">
+        <div className="flex flex-col justify-center lg:self-stretch lg:py-4">
           <LevelScale current={(level?.code as LevelCode) ?? null} />
         </div>
         <Artwork className="h-full min-h-[216px] lg:h-auto lg:min-h-0" sizes="(min-width: 1024px) 360px, 76px" priority position="40% 50%" />

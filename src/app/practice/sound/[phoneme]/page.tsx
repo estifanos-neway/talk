@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { BackLink } from "@/components/nav";
 import { Drill } from "@/components/drill";
 import { SectionTitle } from "@/components/ui";
 import { listSessions } from "@/lib/db";
@@ -37,9 +37,7 @@ async function Sound({ params }: { params: PageProps<"/practice/sound/[phoneme]"
   return (
     <article className="flex flex-col gap-10">
       <header className="max-w-2xl">
-        <Link href="/" className="block w-fit text-[15px] font-semibold text-ultra hover:underline">
-          Today
-        </Link>
+        <BackLink href="/" label="Today" />
         <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight">/{phoneme}/</h1>
         <p className="mt-2 text-xl">Practise {guide.sound}.</p>
         <p className="mt-4 rounded-3xl bg-paper p-5 text-lg leading-relaxed">{guide.tip}</p>

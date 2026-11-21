@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { buildModel, NO_PREFERENCES } from "../../src/lib/curriculum/model";
+import { buildPlan, rankCandidates, replanTrigger, stepsFor } from "../../src/lib/curriculum/planner";
+import { skill } from "../../src/lib/curriculum/skills";
+import { rateObs } from "./helpers";
+
+const days = ["2026-11-15", "2026-11-17", "2026-11-19"];
+const now = new Date("2026-11-21T12:00:00Z");
+const issues = (spec: [string, number, number][]) => spec.flatMap(([id, opp, err]) => days.map((d, i) => rateObs(id, d, opp, err, `rec-${i}`)));
+const states = (plan: ReturnType<typeof buildPlan>) => plan.chapters.map((c) => `${c.skill}:${c.state}`);
+
+describe("planner", () => {
+  const model = buildModel(issues([["int.answered", 6, 4], ["gram.tense", 50, 2], ["pron.vowel.ih_iy", 40, 14]]), NO_PREFERENCES, now);
+
+  it("builds a first path from the top issues", () => {
+    expect(replanTrigger(null, model, {})).toBe("first");
+    const plan = buildPlan(model, null, {}, "first", now);
+    expect(plan.chapters[0]).toMatchObject({ skill: "int.answered", state: "current" });
+    expect(plan.chapters.filter((c) => c.state === "next")).toHaveLength(1);
+    expect(plan.chapters[0].steps.at(-1)!.kind).toBe("checkpoint");
+    expect(plan.reason).toMatch(/first path/);
+  });
+
+  it("waits for 3 new recordings (or the user) before refreshing", () => {
+    const plan = buildPlan(model, null, {}, "first", now);
+    expect(replanTrigger(plan, model, {})).toBeNull();
+    expect(replanTrigger(plan, model, {}, true)).toBe("user");
+    expect(replanTrigger(plan, { ...model, recordings: model.recordings + 3 }, {})).toBe("recordings");
+  });
+
+  it("never changes the chapter in progress, even when something bigger appears", () => {
+    const first = buildPlan(model, null, {}, "first", now);
+    const current = first.chapters.find((c) => c.state === "current")!;
+    const bigger = buildModel(issues([["int.answered", 6, 1], ["pron.final_consonants", 100, 70], ["gram.tense", 50, 2], ["pron.vowel.ih_iy", 40, 14]]), NO_PREFERENCES, now);
+    const second = buildPlan(bigger, first, { [current.id]: { done: [0, 1], lastActivity: now.toISOString(), checkpointPassed: false } }, "recordings", now);
+    expect(second.chapters.find((c) => c.state === "current")!.id).toBe(current.id);
+    expect(second.chapters.find((c) => c.state === "next")!.skill).toBe("pron.final_consonants");
+    expect(second.reason).toMatch(/word endings moved ahead/);
+  });
+
+  it("moves on when the checkpoint is passed", () => {
+    const first = buildPlan(model, null, {}, "first", now);
+    const current = first.chapters.find((c) => c.state === "current")!;
+    const progress = { [current.id]: { done: [0, 1, 2, 3, 4, 5], lastActivity: now.toISOString(), checkpointPassed: true } };
+    expect(replanTrigger(first, model, progress)).toBe("chapter_done");
+    const second = buildPlan(model, first, progress, "chapter_done", now);
+    expect(second.chapters.find((c) => c.id === current.id)!.state).toBe("done");
+    expect(second.chapters.find((c) => c.state === "current")!.skill).toBe(first.chapters.find((c) => c.state === "next")!.skill);
+  });
+
+  it("sets an untouched chapter aside after 10 days", () => {
+    const first = buildPlan(model, null, {}, "first", new Date("2026-11-01T12:00:00Z"));
+    const second = buildPlan(model, first, {}, "recordings", now);
+    expect(states(second)[0]).toBe("int.answered:set_aside");
+  });
+
+  it("teaches prerequisites first", () => {
+    const m = buildModel(issues([["gram.questions", 50, 8], ["gram.word_order", 50, 3]]), NO_PREFERENCES, now);
+    expect(rankCandidates(m).map((s) => s.skill.id)).toEqual(["gram.word_order", "gram.questions"]);
+  });
+
+  it("a review is a short chapter", () => {
+    expect(stepsFor(skill("gram.tense"), true).map((s) => s.kind)).toEqual(["spot", "say", "checkpoint"]);
+  });
+
+  it("no issues, no path", () => {
+    const plan = buildPlan(buildModel([], NO_PREFERENCES, now), null, {}, "first", now);
+    expect(plan.chapters).toHaveLength(0);
+  });
+});

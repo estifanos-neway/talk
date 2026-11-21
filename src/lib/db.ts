@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { dataPath, legacyDataPath } from "./paths";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "./types";
 import { EXTRACTOR_VERSION, extractObservations, type Observation } from "./curriculum/evidence";
+import type { Plan } from "./curriculum/planner";
 
 /**
  * Phase 1 storage: one SQLite file via Node's built-in driver, so there's nothing to install or run.
@@ -87,6 +88,23 @@ function getDb(): DatabaseSync {
       PRIMARY KEY (session_id, skill)
     );
     CREATE INDEX IF NOT EXISTS observations_at ON observations (at);
+
+    -- Each version of the user's path (see src/lib/curriculum/planner.ts). Newest = highest version.
+    CREATE TABLE IF NOT EXISTS plans (
+      version    INTEGER PRIMARY KEY,
+      created_at TEXT NOT NULL,
+      plan       TEXT NOT NULL
+    );
+
+    -- Steps finished in path chapters.
+    CREATE TABLE IF NOT EXISTS step_progress (
+      chapter_id TEXT NOT NULL,
+      step_index INTEGER NOT NULL,
+      status     TEXT NOT NULL,
+      result     TEXT,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (chapter_id, step_index)
+    );
   `);
   // Added after the first release: speaker-picking data for uploaded recordings.
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
@@ -329,4 +347,37 @@ export async function listObservations(): Promise<Observation[]> {
     weight: r.weight,
     examples: JSON.parse(r.examples),
   }));
+}
+
+// --- Path ------------------------------------------------------------------------------------------
+
+export function latestPlan(): Plan | null {
+  const row = getDb().prepare("SELECT plan FROM plans ORDER BY version DESC LIMIT 1").get() as { plan: string } | undefined;
+  return row ? (JSON.parse(row.plan) as Plan) : null;
+}
+
+export function savePlan(plan: Plan) {
+  getDb().prepare("INSERT INTO plans (version, created_at, plan) VALUES (?, ?, ?)").run(plan.version, plan.createdAt, JSON.stringify(plan));
+}
+
+export interface StepProgressRow {
+  chapterId: string;
+  stepIndex: number;
+  status: "done";
+  result: unknown;
+  updatedAt: string;
+}
+
+export function listStepProgress(): StepProgressRow[] {
+  const rows = getDb().prepare("SELECT * FROM step_progress").all() as { chapter_id: string; step_index: number; status: string; result: string | null; updated_at: string }[];
+  return rows.map((r) => ({ chapterId: r.chapter_id, stepIndex: r.step_index, status: "done", result: r.result ? JSON.parse(r.result) : null, updatedAt: r.updated_at }));
+}
+
+export function saveStepProgress(chapterId: string, stepIndex: number, result: unknown) {
+  getDb()
+    .prepare(
+      `INSERT INTO step_progress (chapter_id, step_index, status, result, updated_at) VALUES (?, ?, 'done', ?, ?)
+       ON CONFLICT (chapter_id, step_index) DO UPDATE SET result = excluded.result, updated_at = excluded.updated_at`,
+    )
+    .run(chapterId, stepIndex, JSON.stringify(result ?? null), new Date().toISOString());
 }

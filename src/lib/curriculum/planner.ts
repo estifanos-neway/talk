@@ -1,0 +1,285 @@
+import type { LearnerModel, SkillState } from "./model";
+import { SKILLS_BY_ID, type Axis, type Skill } from "./skills";
+
+/**
+ * The planner: turns the learner model into a path of chapters, one skill each, made of short steps.
+ *
+ * Pure: (model, previous plan, progress, what triggered it) -> plan. Rules:
+ * - The path refreshes after every REPLAN_AFTER new recordings, or when the user asks by adding a recording. People
+ *   who meet daily and weekly are treated alike.
+ * - The chapter in progress never changes under the user. The next chapter is only swapped when a new issue clearly
+ *   outranks it. Later chapters are a soft "coming up" list.
+ * - A skill whose prerequisite is also a problem waits for it (e.g. word order before questions).
+ * - Each plan keeps a one-line reason for what changed.
+ */
+
+export const REPLAN_AFTER = 3;
+/** Chapters visible ahead: the current one, the next, and a few coming up. */
+const CHAPTERS_AHEAD = 4;
+/** A new issue must outrank the planned next chapter by this factor to replace it. */
+const SWAP_MARGIN = 1.5;
+/** A current chapter untouched this long is set aside, so the path doesn't stall. */
+const ABANDON_AFTER_DAYS = 10;
+/** After a chapter is finished, its skill stays off the path this long while real recordings show if it stuck. */
+const REST_DAYS = 14;
+
+export type StepKind =
+  | "hear" // listen to your own moment, and how it can sound
+  | "spot" // find what went wrong (before being told)
+  | "fix" // choose or make the change yourself
+  | "say" // say it again, scored
+  | "retell" // say the same thing again, shorter each time (fluency)
+  | "transfer" // use it unscripted, on a new prompt about your work
+  | "checkpoint"; // a short scored check that closes the chapter
+
+export interface StepPlan {
+  kind: StepKind;
+  /** Short title shown on the path, e.g. "Hear the difference". */
+  title: string;
+}
+
+export type ChapterState = "current" | "next" | "upcoming" | "done" | "set_aside";
+
+export interface Chapter {
+  /** Stable id: skill + the plan version it was created in. */
+  id: string;
+  skill: string;
+  state: ChapterState;
+  /** Why this chapter is here, in plain words. */
+  reason: string;
+  steps: StepPlan[];
+  /** Review chapters revisit a skill that was already worked on: fewer steps. */
+  review: boolean;
+  createdAt: string;
+  finishedAt?: string;
+}
+
+export interface Plan {
+  version: number;
+  createdAt: string;
+  /** How many recordings the model had seen when this plan was made. */
+  recordings: number;
+  /** One line on what changed since the previous plan. */
+  reason: string;
+  chapters: Chapter[];
+}
+
+export interface ChapterProgress {
+  /** Steps finished, by index. */
+  done: number[];
+  /** When the user last did a step in it. */
+  lastActivity: string | null;
+  checkpointPassed: boolean;
+}
+
+export type ReplanTrigger = "first" | "recordings" | "user" | "chapter_done";
+
+/** Whether the path should be rebuilt now. */
+export function replanTrigger(plan: Plan | null, model: LearnerModel, progress: Record<string, ChapterProgress>, userAsked = false): ReplanTrigger | null {
+  if (!plan) return model.recordings > 0 ? "first" : null;
+  const current = plan.chapters.find((c) => c.state === "current");
+  if (current && progress[current.id]?.checkpointPassed) return "chapter_done";
+  if (!current && plan.chapters.some((c) => c.state === "next")) return "chapter_done";
+  if (userAsked) return "user";
+  if (model.recordings - plan.recordings >= REPLAN_AFTER) return "recordings";
+  return null;
+}
+
+export function buildPlan(
+  model: LearnerModel,
+  previous: Plan | null,
+  progress: Record<string, ChapterProgress>,
+  trigger: ReplanTrigger,
+  now = new Date(),
+): Plan {
+  const version = (previous?.version ?? 0) + 1;
+  const at = now.toISOString();
+  const stateOf = new Map(model.states.map((s) => [s.skill.id, s]));
+  const candidates = rankCandidates(model);
+
+  const kept: Chapter[] = [];
+  const reasons: string[] = [];
+
+  // Finished and set-aside chapters stay in the history.
+  for (const c of previous?.chapters ?? []) if (c.state === "done" || c.state === "set_aside") kept.push(c);
+
+  // The current chapter: keep it unless it's finished or abandoned.
+  const prevCurrent = previous?.chapters.find((c) => c.state === "current");
+  let current: Chapter | null = null;
+  if (prevCurrent) {
+    const p = progress[prevCurrent.id];
+    const idleDays = p?.lastActivity ? (now.getTime() - new Date(p.lastActivity).getTime()) / 86_400_000 : (now.getTime() - new Date(prevCurrent.createdAt).getTime()) / 86_400_000;
+    if (p?.checkpointPassed) {
+      kept.push({ ...prevCurrent, state: "done", finishedAt: at });
+      reasons.push(`finished ${label(prevCurrent.skill)}`);
+    } else if (idleDays > ABANDON_AFTER_DAYS) {
+      kept.push({ ...prevCurrent, state: "set_aside" });
+      reasons.push(`set ${label(prevCurrent.skill)} aside for now`);
+    } else {
+      current = prevCurrent;
+    }
+  }
+
+  // Skills just finished rest for a while: the next real recordings show whether the change stuck, and if not they
+  // come back as a short review.
+  const resting = kept.filter((c) => c.state === "done" && now.getTime() - new Date(c.finishedAt ?? c.createdAt).getTime() < REST_DAYS * 86_400_000);
+  const taken = new Set<string>([...(current ? [current.skill] : []), ...resting.map((c) => c.skill)]);
+  const ahead: Chapter[] = [];
+  const newChapter = (s: SkillState, why: string): Chapter => ({
+    id: `${s.skill.id}@${version}`,
+    skill: s.skill.id,
+    state: "upcoming",
+    reason: why,
+    steps: stepsFor(s.skill, isReview(s.skill.id, kept)),
+    review: isReview(s.skill.id, kept),
+    createdAt: at,
+  });
+
+  // The planned next chapter stays unless something clearly more important appeared, or it's no longer a problem.
+  const prevNext = previous?.chapters.find((c) => c.state === "next");
+  const best = candidates.find((s) => !taken.has(s.skill.id));
+  if (prevNext && !taken.has(prevNext.skill)) {
+    const nextState = stateOf.get(prevNext.skill);
+    const stillNeeded = nextState && (nextState.status === "issue" || nextState.status === "watch");
+    const outranked = best && best.skill.id !== prevNext.skill && nextState && best.priority > nextState.priority * SWAP_MARGIN;
+    if (stillNeeded && !outranked) {
+      ahead.push(prevNext);
+      taken.add(prevNext.skill);
+    } else if (!stillNeeded) {
+      reasons.push(`${label(prevNext.skill)} improved, so it left the path`);
+    } else if (best) {
+      reasons.push(`${label(best.skill.id)} moved ahead of ${label(prevNext.skill)}`);
+    }
+  }
+
+  for (const s of candidates) {
+    if (ahead.length + (current ? 1 : 0) >= CHAPTERS_AHEAD) break;
+    if (taken.has(s.skill.id)) continue;
+    taken.add(s.skill.id);
+    ahead.push(newChapter(s, whyText(s)));
+  }
+
+  if (!current && ahead.length) current = ahead.shift()!;
+  const chapters: Chapter[] = [...kept];
+  if (current) chapters.push({ ...current, state: "current" });
+  ahead.forEach((c, i) => chapters.push({ ...c, state: i === 0 ? "next" : "upcoming" }));
+
+  const previousSkills = new Set(previous?.chapters.filter((c) => c.state !== "done" && c.state !== "set_aside").map((c) => c.skill));
+  const added = chapters.filter((c) => (c.state === "next" || c.state === "upcoming") && !previousSkills.has(c.skill));
+  if (previous && added.length && !reasons.some((r) => r.includes("moved ahead"))) reasons.push(`added ${added.map((c) => label(c.skill)).join(", ")}`);
+
+  return {
+    version,
+    createdAt: at,
+    recordings: model.recordings,
+    reason: reasonFor(trigger, reasons, chapters),
+    chapters,
+  };
+}
+
+/**
+ * Skills worth a chapter, best first: issues, then "watch" skills, with prerequisites moved in front of the skills
+ * that depend on them.
+ */
+export function rankCandidates(model: LearnerModel): SkillState[] {
+  const pool = model.states.filter((s) => s.status === "issue" || (s.status === "watch" && s.priority > 0)).sort((a, b) => b.priority - a.priority);
+  const inPool = new Map(pool.map((s) => [s.skill.id, s]));
+  const ordered: SkillState[] = [];
+  const placed = new Set<string>();
+  const place = (s: SkillState, depth = 0) => {
+    if (placed.has(s.skill.id) || depth > 5) return;
+    for (const pre of s.skill.after ?? []) {
+      const p = inPool.get(pre);
+      if (p) place(p, depth + 1);
+    }
+    placed.add(s.skill.id);
+    ordered.push(s);
+  };
+  pool.forEach((s) => place(s));
+  return ordered;
+}
+
+/** The steps of a chapter: the same ladder for every skill, with each area's best kind of practice. */
+export function stepsFor(skill: Skill, review = false): StepPlan[] {
+  const ladder = LADDERS[skill.axis](skill);
+  if (!review) return ladder;
+  // A review keeps one hearing step, one practice step and the checkpoint.
+  return [ladder[0], ladder.find((s) => s.kind === "say" || s.kind === "retell") ?? ladder[1], ladder[ladder.length - 1]];
+}
+
+const LADDERS: Record<Axis, (s: Skill) => StepPlan[]> = {
+  pronunciation: (s) =>
+    s.id === "pron.phrasing" || s.id === "pron.intonation"
+      ? [
+          { kind: "hear", title: "Hear yourself" },
+          { kind: "spot", title: "Spot the flat or broken phrase" },
+          { kind: "say", title: "Say it with shape" },
+          { kind: "say", title: "Two more sentences" },
+          { kind: "transfer", title: "Say it your way" },
+          { kind: "checkpoint", title: "Checkpoint" },
+        ]
+      : [
+          { kind: "hear", title: "Hear the difference" },
+          { kind: "spot", title: "Which one did you hear?" },
+          { kind: "say", title: "Say your words" },
+          { kind: "say", title: "Say it in a sentence" },
+          { kind: "transfer", title: "Say it your way" },
+          { kind: "checkpoint", title: "Checkpoint" },
+        ],
+  grammar: () => [
+    { kind: "spot", title: "Spot the slip" },
+    { kind: "fix", title: "Fix it yourself" },
+    { kind: "say", title: "Say it right" },
+    { kind: "fix", title: "Two more like it" },
+    { kind: "transfer", title: "Use it your way" },
+    { kind: "checkpoint", title: "Checkpoint" },
+  ],
+  vocabulary: () => [
+    { kind: "spot", title: "Spot the weaker word" },
+    { kind: "fix", title: "Pick a better one" },
+    { kind: "say", title: "Say it" },
+    { kind: "transfer", title: "Use it your way" },
+    { kind: "checkpoint", title: "Checkpoint" },
+  ],
+  fluency: (s) =>
+    s.id === "flu.pace"
+      ? [
+          { kind: "hear", title: "Hear your pace" },
+          { kind: "say", title: "Read at a steady pace" },
+          { kind: "retell", title: "Tell it again, calmly" },
+          { kind: "checkpoint", title: "Checkpoint" },
+        ]
+      : [
+          { kind: "hear", title: "Hear yourself" },
+          { kind: "retell", title: "Tell it in 60 seconds" },
+          { kind: "retell", title: "Again in 45" },
+          { kind: "retell", title: "And in 30" },
+          { kind: "checkpoint", title: "Checkpoint" },
+        ],
+  structure: () => [
+    { kind: "hear", title: "Hear the question" },
+    { kind: "spot", title: "What was missing?" },
+    { kind: "fix", title: "Put it in order" },
+    { kind: "say", title: "Answer it again" },
+    { kind: "transfer", title: "A new question" },
+    { kind: "checkpoint", title: "Checkpoint" },
+  ],
+};
+
+function isReview(skillId: string, history: Chapter[]): boolean {
+  return history.some((c) => c.skill === skillId && c.state === "done");
+}
+
+function whyText(s: SkillState): string {
+  const ex = s.examples[0]?.text;
+  const often = s.persistence >= 0.6 ? "in most of your recent recordings" : "in several recordings";
+  return ex ? `It came up ${often}, e.g. "${ex}".` : `It came up ${often}.`;
+}
+
+function reasonFor(trigger: ReplanTrigger, reasons: string[], chapters: Chapter[]): string {
+  if (trigger === "first") return chapters.length ? "Your first path, built from your recordings so far." : "Not enough recordings yet to build a path.";
+  const lead = trigger === "user" ? "Refreshed with your new recording" : trigger === "chapter_done" ? "Chapter finished" : `Refreshed after ${REPLAN_AFTER} new recordings`;
+  return reasons.length ? `${lead}: ${reasons.join("; ")}.` : `${lead}; nothing needed to change.`;
+}
+
+const label = (id: string) => SKILLS_BY_ID.get(id)?.label.toLowerCase() ?? id;

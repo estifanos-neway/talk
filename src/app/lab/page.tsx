@@ -1,0 +1,205 @@
+import { Suspense } from "react";
+import { revalidatePath } from "next/cache";
+import { getCurriculum, requestReplan, setPreferences } from "@/lib/curriculum/service";
+import type { SkillState } from "@/lib/curriculum/model";
+import { AXIS_LABEL, ROLE_LABEL, SKILL_LIST, type Axis, type Role } from "@/lib/curriculum/skills";
+
+/**
+ * Behind the scenes: what the curriculum sees. Not linked from the menu; it's for checking the skill model and the
+ * path against your own judgement while the curriculum is being tuned.
+ */
+export default function LabPage() {
+  return (
+    <Suspense fallback={<div className="screen" />}>
+      <Lab />
+    </Suspense>
+  );
+}
+
+const STATUS: Record<SkillState["status"], { label: string; className: string }> = {
+  issue: { label: "Issue", className: "bg-bad-soft text-bad" },
+  watch: { label: "Watching", className: "bg-warn-soft text-warn" },
+  fine: { label: "Fine", className: "bg-tint text-olive" },
+  too_early: { label: "Too early", className: "bg-tint text-muted" },
+  no_evidence: { label: "Not seen", className: "bg-tint text-muted" },
+  unmeasured: { label: "Not measured yet", className: "bg-tint text-muted" },
+};
+
+async function savePreferences(form: FormData) {
+  "use server";
+  const focus = form.getAll("focus").map(String) as Axis[];
+  const role = (String(form.get("role") || "") || null) as Role | null;
+  const accentOk = String(form.get("accentOk") || "")
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  setPreferences({ focus, role, accentOk });
+  revalidatePath("/lab");
+}
+
+async function refreshPath() {
+  "use server";
+  requestReplan();
+  revalidatePath("/lab");
+}
+
+function value(s: SkillState) {
+  if (s.estimate === null) return "–";
+  return s.skill.kind === "rate" ? `${(s.estimate * 100).toFixed(1)}%` : `${Math.round(s.estimate)}/100`;
+}
+
+function range(s: SkillState) {
+  if (s.low === null || s.high === null) return "";
+  return s.skill.kind === "rate" ? `${(s.low * 100).toFixed(1)}–${(s.high * 100).toFixed(1)}%` : `${Math.round(s.low)}–${Math.round(s.high)}`;
+}
+
+async function Lab() {
+  const { model, plan, progress, preferences } = await getCurriculum();
+  const axes = Object.keys(AXIS_LABEL) as Axis[];
+
+  return (
+    <div className="flex flex-col gap-12 pt-2 pb-16 lg:pt-4">
+      <header className="flex flex-col gap-3">
+        <h1 className="serif text-[clamp(44px,12vw,60px)] italic lg:text-[84px]">What Talk sees.</h1>
+        <p className="max-w-[60ch] text-[16px] text-muted">
+          The skill model and path, built from {model.recordings} recording{model.recordings === 1 ? "" : "s"}. An issue needs at least 3 recordings on 2 different days.
+        </p>
+      </header>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="serif text-[32px]">Top issues</h2>
+        {model.topIssues.length === 0 && <p className="text-muted">None yet. Talk needs a few more recordings before it calls anything an issue.</p>}
+        <ol className="grid gap-3 lg:grid-cols-3">
+          {model.topIssues.map((s) => (
+            <li key={s.skill.id} className="rounded-[9px] bg-tint p-5">
+              <p className="text-[13px] text-muted">{AXIS_LABEL[s.skill.axis]}</p>
+              <p className="serif text-[26px] leading-tight">{s.skill.label}</p>
+              <p className="mt-1 text-[14px] text-muted">{s.skill.description}</p>
+              <ul className="mt-3 flex flex-col gap-1.5 text-[14px]">
+                {s.examples.slice(0, 3).map((e, i) => (
+                  <li key={i}>
+                    “{e.text}”{e.better ? <span className="text-olive"> → {e.better}</span> : null}
+                    {e.detail && !e.better ? <span className="text-muted"> ({e.detail})</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="serif text-[32px]">Path {plan ? <span className="text-[18px] text-muted">version {plan.version}</span> : null}</h2>
+          <form action={refreshPath}>
+            <button className="rounded-full bg-tint px-4 py-2 text-[14px] font-medium hover:bg-tint-strong">Refresh on next visit</button>
+          </form>
+        </div>
+        {plan && <p className="text-[15px] text-muted">{plan.reason}</p>}
+        <ol className="flex flex-col gap-2">
+          {(plan?.chapters ?? [])
+            .filter((c) => c.state !== "set_aside")
+            .map((c) => {
+              const skill = SKILL_LIST.find((s) => s.id === c.skill);
+              const done = progress[c.id]?.done ?? [];
+              return (
+                <li key={c.id} className={`rounded-[9px] p-4 ${c.state === "current" ? "bg-olive text-white" : "bg-tint"}`}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-[18px] font-medium">
+                      {skill?.label ?? c.skill}
+                      {c.review ? " (review)" : ""}
+                    </p>
+                    <p className="text-[13px] opacity-75">{c.state.replace("_", " ")}</p>
+                  </div>
+                  <p className="text-[14px] opacity-80">{c.reason}</p>
+                  <p className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
+                    {c.steps.map((st, i) => (
+                      <span key={i} className={`rounded-full px-2.5 py-0.5 ${done.includes(i) ? "line-through opacity-60" : ""} ${c.state === "current" ? "bg-white/15" : "bg-paper"}`}>
+                        {st.title}
+                      </span>
+                    ))}
+                  </p>
+                </li>
+              );
+            })}
+        </ol>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="serif text-[32px]">Focus</h2>
+        <form action={savePreferences} className="flex flex-col gap-4 rounded-[9px] bg-tint p-5">
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-2 text-[14px] text-muted">Areas to focus on (their skills count double)</legend>
+            {axes.map((a) => (
+              <label key={a} className="flex items-center gap-2 rounded-full bg-paper px-3 py-1.5 text-[14px]">
+                <input type="checkbox" name="focus" value={a} defaultChecked={preferences.focus.includes(a)} />
+                {AXIS_LABEL[a]}
+              </label>
+            ))}
+          </fieldset>
+          <label className="flex flex-col gap-1 text-[14px]">
+            <span className="text-muted">Role goal</span>
+            <select name="role" defaultValue={preferences.role ?? ""} className="max-w-[340px] rounded-[6px] bg-paper px-3 py-2">
+              <option value="">None</option>
+              {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-[14px]">
+            <span className="text-muted">Sounds that are just your accent (e.g. th, dh, r)</span>
+            <input name="accentOk" defaultValue={preferences.accentOk.join(", ")} className="max-w-[340px] rounded-[6px] bg-paper px-3 py-2" />
+          </label>
+          <button className="self-start rounded-full bg-ink px-5 py-2.5 text-[15px] font-medium text-white">Save and refresh the path</button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-6">
+        <h2 className="serif text-[32px]">Every skill</h2>
+        {axes.map((axis) => (
+          <div key={axis} className="flex flex-col gap-2">
+            <h3 className="text-[17px] font-medium">{AXIS_LABEL[axis]}</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-[14px]">
+                <thead className="text-muted">
+                  <tr>
+                    <th className="py-1.5 pr-3 font-normal">Skill</th>
+                    <th className="py-1.5 pr-3 font-normal">Status</th>
+                    <th className="py-1.5 pr-3 font-normal">Estimate</th>
+                    <th className="py-1.5 pr-3 font-normal">90% range</th>
+                    <th className="py-1.5 pr-3 font-normal">Evidence</th>
+                    <th className="py-1.5 pr-3 font-normal">Trend</th>
+                    <th className="py-1.5 font-normal">Priority</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {model.states
+                    .filter((s) => s.skill.axis === axis)
+                    .map((s) => (
+                      <tr key={s.skill.id} className="border-t border-rule align-top">
+                        <td className="py-2 pr-3">
+                          {s.skill.label}
+                          <span className="block text-[12px] text-muted">{s.skill.id}</span>
+                        </td>
+                        <td className="py-2 pr-3">
+                          <span className={`rounded-full px-2 py-0.5 text-[12px] ${STATUS[s.status].className}`}>{STATUS[s.status].label}</span>
+                        </td>
+                        <td className="py-2 pr-3">{value(s)}</td>
+                        <td className="py-2 pr-3 text-muted">{range(s)}</td>
+                        <td className="py-2 pr-3 text-muted">
+                          {s.recordings ? `${s.recordings} rec., ${s.days} day${s.days === 1 ? "" : "s"}${s.skill.kind === "rate" ? `, ${Math.round(s.errors * 10) / 10}/${Math.round(s.opportunities)}` : ""}` : ""}
+                        </td>
+                        <td className="py-2 pr-3 text-muted">{s.trend ?? ""}</td>
+                        <td className="py-2">{s.priority ? s.priority.toFixed(2) : ""}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}

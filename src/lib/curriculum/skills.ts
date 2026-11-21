@@ -221,7 +221,7 @@ export const SKILL_LIST: Skill[] = [
     label: "Precise words",
     description: "Choosing the word that says exactly what you mean, and natural word pairs like 'make a decision'.",
     kind: "rate",
-    impact: 2,
+    impact: 1,
     roles: ["sales", "leader"],
     flagAt: 0.05,
     clearAt: 0.02,

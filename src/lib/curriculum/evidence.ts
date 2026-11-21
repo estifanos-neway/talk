@@ -5,7 +5,7 @@ import { GRAMMAR_SKILL_IDS, SKILL_FOR_PHONEME, SKILLS_BY_ID } from "./skills";
  * Turns one analysed recording into evidence per skill ("observations"). Pure and deterministic: it only reads the
  * stored report, so every recording can be re-scored for free whenever these rules change (bump EXTRACTOR_VERSION).
  */
-export const EXTRACTOR_VERSION = 2;
+export const EXTRACTOR_VERSION = 3;
 
 export interface EvidenceExample {
   /** What was said, e.g. the word or the sentence. */
@@ -126,8 +126,8 @@ export function extractObservations(rec: RecordingForEvidence): Observation[] {
   // --- Vocabulary ---------------------------------------------------------------------------------------------
   const suggestions = coach?.vocabularySuggestions ?? [];
   // Only real problems count; "upgrades" are fine words that could be better. Older analyses don't say which, so
-  // each of their suggestions counts as half a mistake.
-  const vocabWeight = (s: (typeof suggestions)[number]) => (s.issue === "wrong" ? 1 : s.issue === "unnatural" ? 0.5 : s.issue === "upgrade" ? 0 : 0.5);
+  // each of their suggestions counts as a third of a mistake.
+  const vocabWeight = (s: (typeof suggestions)[number]) => (s.issue === "wrong" ? 1 : s.issue === "unnatural" ? 0.5 : s.issue === "upgrade" ? 0 : 0.3);
   const vocabProblems = suggestions.filter((s) => vocabWeight(s) > 0);
   rate(
     "voc.word_choice",

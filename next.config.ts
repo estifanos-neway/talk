@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Static preview folders in /public: let their short addresses open the folder's index page.
   async redirects() {
-    return ["/concepts", "/mockups/path", "/gallery", "/mockups"].map((source) => ({
+    return ["/concepts", "/mockups/path", "/mockups/path-v2", "/gallery", "/mockups"].map((source) => ({
       source,
       destination: `${source}/index.html`,
       permanent: false,

@@ -20,6 +20,8 @@ export interface Skill {
   axis: Axis;
   /** Short name the user sees, e.g. "Ship or sheep". */
   label: string;
+  /** What a chapter on it asks the user to do, as its title on the path: at most 6 words, e.g. "Answer first, then explain". */
+  action: string;
   /** One plain sentence on what it is. */
   description: string;
   kind: EvidenceKind;
@@ -42,7 +44,7 @@ export interface Skill {
 }
 
 // Pronunciation rates are "share of this sound's occurrences scored below 60 by Azure".
-const pron = (id: string, label: string, description: string, phonemes: string[], impact: 1 | 2 | 3): Skill => ({
+const pron = (id: string, label: string, description: string, phonemes: string[], impact: 1 | 2 | 3): Omit<Skill, "action"> => ({
   id,
   axis: "pronunciation",
   label,
@@ -57,7 +59,7 @@ const pron = (id: string, label: string, description: string, phonemes: string[]
 });
 
 // Grammar rates are "mistakes per clause" (about 8 words), so the thresholds are small.
-const gram = (id: string, label: string, description: string, impact: 1 | 2 | 3, after?: string[]): Skill => ({
+const gram = (id: string, label: string, description: string, impact: 1 | 2 | 3, after?: string[]): Omit<Skill, "action"> => ({
   id,
   axis: "grammar",
   label,
@@ -71,7 +73,7 @@ const gram = (id: string, label: string, description: string, impact: 1 | 2 | 3,
   measured: true,
 });
 
-export const SKILL_LIST: Skill[] = [
+const SKILL_DEFS: Omit<Skill, "action">[] = [
   // --- Pronunciation: vowel and consonant contrasts --------------------------------------------------------------
   pron("pron.vowel.ih_iy", "Ship or sheep", "The short 'i' in sit and the long 'ee' in seat.", ["ih", "iy"], 3),
   pron("pron.vowel.ae_eh", "Bad or bed", "The open 'a' in cat and the 'e' in bed.", ["ae", "eh"], 3),
@@ -288,6 +290,53 @@ export const SKILL_LIST: Skill[] = [
     measured: true,
   },
 ];
+
+/** Chapter titles: what the user will do. Kept short on purpose; a test checks the length. */
+const ACTIONS: Record<string, string> = {
+  "pron.vowel.ih_iy": "Tell “ship” from “sheep”",
+  "pron.vowel.ae_eh": "Tell “bad” from “bed”",
+  "pron.vowel.uh_uw": "Tell “full” from “fool”",
+  "pron.vowel.ah_aa_ao": "Tell “cut” from “cot”",
+  "pron.vowel.weak": "Relax the small vowels",
+  "pron.vowel.glides": "Let long vowels glide",
+  "pron.cons.l_r": "Make L and R distinct",
+  "pron.cons.v_w_b": "Keep V, W and B apart",
+  "pron.cons.s_z_sh": "Sharpen S, Z and SH",
+  "pron.cons.ch_j_y": "Sharpen CH, J and Y",
+  "pron.cons.stops": "Pop your P, T and K",
+  "pron.cons.nasals": "Hum your M, N and NG",
+  "pron.cons.f_h": "Breathe out F and H",
+  "pron.cons.th": "Soften your TH",
+  "pron.final_consonants": "Finish your words",
+  "pron.word_stress": "Stress the right syllable",
+  "pron.phrasing": "Pause between ideas",
+  "pron.intonation": "Let your voice rise and fall",
+  "flu.fillers": "Pause instead of saying “um”",
+  "flu.pausing": "Keep going through the gaps",
+  "flu.pace": "Slow down so people can follow",
+  "flu.smoothness": "Speak in smooth runs",
+  "gram.tense": "Get the timing right",
+  "gram.agreement": "Match the verb to the subject",
+  "gram.articles": "Pick a, an or the",
+  "gram.prepositions": "Choose the right small word",
+  "gram.plurals": "Get one and many right",
+  "gram.word_order": "Put words in order",
+  "gram.questions": "Ask questions the English way",
+  "gram.verb_patterns": "Use the right verb form",
+  "gram.word_forms": "Pick the right word form",
+  "gram.missing_words": "Say the whole sentence",
+  "gram.pronouns": "Make clear who you mean",
+  "gram.conditionals": "Get your “if” sentences right",
+  "voc.word_choice": "Find the precise word",
+  "voc.range": "Vary your words",
+  "disc.structure": "Give it a clear shape",
+  "disc.main_point_first": "Lead with your main point",
+  "disc.concise": "Say it in fewer words",
+  "int.answered": "Answer first, then explain",
+  "int.listener_fit": "Speak to your listeners",
+};
+
+export const SKILL_LIST: Skill[] = SKILL_DEFS.map((s) => ({ ...s, action: ACTIONS[s.id] ?? s.label }));
 
 export const SKILLS_BY_ID = new Map(SKILL_LIST.map((s) => [s.id, s]));
 

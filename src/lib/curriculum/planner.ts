@@ -1,6 +1,7 @@
 import type { Observation } from "./evidence";
 import type { LearnerModel, SkillState } from "./model";
 import { SKILLS_BY_ID, type Axis, type Skill } from "./skills";
+import { changedPart } from "./text";
 
 /**
  * The planner: turns the learner model into a path of chapters, one skill each, made of short steps.
@@ -50,6 +51,10 @@ export interface Chapter {
   /** Stable id: skill + the plan version it was created in. */
   id: string;
   skill: string;
+  /** Title on the path: what the user will do (from the skill), e.g. "Answer first, then explain". */
+  title: string;
+  /** One short line from the user's own speech, e.g. "“users was” → “users were”" or "187 words a minute". */
+  line: string;
   state: ChapterState;
   /** Why this chapter is here, in plain words. */
   reason: string;
@@ -139,6 +144,8 @@ export function buildPlan(
   const newChapter = (s: SkillState, why: string): Chapter => ({
     id: `${s.skill.id}@${version}`,
     skill: s.skill.id,
+    title: s.skill.action,
+    line: chapterLine(s),
     state: "upcoming",
     reason: why,
     steps: stepsFor(s.skill, isReview(s.skill.id, kept)),
@@ -351,6 +358,42 @@ const LADDERS: Record<Axis, (s: Skill) => StepPlan[]> = {
     { kind: "checkpoint", title: "Checkpoint" },
   ],
 };
+
+/** Lines under chapter titles never run longer than this, so the path stays calm on a phone. */
+export const MAX_LINE = 38;
+
+/**
+ * The short line under a chapter title, from the user's own speech: the slip and its fix, the words that weren't
+ * clear, a number, or how often it happened. Falls back to something shorter whenever the first choice is too long.
+ */
+export function chapterLine(s: SkillState): string {
+  const fits = (t: string) => t.length <= MAX_LINE;
+  const { axis, id } = s.skill;
+  if (axis === "grammar" || axis === "vocabulary") {
+    for (const e of s.examples) {
+      if (!e.better || e.better === e.text) continue;
+      const { wrong, right } = changedPart(e.text, e.better);
+      const line = `“${wrong}” → “${right}”`;
+      if (fits(line)) return line;
+    }
+  }
+  if (axis === "pronunciation" && (s.skill.phonemes || id === "pron.final_consonants")) {
+    const ws = [...new Set(s.examples.map((e) => e.text.toLowerCase()).filter((w) => /^[a-z'’-]+$/.test(w)))];
+    for (const line of [`Unclear in “${ws[0]}” and “${ws[1]}”`, `Unclear in “${ws[0]}”`]) if (!line.includes("undefined") && fits(line)) return line;
+  }
+  if (id === "flu.pace") {
+    const t = s.examples.find((e) => /words a minute/.test(e.text))?.text;
+    if (t && fits(t)) return t;
+  }
+  if ((id === "flu.fillers" || id === "flu.pausing") && s.estimate !== null) {
+    // Rate per word, at a typical 140 words a minute.
+    const perMinute = Math.max(1, Math.round(s.estimate * 140));
+    return id === "flu.fillers" ? `About ${perMinute} filler${perMinute === 1 ? "" : "s"} a minute` : `About ${perMinute} long pause${perMinute === 1 ? "" : "s"} a minute`;
+  }
+  const recent = Math.min(5, s.recordings);
+  const bad = Math.max(1, Math.round(s.persistence * recent));
+  return recent ? `In ${bad} of your last ${recent} recordings` : s.skill.label;
+}
 
 function isReview(skillId: string, history: Chapter[]): boolean {
   return history.some((c) => c.skill === skillId && c.state === "done");

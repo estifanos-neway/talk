@@ -140,12 +140,12 @@ async function Lab() {
                 <li key={c.id} className={`rounded-[9px] p-4 ${c.state === "current" ? "bg-olive text-white" : "bg-tint"}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-[18px] font-medium">
-                      {skill?.label ?? c.skill}
+                      {c.title ?? skill?.action ?? c.skill}
                       {c.review ? " (review)" : ""}
                     </p>
                     <p className="text-[13px] opacity-75">{c.state.replace("_", " ")}</p>
                   </div>
-                  <p className="text-[14px] opacity-80">{c.reason}</p>
+                  <p className="text-[14px] opacity-80">{c.line ?? c.reason}</p>
                   {c.state !== "done" && <ChapterExercises id={c.id} light={c.state === "current"} />}
                   <p className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
                     {c.steps.map((st, i) => (

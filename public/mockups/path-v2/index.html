@@ -187,7 +187,10 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 .rung.done-group .dot { width: 14px; height: 14px; border: 0; background: none; }
 .lvl.done-group .token { width: 40px; height: 40px; }
 /* Reading order: finished at the top, then where you are, then what's ahead */
-body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-content: flex-end; }
+.ladder, .levels { flex-direction: column-reverse !important; justify-content: space-evenly !important; flex: 1 1 auto !important; max-height: 540px; }
+.levels::before { top: 30px; bottom: 30px; }
+.lvl .mark { font-family: var(--sans); letter-spacing: 0; }
+.rung .name { font-size: 19px; }
 /* Long text: titles may wrap to 2 lines (3 for the current one); the line from your speech stays on one line
    except on the current chapter, where it gets 2 lines */
 .rung .name > span:first-child, .lvl .label > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -195,6 +198,19 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
 .rung .ex, .lvl .mark { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rung.now .ex { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .rung .name, .lvl .label { min-width: 0; }
+
+/* The current chapter is the button */
+.nowlink { display: block; color: inherit; text-decoration: none; border-radius: 10px; margin: -6px -10px; padding: 6px 10px; transition: background .15s; }
+.nowlink:hover { background: var(--tint); }
+.rung.now { grid-template-columns: 24px 1fr auto; }
+.gomark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--olive); color: #fff; box-shadow: 0 0 0 5px var(--olive-soft); transition: transform .15s; }
+.gomark:hover { transform: scale(1.06); }
+.prog { display: flex; gap: 4px; margin-top: 10px; max-width: 200px; }
+.prog i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.prog i.d { background: var(--ink); }
+.prog i.n { background: var(--olive); }
+.lvl.now a.token { text-decoration: none; }
+.lvl.now .token .play { width: 40px; height: 40px; background: #fbfaf6e6; color: var(--ink); }
 
 /* Sheet: the whole path (C) */
 .sheet { position: fixed; inset: 0; background: #0005; display: none; z-index: 40; align-items: flex-end; justify-content: center; }
@@ -222,24 +238,18 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
   <!-- ===================== A. LADDER ===================== -->
   <section class="view" id="a">
     <div class="a-grid">
-      <div style="display:flex;flex-direction:column;min-height:0">
+      <div style="display:flex;flex-direction:column;flex:1;min-height:0">
         <h1 class="serif a-title">Your path.</h1>
         <div style="margin:-4px 0 10px"><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span></div>
         <ol class="ladder">
-          <li class="rung up"><span class="dot"></span><span class="name"><span data-long="Make it clear whether you mean one thing or several">Slow down so people can follow</span><span class="ex" data-long="You spoke at 187 words a minute in Tuesday's planning call, faster than most people can follow on a video call">187 words a minute in your last call</span></span><span class="tag"></span></li>
-          <li class="rung up"><span class="dot"></span><span class="name"><span>Match the verb to who's doing it</span><span class="ex" data-long="“the users that signed up last week was dropping off after the first screen”">“the users <s>was</s> were”</span></span><span class="tag"></span></li>
+          <li class="rung up"><span class="dot"></span><span class="name"><span>Slow down so people can follow</span><span class="ex">187 words a minute</span></span><span class="tag"></span></li>
+          <li class="rung up"><span class="dot"></span><span class="name"><span>Match the verb to the subject</span><span class="ex">“users <s>was</s> were”</span></span><span class="tag"></span></li>
           <li class="rung up"><span class="dot"></span><span class="name"><span>Drop the extra “more”</span><span class="ex">“<s>more</s> shorter”</span></span><span class="tag">next</span></li>
-          <li class="rung now"><span class="dot"></span><span class="name"><span data-long="Answer the question first, then give the reasons and the background">Answer first, then explain</span><span class="ex" data-long="Your manager asked whether anything was blocking you, and you spent forty seconds on how the onboarding flow changed before saying the design review is the blocker">They asked what's blocking you; you started with the backstory</span></span><span class="tag" style="color:var(--olive)">step 3 of 6</span></li>
+          <li class="rung now"><span class="dot"></span><a class="name nowlink" href="#step"><span>Answer first, then explain</span><span class="ex">You started with the backstory</span><span class="prog" aria-label="Step 3 of 6"><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i></span></a><a class="gomark" href="#step" aria-label="Continue: step 3 of 6"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></a></li>
           <li class="rung done-group"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#626744"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><button class="name" onclick="this.closest('ol').classList.toggle('open')"><span>2 finished</span><span class="ex">Tap to see them</span></button><span class="tag"></span></li>
-          <li class="rung review finished"><span class="dot"></span><span class="name"><span data-long="Say the last sound of every word, especially t, d and s">Finish your words</span><span class="ex">“wan’” → “want”</span></span><span class="tag">review in 2 days</span></li>
+          <li class="rung review finished"><span class="dot"></span><span class="name"><span>Finish your words</span><span class="ex">“wan’” → “want”</span></span><span class="tag">review in 2 days</span></li>
           <li class="rung mastered finished"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#626744"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><span class="name"><span>Pause instead of saying “um”</span><span class="ex">9 a minute → 3</span></span><span class="tag">mastered</span></li>
         </ol>
-        <div class="a-mobile-detail">
-          <div class="stones" aria-label="Steps in this chapter">
-            <span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span>
-          </div>
-          <button class="go"><span class="play"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Put your answer in order</small></span></button>
-        </div>
       </div>
 
       <div class="a-desk a-detail" style="flex-direction:column;justify-content:center">
@@ -253,10 +263,7 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
             <div class="quote">“So we decided to make the steps shorter and we added a progress bar.”</div>
           </div>
         </div>
-        <div class="stones" aria-label="Steps in this chapter">
-          <span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span>
-        </div>
-        <button class="go" style="max-width:420px"><span class="play"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Step 3: put your answer in order</small></span></button>
+
       </div>
       <div class="a-side art"></div>
     </div>
@@ -277,7 +284,7 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
         <div class="stones"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div>
       </div>
       <div class="frame up"><div class="canvas"><span class="badge">Next</span><div class="said">“more shorter”</div></div><div class="plaque"><b>Drop the extra “more”</b>In 5 recordings</div></div>
-      <div class="frame up"><div class="canvas"><div class="said">“the users was”</div></div><div class="plaque"><b>Match the verb to who's doing it</b>In 4 recordings</div></div>
+      <div class="frame up"><div class="canvas"><div class="said">“the users was”</div></div><div class="plaque"><b>Match the verb to the subject</b>In 4 recordings</div></div>
       <div class="frame up"><div class="canvas"><div class="said">187 words a minute</div></div><div class="plaque"><b>Slow down so people can follow</b>A little fast to follow</div></div>
     </div>
     <div class="b-foot">
@@ -330,20 +337,18 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
       <div style="display:flex;flex-direction:column;flex:1;min-height:0;gap:14px">
         <div class="d-head" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><h1 class="serif d-title">Your path.</h1><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span></div>
         <ol class="levels">
-          <li class="lvl up"><span class="token" style="--pos:95% 30%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></span><span class="label"><span data-long="Make it clear whether you mean one thing or several">Slow down so people can follow</span><span class="mark" data-long="You spoke at 187 words a minute in Tuesday's planning call, faster than most people can follow on a video call">187 words a minute in your last call</span></span></li>
-          <li class="lvl up"><span class="token" style="--pos:80% 75%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label"><span>Match the verb to who's doing it</span><span class="mark" data-long="“the users that signed up last week was dropping off after the first screen”">“the users <s>was</s> were”</span></span></li>
+          <li class="lvl up"><span class="token" style="--pos:95% 30%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></span><span class="label"><span>Slow down so people can follow</span><span class="mark">187 words a minute</span></span></li>
+          <li class="lvl up"><span class="token" style="--pos:80% 75%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label"><span>Match the verb to the subject</span><span class="mark">“users <s>was</s> were”</span></span></li>
           <li class="lvl up"><span class="token" style="--pos:65% 40%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Drop the extra “more”<span class="mark">“<s>more</s> shorter” · next</span></span></li>
-          <li class="lvl now"><span class="token" style="--pos:45% 70%"><svg class="ring" viewBox="0 0 82 82"><circle cx="41" cy="41" r="38" fill="none" stroke="#e6e7dc" stroke-width="4"/><circle cx="41" cy="41" r="38" fill="none" stroke="#626744" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 238.8" transform="rotate(-90 41 41)"/></svg><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button></span><span class="label"><span data-long="Answer the question first, then give the reasons and the background">Answer first, then explain</span><span class="say-chip"><button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>“…shorter and we added a progress bar.”</span></span></li>
+          <li class="lvl now"><a class="token" href="#step" style="--pos:45% 70%" aria-label="Continue: step 3 of 6"><svg class="ring" viewBox="0 0 82 82"><circle cx="41" cy="41" r="38" fill="none" stroke="#e6e7dc" stroke-width="4"/><circle cx="41" cy="41" r="38" fill="none" stroke="#626744" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 238.8" transform="rotate(-90 41 41)"/></svg><span class="play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span></a><a class="label nowlink" href="#step"><span>Answer first, then explain</span><span class="mark">You started with the backstory · step 3 of 6</span></a></li>
           <li class="lvl done-group"><span class="token" style="--pos:15% 60%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 12.5 4 4 8-9"/></svg></span><button class="label" onclick="this.closest('ol').classList.toggle('open')">2 finished<span class="mark">Tap to see them</span></button></li>
           <li class="lvl review finished"><span class="token" style="--pos:25% 35%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.3l2 1.3"/></svg></span></span><span class="label">Finish your words<span class="mark">“wan’” → “want” · review in 2 days</span></span></li>
           <li class="lvl finished"><span class="token" style="--pos:8% 80%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12h3l2-5 3 10 2-5h6"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span></span><span class="label">Pause instead of saying “um”<span class="mark">9 a minute → 3 · mastered</span></span></li>
         </ol>
-        <div class="d-mobile"><div class="stones" aria-label="Steps in this chapter"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div><button class="go"><span class="play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Step 3 of 6</small></span></button></div>
+        
       </div>
       <div class="d-desk">
         <div class="d-frame"><div class="over"><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><span class="quote">“So we decided to make the steps shorter and we added a progress bar.”</span></div></div>
-        <div class="stones" aria-label="Steps in this chapter"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div>
-        <div style="max-width:420px"><button class="go"><span class="play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Step 3 of 6</small></span></button></div>
       </div>
     </div>
   </section>
@@ -364,10 +369,6 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
   </div>
 </div>
 
-<div class="mockctl" aria-label="Mockup options">
-  <button id="order" aria-pressed="false">Order: climbing up</button>
-  <button id="long" aria-pressed="false">Text: normal</button>
-</div>
 <nav class="switch" aria-label="Mockup directions">
   <button data-v="d">D · Levels</button><button data-v="a">A · Ladder</button><button data-v="b">B · Exhibition</button>
 </nav>
@@ -378,20 +379,6 @@ body.down .ladder, body.down .levels { flex-direction: column-reverse; justify-c
     if (v === "b") document.getElementById("nowframe").scrollIntoView({ inline: "center", block: "nearest" });
   };
   document.querySelectorAll(".switch button").forEach((b) => b.addEventListener("click", () => { history.replaceState(null, "", "#" + b.dataset.v); show(b.dataset.v); }));
-  document.querySelectorAll("[data-long]").forEach((el) => (el.dataset.short = el.innerHTML));
-  const setLong = (on) => {
-    document.querySelectorAll("[data-long]").forEach((el) => (el.innerHTML = on ? el.dataset.long : el.dataset.short));
-    const b = document.getElementById("long"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Text: long" : "Text: normal";
-  };
-  const setDown = (on) => {
-    document.body.classList.toggle("down", on);
-    const b = document.getElementById("order"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Order: top to bottom" : "Order: climbing up";
-  };
-  document.getElementById("long").onclick = (e) => setLong(e.currentTarget.getAttribute("aria-pressed") !== "true");
-  document.getElementById("order").onclick = (e) => setDown(e.currentTarget.getAttribute("aria-pressed") !== "true");
-  const q = new URLSearchParams(location.search);
-  if (q.has("long")) setLong(true);
-  if (q.has("down")) setDown(true);
   addEventListener("hashchange", () => show(location.hash.slice(1) || "d"));
   show(location.hash.slice(1) || "d");
 </script>

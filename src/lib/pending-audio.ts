@@ -31,3 +31,7 @@ function removeExpired() {
     if (Date.now() - fs.statSync(p).mtimeMs > MAX_AGE_MS) fs.rmSync(p, { force: true });
   }
 }
+
+export function hasPendingAudio(id: string): boolean {
+  return fs.existsSync(file(id));
+}

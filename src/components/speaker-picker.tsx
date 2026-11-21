@@ -3,68 +3,89 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SpeakerSummary } from "@/lib/speech/diarize";
+import { AudioClip } from "./audio-clip";
 
-const COLORS = ["bg-ultra text-paper", "bg-marigold text-ink", "bg-mint text-paper", "bg-rose text-paper", "bg-ink text-paper"];
-
-/** "Which one is you?" for uploaded recordings with several voices. */
-export function SpeakerPicker({ sessionId, speakers, suggested }: { sessionId: string; speakers: SpeakerSummary[]; suggested?: string | null }) {
+/** "Which voice is yours?" for uploaded recordings with several voices: listen to each, pick yours. */
+export function SpeakerPicker({ sessionId, speakers, suggested, meta }: { sessionId: string; speakers: SpeakerSummary[]; suggested?: string | null; meta?: string }) {
   const router = useRouter();
-  const [saving, setSaving] = useState<string | null>(null);
+  const [choice, setChoice] = useState<string | null>(suggested ?? null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function pick(speaker: string) {
-    setSaving(speaker);
+  async function confirm() {
+    if (!choice) return;
+    setSaving(true);
     setError(null);
     const res = await fetch(`/api/sessions/${sessionId}/speaker`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ speaker }),
+      body: JSON.stringify({ speaker: choice }),
     });
     if (res.ok) router.refresh();
     else {
-      setSaving(null);
+      setSaving(false);
       setError((await res.json().catch(() => null))?.error ?? "That didn't work. Try again.");
     }
   }
 
   return (
-    <section className="rounded-[2.5rem] bg-paper/70 p-6 sm:p-8">
-      <h2 className="font-display text-3xl font-bold tracking-tight">Which one is you?</h2>
-      <p className="mt-2 max-w-2xl text-ink-soft">
-        We found {speakers.length} people in this recording. Pick your voice and we&apos;ll coach you on what you said, using the others for
-        context.
+    <div>
+      {meta && <p className="mb-2 text-[14px] text-muted">{meta}</p>}
+      <h1 className="serif text-[clamp(44px,11vw,72px)]">
+        <span className="block italic">Which voice</span>
+        <span className="block italic">is yours?</span>
+      </h1>
+      <p className="mt-4 mb-8 max-w-md text-muted">
+        {speakers.length} people talk in this recording. Listen, then pick yours.{suggested ? " The marked one sounds most like you." : ""}
       </p>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
-        {speakers.map((s, i) => (
-          <li key={s.speaker} className={`flex flex-col gap-3 rounded-3xl bg-paper p-5 ${s.speaker === suggested ? "ring-4 ring-marigold" : ""}`}>
-            {s.speaker === suggested && <p className="w-fit rounded-full bg-marigold-soft px-3 py-0.5 text-sm font-semibold">Sounds most like you</p>}
-            <div className="flex items-center gap-3">
-              <span className={`flex h-10 w-10 items-center justify-center rounded-full font-display text-lg font-bold ${COLORS[i % COLORS.length]}`} aria-hidden>
-                {String.fromCharCode(65 + i)}
-              </span>
-              <span>
-                <span className="block font-display text-lg font-bold">Speaker {String.fromCharCode(65 + i)}</span>
-                <span className="text-sm text-ink-soft">talked for {s.talkSeconds < 60 ? `${s.talkSeconds} seconds` : `${Math.round(s.talkSeconds / 60)} minutes`}</span>
-              </span>
-            </div>
-            <ul className="flex flex-col gap-1.5">
-              {s.samples.map((line, j) => (
-                <li key={j} className="rounded-2xl bg-sky px-3 py-2 text-[15px]">
-                  &ldquo;{line}&rdquo;
-                </li>
-              ))}
-            </ul>
-            <button
-              onClick={() => pick(s.speaker)}
-              disabled={saving !== null}
-              className="mt-auto self-start rounded-full bg-ultra px-5 py-2.5 font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
-            >
-              {saving === s.speaker ? "Starting analysis…" : "This is me"}
-            </button>
-          </li>
-        ))}
+      <ul className="flex max-w-[560px] flex-col gap-2" role="radiogroup" aria-label="Speakers">
+        {speakers.map((s, i) => {
+          const selected = choice === s.speaker;
+          return (
+            <li key={s.speaker} className={`rounded-[9px] px-4 py-3 ${selected ? "bg-olive-soft" : "bg-tint"}`}>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <button role="radio" aria-checked={selected} onClick={() => setChoice(s.speaker)} className="flex flex-1 items-center gap-3 text-left">
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] ${selected ? "border-olive bg-olive" : "border-[#9b988f]"}`} aria-hidden>
+                    {selected && (
+                      <svg width="10" height="8" viewBox="0 0 10 8" className="fill-none stroke-white stroke-2">
+                        <path d="m1 4 3 3 5-6" />
+                      </svg>
+                    )}
+                  </span>
+                  <span>
+                    <span className="block font-medium">Speaker {String.fromCharCode(65 + i)}</span>
+                    <span className="block text-[13px] text-muted">
+                      {s.talkSeconds < 60 ? `${s.talkSeconds} seconds` : `${Math.round(s.talkSeconds / 60)} minutes`} of talking
+                      {s.speaker === suggested ? " · sounds like you" : ""}
+                    </span>
+                  </span>
+                </button>
+              </div>
+              <AudioClip compact src={`/api/sessions/${sessionId}/speaker-sample?speaker=${encodeURIComponent(s.speaker)}`} label={`Speaker ${String.fromCharCode(65 + i)}`} />
+              <details className="mt-2 text-[14px]">
+                <summary className="cursor-pointer text-muted">What they said</summary>
+                <ul className="mt-1.5 flex flex-col gap-1 pb-1">
+                  {s.samples.map((line, j) => (
+                    <li key={j}>&ldquo;{line}&rdquo;</li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          );
+        })}
       </ul>
-      {error && <p className="mt-4 font-semibold text-rose">{error}</p>}
-    </section>
+      <button
+        onClick={confirm}
+        disabled={!choice || saving}
+        className="mt-8 inline-flex min-h-12 items-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e] disabled:opacity-45"
+      >
+        {saving ? "Starting…" : "This is me"}
+      </button>
+      {error && (
+        <p className="mt-3 text-bad" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

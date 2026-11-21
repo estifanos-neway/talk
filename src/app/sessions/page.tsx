@@ -1,34 +1,68 @@
 import { Suspense } from "react";
-import { RecentList } from "@/components/recent-list";
-import { ButtonLink } from "@/components/ui";
-import { UploadRecording } from "@/components/upload-recording";
+import { Artwork, PageTitle, PrimaryLink, TextLink } from "@/components/gallery";
+import { RecordingsList, type RecordingRow } from "@/components/recordings-list";
 import { listSessions } from "@/lib/db";
+import { momentsFor } from "@/lib/moments";
+import { hasPendingAudio } from "@/lib/pending-audio";
+import type { SessionRecord } from "@/lib/types";
 
 export default function SessionsPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="font-display text-4xl font-extrabold tracking-tight">Recordings</h1>
-      <UploadRecording />
-      <Suspense fallback={<p className="text-ink-soft">Loading…</p>}>
-        <AllSessions />
+    <div className="mx-auto max-w-[850px]">
+      <div className="mb-8 flex items-start justify-between gap-6">
+        <PageTitle first="Your" second="recordings." />
+        <Artwork className="h-[110px] w-[82px] shrink-0 sm:h-[160px] sm:w-[125px]" sizes="125px" priority />
+      </div>
+      <Suspense fallback={<div className="h-40" />}>
+        <Library />
       </Suspense>
     </div>
   );
 }
 
-async function AllSessions() {
+const KIND = { meeting: "Meeting", practice: "Practice", dictation: "Dictation" } as const;
+
+function statusOf(s: SessionRecord): { text: string; attention: boolean } {
+  if (s.status === "processing") return { text: "Analysing", attention: true };
+  if (s.status === "needs_speaker") return hasPendingAudio(s.id) ? { text: "Pick your voice", attention: true } : { text: "Upload expired", attention: false };
+  if (s.status === "failed") return { text: "Couldn't analyse", attention: true };
+  const n = s.report ? momentsFor(s.report).length : 0;
+  return { text: n ? `${n} moment${n === 1 ? "" : "s"} to revisit` : "Nothing to fix", attention: false };
+}
+
+async function Library() {
   const sessions = await listSessions(500);
   if (!sessions.length) {
     return (
-      <div className="rounded-3xl bg-paper p-8">
-        <p className="font-display text-xl font-bold">No recordings yet</p>
-        <p className="mt-1 text-ink-soft">Record a practice session, or connect the desktop app to analyse your meetings.</p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <ButtonLink href="/practice">Practise now</ButtonLink>
-          <ButtonLink href="/connect" variant="light">Set up the desktop app</ButtonLink>
+      <div className="max-w-md">
+        <p className="text-[23px] font-medium tracking-[-0.025em]">Nothing here yet.</p>
+        <p className="mt-1 mb-6 text-muted">Add a meeting recording, or record yourself practising. Talk finds the moments worth another listen.</p>
+        <div className="flex flex-wrap items-center gap-5">
+          <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
+          <TextLink href="/practice">Practise instead</TextLink>
         </div>
       </div>
     );
   }
-  return <RecentList sessions={sessions} />;
+  const rows: RecordingRow[] = sessions.map((s) => {
+    const status = statusOf(s);
+    return {
+      id: s.id,
+      title: s.topic ?? "Untitled recording",
+      kind: KIND[s.source],
+      status: status.text,
+      attention: status.attention,
+      date: new Date(s.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      icon: s.source,
+    };
+  });
+  return (
+    <>
+      <RecordingsList rows={rows} />
+      <div className="mt-8 flex flex-wrap items-center gap-5">
+        <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
+        <TextLink href="/practice">Record a practice</TextLink>
+      </div>
+    </>
+  );
 }

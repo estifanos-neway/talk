@@ -8,13 +8,17 @@ import crypto from "node:crypto";
 export const SESSION_COOKIE = "talk_session";
 export const SESSION_DAYS = 30;
 
+/** TALK_ALLOW_OPEN=1 explicitly runs without sign-in (local test servers only; never set it on a public server). */
+const allowOpen = () => process.env.TALK_ALLOW_OPEN === "1";
+
 export function passwordRequired(): boolean {
+  if (allowOpen()) return false;
   return Boolean(process.env.TALK_PASSWORD) || process.env.NODE_ENV === "production";
 }
 
 /** Production without a password: refuse rather than silently run an open app. */
 export function misconfigured(): boolean {
-  return process.env.NODE_ENV === "production" && !process.env.TALK_PASSWORD;
+  return !allowOpen() && process.env.NODE_ENV === "production" && !process.env.TALK_PASSWORD;
 }
 
 function secret(): string {

@@ -1,73 +1,164 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/", label: "Today" },
-  { href: "/lessons", label: "Lessons" },
-  { href: "/sessions", label: "Recordings" },
-  { href: "/connect", label: "Desktop app" },
+/** Main destinations, in the order of the index. */
+const DESTINATIONS = [
+  { href: "/", label: "Today", note: "Your level and next step" },
+  { href: "/sessions", label: "Recordings", note: "Meetings, uploads and practice" },
+  { href: "/lessons", label: "Learning", note: "Your lessons" },
 ];
+const SECONDARY = [
+  { href: "/practice", label: "Practise" },
+  { href: "/connect", label: "Connect" },
+];
+
+export function sectionFor(pathname: string | null): string {
+  if (!pathname || pathname === "/") return "Today";
+  if (pathname.startsWith("/sessions")) return "Recordings";
+  if (pathname.startsWith("/lessons")) return "Learning";
+  if (pathname.startsWith("/practice")) return "Practice";
+  if (pathname.startsWith("/connect")) return "Connect";
+  return "Talk";
+}
 
 export function Nav() {
   return <NavView pathname={usePathname()} />;
 }
 
-/** The nav without the active-page highlight, shown while the current URL is resolved. */
+/** `talk | Section` header with the two-bar menu. Rendered without the URL while it resolves. */
 export function NavView({ pathname }: { pathname: string | null }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const section = sectionFor(pathname);
+
+  // Close the index whenever the page changes.
+  useEffect(() => {
+    dialog.current?.close();
+  }, [pathname]);
+
   if (pathname === "/login") {
     return (
-      <header className="mx-auto flex w-full max-w-5xl px-4 pt-5 sm:px-6">
-        <span className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-ink">
-          <Logo />
-          talk
-        </span>
+      <header className="mx-auto flex h-[86px] w-full max-w-[1160px] items-center px-6 sm:h-[100px] sm:px-8">
+        <Wordmark />
       </header>
     );
   }
-  const isActive = (href: string) => (pathname === null ? false : href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-5 sm:px-6">
-      <Link href="/" className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-ink">
-        <Logo />
-        talk
-      </Link>
-      <nav className="order-3 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto" aria-label="Main">
-        {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={isActive(l.href) ? "page" : undefined}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[15px] font-medium transition-colors ${
-              isActive(l.href) ? "bg-ink text-paper" : "text-ink-soft hover:bg-sky-deep hover:text-ink"
-            }`}
-          >
-            {l.label}
-          </Link>
-        ))}
-      </nav>
-      <form method="post" action="/api/logout" className="ml-auto">
-        <button className="rounded-full px-3 py-1.5 text-[15px] font-medium text-ink-soft hover:bg-sky-deep hover:text-ink">Sign out</button>
-      </form>
-      <Link
-        href="/practice"
-        className=" rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-paper shadow-[0_3px_0_var(--ultra-deep)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+    <>
+      <header className="mx-auto flex h-[86px] w-full max-w-[1160px] items-center justify-between px-6 sm:h-[100px] sm:px-8">
+        <Brand section={section} />
+        <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
+      </header>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="index-title"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-paper"
       >
-        Practise now
-      </Link>
-    </header>
+        <div className="mx-auto max-w-[1160px] px-6 pb-8 sm:px-8">
+          <div className="flex h-[86px] items-center justify-between sm:h-[100px]">
+            <Brand section={section} />
+            <MenuButton label="Close menu" onClick={() => dialog.current?.close()} expanded />
+          </div>
+          <div className="relative mx-auto max-w-[900px] sm:pr-[220px]">
+            <h2 id="index-title" className="serif mt-2 mb-6 text-[52px] italic sm:text-[76px]">
+              Your space.
+            </h2>
+            <nav aria-label="Main">
+              <ul>
+                {DESTINATIONS.map((d) => {
+                  const current = sectionFor(d.href) === section;
+                  return (
+                    <li key={d.href}>
+                      <Link
+                        href={d.href}
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => dialog.current?.close()}
+                        className="group block py-2.5"
+                      >
+                        <span className={`serif block text-[40px] sm:text-[56px] ${current ? "italic text-olive" : "group-hover:italic"}`}>
+                          {d.label}
+                          {current && <span className="ml-2 inline-block h-2 w-2 translate-y-[-0.35em] rounded-full bg-olive align-middle" aria-hidden />}
+                        </span>
+                        <span className="block text-[15px] text-muted">{d.note}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              {SECONDARY.map((d) => (
+                <Link key={d.href} href={d.href} onClick={() => dialog.current?.close()} className="text-[15px] underline underline-offset-[5px]">
+                  {d.label}
+                </Link>
+              ))}
+              <form method="post" action="/api/logout">
+                <button className="text-[15px] text-muted underline underline-offset-[5px]">Sign out</button>
+              </form>
+            </div>
+            <figure className="pointer-events-none absolute top-24 right-0 hidden h-[360px] w-[175px] overflow-hidden sm:block">
+              <Image src="/art/sky-and-fields.png" alt="" fill sizes="175px" className="object-cover" />
+            </figure>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 
-/** Three sound bars: the voiceprint in miniature. */
-function Logo() {
+function Wordmark() {
   return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
-      <rect x="3" y="9" width="5" height="8" rx="2.5" fill="var(--marigold)" />
-      <rect x="10.5" y="4" width="5" height="18" rx="2.5" fill="var(--ultra)" />
-      <rect x="18" y="7" width="5" height="12" rx="2.5" fill="var(--marigold)" />
-    </svg>
+    <Link href="/" aria-label="Talk, today" className="text-[31px] leading-none font-bold tracking-[-0.065em] sm:text-[34px]">
+      talk
+    </Link>
+  );
+}
+
+function Brand({ section }: { section: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-[15px]">
+      <Wordmark />
+      <span className="text-[23px] leading-none font-light text-[#aaa69d]" aria-hidden>
+        |
+      </span>
+      <span className="truncate text-[17px] text-[#56534f]">{section}</span>
+    </div>
+  );
+}
+
+/** Two bars: a long top stroke and a shorter, right-aligned bottom stroke. */
+function MenuButton({ label, onClick, expanded }: { label: string; onClick: () => void; expanded: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={expanded}
+      className="-mr-[9px] flex h-11 w-11 flex-col items-end justify-center gap-[7px] p-[9px]"
+    >
+      <span className="h-[1.5px] w-[26px] bg-ink" />
+      <span className="h-[1.5px] w-4 bg-ink" />
+    </button>
+  );
+}
+
+/** Footnote-sized return cue ("‹ Recordings") placed directly under the header. */
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={`Back to ${label}`}
+      className="relative -mt-3 mb-3 flex min-h-6 w-fit items-center gap-1.5 pr-1 text-[14px] leading-none text-[#56534f] before:absolute before:-inset-x-3 before:-top-2.5 before:-bottom-1 before:content-[''] hover:underline hover:underline-offset-4"
+    >
+      <svg width="6" height="10" viewBox="0 0 12 20" aria-hidden className="shrink-0 fill-none stroke-current stroke-[1.6]">
+        <path d="m9 2-7 8 7 8" />
+      </svg>
+      {label}
+    </Link>
   );
 }

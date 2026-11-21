@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-/** Polls the session until analysis finishes, then re-renders the page with the results. */
-export function ProcessingStatus({ id }: { id: string }) {
+/** Shown while a recording is analysed; polls and re-renders the page when it's ready. */
+export function ProcessingStatus({ id, meta }: { id: string; meta?: string }) {
   const router = useRouter();
 
   useEffect(() => {
@@ -30,18 +30,20 @@ export function ProcessingStatus({ id }: { id: string }) {
   }, [id, router]);
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-[2.5rem] bg-paper/70 px-6 py-14 text-center">
-      <div className="flex h-12 items-end gap-1.5" aria-hidden>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span
-            key={i}
-            className="w-2.5 animate-pulse rounded-full bg-ultra"
-            style={{ height: `${[40, 80, 100, 65, 30][i]}%`, animationDelay: `${i * 150}ms` }}
-          />
+    <div className="py-6">
+      {meta && <p className="mb-2 text-[14px] text-muted">{meta}</p>}
+      <h1 className="serif text-[clamp(44px,11vw,72px)]">
+        <span className="block">Listening</span>
+        <span className="block italic">closely.</span>
+      </h1>
+      <div className="mt-8 flex h-10 items-end gap-1.5" aria-hidden>
+        {[0.4, 0.75, 1, 0.6, 0.85, 0.45, 0.7].map((h, i) => (
+          <span key={i} className="w-[3px] animate-pulse rounded-full bg-ink" style={{ height: `${h * 100}%`, animationDelay: `${i * 140}ms` }} />
         ))}
       </div>
-      <p className="font-display text-2xl font-bold">Listening to your recording</p>
-      <p className="max-w-md text-ink-soft">Scoring pronunciation, then reviewing grammar, word choice and how you answered. This takes about a minute.</p>
+      <p className="mt-6 max-w-md text-muted" role="status">
+        Scoring your pronunciation, then finding the moments worth another listen. This takes about a minute; you can leave this page.
+      </p>
     </div>
   );
 }

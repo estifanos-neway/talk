@@ -2,33 +2,67 @@
 @import "tailwindcss" source(none);
 @source "../";
 
-/* Talk's palette: Soft Sand and Mocha Green, with muted, warm score colours. See docs/design.md.
-   Token names are roles, not hues: "sky" is the page background, "ultra" the brand colour, "marigold" the highlight. */
+/*
+ * "Modern Gallery" (approved 2026-11-20, see docs/modern-gallery-prototype.md):
+ * warm white, charcoal, neutral greys; olive only for the current/selected state; colour lives in the artwork.
+ *
+ * Legacy token names (sky, ultra, marigold...) are kept as aliases so screens not yet redesigned stay coherent.
+ */
 :root {
-  --sky: #f0e5db; /* Soft Sand: page */
-  --sky-deep: #e4d6c7; /* sand, one step darker: tracks, toggles */
-  --paper: #f8f2ec; /* raised surfaces */
-  --ink: #2f2c1b; /* text: mocha green, deepened for long reading */
-  --ink-soft: #6b6650;
-  --ultra: #474329; /* Mocha Green: brand, primary actions, "you" */
-  --ultra-deep: #2f2c1b;
-  --ultra-soft: #e3dfcc;
-  --marigold: #c2b47a; /* khaki: progress and highlights */
-  --marigold-soft: #ebe3c8;
-  --mint: #5b7a3a; /* strong */
-  --mint-soft: #dfe5cc;
-  --amber: #a8711f; /* getting there */
-  --amber-soft: #f0dfc2;
-  --rose: #a5402e; /* needs work */
-  --rose-soft: #f0d5cc;
-  --line: #d8c8b6;
+  --paper: #fbfaf6; /* page */
+  --tint: #efeee8; /* quiet surfaces: chooser, search, inputs */
+  --tint-strong: #e8e6df;
+  --ink: #292929; /* text and primary buttons */
+  --muted: #74716c;
+  --line: #dedcd5;
+  --rule: #8b8983; /* the level scale's line */
+  --olive: #626744; /* current / selected only */
+  --olive-soft: #e6e7dc;
+
+  /* Feedback colours, kept muted so they sit with the palette. */
+  --good: #4f6b3a;
+  --good-soft: #e3e9d9;
+  --warn: #9a6a1f;
+  --warn-soft: #f1e6d1;
+  --bad: #9c3d2e;
+  --bad-soft: #f2dcd6;
+
+  /* Legacy aliases for screens not yet redesigned. */
+  --sky: var(--paper);
+  --sky-deep: var(--tint-strong);
+  --ink-soft: var(--muted);
+  --ultra: var(--ink);
+  --ultra-deep: #000;
+  --ultra-soft: var(--tint);
+  --marigold: var(--olive);
+  --marigold-soft: var(--olive-soft);
+  --mint: var(--good);
+  --mint-soft: var(--good-soft);
+  --amber: var(--warn);
+  --amber-soft: var(--warn-soft);
+  --rose: var(--bad);
+  --rose-soft: var(--bad-soft);
 }
 
 @theme inline {
+  --color-paper: var(--paper);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-olive: var(--olive);
+  --color-olive-soft: var(--olive-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+
   --color-sky: var(--sky);
   --color-sky-deep: var(--sky-deep);
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ultra: var(--ultra);
   --color-ultra-deep: var(--ultra-deep);
@@ -41,27 +75,37 @@
   --color-amber-soft: var(--amber-soft);
   --color-rose: var(--rose);
   --color-rose-soft: var(--rose-soft);
-  --color-line: var(--line);
-  --font-display: var(--font-bricolage);
+
+  --font-serif: var(--font-newsreader);
+  --font-display: var(--font-newsreader);
   --font-sans: var(--font-figtree);
 }
 
 html {
   color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--sky);
+  background: var(--paper);
   color: var(--ink);
 }
 
-:focus-visible {
-  outline: 3px solid var(--ultra);
-  outline-offset: 2px;
-  border-radius: 6px;
+/* Editorial headings: Newsreader, tight tracking. */
+.serif {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 450;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
 }
 
-/* The voiceprint draws in once when the dashboard loads. */
+:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The voiceprint (legacy screens) draws in once. */
 @keyframes bar-grow {
   from {
     transform: scaleY(0);
@@ -70,21 +114,15 @@ body {
     transform: scaleY(1);
   }
 }
-
 .voice-bar {
   transform-box: fill-box;
   transform-origin: bottom center;
   animation: bar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-@keyframes level-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.06);
-  }
+dialog::backdrop {
+  background: #29292955;
+  backdrop-filter: blur(3px);
 }
 
 @media (prefers-reduced-motion: reduce) {

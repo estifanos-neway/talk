@@ -90,6 +90,8 @@ export function replanTrigger(plan: Plan | null, model: LearnerModel, progress: 
   if (!current && plan.chapters.some((c) => c.state === "next")) return "chapter_done";
   if (userAsked) return "user";
   if (model.recordings - plan.recordings >= REPLAN_AFTER) return "recordings";
+  // An empty path (not enough evidence yet) checks again after every new recording.
+  if (!plan.chapters.some((c) => c.state === "current" || c.state === "next") && model.recordings > plan.recordings) return "recordings";
   return null;
 }
 

@@ -93,8 +93,9 @@ describe("planner", () => {
     expect(fourth.chapters.some((c) => c.skill === current.skill && c.state !== "done")).toBe(false);
   });
 
-  it("no issues, no path", () => {
+  it("no issues, no path; an empty path checks again after every recording", () => {
     const plan = buildPlan(buildModel([], NO_PREFERENCES, now), null, {}, "first", now);
     expect(plan.chapters).toHaveLength(0);
+    expect(replanTrigger(plan, { ...model, recordings: 1 }, {})).toBe("recordings");
   });
 });

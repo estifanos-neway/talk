@@ -20,7 +20,11 @@ interface AzureWord {
   Word: string;
   Offset: number; // 100-nanosecond ticks
   Duration: number;
-  PronunciationAssessment?: { AccuracyScore?: number; ErrorType?: string };
+  PronunciationAssessment?: {
+    AccuracyScore?: number;
+    ErrorType?: string;
+    Feedback?: { Prosody?: { Break?: { ErrorTypes?: string[] }; Intonation?: { ErrorTypes?: string[] } } };
+  };
   Phonemes?: AzurePhoneme[];
 }
 interface AzureSegment {
@@ -180,6 +184,11 @@ function toWord(word: AzureWord): AssessedWord {
     durationMs: Math.round(word.Duration / TICKS_PER_MS),
     accuracy: word.PronunciationAssessment?.AccuracyScore ?? 0,
     errorType: word.PronunciationAssessment?.ErrorType ?? "None",
+    // Rhythm and tone problems on this word, e.g. "UnexpectedBreak", "MissingBreak", "Monotone".
+    issues: [
+      ...(word.PronunciationAssessment?.Feedback?.Prosody?.Break?.ErrorTypes ?? []),
+      ...(word.PronunciationAssessment?.Feedback?.Prosody?.Intonation?.ErrorTypes ?? []),
+    ].filter((t) => t && t !== "None"),
     phonemes: (word.Phonemes ?? [])
       .filter((p) => p.Phoneme)
       .map((p) => ({ phoneme: p.Phoneme!, accuracy: p.PronunciationAssessment?.AccuracyScore ?? 0 })),

@@ -33,3 +33,13 @@ export const PHONEME_GUIDE: Record<string, { sound: string; tip: string }> = {
 export function describePhoneme(p: string) {
   return PHONEME_GUIDE[p] ?? { sound: `the /${p}/ sound`, tip: "Listen to a native speaker say the example words, then copy them slowly before speeding up." };
 }
+
+/** Short, readable name for a sound, e.g. "ee" or "th", taken from its guide ("the long 'ee' in see, need"). */
+export function soundName(p: string) {
+  return describePhoneme(p).sound.match(/'([^']+)'/)?.[1] ?? p;
+}
+
+/** Example words for a sound, e.g. "see, need". */
+export function soundExamples(p: string) {
+  return describePhoneme(p).sound.match(/ in (.+)$/)?.[1] ?? null;
+}

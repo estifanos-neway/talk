@@ -15,6 +15,8 @@ export interface AssessedWord {
   accuracy: number;
   /** "None" when fine; otherwise e.g. "Mispronunciation", "UnexpectedBreak", "MissingBreak", "Monotone". */
   errorType: string;
+  /** Rhythm and tone problems on this word ("UnexpectedBreak", "MissingBreak", "Monotone"); absent on older results. */
+  issues?: string[];
   phonemes: { phoneme: string; accuracy: number }[];
 }
 

@@ -1,37 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ScoredWord } from "@/lib/align";
 import { formatSeconds, useRecorder } from "@/lib/audio/use-recorder";
+import { ScoredSentence } from "./scored-sentence";
 
-interface DrillWord {
-  word: string;
-  accuracy: number;
-  errorType: string;
-}
 interface DrillResult {
   scores: { pronunciation: number; accuracy: number; fluency: number; completeness: number };
-  words: DrillWord[];
-}
-
-const norm = (w: string) => w.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9']/g, "");
-
-/**
- * Lines the scored words up with the sentence the user was asked to read, so skipped words show as skipped
- * and extra words are ignored.
- */
-function alignToSentence(text: string, words: DrillWord[]) {
-  const scored = words.filter((w) => w.errorType !== "Insertion");
-  let cursor = 0;
-  return text.split(/\s+/).filter(Boolean).map((token) => {
-    const target = norm(token);
-    for (let j = cursor; j < scored.length; j++) {
-      if (norm(scored[j].word) === target) {
-        cursor = j + 1;
-        return { token, accuracy: scored[j].accuracy, errorType: scored[j].errorType };
-      }
-    }
-    return { token, accuracy: 0, errorType: "Omission" };
-  });
+  words: ScoredWord[];
 }
 
 /**
@@ -40,10 +16,14 @@ function alignToSentence(text: string, words: DrillWord[]) {
 export function Drill({ text, sessionId, lessonIndex, onScore }: { text: string; sessionId?: string; lessonIndex?: number; onScore?: (score: number) => void }) {
   const [result, setResult] = useState<DrillResult | null>(null);
   const [best, setBest] = useState<number | null>(null);
+  // The latest attempt, kept in this browser so "You said" can replay a single word.
+  const [mine, setMine] = useState<string | null>(null);
+  useEffect(() => () => void (mine && URL.revokeObjectURL(mine)), [mine]);
 
   const rec = useRecorder({
     maxSeconds: 25,
     onDone: async (wav) => {
+      setMine(URL.createObjectURL(wav));
       const body = new FormData();
       body.append("audio", wav, "drill.wav");
       body.append("text", text);
@@ -64,26 +44,11 @@ export function Drill({ text, sessionId, lessonIndex, onScore }: { text: string;
 
   return (
     <div className="rounded-3xl bg-paper p-5">
-      <p className="font-display text-xl font-semibold leading-snug sm:text-2xl">
-        {result
-          ? alignToSentence(text, result.words).map((w, i) => {
-              const missed = w.errorType === "Omission";
-              const weak = missed || w.accuracy < 80 || w.errorType === "Mispronunciation";
-              return (
-                <span key={i}>
-                  <span
-                    title={missed ? "You skipped this word" : `${Math.round(w.accuracy)} out of 100`}
-                    className={
-                      weak ? `rounded-md px-1 ${missed ? "bg-sky-deep text-ink-soft line-through" : w.accuracy < 60 ? "bg-rose-soft text-rose" : "bg-amber-soft text-amber"}` : "text-mint"
-                    }
-                  >
-                    {w.token}
-                  </span>{" "}
-                </span>
-              );
-            })
-          : text}
-      </p>
+      {result ? (
+        <ScoredSentence key={mine ?? "r"} text={text} words={result.words} recording={mine} className="serif text-[24px] leading-[1.35] tracking-[-0.02em] sm:text-[28px]" />
+      ) : (
+        <p className="serif text-[24px] leading-snug tracking-[-0.02em] sm:text-[28px]">{text}</p>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {rec.state === "recording" ? (

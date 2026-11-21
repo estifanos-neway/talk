@@ -6,6 +6,7 @@ import { alignToSentence, type ScoredWord } from "@/lib/align";
 import { formatSeconds, useRecorder } from "@/lib/audio/use-recorder";
 import type { Moment } from "@/lib/moments";
 import { AudioClip } from "./audio-clip";
+import { ScoredSentence } from "./scored-sentence";
 import { Artwork } from "./gallery";
 
 type Stage = "listen" | "change" | "retry" | "done";
@@ -382,36 +383,19 @@ function Retry({
     <>
       <Heading first="Make it yours." art={false} />
       <div className="lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
-        <p className="serif mb-6 max-w-[24em] text-[clamp(22px,6vw,28px)] leading-[1.25] lg:text-[36px] tracking-[-0.03em]">
-          {aligned
-            ? aligned.map((w, i) => {
-                const weak =
-                  w.errorType === "Omission" ||
-                  w.accuracy < 80 ||
-                  w.errorType === "Mispronunciation";
-                return (
-                  <span key={i}>
-                    <span
-                      title={
-                        w.errorType === "Omission"
-                          ? "Skipped"
-                          : `${Math.round(w.accuracy)} out of 100`
-                      }
-                      className={
-                        weak
-                          ? w.errorType === "Omission"
-                            ? "text-muted line-through decoration-1"
-                            : "rounded-[4px] bg-warn-soft px-0.5 text-warn"
-                          : ""
-                      }
-                    >
-                      {w.token}
-                    </span>{" "}
-                  </span>
-                );
-              })
-            : target}
-        </p>
+        <div className="mb-6">
+          {result ? (
+            <ScoredSentence
+              key={mine ?? "result"}
+              text={target}
+              words={result.words}
+              recording={mine}
+              className="serif max-w-[24em] text-[clamp(22px,6vw,28px)] leading-[1.35] tracking-[-0.03em] lg:text-[36px]"
+            />
+          ) : (
+            <p className="serif max-w-[24em] text-[clamp(22px,6vw,28px)] leading-[1.25] tracking-[-0.03em] lg:text-[36px]">{target}</p>
+          )}
+        </div>
 
         <div className="flex max-w-[560px] flex-col gap-4">
           {clipSrc && (

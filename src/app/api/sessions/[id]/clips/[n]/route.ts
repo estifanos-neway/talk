@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import { isAuthorized, unauthorized } from "@/lib/auth";
+import { clipFile } from "@/lib/clips";
+
+/** The user's own voice for one moment of a recording (MP3). */
+export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id]/clips/[n]">) {
+  if (!isAuthorized(request)) return unauthorized();
+  const { id, n } = await ctx.params;
+  const file = clipFile(id, Number(n));
+  if (!/^\d+$/.test(n) || !fs.existsSync(file)) return Response.json({ error: "No clip for this moment." }, { status: 404 });
+  return new Response(fs.readFileSync(file), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400" } });
+}

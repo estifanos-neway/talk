@@ -34,7 +34,22 @@ function retryText(m: Moment) {
  * Practise one moment: listen to what you said, choose the change, say it again and compare.
  * Nothing is recorded until you press Record; your retry stays in this browser except for scoring.
  */
-export function MomentPractice({ sessionId, sessionTitle, moment, position, nextHref }: { sessionId: string; sessionTitle: string; moment: Moment; position: string; nextHref: string | null }) {
+export function MomentPractice({
+  sessionId,
+  sessionTitle,
+  moment,
+  position,
+  nextHref,
+  clipSrc,
+}: {
+  sessionId: string;
+  sessionTitle: string;
+  moment: Moment;
+  position: string;
+  nextHref: string | null;
+  /** The user's own voice for this moment, when the recording kept a clip. */
+  clipSrc: string | null;
+}) {
   const [stage, setStage] = useState<Stage>("listen");
   const meta = `${moment.title} · ${sessionTitle}`;
 
@@ -52,9 +67,9 @@ export function MomentPractice({ sessionId, sessionTitle, moment, position, next
       <p className="mb-4 text-[13px] text-muted sm:text-[14px]">
         {meta} · Moment {position}
       </p>
-      {stage === "listen" && <Listen moment={moment} onNext={() => setStage("change")} />}
+      {stage === "listen" && <Listen moment={moment} clipSrc={clipSrc} onNext={() => setStage("change")} />}
       {stage === "change" && <Change moment={moment} onNext={() => setStage("retry")} />}
-      {stage === "retry" && <Retry moment={moment} sessionId={sessionId} onDone={() => setStage("done")} />}
+      {stage === "retry" && <Retry moment={moment} sessionId={sessionId} clipSrc={clipSrc} onDone={() => setStage("done")} />}
       {stage === "done" && <Done sessionId={sessionId} moment={moment} nextHref={nextHref} />}
     </div>
   );
@@ -72,7 +87,7 @@ function Heading({ first, second, art = true }: { first: string; second?: string
   );
 }
 
-function Listen({ moment, onNext }: { moment: Moment; onNext: () => void }) {
+function Listen({ moment, clipSrc, onNext }: { moment: Moment; clipSrc: string | null; onNext: () => void }) {
   return (
     <>
       <Heading first="A moment worth" second="another listen." />
@@ -84,7 +99,11 @@ function Listen({ moment, onNext }: { moment: Moment; onNext: () => void }) {
       )}
       <div className="border-t border-line pt-5">
         <p className="serif mb-6 max-w-[22em] text-[clamp(28px,7vw,44px)] leading-[1.2] tracking-[-0.03em]">&ldquo;{moment.said}&rdquo;</p>
-        <AudioClip src={speech(moment.said)} label="what you said" caption="Read back in a computer voice. Your own audio isn't kept." />
+        {clipSrc ? (
+          <AudioClip src={clipSrc} label="what you said" caption="Your voice, from the recording" />
+        ) : (
+          <AudioClip src={speech(moment.said)} label="what you said" caption="Read back in a computer voice: this recording was analysed before clips were kept." />
+        )}
       </div>
       <p className="mt-9 mb-4 text-[18px]">{moment.kind === "answer" ? "Did that answer the question?" : "What would you change?"}</p>
       <button onClick={onNext} className="inline-flex min-h-12 items-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e]">
@@ -186,7 +205,7 @@ interface DrillResult {
   words: ScoredWord[];
 }
 
-function Retry({ moment, sessionId, onDone }: { moment: Moment; sessionId: string; onDone: () => void }) {
+function Retry({ moment, sessionId, clipSrc, onDone }: { moment: Moment; sessionId: string; clipSrc: string | null; onDone: () => void }) {
   const target = retryText(moment);
   const [result, setResult] = useState<DrillResult | null>(null);
   const [mine, setMine] = useState<string | null>(null);
@@ -236,6 +255,12 @@ function Retry({ moment, sessionId, onDone }: { moment: Moment; sessionId: strin
       </p>
 
       <div className="flex max-w-[560px] flex-col gap-4">
+        {clipSrc && (
+          <div>
+            <p className="mb-1 text-[14px] text-muted">You, in the recording</p>
+            <AudioClip compact src={clipSrc} label="what you said in the recording" />
+          </div>
+        )}
         <div>
           <p className="mb-1 text-[14px] text-muted">Example</p>
           <AudioClip compact src={speech(target)} label="the example" />

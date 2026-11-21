@@ -6,6 +6,7 @@ import { formatDate } from "@/components/ui";
 import { getLessonStatuses, listDrills, listSessions } from "@/lib/db";
 import { levelFor, type LevelCode } from "@/lib/levels";
 import { momentsFor } from "@/lib/moments";
+import { hasPendingAudio } from "@/lib/pending-audio";
 import { buildProfile } from "@/lib/profile";
 
 export default function TodayPage() {
@@ -19,7 +20,7 @@ export default function TodayPage() {
 async function Today() {
   const [sessions, drills, statuses] = await Promise.all([listSessions(), listDrills(), getLessonStatuses()]);
   const profile = buildProfile(sessions, drills, statuses);
-  const pending = sessions.find((s) => s.status === "processing" || s.status === "needs_speaker");
+  const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && hasPendingAudio(s.id)));
 
   if (profile.sessionCount === 0) return <Welcome pendingId={pending?.id} pendingNeedsYou={pending?.status === "needs_speaker"} />;
 
@@ -41,13 +42,13 @@ async function Today() {
           </span>
         </h1>
 
-        <div className="mt-8 grid grid-cols-[1fr_88px] items-start gap-5 sm:grid-cols-2 sm:gap-14">
+        <div className="mt-8 grid grid-cols-[1fr_88px] items-start gap-5 sm:grid-cols-[1fr_140px] sm:gap-8">
           <LevelScale current={(level?.code as LevelCode) ?? null} />
-          <Artwork className="h-[300px] sm:h-[460px] sm:-translate-y-24" sizes="(min-width: 640px) 520px, 88px" priority position="40% 50%" />
+          <Artwork className="h-[300px]" sizes="(min-width: 640px) 140px, 88px" priority position="40% 50%" />
         </div>
       </section>
 
-      <section className="flex flex-col gap-10 sm:flex-row sm:items-start sm:justify-between">
+      <section className="flex flex-col gap-10">
         <div className="max-w-md">
           {level && (
             <>
@@ -89,7 +90,7 @@ function PendingNotice({ id, needsYou }: { id: string; needsYou: boolean }) {
 /** First visit: no recordings yet. */
 function Welcome({ pendingId, pendingNeedsYou }: { pendingId?: string; pendingNeedsYou: boolean }) {
   return (
-    <section className="grid grid-cols-[1fr_110px] items-start gap-6 sm:grid-cols-[1fr_400px] sm:gap-14">
+    <section className="grid grid-cols-[1fr_110px] items-start gap-6 sm:grid-cols-[1fr_150px] sm:gap-8">
       <div>
         <h1 className="serif text-[clamp(52px,12vw,96px)] italic">
           Find your
@@ -111,7 +112,7 @@ function Welcome({ pendingId, pendingNeedsYou }: { pendingId?: string; pendingNe
           </div>
         )}
       </div>
-      <Artwork className="h-[340px] sm:h-[520px]" sizes="(min-width: 640px) 400px, 110px" priority position="35% 50%" />
+      <Artwork className="h-[340px] sm:h-[420px]" sizes="150px" priority position="35% 50%" />
     </section>
   );
 }

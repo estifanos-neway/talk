@@ -43,7 +43,8 @@ call track (others) ──► Azure: transcript, for context ──────�
 - **Uploads** (audio or video, one track): split by speaker. Your voice is recognised automatically once Talk has
   learned it from your practice sessions; otherwise you pick it on a "Which one is you?" screen.
 - **Practice**: talk about a prompt in the browser.
-- Audio is deleted after analysis. Transcripts and scores are kept.
+- Audio is deleted after analysis, except short clips of your own voice around each moment (for replay in
+  practice). Transcripts and scores are kept. Other people's voices are never kept.
 
 ## Testing
 

@@ -38,7 +38,7 @@ async function Setup() {
 
   return (
     <>
-      <ol className="grid gap-4 sm:grid-cols-2">
+      <ol className="grid gap-4">
         {STEPS.map((s, i) => (
           <li key={s.title} className="flex gap-4 rounded-3xl bg-paper p-5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ultra font-display text-lg font-bold text-paper">{i + 1}</span>
@@ -75,7 +75,7 @@ async function Setup() {
         <ul className="flex flex-col gap-2 text-[15px]">
           <li>Your microphone and the call audio are recorded as two separate tracks, so Talk always knows which voice is yours.</li>
           <li>Only your voice is scored. The others are transcribed so the coach knows what you were asked.</li>
-          <li>Audio is deleted as soon as it&apos;s analysed. Transcripts and scores are kept.</li>
+          <li>Short clips of your own voice are kept around each moment worth revisiting, so you can replay them. The rest of the audio, including other people, is deleted once analysed.</li>
           <li>Let people know you use a speaking coach on calls. In some places, recording others requires their consent.</li>
         </ul>
       </section>

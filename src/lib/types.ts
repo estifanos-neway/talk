@@ -81,6 +81,8 @@ export interface SessionReport {
   conversation: ConversationTurn[] | null;
   /** Mic segments dropped because they were other people's voices leaking into the mic. */
   leakageRemoved: number;
+  /** Saved clips of the user's own voice, keyed by moment index (recordings analysed since clips were enabled). */
+  clips?: Record<number, { startMs: number; endMs: number }>;
   /** Which AI provider/model produced the coaching, for comparing providers later. */
   model: string;
 }

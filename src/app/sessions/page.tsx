@@ -8,7 +8,7 @@ import type { SessionRecord } from "@/lib/types";
 
 export default function SessionsPage() {
   return (
-    <div className="mx-auto max-w-[850px]">
+    <div>
       <div className="mb-8 flex items-start justify-between gap-6">
         <PageTitle first="Your" second="recordings." />
         <Artwork className="h-[110px] w-[82px] shrink-0 sm:h-[160px] sm:w-[125px]" sizes="125px" priority />

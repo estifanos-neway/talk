@@ -4,6 +4,8 @@ import { getLanguageModel } from "../llm";
 import { assessPronunciation, resummarise, transcribe } from "../speech/azure";
 import { countHesitations } from "../speech/fillers";
 import { learnVoice } from "../speech/voiceprint";
+import { saveClips } from "../clips";
+import { momentsFor } from "../moments";
 import type { SessionReport, SessionSource, TranscriptSegment } from "../types";
 import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
@@ -80,6 +82,11 @@ export async function analyseRecording({ sessionId, source, topic, mic, others }
         relevance: coach.scores.relevance,
       },
     };
+    try {
+      report.clips = await saveClips(sessionId, mic.pcm, pronunciation.words, momentsFor(report));
+    } catch (err) {
+      console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
+    }
     completeSession(sessionId, report);
     try {
       learnVoice(mic.pcm, pronunciation.segments);

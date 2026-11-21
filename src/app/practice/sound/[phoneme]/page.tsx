@@ -48,7 +48,7 @@ async function Sound({ params }: { params: PageProps<"/practice/sound/[phoneme]"
       {wordList.length > 0 && (
         <section>
           <SectionTitle>Words you found hard</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             {wordList.map((w) => (
               <Drill key={w} text={w} />
             ))}

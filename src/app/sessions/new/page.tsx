@@ -4,7 +4,7 @@ import { UploadFlow } from "@/components/upload-flow";
 
 export default function AddRecordingPage() {
   return (
-    <div className="mx-auto max-w-[850px]">
+    <div>
       <BackLink href="/sessions" label="Recordings" />
       <div className="mb-8">
         <PageTitle first="Bring a" second="conversation." italic="first" />

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -41,7 +40,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
 
   if (pathname === "/login") {
     return (
-      <header className="mx-auto flex h-[86px] w-full max-w-[1160px] items-center px-6 sm:h-[100px] sm:px-8">
+      <header className="mx-auto flex h-[86px] w-full max-w-[640px] items-center px-6 sm:h-[100px] sm:px-8">
         <Wordmark />
       </header>
     );
@@ -49,7 +48,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
 
   return (
     <>
-      <header className="mx-auto flex h-[86px] w-full max-w-[1160px] items-center justify-between px-6 sm:h-[100px] sm:px-8">
+      <header className="mx-auto flex h-[86px] w-full max-w-[640px] items-center justify-between px-6 sm:h-[100px] sm:px-8">
         <Brand section={section} />
         <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
       </header>
@@ -59,12 +58,12 @@ export function NavView({ pathname }: { pathname: string | null }) {
         aria-labelledby="index-title"
         className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-paper"
       >
-        <div className="mx-auto max-w-[1160px] px-6 pb-8 sm:px-8">
+        <div className="mx-auto max-w-[640px] px-6 pb-8 sm:px-8">
           <div className="flex h-[86px] items-center justify-between sm:h-[100px]">
             <Brand section={section} />
             <MenuButton label="Close menu" onClick={() => dialog.current?.close()} expanded />
           </div>
-          <div className="relative mx-auto max-w-[900px] sm:pr-[220px]">
+          <div className="relative">
             <h2 id="index-title" className="serif mt-2 mb-6 text-[52px] italic sm:text-[76px]">
               Your space.
             </h2>
@@ -101,9 +100,6 @@ export function NavView({ pathname }: { pathname: string | null }) {
                 <button className="text-[15px] text-muted underline underline-offset-[5px]">Sign out</button>
               </form>
             </div>
-            <figure className="pointer-events-none absolute top-24 right-0 hidden h-[360px] w-[175px] overflow-hidden sm:block">
-              <Image src="/art/sky-and-fields.png" alt="" fill sizes="175px" className="object-cover" />
-            </figure>
           </div>
         </div>
       </dialog>

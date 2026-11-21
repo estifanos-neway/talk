@@ -23,7 +23,7 @@ async function SessionContent({ params }: { params: PageProps<"/sessions/[id]/de
   if (!session) notFound();
 
   return (
-    <div className="mx-auto flex max-w-[900px] flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div>
         <BackLink href={`/sessions/${session.id}`} label={session.topic ?? "Recording"} />
         <h1 className="serif text-[52px] italic sm:text-[72px]">A closer listen.</h1>
@@ -263,7 +263,7 @@ function LanguageView({ coach }: { coach: CoachFeedback }) {
             .
           </p>
         )}
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3">
           {coach.vocabularySuggestions.map((v, i) => (
             <li key={i} className="rounded-3xl bg-paper p-5">
               <p className="text-lg">

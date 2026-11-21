@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { AudioClip } from "@/components/audio-clip";
 import { Artwork, PrimaryLink, TextLink } from "@/components/gallery";
 import { MomentChooser } from "@/components/moment-chooser";
 import { BackLink } from "@/components/nav";
@@ -29,7 +30,7 @@ async function Review({ params, searchParams }: Pick<PageProps<"/sessions/[id]">
   const meta = `${session.topic ?? "Untitled recording"} · ${KIND[session.source]} · ${formatDate(session.createdAt, false)}`;
 
   return (
-    <div className="mx-auto max-w-[900px]">
+    <div>
       <BackLink href="/sessions" label="Recordings" />
       {session.status === "processing" && <ProcessingStatus id={session.id} meta={meta} />}
       {session.status === "needs_speaker" && !hasPendingAudio(session.id) && <Expired meta={meta} />}
@@ -76,7 +77,12 @@ function Moments({ session, meta, selected }: { session: SessionRecord; meta: st
       )}
       <div className="border-t border-line pt-5">
         <span className="block text-[14px] text-muted">You said</span>
-        <p className="serif mt-3 mb-7 max-w-[22em] text-[clamp(28px,7vw,44px)] leading-[1.2] tracking-[-0.03em]">&ldquo;{moment.said}&rdquo;</p>
+        <p className="serif mt-3 mb-6 max-w-[22em] text-[clamp(28px,7vw,44px)] leading-[1.2] tracking-[-0.03em]">&ldquo;{moment.said}&rdquo;</p>
+        {session.report!.clips?.[moment.index] && (
+          <div className="mb-8">
+            <AudioClip key={moment.index} src={`/api/sessions/${session.id}/clips/${moment.index}`} label="what you said" caption="Your voice, from the recording" />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-6">

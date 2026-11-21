@@ -27,8 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<NavView pathname={null} />}>
           <Nav />
         </Suspense>
-        <main className="mx-auto w-full max-w-[1160px] flex-1 px-6 pt-4 pb-16 sm:px-8 sm:pt-6">{children}</main>
-        <footer className="mx-auto w-full max-w-[1160px] px-6 sm:px-8">
+        <main className="mx-auto w-full max-w-[640px] flex-1 px-6 pt-4 pb-16 sm:px-8 sm:pt-6">{children}</main>
+        <footer className="mx-auto w-full max-w-[640px] px-6 sm:px-8">
           <p className="border-t border-line py-6 text-[12px] text-muted">A little clearer, in your own voice.</p>
         </footer>
       </body>

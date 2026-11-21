@@ -24,7 +24,7 @@ async function Practice({ params }: { params: PageProps<"/sessions/[id]/moments/
   const title = session.topic ?? "Recording";
 
   return (
-    <div className="mx-auto max-w-[880px]">
+    <div>
       <BackLink href={`/sessions/${id}?m=${moment.index}`} label={title} />
       <MomentPractice
         key={moment.index}
@@ -33,6 +33,7 @@ async function Practice({ params }: { params: PageProps<"/sessions/[id]/moments/
         moment={moment}
         position={`${moments.indexOf(moment) + 1} of ${moments.length}`}
         nextHref={next ? `/sessions/${id}/moments/${next.index}` : null}
+        clipSrc={session.report.clips?.[moment.index] ? `/api/sessions/${id}/clips/${moment.index}` : null}
       />
     </div>
   );

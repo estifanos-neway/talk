@@ -105,6 +105,9 @@ async function Lab() {
           </form>
         </div>
         {plan && <p className="text-[15px] text-muted">{plan.reason}</p>}
+        {!!plan?.graduated?.length && (
+          <p className="text-[15px] text-olive">Mastered: {plan.graduated.map((id) => SKILL_LIST.find((s) => s.id === id)?.label ?? id).join(", ")}</p>
+        )}
         <ol className="flex flex-col gap-2">
           {(plan?.chapters ?? [])
             .filter((c) => c.state !== "set_aside")

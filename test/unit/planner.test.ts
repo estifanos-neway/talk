@@ -70,6 +70,29 @@ describe("planner", () => {
     expect(rankCandidates(buildModel(swap, NO_PREFERENCES, now))).toHaveLength(1);
   });
 
+  it("brings a finished skill back for a short review, then marks it mastered once meetings stay clean", () => {
+    const first = buildPlan(model, null, {}, "first", new Date("2026-11-01T12:00:00Z"));
+    const current = first.chapters.find((c) => c.state === "current")!;
+    const done = { [current.id]: { done: [0, 1, 2, 3, 4, 5], lastActivity: "2026-11-02T12:00:00Z", checkpointPassed: true } };
+    const second = buildPlan(model, first, done, "chapter_done", new Date("2026-11-02T12:00:00Z"));
+    expect(second.chapters.find((c) => c.skill === current.skill && c.state === "done")).toBeTruthy();
+
+    // Five days later: a quick review of the finished skill comes up next.
+    const fine = buildModel(issues([["gram.tense", 50, 2], ["pron.vowel.ih_iy", 40, 14]]), NO_PREFERENCES, now);
+    const third = buildPlan(fine, second, {}, "recordings", new Date("2026-11-07T12:00:00Z"));
+    const review = third.chapters.find((c) => c.skill === current.skill && c.state !== "done")!;
+    expect(review.review).toBe(true);
+    expect(review.steps.map((s) => s.kind)).toEqual(["hear", "say", "checkpoint"]);
+    expect(third.reason).toMatch(/quick review/);
+
+    // Three clean meetings over two weeks after finishing: mastered, no more reviews.
+    const clean = ["2026-11-04", "2026-11-10", "2026-11-19"].map((d, i) => rateObs(current.skill, d, 6, 0, `clean-${i}`));
+    const fourth = buildPlan(fine, second, {}, "recordings", now, clean);
+    expect(fourth.graduated).toContain(current.skill);
+    expect(fourth.reason).toMatch(/mastered/);
+    expect(fourth.chapters.some((c) => c.skill === current.skill && c.state !== "done")).toBe(false);
+  });
+
   it("no issues, no path", () => {
     const plan = buildPlan(buildModel([], NO_PREFERENCES, now), null, {}, "first", now);
     expect(plan.chapters).toHaveLength(0);

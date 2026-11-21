@@ -51,7 +51,7 @@ export async function getCurriculum(at?: Date): Promise<Curriculum> {
   const userAsked = getAppState(REPLAN_REQUESTED_KEY) === "1";
   const trigger = replanTrigger(plan, model, progress, userAsked);
   if (trigger) {
-    plan = buildPlan(model, plan, progress, trigger, now);
+    plan = buildPlan(model, plan, progress, trigger, now, observations);
     savePlan(plan);
     if (userAsked) setAppState(REPLAN_REQUESTED_KEY, "0");
   }

@@ -14,9 +14,9 @@ for (const line of fs.readFileSync(".env.local", "utf8").split("\n")) { const m 
 
 it("content", async () => {
   const db = new DatabaseSync(`${process.env.HOME}/.talk-test/talk.db`, { readOnly: true });
-  const rows = db.prepare("select * from sessions where status='done' and report is not null").all() as any[];
+  const rows = db.prepare("select * from sessions where status='done' and report is not null").all() as Record<string, string>[];
   const reports = new Map(rows.map((r) => [r.id, JSON.parse(r.report)]));
-  const obs = rows.flatMap((r) => extractObservations({ id: r.id, createdAt: r.created_at, source: r.source, topic: r.topic, report: JSON.parse(r.report) }));
+  const obs = rows.flatMap((r) => extractObservations({ id: r.id, createdAt: r.created_at, source: r.source as "meeting", topic: r.topic, report: JSON.parse(r.report) }));
   const model = buildModel(obs, NO_PREFERENCES, new Date());
   const plan = buildPlan(model, null, {}, "first", new Date());
   const llm = createOpenAIModel();

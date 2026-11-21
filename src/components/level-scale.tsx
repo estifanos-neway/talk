@@ -14,19 +14,20 @@ export function LevelScale({ current }: { current: LevelCode | null }) {
   const [selected, setSelected] = useState<LevelCode | null>(null);
 
   return (
-    <ol className="relative flex flex-col" aria-label="Speaking levels">
-      {/* The vertical rule, from the first tick to the last. */}
-      <span className="absolute top-[18px] bottom-[18px] left-[104px] w-px bg-rule lg:top-[26px] lg:bottom-[26px] lg:left-[150px]" aria-hidden />
+    // Six equal rows that grow with the space they're given (taller phones get a taller ladder), capped so they never sprawl.
+    <ol className="relative flex h-full max-h-[420px] min-h-[216px] flex-col lg:h-[312px]" aria-label="Speaking levels">
+      {/* The vertical rule, from the middle of the first row to the middle of the last (half a row = 1/12). */}
+      <span className="absolute top-[8.333%] bottom-[8.333%] left-[104px] w-px bg-rule lg:left-[150px]" aria-hidden />
       {LEVELS.map((l) => {
         const isCurrent = l.code === current;
         const isSelected = l.code === selected;
         return (
-          <li key={l.code}>
+          <li key={l.code} className="flex-1">
             <button
               onClick={() => setSelected(isSelected ? null : l.code)}
               aria-expanded={isSelected}
               aria-label={`${l.code}, ${l.band}${isCurrent ? ", your level" : ""}. ${l.canDo}`}
-              className="group relative grid h-9 w-full grid-cols-[104px_1fr] items-center text-left lg:h-[52px] lg:grid-cols-[150px_1fr]"
+              className="group relative grid h-full w-full grid-cols-[104px_1fr] items-center text-left lg:grid-cols-[150px_1fr]"
             >
               <span className="serif text-[18px] italic lg:text-[24px]" aria-hidden>
                 {BAND_LABEL_AT[l.code] ?? ""}

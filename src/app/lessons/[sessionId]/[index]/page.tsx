@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BackLink } from "@/components/nav";
 import { notFound } from "next/navigation";
 import { LessonDrills } from "@/components/lesson-drills";
 import { LessonDoneButton } from "@/components/lesson-done";
@@ -29,7 +28,6 @@ async function Lesson({ params }: { params: PageProps<"/lessons/[sessionId]/[ind
   return (
     <article className="flex flex-col gap-10">
       <header className="max-w-2xl">
-        <BackLink href="/lessons" label="Learning" />
         <p className="mt-4 w-fit rounded-full bg-paper px-3 py-1 text-sm font-semibold">{skill?.label}</p>
         <h1 className="mt-3 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{lesson.title}</h1>
         <p className="mt-4 text-lg text-ink-soft">{lesson.why}</p>

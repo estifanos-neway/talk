@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/nav";
 import { Tabs } from "@/components/tabs";
 import { formatDate, MomentCard, scoreClass, SectionTitle, toVoiceprintSkills, VerdictChip } from "@/components/ui";
 import { Voiceprint } from "@/components/voiceprint";
@@ -25,7 +24,6 @@ async function SessionContent({ params }: { params: PageProps<"/sessions/[id]/de
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <BackLink href={`/sessions/${session.id}`} label={session.topic ?? "Recording"} />
         <h1 className="serif text-[52px] italic sm:text-[72px]">A closer listen.</h1>
         <p className="mt-3 text-[14px] text-muted">
           {formatDate(session.createdAt)}

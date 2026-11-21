@@ -8,6 +8,7 @@ import { levelFor, type LevelCode } from "@/lib/levels";
 import { momentsFor } from "@/lib/moments";
 import { hasPendingAudio } from "@/lib/pending-audio";
 import { buildProfile } from "@/lib/profile";
+import { getPathView } from "@/lib/curriculum/service";
 
 export default function TodayPage() {
   return (
@@ -30,6 +31,7 @@ async function Today() {
   const latest = sessions.find((s) => s.status === "done" && s.report);
   const latestMoments = latest?.report ? momentsFor(latest.report).length : 0;
   const next = profile.nextLesson;
+  const current = (await getPathView()).chapters.find((c) => c.state === "current");
 
   const title = (
     <div>
@@ -42,7 +44,7 @@ async function Today() {
 
   const actions = (
     <div className="flex flex-col gap-1">
-      <NextStep href={next ? `/lessons/${next.sessionId}/${next.index}` : "/practice"} action="Practise next" detail={next ? next.lesson.title : "Talk for two minutes about anything"} />
+      <NextStep href="/path" action="Practise next" detail={current ? current.title : next ? next.lesson.title : "Talk for two minutes about anything"} />
       {pending ? (
         <RowLink
           href={`/sessions/${pending.id}`}

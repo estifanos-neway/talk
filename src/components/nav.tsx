@@ -16,6 +16,20 @@ const SECONDARY = [
   { href: "/connect", label: "Connect" },
 ];
 
+/**
+ * Where the back chevron goes when there's no earlier page in this tab (the page was opened directly):
+ * one level up, ending at Today.
+ */
+export function parentOf(pathname: string): string {
+  const p = pathname.split("?")[0];
+  let m;
+  if ((m = p.match(/^\/sessions\/([^/]+)\/(moments\/[^/]+|details)$/))) return `/sessions/${m[1]}`;
+  if (/^\/sessions\/[^/]+$/.test(p)) return "/sessions";
+  if (p.startsWith("/lessons/")) return "/lessons";
+  if (p.startsWith("/practice/sound/")) return "/practice";
+  return "/";
+}
+
 export function sectionFor(pathname: string | null): string {
   if (!pathname || pathname === "/") return "Today";
   if (pathname.startsWith("/sessions")) return "Recordings";
@@ -33,6 +47,7 @@ export function Nav() {
 export function NavView({ pathname }: { pathname: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const section = sectionFor(pathname);
+  const isHome = !pathname || pathname === "/";
 
   // Close the index whenever the page changes, and remember the visit for back links.
   useEffect(() => {
@@ -51,7 +66,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
   return (
     <>
       <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center justify-between px-6 lg:h-[88px] sm:px-8">
-        <Brand section={section} />
+        {isHome ? <Wordmark /> : <BackTitle pathname={pathname!} />}
         <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
       </header>
 
@@ -62,7 +77,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
       >
         <div className="mx-auto max-w-[640px] lg:max-w-[1240px] lg:px-12 px-6 pb-8 sm:px-8">
           <div className="flex h-[72px] items-center justify-between lg:h-[88px]">
-            <Brand section={section} />
+            <Wordmark />
             <MenuButton label="Close menu" onClick={() => dialog.current?.close()} expanded />
           </div>
           <div className="relative">
@@ -117,14 +132,38 @@ function Wordmark() {
   );
 }
 
-function Brand({ section }: { section: string }) {
+/**
+ * Left of the header on every page but Today: a back chevron and the current page's name. The chevron returns to
+ * the page the user came from in this tab, or one level up when the page was opened directly.
+ */
+function BackTitle({ pathname }: { pathname: string }) {
+  const router = useRouter();
+  const [hasPrevious, setHasPrevious] = useState(false);
+  useEffect(() => {
+    // Read after the visit is recorded (the effect above runs first).
+    const t = setTimeout(() => setHasPrevious(Boolean(previousPage())), 0);
+    return () => clearTimeout(t);
+  }, [pathname]);
+  const name = pageName(pathname);
+
   return (
-    <div className="flex min-w-0 items-center gap-[15px]">
-      <Wordmark />
-      <span className="text-[23px] leading-none font-light text-[#aaa69d]" aria-hidden>
-        |
-      </span>
-      <span className="truncate text-[17px] text-[#56534f]">{section}</span>
+    <div className="flex min-w-0 items-center gap-1">
+      <Link
+        href={parentOf(pathname)}
+        onClick={(e) => {
+          if (hasPrevious) {
+            e.preventDefault();
+            router.back(); // keeps the previous page's scroll position and state
+          }
+        }}
+        aria-label="Back"
+        className="-ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-tint"
+      >
+        <svg width="11" height="19" viewBox="0 0 12 20" aria-hidden className="fill-none stroke-ink stroke-[1.7]">
+          <path d="m9.5 2-7.5 8 7.5 8" />
+        </svg>
+      </Link>
+      <span className="truncate text-[19px] font-medium tracking-[-0.01em]">{name}</span>
     </div>
   );
 }
@@ -142,40 +181,5 @@ function MenuButton({ label, onClick, expanded }: { label: string; onClick: () =
       <span className="h-[1.5px] w-[26px] bg-ink" />
       <span className="h-[1.5px] w-4 bg-ink" />
     </button>
-  );
-}
-
-/**
- * Footnote-sized return cue ("‹ Today") placed directly under the header. It returns to the page the user came
- * from and is named after it; `href`/`label` are only the fallback when the page was opened directly.
- */
-export function BackLink({ href, label }: { href: string; label: string }) {
-  const router = useRouter();
-  const [previous, setPrevious] = useState<string | null>(null);
-  useEffect(() => {
-    // Read after the visit is recorded (Nav's effect runs first: it's earlier in the tree).
-    const t = setTimeout(() => setPrevious(previousPage()), 0);
-    return () => clearTimeout(t);
-  }, []);
-  const target = previous ?? href;
-  const name = previous ? pageName(previous) : label;
-
-  return (
-    <Link
-      href={target}
-      onClick={(e) => {
-        if (previous) {
-          e.preventDefault();
-          router.back(); // keeps the previous page's scroll position and state
-        }
-      }}
-      aria-label={`Back to ${name}`}
-      className="relative -mt-3 mb-3 flex min-h-6 w-fit items-center gap-1.5 pr-1 text-[14px] leading-none text-[#56534f] before:absolute before:-inset-x-3 before:-top-2.5 before:-bottom-1 before:content-[''] hover:underline hover:underline-offset-4"
-    >
-      <svg width="6" height="10" viewBox="0 0 12 20" aria-hidden className="shrink-0 fill-none stroke-current stroke-[1.6]">
-        <path d="m9 2-7 8 7 8" />
-      </svg>
-      {name}
-    </Link>
   );
 }

@@ -1,12 +1,10 @@
 import { Artwork, PageTitle } from "@/components/gallery";
-import { BackLink } from "@/components/nav";
 import { UploadFlow } from "@/components/upload-flow";
 
 export default function AddRecordingPage() {
   return (
     <div className="lg:screen lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-20">
       <div className="lg:col-span-2">
-        <BackLink href="/sessions" label="Recordings" />
       </div>
       <div className="mb-8 flex items-start justify-between gap-6 lg:mb-0 lg:flex-col lg:justify-start lg:gap-8">
         <div>

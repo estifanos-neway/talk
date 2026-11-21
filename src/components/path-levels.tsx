@@ -1,0 +1,177 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import type { PathChapter } from "@/lib/curriculum/service";
+
+/**
+ * The path, top to bottom like episodes: finished chapters folded at the top, the current one (large, with a
+ * progress ring; tap it to continue), then what's ahead in full colour, each open to start.
+ */
+export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
+  const [open, setOpen] = useState(false);
+  const finished = chapters.filter((c) => c.state === "finished");
+  const current = chapters.find((c) => c.state === "current");
+  const ahead = chapters.filter((c) => c.state === "next" || c.state === "upcoming");
+
+  // Each row is one stop on the line; rows share the height, and each draws its own piece of the dashed line so it
+  // starts at the first token and ends at the last, however many there are.
+  const rows: { key: string; node: React.ReactNode }[] = [];
+  if (finished.length)
+    rows.push({
+      key: "finished",
+      node: (
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="grid w-full grid-cols-[64px_1fr] items-center gap-4 text-left">
+          <Token chapter={finished[0]} size={40} dim glyph="tick" />
+          <span className="text-[18px] text-muted">
+            {finished.length} finished
+            <span className="block text-[13px]">{open ? "Tap to fold them away" : "Tap to see them"}</span>
+          </span>
+        </button>
+      ),
+    });
+  if (open)
+    for (const c of finished)
+      rows.push({
+        key: c.id,
+        node: (
+          <div className="grid grid-cols-[64px_1fr] items-center gap-4">
+            <Token chapter={c} size={48} dim badge="tick" />
+            <span className="min-w-0 text-[18px] text-muted">
+              <Title>{c.title}</Title>
+              <Line>{c.mastered ? "Mastered" : "Finished, coming back for a short review"}</Line>
+            </span>
+          </div>
+        ),
+      });
+  if (current)
+    rows.push({
+      key: current.id,
+      node: (
+        <div className="grid grid-cols-[64px_1fr] items-center gap-4">
+          <Link href={current.href} aria-label={`Continue: ${current.title}`} className="relative grid h-16 w-16 place-items-center justify-self-center">
+            <Ring done={current.done} total={current.total} />
+            <Token chapter={current} size={64} />
+            <span className="absolute grid h-10 w-10 place-items-center rounded-full bg-paper/90 text-ink" aria-hidden>
+              <svg width="12" height="12" viewBox="0 0 16 16" className="translate-x-px fill-current">
+                <path d="M3 1.5v13l11-6.5z" />
+              </svg>
+            </span>
+          </Link>
+          <Link href={current.href} className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 hover:bg-tint">
+            <span className="serif block text-[26px] leading-[1.1] text-olive lg:text-[32px]">
+              <Title lines={3}>{current.title}</Title>
+            </span>
+            <Line>
+              {current.line}
+              {current.total ? ` · step ${Math.min(current.done + 1, current.total)} of ${current.total}` : ""}
+            </Line>
+          </Link>
+        </div>
+      ),
+    });
+  for (const c of ahead)
+    rows.push({
+      key: c.id,
+      node: (
+        <div className="grid grid-cols-[64px_1fr] items-center gap-4">
+          <Link href={c.href} aria-label={c.title} className="justify-self-center">
+            <Token chapter={c} size={48} />
+          </Link>
+          <Link href={c.href} className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 text-[18px] hover:bg-tint">
+            <Title>{c.title}</Title>
+            <Line>
+              {c.easierAfter ? `Easier after “${c.easierAfter}”` : c.line}
+              {c.state === "next" ? " · next" : ""}
+            </Line>
+          </Link>
+        </div>
+      ),
+    });
+
+  return (
+    <ol className="flex max-h-[600px] min-h-0 flex-1 flex-col overflow-y-auto" aria-label="Your path">
+      {rows.map((r, i) => (
+        <li key={r.key} className="relative flex min-h-[72px] flex-1 flex-col justify-center">
+          <span
+            className="pointer-events-none absolute left-[31px] w-0.5 bg-[repeating-linear-gradient(var(--rule)_0_6px,transparent_6px_11px)]"
+            style={{ top: i === 0 ? "50%" : 0, bottom: i === rows.length - 1 ? "50%" : 0 }}
+            aria-hidden
+          />
+          <div className="relative">{r.node}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Title({ children, lines = 2 }: { children: React.ReactNode; lines?: 2 | 3 }) {
+  return <span className={`block leading-[1.2] ${lines === 3 ? "line-clamp-3" : "line-clamp-2"}`}>{children}</span>;
+}
+
+function Line({ children }: { children: React.ReactNode }) {
+  return <span className="mt-0.5 block truncate font-sans text-[13px] tracking-normal text-muted">{children}</span>;
+}
+
+/** Progress around the current chapter's token. */
+function Ring({ done, total }: { done: number; total: number }) {
+  const r = 38;
+  const c = 2 * Math.PI * r;
+  const share = total ? Math.min(1, done / total) : 0;
+  return (
+    <svg viewBox="0 0 82 82" className="absolute -inset-[9px] h-[82px] w-[82px]" aria-hidden>
+      <circle cx="41" cy="41" r={r} fill="none" stroke="var(--olive-soft)" strokeWidth="4" />
+      <circle cx="41" cy="41" r={r} fill="none" stroke="var(--olive)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} transform="rotate(-90 41 41)" />
+    </svg>
+  );
+}
+
+/** A round crop of the painting, different for each skill, with a small sign for its area. */
+function Token({ chapter, size, dim = false, badge, glyph }: { chapter: PathChapter; size: number; dim?: boolean; badge?: "tick"; glyph?: "tick" }) {
+  const hash = [...chapter.skill].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const pos = `${hash % 100}% ${(hash >> 8) % 100}%`;
+  return (
+    <span
+      className={`relative grid shrink-0 place-items-center justify-self-center rounded-full text-white shadow-[0_0_0_4px_var(--paper),0_0_0_5px_var(--line)] ${dim ? "brightness-110 contrast-75 grayscale" : ""}`}
+      style={{ width: size, height: size, background: `url(/art/sky-and-fields.png) ${pos} / 360% auto` }}
+      aria-hidden
+    >
+      <Glyph kind={glyph ?? glyphFor(chapter)} />
+      {badge && (
+        <span className="absolute -right-1 -bottom-1 grid h-5 w-5 place-items-center rounded-full bg-rule text-white shadow-[0_0_0_3px_var(--paper)]">
+          <svg width="11" height="11" viewBox="0 0 16 16" className="fill-none stroke-current stroke-[2.2]">
+            <path d="m3.5 8.2 3 3 6-6.2" />
+          </svg>
+        </span>
+      )}
+    </span>
+  );
+}
+
+type GlyphKind = "answer" | "grammar" | "sound" | "pace" | "flow" | "words" | "tick";
+
+function glyphFor(c: PathChapter): GlyphKind {
+  if (c.axis === "structure") return "answer";
+  if (c.axis === "grammar") return "grammar";
+  if (c.axis === "vocabulary") return "words";
+  if (c.axis === "fluency") return c.skill === "flu.pace" ? "pace" : "flow";
+  return "sound";
+}
+
+const GLYPHS: Record<GlyphKind, React.ReactNode> = {
+  answer: <path d="M4 5h16v10H9l-5 4zM8 9h8M8 12h5" />,
+  grammar: <path d="M3 18 7.5 6 12 18M4.7 14h5.6M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2" />,
+  sound: <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />,
+  pace: <path d="M4 17a8 8 0 1 1 16 0M12 17l4-5" />,
+  flow: <path d="M4 12h3l2-5 3 10 2-5h6" />,
+  words: <path d="M5 4h10l4 4v12H5zM9 11h6M9 15h4" />,
+  tick: <path d="m6 12.5 4 4 8-9" />,
+};
+
+function Glyph({ kind }: { kind: GlyphKind }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[42%] w-[42%] fill-none stroke-current stroke-[1.9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]" aria-hidden>
+      {GLYPHS[kind]}
+    </svg>
+  );
+}

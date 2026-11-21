@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { AudioClip } from "@/components/audio-clip";
 import { Artwork, PrimaryLink, TextLink } from "@/components/gallery";
 import { MomentChooser } from "@/components/moment-chooser";
-import { BackLink } from "@/components/nav";
 import { ProcessingStatus } from "@/components/processing-status";
 import { SpeakerPicker } from "@/components/speaker-picker";
 import { formatDate } from "@/components/ui";
@@ -41,7 +40,6 @@ async function Review({
 
   return (
     <div className="lg:screen lg:flex lg:flex-col">
-      <BackLink href="/sessions" label="Recordings" />
       {session.status === "processing" && (
         <ProcessingStatus id={session.id} meta={meta} />
       )}

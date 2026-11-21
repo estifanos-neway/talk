@@ -52,5 +52,6 @@ export function pageName(path: string): string {
   if (p === "/practice") return "Practice";
   if (p === "/connect") return "Connect";
   if (p === "/path") return "Your path";
+  if (p === "/lab") return "What Talk sees";
   return "Back";
 }

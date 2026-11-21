@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { MomentPractice } from "@/components/moment-practice";
-import { BackLink } from "@/components/nav";
 import { getSession } from "@/lib/db";
 import { momentsFor } from "@/lib/moments";
 
@@ -25,7 +24,6 @@ async function Practice({ params }: { params: PageProps<"/sessions/[id]/moments/
 
   return (
     <div>
-      <BackLink href={`/sessions/${id}?m=${moment.index}`} label={title} />
       <MomentPractice
         key={moment.index}
         sessionId={id}

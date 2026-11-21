@@ -62,7 +62,7 @@ describe("learner model", () => {
     ];
     const plain = buildModel(obs, NO_PREFERENCES, now);
     expect(plain.topIssues[0].skill.id).toBe("int.answered");
-    const focused = buildModel(obs, { focus: ["grammar"], role: null, accentOk: [] }, now);
+    const focused = buildModel(obs, { focus: ["grammar"], goals: [], accentOk: [] }, now);
     const ids = focused.topIssues.map((t) => t.skill.id);
     expect(ids).toContain("int.answered");
     expect(ids.filter((id) => id.startsWith("gram."))).toHaveLength(2);
@@ -72,16 +72,18 @@ describe("learner model", () => {
     const days = ["2026-11-15", "2026-11-17", "2026-11-19"];
     const obs = days.map((d) => rateObs("pron.cons.l_r", d, 40, 20));
     const before = state(buildModel(obs, NO_PREFERENCES, now), "pron.cons.l_r").priority;
-    const after = state(buildModel(obs, { focus: [], role: null, accentOk: ["r"] }, now), "pron.cons.l_r").priority;
+    const after = state(buildModel(obs, { focus: [], goals: [], accentOk: ["r"] }, now), "pron.cons.l_r").priority;
     expect(after).toBeLessThan(before * 0.5);
   });
 
-  it("a role goal adds weight to its skills", () => {
+  it("a goal adds weight to the skills it relies on", () => {
     const days = ["2026-11-15", "2026-11-17", "2026-11-19"];
     const obs = days.map((d) => rateObs("pron.intonation", d, 200, 60));
     const plain = state(buildModel(obs, NO_PREFERENCES, now), "pron.intonation").priority;
-    const sales = state(buildModel(obs, { focus: [], role: "sales", accentOk: [] }, now), "pron.intonation").priority;
-    expect(sales).toBeGreaterThan(plain);
+    const goal = { id: "g1", text: "Pitch to investors", skills: { "pron.intonation": 3 as const }, situations: [] };
+    const withGoal = buildModel(obs, { focus: [], goals: [goal], accentOk: [] }, now);
+    expect(state(withGoal, "pron.intonation").priority).toBeCloseTo(plain * 2, 3);
+    expect(state(withGoal, "pron.intonation").defaultPriority).toBeCloseTo(plain, 3);
   });
 
   it("one very long recording can't outweigh everything before it", () => {

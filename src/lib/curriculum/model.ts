@@ -1,5 +1,5 @@
 import type { EvidenceExample, Observation } from "./evidence";
-import { SKILL_LIST, type Axis, type Role, type Skill } from "./skills";
+import { SKILL_LIST, type Axis, type Skill } from "./skills";
 
 /**
  * The learner model: for each skill, a running estimate built from every recording, where older evidence fades
@@ -33,13 +33,26 @@ export type Trend = "better" | "worse" | "steady" | null;
 export interface Preferences {
   /** Areas the user chose to focus on. Their skills get extra weight; nothing else is removed. */
   focus: Axis[];
-  /** The user's role goal, if they set one. */
-  role: Role | null;
+  /** What the user wants to get better at, in their own words, with the skills and situations it involves. */
+  goals: Goal[];
   /** Sounds the user marked "that's just my accent, and that's fine". */
   accentOk: string[];
 }
 
-export const NO_PREFERENCES: Preferences = { focus: [], role: null, accentOk: [] };
+/**
+ * A goal in the user's own words ("pitch to investors"), turned into extra weight on the skills it relies on and the
+ * situations to practise in. The user confirms or edits both.
+ */
+export interface Goal {
+  id: string;
+  text: string;
+  /** Skill id -> how much this goal relies on it: 1 somewhat, 2 a lot, 3 essential. */
+  skills: Record<string, 1 | 2 | 3>;
+  /** Situations the goal involves, used to set exercises and prompts in the user's world. */
+  situations: string[];
+}
+
+export const NO_PREFERENCES: Preferences = { focus: [], goals: [], accentOk: [] };
 
 export interface SkillState {
   skill: Skill;
@@ -58,7 +71,7 @@ export interface SkillState {
   trend: Trend;
   /** How strongly the default path should work on this (0 when it isn't an issue). */
   priority: number;
-  /** The same, without the user's focus and role, so the top default issue always keeps a place. */
+  /** The same, without the user's focus and goals, so the top default issue always keeps a place. */
   defaultPriority: number;
   /** The clearest examples from the user's own recordings, newest first. */
   examples: (EvidenceExample & { sessionId: string; at: string })[];
@@ -173,7 +186,8 @@ function severity(s: Skill, estimate: number): number {
 
 const IMPACT_WEIGHT = { 1: 0.4, 2: 1, 3: 1.6 } as const;
 const FOCUS_BOOST = 2;
-const ROLE_BOOST = 1.5;
+/** Extra weight for skills a goal relies on: somewhat, a lot, essential. */
+const GOAL_BOOST = { 1: 1.25, 2: 1.6, 3: 2 } as const;
 const ACCENT_OK_DAMPING = 0.15;
 
 function skillState(s: Skill, obs: Observation[], prefs: Preferences, now: Date): SkillState {
@@ -207,7 +221,8 @@ function skillState(s: Skill, obs: Observation[], prefs: Preferences, now: Date)
   if (s.phonemes?.some((p) => prefs.accentOk.includes(p)) || prefs.accentOk.includes(s.id)) defaultPriority *= ACCENT_OK_DAMPING;
   let priority = defaultPriority;
   if (prefs.focus.includes(s.axis)) priority *= FOCUS_BOOST;
-  if (prefs.role && s.roles.includes(prefs.role)) priority *= ROLE_BOOST;
+  const goalWeight = Math.max(0, ...prefs.goals.map((g) => g.skills[s.id] ?? 0)) as 0 | 1 | 2 | 3;
+  if (goalWeight) priority *= GOAL_BOOST[goalWeight];
 
   return { ...base, status, estimate: round(long.estimate), low: round(long.low), high: round(long.high), trend, priority: round(priority), defaultPriority: round(defaultPriority) };
 }

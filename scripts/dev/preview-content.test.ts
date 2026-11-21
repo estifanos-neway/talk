@@ -1,5 +1,5 @@
 // Manual check of exercise quality on the test recordings (calls OpenAI, a few cents):
-//   npx vitest run --dir scripts/dev
+//   npx vitest run -c scripts/dev/vitest.config.mts preview-content
 
 import { it } from "vitest";
 import fs from "node:fs";

@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { revalidatePath } from "next/cache";
-import { chapterContent, getCurriculum, requestReplan, setPreferences, storedChapterContent } from "@/lib/curriculum/service";
+import { addGoal, chapterContent, getCurriculum, getPreferences, removeGoal, requestReplan, setPreferences, storedChapterContent } from "@/lib/curriculum/service";
 import type { ChapterContent, ClipRef } from "@/lib/curriculum/content";
 import type { SkillState } from "@/lib/curriculum/model";
-import { AXIS_LABEL, ROLE_LABEL, SKILL_LIST, type Axis, type Role } from "@/lib/curriculum/skills";
+import { AXIS_LABEL, SKILL_LIST, type Axis } from "@/lib/curriculum/skills";
 
 /**
  * Behind the scenes: what the curriculum sees. Not linked from the menu; it's for checking the skill model and the
@@ -29,11 +29,10 @@ const STATUS: Record<SkillState["status"], { label: string; className: string }>
 async function savePreferences(form: FormData) {
   "use server";
   const focus = form.getAll("focus").map(String) as Axis[];
-  const role = (String(form.get("role") || "") || null) as Role | null;
   const accentOk = String(form.get("accentOk") || "")
     .split(/[\s,]+/)
     .filter(Boolean);
-  setPreferences({ focus, role, accentOk });
+  setPreferences({ ...getPreferences(), focus, accentOk });
   revalidatePath("/lab");
 }
 
@@ -43,6 +42,19 @@ async function prepareChapter(form: FormData) {
   const { model, plan } = await getCurriculum();
   const chapter = plan?.chapters.find((c) => c.id === id);
   if (chapter) await chapterContent(chapter, model);
+  revalidatePath("/lab");
+}
+
+async function saveGoal(form: FormData) {
+  "use server";
+  const text = String(form.get("goal") || "").trim();
+  if (text) await addGoal(text);
+  revalidatePath("/lab");
+}
+
+async function deleteGoal(form: FormData) {
+  "use server";
+  removeGoal(String(form.get("id")));
   revalidatePath("/lab");
 }
 
@@ -139,6 +151,38 @@ async function Lab() {
       </section>
 
       <section className="flex flex-col gap-4">
+        <h2 className="serif text-[32px]">Goals</h2>
+        <ul className="flex flex-col gap-2">
+          {preferences.goals.map((g) => (
+            <li key={g.id} className="rounded-[9px] bg-tint p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[18px] font-medium">{g.text}</p>
+                <form action={deleteGoal}>
+                  <input type="hidden" name="id" value={g.id} />
+                  <button className="text-[13px] text-muted underline">Remove</button>
+                </form>
+              </div>
+              <p className="mt-1 text-[14px]">
+                {Object.entries(g.skills)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([id, w]) => `${SKILL_LIST.find((s) => s.id === id)?.label ?? id} ${"●".repeat(w)}`)
+                  .join(" · ")}
+              </p>
+              <ul className="mt-2 list-disc pl-5 text-[14px] text-muted">
+                {g.situations.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <form action={saveGoal} className="flex flex-wrap gap-2">
+          <input name="goal" placeholder="What do you want to get better at?" className="min-w-[280px] flex-1 rounded-full bg-tint px-4 py-2.5 text-[15px]" />
+          <button className="rounded-full bg-ink px-5 py-2.5 text-[15px] font-medium text-white">Add goal</button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-4">
         <h2 className="serif text-[32px]">Focus</h2>
         <form action={savePreferences} className="flex flex-col gap-4 rounded-[9px] bg-tint p-5">
           <fieldset className="flex flex-wrap gap-2">
@@ -150,17 +194,6 @@ async function Lab() {
               </label>
             ))}
           </fieldset>
-          <label className="flex flex-col gap-1 text-[14px]">
-            <span className="text-muted">Role goal</span>
-            <select name="role" defaultValue={preferences.role ?? ""} className="max-w-[340px] rounded-[6px] bg-paper px-3 py-2">
-              <option value="">None</option>
-              {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABEL[r]}
-                </option>
-              ))}
-            </select>
-          </label>
           <label className="flex flex-col gap-1 text-[14px]">
             <span className="text-muted">Sounds that are just your accent (e.g. th, dh, r)</span>
             <input name="accentOk" defaultValue={preferences.accentOk.join(", ")} className="max-w-[340px] rounded-[6px] bg-paper px-3 py-2" />

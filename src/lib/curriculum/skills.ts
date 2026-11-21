@@ -13,7 +13,6 @@
  */
 
 export type Axis = "pronunciation" | "fluency" | "grammar" | "vocabulary" | "structure";
-export type Role = "sales" | "developer" | "leader";
 export type EvidenceKind = "rate" | "score";
 
 export interface Skill {
@@ -25,8 +24,6 @@ export interface Skill {
   description: string;
   kind: EvidenceKind;
   impact: 1 | 2 | 3;
-  /** Role goals this skill matters most for (all roles benefit from every skill; these get extra weight). */
-  roles: Role[];
   /** Azure (SAPI-style) phoneme symbols this skill covers, for pronunciation contrasts. */
   phonemes?: string[];
   /**
@@ -44,17 +41,14 @@ export interface Skill {
   measured: boolean;
 }
 
-const ALL: Role[] = ["sales", "developer", "leader"];
-
 // Pronunciation rates are "share of this sound's occurrences scored below 60 by Azure".
-const pron = (id: string, label: string, description: string, phonemes: string[], impact: 1 | 2 | 3, roles: Role[] = []): Skill => ({
+const pron = (id: string, label: string, description: string, phonemes: string[], impact: 1 | 2 | 3): Skill => ({
   id,
   axis: "pronunciation",
   label,
   description,
   kind: "rate",
   impact,
-  roles,
   phonemes,
   flagAt: 0.25,
   clearAt: 0.12,
@@ -70,7 +64,6 @@ const gram = (id: string, label: string, description: string, impact: 1 | 2 | 3,
   description,
   kind: "rate",
   impact,
-  roles: [],
   flagAt: 0.03,
   clearAt: 0.015,
   minEvidence: 60,
@@ -84,7 +77,7 @@ export const SKILL_LIST: Skill[] = [
   pron("pron.vowel.ae_eh", "Bad or bed", "The open 'a' in cat and the 'e' in bed.", ["ae", "eh"], 3),
   pron("pron.vowel.uh_uw", "Full or fool", "The short 'oo' in good and the long 'oo' in food.", ["uh", "uw"], 2),
   pron("pron.vowel.ah_aa_ao", "Cut, cot or caught", "The 'u' in but, the 'a' in father and the 'aw' in thought.", ["ah", "aa", "ao"], 2),
-  pron("pron.vowel.weak", "Weak vowels", "The short, relaxed 'uh' in about and the 'er' in her, which give English its rhythm.", ["ax", "er"], 2, ["sales", "leader"]),
+  pron("pron.vowel.weak", "Weak vowels", "The short, relaxed 'uh' in about and the 'er' in her, which give English its rhythm.", ["ax", "er"], 2),
   pron("pron.vowel.glides", "Gliding vowels", "Vowels that move, like 'ay' in day, 'oh' in go, 'eye' in my and 'ow' in now.", ["ey", "ow", "ay", "aw", "oy"], 1),
   pron("pron.cons.l_r", "L and R", "The 'l' in light and the 'r' in right.", ["l", "r"], 3),
   pron("pron.cons.v_w_b", "V, W and B", "The 'v' in very, the 'w' in we and the 'b' in but.", ["v", "w", "b"], 2),
@@ -101,7 +94,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Saying the last sound of a word, like the 't' in 'want' or the 's' in 'needs'. Dropped endings can change meaning.",
     kind: "rate",
     impact: 3,
-    roles: ALL,
     flagAt: 0.25,
     clearAt: 0.12,
     minEvidence: 20,
@@ -114,7 +106,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Putting the beat on the right syllable, like deVELopment, not develOPment.",
     kind: "rate",
     impact: 3,
-    roles: ALL,
     flagAt: 0.15,
     clearAt: 0.07,
     minEvidence: 20,
@@ -128,7 +119,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Keeping phrases together and pausing between ideas, not in the middle of them.",
     kind: "rate",
     impact: 2,
-    roles: ["sales", "leader"],
     flagAt: 0.08,
     clearAt: 0.04,
     minEvidence: 60,
@@ -141,7 +131,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Letting your voice rise and fall to show what matters, instead of staying flat.",
     kind: "rate",
     impact: 2,
-    roles: ["sales", "leader"],
     flagAt: 0.1,
     clearAt: 0.05,
     minEvidence: 60,
@@ -156,7 +145,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Replacing 'um', 'like' and 'you know' with a short, calm pause.",
     kind: "rate",
     impact: 2,
-    roles: ALL,
     flagAt: 0.03, // about 4 a minute at a normal pace
     clearAt: 0.015,
     minEvidence: 150,
@@ -169,7 +157,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Keeping going without long silences while you search for words.",
     kind: "rate",
     impact: 2,
-    roles: ALL,
     flagAt: 0.02,
     clearAt: 0.008,
     minEvidence: 150,
@@ -182,7 +169,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Speaking at a pace listeners can follow: not rushed, not dragging.",
     kind: "score",
     impact: 2,
-    roles: ["developer", "leader"],
     flagAt: 65,
     clearAt: 80,
     minEvidence: 3,
@@ -195,7 +181,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Speaking in smooth runs of words rather than stopping and starting.",
     kind: "score",
     impact: 2,
-    roles: ALL,
     flagAt: 60,
     clearAt: 75,
     minEvidence: 3,
@@ -222,7 +207,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Choosing the word that says exactly what you mean, and natural word pairs like 'make a decision'.",
     kind: "rate",
     impact: 1,
-    roles: ["sales", "leader"],
     flagAt: 0.05,
     clearAt: 0.02,
     minEvidence: 60,
@@ -235,7 +219,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Using a range of words instead of repeating the same few.",
     kind: "score",
     impact: 1,
-    roles: ["sales", "leader"],
     flagAt: 45,
     clearAt: 60,
     minEvidence: 3,
@@ -249,7 +232,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Organising what you say so listeners can follow: point, reasons, example.",
     kind: "score",
     impact: 3,
-    roles: ALL,
     flagAt: 60,
     clearAt: 75,
     minEvidence: 3,
@@ -262,7 +244,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Starting with your answer or main point, then the details.",
     kind: "rate",
     impact: 3,
-    roles: ALL,
     flagAt: 0.4,
     clearAt: 0.2,
     minEvidence: 6,
@@ -275,7 +256,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Saying it in fewer words, without repeating or drifting off.",
     kind: "rate",
     impact: 2,
-    roles: ["developer", "leader"],
     flagAt: 0.4,
     clearAt: 0.2,
     minEvidence: 6,
@@ -289,7 +269,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Answering what was actually asked, directly.",
     kind: "rate",
     impact: 3,
-    roles: ALL,
     flagAt: 0.35,
     clearAt: 0.15,
     minEvidence: 6,
@@ -302,7 +281,6 @@ export const SKILL_LIST: Skill[] = [
     description: "Giving the information your listeners need, at their level (for example, no jargon for non-experts).",
     kind: "score",
     impact: 2,
-    roles: ["developer", "sales"],
     flagAt: 60,
     clearAt: 75,
     minEvidence: 3,
@@ -330,10 +308,4 @@ export const AXIS_LABEL: Record<Axis, string> = {
   grammar: "Grammar",
   vocabulary: "Vocabulary",
   structure: "Structure and answers",
-};
-
-export const ROLE_LABEL: Record<Role, string> = {
-  sales: "Convey and convince (sales)",
-  developer: "Explain technical ideas (developer)",
-  leader: "Lead and align people (leader)",
 };

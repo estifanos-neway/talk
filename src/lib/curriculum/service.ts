@@ -2,6 +2,7 @@ import "server-only";
 import { getAppState, getChapterContentRow, getSession, latestPlan, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, setAppState } from "../db";
 import { getLanguageModel } from "../llm";
 import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
+import { proposeGoal } from "./goals";
 import { buildModel, NO_PREFERENCES, type LearnerModel, type Preferences } from "./model";
 import { buildPlan, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
 
@@ -27,6 +28,24 @@ export function getPreferences(): Preferences {
 export function setPreferences(prefs: Preferences) {
   setAppState(PREFERENCES_KEY, JSON.stringify(prefs));
   requestReplan();
+}
+
+/**
+ * Adds a goal in the user's own words. Returns false when it isn't about speaking (nothing is saved then).
+ * Until there's a confirm screen, the proposal is saved as is and can be removed.
+ */
+export async function addGoal(text: string): Promise<boolean> {
+  const proposal = await proposeGoal(getLanguageModel(), text);
+  if (!proposal.speakingGoal || !Object.keys(proposal.skills).length) return false;
+  const prefs = getPreferences();
+  const { speakingGoal: _, ...goal } = proposal;
+  setPreferences({ ...prefs, goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal }] });
+  return true;
+}
+
+export function removeGoal(id: string) {
+  const prefs = getPreferences();
+  setPreferences({ ...prefs, goals: prefs.goals.filter((g) => g.id !== id) });
 }
 
 /** The user added a recording to refresh their path (or changed what they focus on). */
@@ -82,12 +101,15 @@ export async function chapterContent(chapter: Chapter, model: LearnerModel): Pro
   const state = model.states.find((s) => s.skill.id === chapter.skill);
   if (!state) throw new Error(`Unknown skill ${chapter.skill}`);
   const recent = (await listSessions(5)).filter((s) => s.status === "done" && s.report);
-  const context =
-    recent
-      .map((s) => s.topic ?? s.report!.coach.summary.split(/(?<=\.)\s/)[0])
-      .filter(Boolean)
-      .slice(0, 3)
-      .join(" / ") || "general office work";
+  const topics = recent
+    .map((s) => s.topic ?? s.report!.coach.summary.split(/(?<=\.)\s/)[0])
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(" / ");
+  // Exercises are set in the situations of the user's goals when they have any, else in their recent recordings.
+  const { goals } = getPreferences();
+  const goalText = goals.map((g) => `${g.text} (e.g. ${g.situations.slice(0, 3).join("; ")})`).join(". ");
+  const context = [goalText && `Their goals: ${goalText}.`, topics && `Recent recordings: ${topics}.`].filter(Boolean).join(" ") || "general office work";
   const content = await buildChapterContent(chapter, state, {
     model: getLanguageModel(),
     report: async (id) => (await getSession(id))?.report ?? null,

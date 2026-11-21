@@ -66,8 +66,8 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 @media (min-width: 1024px) { .a-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr) 220px; gap: 56px; } }
 .eyebrow { margin: 0 0 2px; font-size: 15px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .eyebrow::after { content: "Change"; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); cursor: pointer; }
-.a-title { font-size: clamp(38px, 10.5vw, 52px); font-style: italic; margin: 0 0 14px; }
-@media (min-width: 1024px) { .a-title { font-size: 72px; } }
+.a-title { font-size: clamp(44px, 12vw, 58px); font-style: italic; margin: 2px 0 10px; }
+@media (min-width: 1024px) { .a-title { font-size: 84px; } }
 .ladder { position: relative; list-style: none; margin: 0; padding: 0; flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .ladder::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 22px; width: 1px; background: var(--rule); }
 .rung { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; min-height: 52px; }
@@ -76,7 +76,10 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 .rung.done .dot { background: var(--ink); border-color: var(--ink); }
 .rung.done .name { color: var(--muted); }
 .rung.mastered .dot { width: 14px; height: 14px; background: var(--paper); border: 0; }
-.rung .name { font-size: 18px; }
+.rung .name { font-size: 18px; line-height: 1.2; }
+.rung .ex { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; font-family: var(--sans); letter-spacing: 0; line-height: 1.3; }
+.rung .ex s { text-decoration-thickness: 1.5px; }
+.rung.now .ex { font-size: 14px; color: var(--ink); margin-top: 6px; }
 .rung .tag { font-size: 12px; color: var(--muted); }
 .rung.now { padding: 14px 0; }
 .rung.now .dot { width: 15px; height: 15px; background: var(--olive); border: 0; box-shadow: 0 0 0 5px var(--paper); }
@@ -96,8 +99,8 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 
 /* ===================== B. Exhibition ===================== */
 .b-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
-.b-title { font-size: clamp(36px, 10vw, 50px); font-style: italic; margin: 0; }
-@media (min-width: 1024px) { .b-title { font-size: 72px; } }
+.b-title { font-size: clamp(40px, 11vw, 54px); font-style: italic; margin: 0; }
+@media (min-width: 1024px) { .b-title { font-size: 78px; } }
 .wall { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 2px 10px; flex: 1; min-height: 0; align-items: stretch; }
 .frame { scroll-snap-align: center; flex: 0 0 72%; display: flex; flex-direction: column; gap: 10px; }
 @media (min-width: 1024px) { .frame { flex: 0 0 210px; } .frame.now { flex-basis: 380px; } }
@@ -146,8 +149,8 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 .d-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 1024px) { .d-grid { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 72px; } }
 .d-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.d-title { font-size: clamp(38px, 10.5vw, 52px); font-style: italic; margin: 0; }
-@media (min-width: 1024px) { .d-title { font-size: 72px; } }
+.d-title { font-size: clamp(42px, 11.5vw, 56px); font-style: italic; margin: 0; }
+@media (min-width: 1024px) { .d-title { font-size: 84px; } }
 .levels { position: relative; list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; justify-content: space-evenly; overflow-y: auto; }
 .levels::before { content: ""; position: absolute; left: 31px; top: 34px; bottom: 34px; width: 2px; background: repeating-linear-gradient(var(--rule) 0 6px, transparent 6px 11px); }
 .levels .solid { position: absolute; left: 31px; width: 2px; background: var(--ink); }
@@ -199,15 +202,15 @@ header.app { display: flex; align-items: center; justify-content: space-between;
   <section class="view" id="a">
     <div class="a-grid">
       <div style="display:flex;flex-direction:column;min-height:0">
-        <p class="eyebrow">Your path to</p>
-        <h1 class="serif a-title">Run better sprint planning.</h1>
+        <h1 class="serif a-title">Your path.</h1>
+        <div style="margin:-4px 0 10px"><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span></div>
         <ol class="ladder">
-          <li class="rung up"><span class="dot"></span><span class="name">Comfortable pace</span><span class="tag"></span></li>
-          <li class="rung up"><span class="dot"></span><span class="name">Subject and verb agree</span><span class="tag"></span></li>
-          <li class="rung up"><span class="dot"></span><span class="name">Word forms</span><span class="tag">next</span></li>
-          <li class="rung now"><span class="dot"></span><span class="name">Answering the question</span><span class="tag" style="color:var(--olive)">step 3 of 6</span></li>
-          <li class="rung review"><span class="dot"></span><span class="name">Word endings</span><span class="tag">review in 2 days</span></li>
-          <li class="rung mastered"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#626744"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><span class="name">Fewer filler words</span><span class="tag">mastered</span></li>
+          <li class="rung up"><span class="dot"></span><span class="name">Slow down so people can follow<span class="ex">187 words a minute in your last call</span></span><span class="tag"></span></li>
+          <li class="rung up"><span class="dot"></span><span class="name">Match the verb to who's doing it<span class="ex">“the users <s>was</s> were”</span></span><span class="tag"></span></li>
+          <li class="rung up"><span class="dot"></span><span class="name">Drop the extra “more”<span class="ex">“<s>more</s> shorter”</span></span><span class="tag">next</span></li>
+          <li class="rung now"><span class="dot"></span><span class="name">Answer first, then explain<span class="ex">They asked what's blocking you; you started with the backstory</span></span><span class="tag" style="color:var(--olive)">step 3 of 6</span></li>
+          <li class="rung review"><span class="dot"></span><span class="name">Finish your words<span class="ex">“wan’” → “want”</span></span><span class="tag">review in 2 days</span></li>
+          <li class="rung mastered"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#626744"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><span class="name">Pause instead of saying “um”<span class="ex">9 a minute → 3</span></span><span class="tag">mastered</span></li>
         </ol>
         <div class="a-mobile-detail">
           <div class="stones" aria-label="Steps in this chapter">
@@ -218,8 +221,8 @@ header.app { display: flex; align-items: center; justify-content: space-between;
       </div>
 
       <div class="a-desk a-detail" style="flex-direction:column;justify-content:center">
-        <p class="change">Word forms moved up after your last 3 recordings</p>
-        <h2 class="serif">Answering the question</h2>
+        <p class="change">“Drop the extra more” moved up after your last 3 recordings</p>
+        <h2 class="serif">Answer first, then explain</h2>
         <p class="why">Came up in 4 of your last 5 meetings.</p>
         <div class="moment">
           <button class="play small" aria-label="Play your clip"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>
@@ -240,22 +243,23 @@ header.app { display: flex; align-items: center; justify-content: space-between;
   <!-- ===================== B. EXHIBITION ===================== -->
   <section class="view" id="b">
     <div class="b-head">
-      <div><p class="eyebrow">Your path to</p><h1 class="serif b-title">Run better sprint planning.</h1></div>
+      <h1 class="serif b-title">Your path.</h1>
+      <span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span>
     </div>
     <div class="wall" id="wall">
-      <div class="frame done"><div class="canvas"><span class="badge">✓ Mastered</span><div class="said">9 “um”s a minute <em>→ 3</em></div></div><div class="plaque"><b>Fewer filler words</b>Clean in your last 4 meetings</div></div>
-      <div class="frame done"><div class="canvas"><span class="badge">Review in 2 days</span><div class="said">“wan’” <em>→ “want”</em></div></div><div class="plaque"><b>Word endings</b>Done last week</div></div>
+      <div class="frame done"><div class="canvas"><span class="badge">✓ Mastered</span><div class="said">9 “um”s a minute <em>→ 3</em></div></div><div class="plaque"><b>Pause instead of saying “um”</b>Clean in your last 4 meetings</div></div>
+      <div class="frame done"><div class="canvas"><span class="badge">Review in 2 days</span><div class="said">“wan’” <em>→ “want”</em></div></div><div class="plaque"><b>Finish your words</b>Done last week</div></div>
       <div class="frame now" id="nowframe"><div class="canvas art"><span class="badge">Step 3 of 6</span>
         <div class="over"><button class="play small" aria-label="Play your clip"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><span class="quote">“So we decided to make the steps shorter…”</span></div></div>
-        <div class="plaque"><b>Answering the question</b>In 4 of your last 5 meetings</div>
+        <div class="plaque"><b>Answer first, then explain</b>In 4 of your last 5 meetings</div>
         <div class="stones"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div>
       </div>
-      <div class="frame up"><div class="canvas"><span class="badge">Next</span><div class="said">“more shorter”</div></div><div class="plaque"><b>Word forms</b>In 5 recordings</div></div>
-      <div class="frame up"><div class="canvas"><div class="said">“the users was”</div></div><div class="plaque"><b>Subject and verb agree</b>In 4 recordings</div></div>
-      <div class="frame up"><div class="canvas"><div class="said">187 words a minute</div></div><div class="plaque"><b>Comfortable pace</b>A little fast to follow</div></div>
+      <div class="frame up"><div class="canvas"><span class="badge">Next</span><div class="said">“more shorter”</div></div><div class="plaque"><b>Drop the extra “more”</b>In 5 recordings</div></div>
+      <div class="frame up"><div class="canvas"><div class="said">“the users was”</div></div><div class="plaque"><b>Match the verb to who's doing it</b>In 4 recordings</div></div>
+      <div class="frame up"><div class="canvas"><div class="said">187 words a minute</div></div><div class="plaque"><b>Slow down so people can follow</b>A little fast to follow</div></div>
     </div>
     <div class="b-foot">
-      <p class="change" style="margin:0">Word forms moved up after your last 3 recordings</p>
+      <p class="change" style="margin:0">“Drop the extra more” moved up after your last 3 recordings</p>
       <button class="go"><span class="play"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Put your answer in order</small></span></button>
     </div>
   </section>
@@ -302,14 +306,14 @@ header.app { display: flex; align-items: center; justify-content: space-between;
   <section class="view" id="d">
     <div class="d-grid">
       <div style="display:flex;flex-direction:column;flex:1;min-height:0;gap:14px">
-        <div><p class="eyebrow">Your path to</p><h1 class="serif d-title">Run better sprint planning.</h1></div>
+        <div class="d-head" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><h1 class="serif d-title">Your path.</h1><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span></div>
         <ol class="levels">
-          <li class="lvl up"><span class="token" style="--pos:95% 30%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></span><span class="label">Comfortable pace</span></li>
-          <li class="lvl up"><span class="token" style="--pos:80% 75%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Subject and verb agree</span></li>
-          <li class="lvl up"><span class="token" style="--pos:65% 40%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Word forms<span class="mark">Next</span></span></li>
-          <li class="lvl now"><span class="token" style="--pos:45% 70%"><svg class="ring" viewBox="0 0 82 82"><circle cx="41" cy="41" r="38" fill="none" stroke="#e6e7dc" stroke-width="4"/><circle cx="41" cy="41" r="38" fill="none" stroke="#626744" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 238.8" transform="rotate(-90 41 41)"/></svg><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button></span><span class="label">Answering the question<span class="say-chip"><button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>“…shorter and we added a progress bar.”</span></span></li>
-          <li class="lvl review"><span class="token" style="--pos:25% 35%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.3l2 1.3"/></svg></span></span><span class="label">Word endings<span class="mark">Review in 2 days</span></span></li>
-          <li class="lvl"><span class="token" style="--pos:8% 80%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12h3l2-5 3 10 2-5h6"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span></span><span class="label">Fewer filler words<span class="mark">Mastered</span></span></li>
+          <li class="lvl up"><span class="token" style="--pos:95% 30%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></span><span class="label">Slow down so people can follow<span class="mark">187 words a minute in your last call</span></span></li>
+          <li class="lvl up"><span class="token" style="--pos:80% 75%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Match the verb to who's doing it<span class="mark">“the users <s>was</s> were”</span></span></li>
+          <li class="lvl up"><span class="token" style="--pos:65% 40%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Drop the extra “more”<span class="mark">“<s>more</s> shorter” · next</span></span></li>
+          <li class="lvl now"><span class="token" style="--pos:45% 70%"><svg class="ring" viewBox="0 0 82 82"><circle cx="41" cy="41" r="38" fill="none" stroke="#e6e7dc" stroke-width="4"/><circle cx="41" cy="41" r="38" fill="none" stroke="#626744" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 238.8" transform="rotate(-90 41 41)"/></svg><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button></span><span class="label">Answer first, then explain<span class="say-chip"><button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>“…shorter and we added a progress bar.”</span></span></li>
+          <li class="lvl review"><span class="token" style="--pos:25% 35%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.3l2 1.3"/></svg></span></span><span class="label">Finish your words<span class="mark">“wan’” → “want” · review in 2 days</span></span></li>
+          <li class="lvl"><span class="token" style="--pos:8% 80%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12h3l2-5 3 10 2-5h6"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span></span><span class="label">Pause instead of saying “um”<span class="mark">9 a minute → 3 · mastered</span></span></li>
         </ol>
         <div class="d-mobile"><div class="stones" aria-label="Steps in this chapter"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div><button class="go"><span class="play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Step 3 of 6</small></span></button></div>
       </div>
@@ -325,7 +329,7 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 <div class="sheet" id="sheet" onclick="if(event.target===this)this.classList.remove('on')">
   <div>
     <h2 class="serif" style="font-size:34px;margin:0 0 4px;font-style:italic">Your whole path</h2>
-    <p class="change" style="margin:0 0 14px">Word forms moved up after your last 3 recordings</p>
+    <p class="change" style="margin:0 0 14px">“Drop the extra more” moved up after your last 3 recordings</p>
     <ol class="ladder" style="overflow:visible">
       <li class="rung up"><span class="dot"></span><span class="name">Comfortable pace</span><span class="tag"></span></li>
       <li class="rung up"><span class="dot"></span><span class="name">Subject and verb agree</span><span class="tag"></span></li>

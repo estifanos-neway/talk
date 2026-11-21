@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#FBFAF6" />
+<title>Talk · Your path mockups</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; font-display: swap; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --olive-soft:#e6e7dc; --warn:#9a6a1f; --warn-soft:#f1e6d1; --bad:#9c3d2e; --bad-soft:#f2dcd6;
+  --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.04em; line-height: 1.04; }
+.muted { color: var(--muted); }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 24px 120px; }
+@media (min-width: 1024px) { .wrap { max-width: 1180px; padding: 0 48px 120px; } }
+header.app { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.brand { display: flex; align-items: center; gap: 15px; }
+.brand b { font-size: 31px; letter-spacing: -0.065em; font-weight: 700; }
+.brand i { font-style: normal; color: #aaa69d; font-size: 23px; font-weight: 300; }
+.brand span { color: #56534f; font-size: 17px; }
+.menu { width: 44px; height: 44px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); text-decoration: none; }
+.menu s + s { width: 16px; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #56534f; margin: -8px 0 10px; }
+h1.title { font-size: clamp(44px, 12vw, 60px); margin: 4px 0 6px; font-style: italic; }
+@media (min-width: 1024px) { h1.title { font-size: 84px; } }
+
+/* Mock switcher (not part of the design) */
+.switch { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; background: #292929; padding: 4px; border-radius: 999px; z-index: 50; box-shadow: 0 6px 24px #0003; max-width: calc(100% - 20px); overflow-x: auto; }
+.switch button { color: #cfccc4; font-size: 13px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+.switch button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 28px; padding-top: 10px; }
+.view { display: none; } .view.on { display: block; }
+
+/* Icons */
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== A · Trail ===== */
+.trail-grid { display: block; }
+@media (min-width: 1024px) { .trail-grid { display: grid; grid-template-columns: minmax(0,1fr) 380px; gap: 64px; align-items: start; } .trail-side { position: sticky; top: 24px; } }
+.chapter { position: relative; padding-left: 64px; margin-top: 26px; }
+.chapter:before { content: ""; position: absolute; left: 21px; top: 0; bottom: -26px; width: 2px; background: var(--line); }
+.chapter.done:before { background: var(--ink); }
+.ch-head { margin-left: -64px; padding-left: 64px; position: relative; min-height: 48px; }
+.ch-head .art { position: absolute; left: 0; top: 2px; width: 44px; height: 44px; background: url("/art/sky-and-fields.png") center/cover; }
+.ch-head h2 { font-size: 30px; margin: 0; font-style: italic; }
+.ch-head p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.node { display: flex; align-items: center; gap: 14px; position: relative; margin: 14px 0 0 -64px; min-height: 48px; text-align: left; width: 100%; }
+.dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: var(--paper); border: 1.5px solid #c6c3bc; color: #a8a49b; position: relative; z-index: 1; }
+.node.done .dot { background: var(--ink); border-color: var(--ink); color: #fff; }
+.node.now .dot { border: 3px solid var(--olive); color: var(--olive); box-shadow: 0 0 0 6px var(--olive-soft); animation: pulse 2.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px #e6e7dc88; } }
+@media (prefers-reduced-motion: reduce) { .node.now .dot { animation: none; } }
+.node.check .dot { border-radius: 10px; background: linear-gradient(#29292955, #29292955), url("/art/sky-and-fields.png") 30% 60%/180px; border: 0; color: #fff; filter: grayscale(1); opacity: .6; }
+.node.check.done .dot, .node.check.now .dot { filter: none; opacity: 1; }
+.node .lbl b { display: block; font-weight: 550; font-size: 16px; }
+.node .lbl span { display: block; font-size: 13px; color: var(--muted); }
+.node.locked .lbl b { color: #9a978f; font-weight: 500; }
+.start { margin-left: auto; background: var(--ink); color: #fff; border-radius: 7px; padding: 9px 16px; font-size: 15px; font-weight: 500; }
+.review { display: flex; align-items: center; gap: 12px; margin: 26px 0 0 0; padding-left: 64px; position: relative; }
+.review .dot { position: absolute; left: 0; border-style: dashed; }
+.review b { font-weight: 550; }
+.goal { margin-top: 30px; padding-left: 64px; position: relative; }
+.goal .flag { position: absolute; left: 6px; top: -2px; font: italic 600 26px var(--serif); color: var(--olive); }
+.goal b { font-size: 18px; }
+.side-card { margin-top: 24px; }
+@media (min-width: 1024px) { .side-card { margin-top: 110px; } }
+.side-card .art { height: 220px; background: url("/art/sky-and-fields.png") 40% 45%/cover; }
+
+/* ===== B · Gallery ===== */
+.frames { display: grid; gap: 22px; margin-top: 18px; }
+@media (min-width: 1024px) { .frames { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 32px; } }
+.frame { text-align: left; display: block; align-self: start; width: 100%; }
+.frame .pic { height: 150px; background-image: url("/art/sky-and-fields.png"); background-size: cover; transition: filter .6s; position: relative; }
+@media (min-width: 1024px) { .frame .pic { height: 260px; } }
+.frame .pic em { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; color: var(--olive); }
+.frame h2 { font-size: 28px; margin: 10px 0 0; font-style: italic; }
+.frame p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.pips { display: flex; gap: 6px; margin-top: 10px; }
+.pips i { width: 28px; height: 4px; border-radius: 2px; background: var(--tint2); }
+.pips i.d { background: var(--ink); } .pips i.n { background: var(--olive); }
+.steps-open { margin-top: 12px; border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.row .ic-wrap { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); flex-shrink: 0; }
+.row.d .ic-wrap { background: var(--ink); color: #fff; }
+.row.n { font-weight: 550; }
+.row.l { color: #9a978f; }
+
+/* ===== C · Climb ===== */
+.climb { display: grid; grid-template-columns: 1fr 56px; gap: 14px; margin-top: 10px; }
+@media (min-width: 1024px) { .climb { grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; } }
+.ladder { position: relative; padding: 4px 0; }
+.ladder { --c: 96px; }
+@media (min-width: 1024px) { .ladder { --c: 150px; } }
+.ladder:before { content: ""; position: absolute; left: var(--c); top: 30px; bottom: 30px; width: 1px; background: var(--rule); }
+.ladder .done-line { position: absolute; left: calc(var(--c) - 1px); width: 3px; bottom: 30px; background: var(--ink); border-radius: 2px; }
+.lv { display: grid; grid-template-columns: var(--c) 1fr; align-items: center; min-height: 58px; position: relative; }
+.lv .code { padding-left: 20px; font-size: 26px; font-weight: 650; line-height: 1.1; }
+.lv .code small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.lv:after { content: ""; position: absolute; left: calc(var(--c) - 8px); top: 50%; width: 17px; height: 1px; background: var(--rule); }
+.rung { display: grid; grid-template-columns: var(--c) 1fr; align-items: center; min-height: 36px; position: relative; text-align: left; width: 100%; }
+.rung .ch { font: italic 15px var(--serif); color: var(--muted); padding-right: 12px; text-align: right; line-height: 1.1; }
+@media (min-width: 1024px) { .rung .ch { font-size: 18px; } }
+.rung .tick { position: absolute; left: calc(var(--c) - 5px); width: 11px; height: 11px; border-radius: 50%; background: var(--paper); border: 1.5px solid #c6c3bc; }
+.rung.d .tick { background: var(--ink); border-color: var(--ink); }
+.rung.n .tick { left: calc(var(--c) - 7px); width: 15px; height: 15px; background: var(--olive); border: 0; box-shadow: 0 0 0 5px var(--olive-soft); }
+.rung .nm { padding-left: 20px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rung.l .nm { color: #9a978f; }
+.rung.n .nm { font-weight: 600; color: var(--olive); }
+.climb .art { background: url("/art/sky-and-fields.png") 40% 45%/cover; min-height: 100%; }
+
+/* ===== Step screens ===== */
+.stages { display: flex; gap: 6px; margin: 4px 0 18px; }
+.stages i { flex: 1; height: 4px; border-radius: 2px; background: var(--tint2); }
+.stages i.d { background: var(--ink); } .stages i.n { background: var(--olive); }
+.step-grid { display: block; }
+@media (min-width: 1024px) { .step-grid { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: 64px; align-items: center; min-height: 560px; } }
+.player { display: grid; grid-template-columns: 48px 1fr auto; gap: 14px; align-items: center; margin: 14px 0; }
+.play { width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.wave { display: flex; align-items: center; gap: 3px; height: 40px; }
+.wave i { flex: 1; background: #c6c3bc; border-radius: 2px; }
+.words { font: 450 clamp(28px, 7vw, 40px)/1.35 var(--serif); letter-spacing: -0.03em; margin: 18px 0; }
+.words button { font: inherit; letter-spacing: inherit; padding: 0 2px; border-radius: 5px; border-bottom: 1.5px dotted #c6c3bc; }
+.words button:hover { background: var(--tint); }
+.words button.right { background: var(--olive-soft); color: var(--olive); border-color: transparent; }
+.words button.wrong { background: var(--bad-soft); color: var(--bad); }
+.feedback { min-height: 26px; font-size: 15px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; background: var(--tint); border-radius: 999px; padding: 5px 14px 5px 5px; font-size: 14px; font-weight: 500; }
+.chip i { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-style: normal; }
+.mic { width: 132px; height: 132px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; margin: 22px auto 8px; box-shadow: 0 0 0 12px #2929290d; }
+.mic.rec { background: var(--bad); box-shadow: 0 0 0 12px #9c3d2e22; }
+.primary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 7px; background: var(--ink); color: #fff; font-weight: 500; }
+.sheetlink { margin-top: 18px; font-size: 15px; text-decoration: underline; text-underline-offset: 5px; }
+.ring { width: 120px; height: 120px; }
+dialog { border: 0; padding: 24px; width: min(640px, calc(100% - 24px)); background: var(--paper); color: var(--ink); border-radius: 14px; }
+dialog::backdrop { background: #29292955; backdrop-filter: blur(3px); }
+.flow { width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <div class="brand"><b>talk</b><i>|</i><span id="section">Your path</span></div>
+    <div class="menu" aria-hidden="true"><s></s><s></s></div>
+  </header>
+  <div class="back"><svg width="6" height="10" viewBox="0 0 12 20" class="ic" style="width:6px;height:10px"><path d="m9 2-7 8 7 8"/></svg><span id="backlabel">Today</span></div>
+
+  <!-- ===================== A · TRAIL ===================== -->
+  <section class="view on" id="v-trail">
+    <div class="trail-grid">
+      <div>
+        <h1 class="serif title">Your path.</h1>
+        <p class="muted" style="margin:0">Built from your last 3 recordings. 6 of 16 steps done.</p>
+        <div id="trail-list"></div>
+        <button class="sheetlink" data-how>How your path is built</button>
+      </div>
+      <aside class="trail-side">
+        <div class="side-card">
+          <div class="art"></div>
+          <p class="muted" style="margin:14px 0 2px;font-size:14px">Up next · about 1 minute</p>
+          <p style="margin:0;font-size:22px;font-weight:550">Say it: “No blockers right now.”</p>
+          <p class="muted" style="margin:4px 0 16px;font-size:15px">Answer first, then add the detail.</p>
+          <button class="primary" data-go="say">Start</button>
+        </div>
+      </aside>
+    </div>
+    <p class="note">Direction A · Trail: one line of steps, like a game level map. Chapters are the things to improve; the square nodes are checkpoints.</p>
+  </section>
+
+  <!-- ===================== B · GALLERY ===================== -->
+  <section class="view" id="v-gallery">
+    <h1 class="serif title">Your path.</h1>
+    <p class="muted" style="margin:0">Each chapter is a painting. Finish its steps and it fills with colour.</p>
+    <div class="frames" id="frames"></div>
+    <button class="sheetlink" data-how>How your path is built</button>
+    <p class="note">Direction B · Gallery: chapters as paintings that gain colour as you complete them. Tap a chapter to see its steps.</p>
+  </section>
+
+  <!-- ===================== C · CLIMB ===================== -->
+  <section class="view" id="v-climb">
+    <h1 class="serif title">On the way to B2.</h1>
+    <p class="muted" style="margin:0">Every step moves you up. 6 of 16 done.</p>
+    <div class="climb">
+      <div class="ladder" id="ladder"></div>
+      <div class="art"></div>
+    </div>
+    <button class="sheetlink" data-how>How your path is built</button>
+    <p class="note">Direction C · Climb: the path is drawn on your level scale, so every step visibly moves you from B1 towards B2.</p>
+  </section>
+
+  <!-- ===================== STEP · SPOT IT ===================== -->
+  <section class="view" id="v-spot">
+    <div class="stages"><i class="d"></i><i class="n"></i><i></i><i></i></div>
+    <div class="step-grid">
+      <div>
+        <p class="muted" style="margin:0 0 6px;font-size:14px">Plural verbs · step 1 of 4</p>
+        <h1 class="serif title">Something slipped.</h1>
+        <p class="muted" style="margin:0">Listen, then tap the word that sounds wrong.</p>
+      </div>
+      <div>
+        <div class="player"><button class="play" aria-label="Play your clip"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><div class="wave" id="wave1"></div><span style="font-size:14px">0:04</span></div>
+        <p class="muted" style="margin:-6px 0 0 62px;font-size:12px">You, in Team stand-up</p>
+        <div class="words" id="spotwords"></div>
+        <div class="feedback" id="spotfb"></div>
+        <div id="spotnext" style="display:none;margin-top:18px">
+          <span class="chip"><i>▶</i>Hear why</span>
+          <div style="margin-top:18px"><button class="primary" data-go="say">Next</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Step type · Spot it: your own clip, no reading. Tap a word; a wrong guess is gentle, the right one shows the fix.</p>
+  </section>
+
+  <!-- ===================== STEP · SAY IT ===================== -->
+  <section class="view" id="v-say">
+    <div class="stages"><i class="d"></i><i class="d"></i><i class="n"></i><i></i></div>
+    <div class="step-grid">
+      <div>
+        <p class="muted" style="margin:0 0 6px;font-size:14px">Answer first · step 3 of 4</p>
+        <h1 class="serif title">Say it your way.</h1>
+        <p class="muted" style="margin:0">Hear it, then say it out loud.</p>
+      </div>
+      <div style="text-align:center">
+        <p class="words" id="saywords" style="text-align:left">No blockers right now. The video test starts after Design reviews it.</p>
+        <div style="text-align:left"><span class="chip"><i>▶</i>Hear it</span></div>
+        <button class="mic" id="mic" aria-label="Record"><svg viewBox="0 0 24 24" width="34" height="34" class="ic" style="width:34px;height:34px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <p class="muted" id="saytip" style="font-size:14px;margin:0">Tap and speak</p>
+        <div id="saynext" style="display:none;margin-top:16px;text-align:left"><p style="margin:0 0 12px;font-size:15px;color:var(--olive)">Clear. One word to polish: tap “reviews”.</p><button class="primary" data-go="done">Continue</button></div>
+      </div>
+    </div>
+    <p class="note">Step type · Say it: one sentence, one big button. After scoring, words that need work are tappable for the explanation (already live in the app).</p>
+  </section>
+
+  <!-- ===================== STEP · DONE ===================== -->
+  <section class="view" id="v-done">
+    <div class="step-grid">
+      <div>
+        <h1 class="serif title">Step done.</h1>
+        <p class="muted" style="margin:0">Answer first · 3 of 4 steps</p>
+        <svg class="ring" viewBox="0 0 120 120" style="margin-top:24px"><circle cx="60" cy="60" r="50" fill="none" stroke="#e8e6df" stroke-width="8"/><circle cx="60" cy="60" r="50" fill="none" stroke="#626744" stroke-width="8" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="78" transform="rotate(-90 60 60)"/><path d="m44 61 11 11 22-24" fill="none" stroke="#292929" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <p class="muted" style="margin:24px 0 4px;font-size:14px">Next: the checkpoint</p>
+        <p style="margin:0;font-size:24px;font-weight:550">Answer it again: “Is anything blocking you?”</p>
+        <p class="muted" style="margin:6px 0 18px;font-size:15px">Out loud, the way you would in the stand-up. About 1 minute.</p>
+        <button class="primary">Continue</button>
+        <div style="margin-top:14px"><button class="sheetlink" data-go="trail" style="margin:0">Back to your path</button></div>
+      </div>
+    </div>
+    <p class="note">After every step: a quick win, the chapter's progress, and the next step one tap away.</p>
+  </section>
+</div>
+
+<nav class="switch" aria-label="Mockup screens">
+  <button data-go="trail" aria-pressed="true">A · Trail</button>
+  <button data-go="gallery">B · Gallery</button>
+  <button data-go="climb">C · Climb</button>
+  <button data-go="spot">Step: Spot it</button>
+  <button data-go="say">Step: Say it</button>
+  <button data-go="done">Step done</button>
+</nav>
+
+<dialog id="how" aria-labelledby="how-title">
+  <h2 id="how-title" class="serif" style="font-size:32px;margin:0 0 6px">How your path is built</h2>
+  <p class="muted" style="margin:0 0 14px;font-size:15px">It rebuilds after every recording and every step.</p>
+  <svg class="flow" viewBox="0 0 600 330" role="img" aria-label="Recordings and step results feed a planner, which builds chapters of short steps">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b8983"/></marker></defs>
+    <g font-family="Figtree, Arial" font-size="14" fill="#292929">
+      <rect x="10" y="20" width="170" height="70" rx="9" fill="#efeee8"/><text x="95" y="50" text-anchor="middle" font-weight="600">Meetings</text><text x="95" y="70" text-anchor="middle" fill="#74716c" font-size="12.5">what you were asked</text>
+      <rect x="10" y="110" width="170" height="70" rx="9" fill="#efeee8"/><text x="95" y="140" text-anchor="middle" font-weight="600">Practice</text><text x="95" y="160" text-anchor="middle" fill="#74716c" font-size="12.5">sessions and uploads</text>
+      <rect x="10" y="200" width="170" height="70" rx="9" fill="#efeee8"/><text x="95" y="230" text-anchor="middle" font-weight="600">Step results</text><text x="95" y="250" text-anchor="middle" fill="#74716c" font-size="12.5">what you nailed or missed</text>
+      <rect x="230" y="95" width="160" height="100" rx="9" fill="#e6e7dc" stroke="#626744" stroke-width="1.5"/><text x="310" y="132" text-anchor="middle" font-weight="600">Planner</text><text x="310" y="152" text-anchor="middle" fill="#56534f" font-size="12.5">biggest impact,</text><text x="310" y="168" text-anchor="middle" fill="#56534f" font-size="12.5">most frequent, most recent</text>
+      <rect x="440" y="60" width="150" height="56" rx="9" fill="none" stroke="#8b8983"/><text x="515" y="93" text-anchor="middle" font-weight="600">Chapters</text>
+      <rect x="440" y="130" width="150" height="56" rx="9" fill="none" stroke="#8b8983"/><text x="515" y="155" text-anchor="middle" font-weight="600">3–4 short steps</text><text x="515" y="173" text-anchor="middle" fill="#74716c" font-size="12">hear · spot · choose · say</text>
+      <rect x="440" y="200" width="150" height="56" rx="9" fill="none" stroke="#8b8983"/><text x="515" y="225" text-anchor="middle" font-weight="600">Checkpoints</text><text x="515" y="243" text-anchor="middle" fill="#74716c" font-size="12">and review stops</text>
+      <g fill="none" stroke="#8b8983" stroke-width="1.3"><path d="M180 55H205V130H228" marker-end="url(#ar)"/><path d="M180 145H228" marker-end="url(#ar)"/><path d="M180 235H205V160H228" marker-end="url(#ar)"/><path d="M390 130H415V88H438" marker-end="url(#ar)"/><path d="M390 150H438" marker-end="url(#ar)"/><path d="M390 170H415V228H438" marker-end="url(#ar)"/><path d="M515 256V300H95V272" stroke-dasharray="4 4" marker-end="url(#ar)"/></g>
+      <text x="300" y="318" text-anchor="middle" fill="#74716c" font-size="12.5">every step you finish feeds back in</text>
+    </g>
+  </svg>
+  <ul style="font-size:15px;margin:10px 0 18px;padding-left:20px">
+    <li>Struggle with a step: the planner adds another short one on the same thing.</li>
+    <li>Nail a chapter's checkpoint: it moves on, and brings the topic back later for review.</li>
+    <li>A new meeting can add or reorder chapters; finished steps always stay finished.</li>
+  </ul>
+  <button class="primary" onclick="document.getElementById('how').close()">Got it</button>
+</dialog>
+
+<script>
+const ICON = {
+  hear: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 15a6 6 0 1 1 12 0c0 3-3 3-3 6M9 12a3 3 0 0 1 6 0"/></svg>',
+  spot: '<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>',
+  choose: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h10M4 17h10M17 5l3 2-3 2M17 15l3 2-3 2"/></svg>',
+  say: '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  check: '<svg class="ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  flag: '<svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+  loop: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg>',
+};
+// Sample path, as the planner might build it from this user's recordings.
+const PATH = [
+  { title: "Answer first", why: "You didn't answer “Is anything blocking you?” · Team stand-up", pos: "20% 30%", steps: [
+    { t: "hear", n: "Hear the moment", d: "your clip, 0:04", s: "d" },
+    { t: "choose", n: "Choose the clearer reply", d: "2 options", s: "d" },
+    { t: "say", n: "Say it", d: "“No blockers right now.”", s: "n" },
+    { t: "flag", n: "Answer it again", d: "checkpoint · 1 min", s: "l", check: true } ] },
+  { title: "Plural verbs", why: "“users was”, “results is” · in 3 recordings", pos: "70% 25%", steps: [
+    { t: "spot", n: "Spot the slip", d: "your clip", s: "d" },
+    { t: "choose", n: "Fix it", d: "was or were?", s: "d" },
+    { t: "say", n: "Say it fast", d: "3 sentences", s: "d" },
+    { t: "flag", n: "Give your update", d: "checkpoint · 1 min", s: "d", check: true } ] },
+  { review: true, n: "Quick review", d: "3 earlier slips · due tomorrow" },
+  { title: "The “w” sound", why: "with, will · came out like “v”", pos: "45% 80%", steps: [
+    { t: "hear", n: "Hear the difference", d: "with · vith", s: "l" },
+    { t: "say", n: "Say the words", d: "6 words", s: "l" },
+    { t: "flag", n: "In a sentence", d: "checkpoint", s: "l", check: true } ] },
+  { title: "Fewer fillers", why: "“basically” · 4 a minute", pos: "85% 70%", steps: [
+    { t: "hear", n: "Hear your fillers", d: "3 clips", s: "l" },
+    { t: "say", n: "Pause instead", d: "30 seconds", s: "l" },
+    { t: "flag", n: "One minute, no fillers", d: "checkpoint", s: "l", check: true } ] },
+];
+// Chapter 2 is fully done; chapter 1 is current (reordered: the checkpoint matters most).
+const ORDER = [1, 0, 2, 3, 4];
+
+function trail() {
+  let h = "";
+  for (const i of ORDER) {
+    const c = PATH[i];
+    if (c.review) { h += `<div class="review"><span class="dot">${ICON.loop}</span><div><b>${c.n}</b><div class="muted" style="font-size:13px">${c.d}</div></div></div>`; continue; }
+    const done = c.steps.every(s => s.s === "d");
+    h += `<div class="chapter ${done ? "done" : ""}"><div class="ch-head"><div class="art" style="background-position:${c.pos};${done ? "" : "filter:grayscale(1) opacity(.6)"}"></div><h2 class="serif">${c.title}</h2><p>${c.why}</p></div>`;
+    for (const s of c.steps) {
+      const cls = s.s === "d" ? "done" : s.s === "n" ? "now" : "locked";
+      h += `<button class="node ${cls} ${s.check ? "check" : ""}" ${s.s === "n" ? 'data-go="say"' : ""}><span class="dot">${s.s === "d" ? ICON.check : ICON[s.t]}</span><span class="lbl"><b>${s.n}</b><span>${s.d}</span></span>${s.s === "n" ? '<span class="start">Start</span>' : ""}</button>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="goal"><span class="flag">B2</span><b>Holds your own in discussions</b><div class="muted" style="font-size:14px">The next level, at the end of this path</div></div>`;
+  document.getElementById("trail-list").innerHTML = h;
+}
+
+function gallery() {
+  let h = "";
+  for (const i of ORDER) {
+    const c = PATH[i];
+    if (c.review) continue;
+    const done = c.steps.filter(s => s.s === "d").length, total = c.steps.length, cur = c.steps.some(s => s.s === "n");
+    const grey = 1 - done / total;
+    h += `<button class="frame" data-open="${i}"><div class="pic" style="background-position:${c.pos};filter:grayscale(${grey}) ${done === 0 ? "opacity(.55)" : ""}">${done === total ? `<em>${ICON.check}</em>` : ""}</div><h2 class="serif">${c.title}</h2><p>${c.why}</p><div class="pips">${c.steps.map(s => `<i class="${s.s === "d" ? "d" : s.s === "n" ? "n" : ""}"></i>`).join("")}</div>`;
+    if (cur) h += `<div class="steps-open">${c.steps.map(s => `<div class="row ${s.s}"><span class="ic-wrap">${s.s === "d" ? ICON.check : ICON[s.t]}</span><span style="flex:1">${s.n}</span>${s.s === "n" ? '<span class="start" data-go="say">Start</span>' : ""}</div>`).join("")}</div>`;
+    h += `</button>`;
+  }
+  document.getElementById("frames").innerHTML = h;
+}
+
+function climb() {
+  // Top = B2, bottom = B1; steps from the end of the path at the top down to the start.
+  const steps = [];
+  for (const i of ORDER) { const c = PATH[i]; if (c.review) { steps.push({ n: c.n, s: "l", ch: "Review" }); continue; } c.steps.forEach((s, k) => steps.push({ n: s.n, s: s.s, ch: k === 0 ? c.title : "" })); }
+  const top = steps.slice().reverse();
+  let h = `<div class="lv"><span></span><span class="code">B2<small>Holds your own in discussions</small></span></div>`;
+  for (const s of top) h += `<div class="rung ${s.s}" ${s.s === "n" ? 'data-go="say"' : ""}><span class="ch">${s.ch}</span><span class="tick"></span><span class="nm">${s.n}${s.s === "n" ? ' · <u>start</u>' : ""}</span></div>`;
+  h += `<div class="lv"><span></span><span class="code" style="color:var(--olive)">B1<small>where you started</small></span></div>`;
+  const doneCount = steps.filter(s => s.s === "d").length;
+  h += `<span class="done-line" style="height:${doneCount * 36 + 30}px"></span>`;
+  document.getElementById("ladder").innerHTML = h;
+}
+
+function spot() {
+  const words = ["Last", "week", "the", "users", "was", "dropping", "off", "after", "the", "first", "screen."];
+  document.getElementById("spotwords").innerHTML = words.map((w, i) => `<button data-w="${i}">${w}</button>`).join(" ");
+  document.querySelectorAll("#spotwords button").forEach(b => b.onclick = () => {
+    const fb = document.getElementById("spotfb");
+    if (b.dataset.w === "4") { b.classList.add("right"); b.textContent = "were"; fb.innerHTML = '<span style="color:var(--olive)">Yes: “users” is plural, so it\'s “were”.</span>'; document.getElementById("spotnext").style.display = "block"; }
+    else { b.classList.add("wrong"); setTimeout(() => b.classList.remove("wrong"), 700); fb.innerHTML = '<span class="muted">Not that one. Listen again.</span>'; }
+  });
+  document.getElementById("wave1").innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="height:${18 + Math.abs(Math.sin(i * 1.3)) * 70}%"></i>`).join("");
+}
+
+document.getElementById("mic").onclick = (e) => {
+  const m = e.currentTarget, tip = document.getElementById("saytip");
+  if (!m.classList.contains("rec")) { m.classList.add("rec"); tip.textContent = "Listening… tap to finish"; return; }
+  m.classList.remove("rec"); tip.textContent = "";
+  document.getElementById("saywords").innerHTML = 'No blockers right now. The video test starts after Design <span style="background:var(--warn-soft);color:var(--warn);border-radius:5px;padding:0 2px;border-bottom:1.5px dotted">reviews</span> it.';
+  document.getElementById("saynext").style.display = "block";
+};
+
+const SECTION = { trail: "Your path", gallery: "Your path", climb: "Your path", spot: "Practice", say: "Practice", done: "Practice" };
+function go(v) {
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.go === v));
+  document.getElementById("section").textContent = SECTION[v];
+  document.getElementById("backlabel").textContent = SECTION[v] === "Practice" ? "Your path" : "Today";
+  window.scrollTo(0, 0);
+  history.replaceState(null, "", "#" + v);
+}
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go); }
+  if (e.target.closest("[data-how]")) document.getElementById("how").showModal();
+});
+trail(); gallery(); climb(); spot();
+const fromHash = () => { const v = (location.hash || "#trail").slice(1); go(v in SECTION ? v : "trail"); };
+window.addEventListener("hashchange", fromHash);
+fromHash();
+</script>
+</body>
+</html>

@@ -57,7 +57,8 @@ async function Today() {
           )}
           <PrimaryLink href={next ? `/lessons/${next.sessionId}/${next.index}` : "/practice"}>Practise next</PrimaryLink>
           <p className="mt-3 text-[12px] text-muted">
-            {next ? `Next: ${next.lesson.title}. ` : ""}Based on your last {Math.min(profile.sessionCount, 3)} recording{profile.sessionCount === 1 ? "" : "s"}.
+            {next ? `Next: ${next.lesson.title}. ` : ""}
+            {profile.sessionCount === 1 ? "Based on your latest recording." : `Based on your last ${Math.min(profile.sessionCount, 3)} recordings.`}
           </p>
         </div>
 

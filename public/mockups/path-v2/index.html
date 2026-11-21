@@ -139,6 +139,41 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 .chip.done i { background: var(--ink); }
 .chip.mastered { background: var(--olive-soft); border-color: transparent; color: var(--olive); }
 
+
+/* ===================== D. Levels (A's clarity + B's pictures) ===================== */
+.d-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1024px) { .d-grid { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 72px; } }
+.d-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.d-title { font-size: clamp(42px, 11.5vw, 56px); font-style: italic; margin: 0; }
+@media (min-width: 1024px) { .d-title { font-size: 84px; } }
+.levels { position: relative; list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; justify-content: space-evenly; overflow-y: auto; }
+.levels::before { content: ""; position: absolute; left: 31px; top: 34px; bottom: 34px; width: 2px; background: repeating-linear-gradient(var(--rule) 0 6px, transparent 6px 11px); }
+.levels .solid { position: absolute; left: 31px; width: 2px; background: var(--ink); }
+.lvl { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; min-height: 60px; }
+.token { position: relative; width: 52px; height: 52px; border-radius: 50%; justify-self: center; background: url("/art/sky-and-fields.png") var(--pos, 50% 50%) / 360% auto; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line); display: grid; place-items: center; color: #fff; }
+.token svg.glyph { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px #0006); }
+.lvl.up .token { filter: grayscale(1) contrast(.55) brightness(1.3); }
+.lvl.up .token svg.glyph { filter: none; color: var(--ink); opacity: .7; }
+.lvl .label { font-size: 18px; line-height: 1.2; }
+.lvl.up .label { color: var(--muted); }
+.lvl .mark { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.lvl .badge { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--olive); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--paper); }
+.lvl.review .badge { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--rule), 0 0 0 4px var(--paper); }
+.lvl.now .token { width: 64px; height: 64px; box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--olive-soft); }
+.lvl.now .ring { position: absolute; inset: -9px; }
+.lvl.now .label { font-family: var(--serif); font-size: 26px; letter-spacing: -0.03em; color: var(--olive); min-width: 0; }
+@media (min-width: 1024px) { .lvl.now .label { font-size: 32px; } .say-chip { display: none !important; } }
+.lvl.now .token .play { width: 40px; height: 40px; background: #fbfaf6e6; color: var(--ink); }
+.say-chip { display: flex; align-items: center; gap: 8px; margin-top: 6px; background: var(--tint); border-radius: 999px; padding: 4px 12px 4px 4px; font-family: var(--serif); font-size: 16px; letter-spacing: -0.01em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.say-chip .play { width: 28px; height: 28px; }
+.d-mobile { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 1024px) { .d-mobile { display: none; } }
+.d-desk { display: none; }
+@media (min-width: 1024px) { .d-desk { display: flex; flex-direction: column; justify-content: center; gap: 18px; } }
+.d-frame { position: relative; aspect-ratio: 4 / 3; border: 10px solid #fff; box-shadow: 0 1px 0 var(--line), 0 18px 40px -20px #0006; background: url("/art/sky-and-fields.png") 50% 60% / cover; display: flex; align-items: flex-end; padding: 18px; }
+.d-frame .over { background: #fbfaf6ee; border-radius: 12px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+.d-frame .over .quote { font-size: 20px; }
+
 /* Sheet: the whole path (C) */
 .sheet { position: fixed; inset: 0; background: #0005; display: none; z-index: 40; align-items: flex-end; justify-content: center; }
 .sheet.on { display: flex; }
@@ -263,6 +298,29 @@ header.app { display: flex; align-items: center; justify-content: space-between;
       </div>
     </div>
   </section>
+
+  <!-- ===================== D. LEVELS ===================== -->
+  <section class="view" id="d">
+    <div class="d-grid">
+      <div style="display:flex;flex-direction:column;flex:1;min-height:0;gap:14px">
+        <div class="d-head"><h1 class="serif d-title">Your path.</h1><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Sprint planning</span></div>
+        <ol class="levels">
+          <li class="lvl up"><span class="token" style="--pos:95% 30%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></span><span class="label">Comfortable pace</span></li>
+          <li class="lvl up"><span class="token" style="--pos:80% 75%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Subject and verb agree</span></li>
+          <li class="lvl up"><span class="token" style="--pos:65% 40%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></span><span class="label">Word forms<span class="mark">Next</span></span></li>
+          <li class="lvl now"><span class="token" style="--pos:45% 70%"><svg class="ring" viewBox="0 0 82 82"><circle cx="41" cy="41" r="38" fill="none" stroke="#e6e7dc" stroke-width="4"/><circle cx="41" cy="41" r="38" fill="none" stroke="#626744" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 238.8" transform="rotate(-90 41 41)"/></svg><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button></span><span class="label">Answering the question<span class="say-chip"><button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>“…shorter and we added a progress bar.”</span></span></li>
+          <li class="lvl review"><span class="token" style="--pos:25% 35%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.3l2 1.3"/></svg></span></span><span class="label">Word endings<span class="mark">Review in 2 days</span></span></li>
+          <li class="lvl"><span class="token" style="--pos:8% 80%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12h3l2-5 3 10 2-5h6"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span></span><span class="label">Fewer filler words<span class="mark">Mastered</span></span></li>
+        </ol>
+        <div class="d-mobile"><div class="stones" aria-label="Steps in this chapter"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div><button class="go"><span class="play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Step 3 of 6</small></span></button></div>
+      </div>
+      <div class="d-desk">
+        <div class="d-frame"><div class="over"><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><span class="quote">“So we decided to make the steps shorter and we added a progress bar.”</span></div></div>
+        <div class="stones" aria-label="Steps in this chapter"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div>
+        <div style="max-width:420px"><button class="go"><span class="play"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Step 3 of 6</small></span></button></div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)this.classList.remove('on')">
@@ -281,7 +339,7 @@ header.app { display: flex; align-items: center; justify-content: space-between;
 </div>
 
 <nav class="switch" aria-label="Mockup directions">
-  <button data-v="a">A · Ladder</button><button data-v="b">B · Exhibition</button><button data-v="c">C · Focus</button>
+  <button data-v="d">D · Levels</button><button data-v="a">A · Ladder</button><button data-v="b">B · Exhibition</button>
 </nav>
 <script>
   const show = (v) => {
@@ -290,8 +348,8 @@ header.app { display: flex; align-items: center; justify-content: space-between;
     if (v === "b") document.getElementById("nowframe").scrollIntoView({ inline: "center", block: "nearest" });
   };
   document.querySelectorAll(".switch button").forEach((b) => b.addEventListener("click", () => { history.replaceState(null, "", "#" + b.dataset.v); show(b.dataset.v); }));
-  addEventListener("hashchange", () => show(location.hash.slice(1) || "a"));
-  show(location.hash.slice(1) || "a");
+  addEventListener("hashchange", () => show(location.hash.slice(1) || "d"));
+  show(location.hash.slice(1) || "d");
 </script>
 </body>
 </html>

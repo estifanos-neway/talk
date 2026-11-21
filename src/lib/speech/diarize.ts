@@ -1,6 +1,7 @@
 import "server-only";
 import { spawn } from "node:child_process";
 import { cached, hashKey } from "../cache";
+import { pcmSeconds, recordUsage } from "../usage";
 import { REQUIRED_SAMPLE_RATE } from "./wav";
 
 /**
@@ -26,6 +27,7 @@ export async function diarize(pcm: Buffer): Promise<SpeakerSegment[]> {
   if (!apiKey) throw new Error("Splitting a recording by speaker needs an OpenAI API key (OPENAI_API_KEY).");
 
   return cached("openai-diarize", hashKey(pcm), async () => {
+    recordUsage("openai-transcribe", { seconds: pcmSeconds(pcm) }, "speakers and call audio");
     const audio = await encodeOpus(pcm);
     const body = new FormData();
     body.append("model", "gpt-4o-transcribe-diarize");

@@ -4,7 +4,7 @@ import { addGoal, chapterContent, getCurriculum, getPreferences, removeGoal, req
 import type { ChapterContent, ClipRef } from "@/lib/curriculum/content";
 import type { SkillState } from "@/lib/curriculum/model";
 import { AXIS_LABEL, SKILL_LIST, type Axis } from "@/lib/curriculum/skills";
-import { listSessions } from "@/lib/db";
+import { listSessions, listUsageEvents } from "@/lib/db";
 import { estimateCost } from "@/lib/pricing";
 
 /**
@@ -91,6 +91,10 @@ async function Lab() {
 
       <section className="flex flex-col gap-4">
         <h2 className="serif text-[32px]">Top issues</h2>
+        <p className="max-w-[70ch] text-[15px] text-muted">
+          The three things that most get in the way of people understanding you, across all your recordings, each with examples of what you actually said. Something only counts once
+          it shows up in at least 3 recordings on 2 different days, so one bad day doesn&apos;t make it an issue.
+        </p>
         {model.topIssues.length === 0 && <p className="text-muted">None yet. Talk needs a few more recordings before it calls anything an issue.</p>}
         <ol className="grid gap-3 lg:grid-cols-3">
           {model.topIssues.map((s) => (
@@ -118,7 +122,11 @@ async function Lab() {
             <button className="rounded-full bg-tint px-4 py-2 text-[14px] font-medium hover:bg-tint-strong">Refresh on next visit</button>
           </form>
         </div>
-        {plan && <p className="text-[15px] text-muted">{plan.reason}</p>}
+        <p className="max-w-[70ch] text-[15px] text-muted">
+          Your practice plan: one chapter per issue, in order. A chapter is a handful of short steps (listen, spot the problem, fix it, say it, use it in your own words, a quick
+          check). The dark one is where you are; it never changes under you. The plan refreshes after every 3 new recordings, and finished skills come back later for short reviews.
+        </p>
+        {plan && <p className="text-[15px]">Latest change: {plan.reason}</p>}
         {!!plan?.graduated?.length && (
           <p className="text-[15px] text-olive">Mastered: {plan.graduated.map((id) => SKILL_LIST.find((s) => s.id === id)?.label ?? id).join(", ")}</p>
         )}
@@ -208,6 +216,23 @@ async function Lab() {
 
       <section className="flex flex-col gap-6">
         <h2 className="serif text-[32px]">Every skill</h2>
+        <ul className="flex max-w-[75ch] flex-col gap-1 text-[15px] text-muted">
+          <li>Everything Talk tracks: about 40 skills in five areas. The top issues and the path are picked from this list.</li>
+          <li>
+            <b className="font-medium text-ink">Estimate</b>: how you&apos;re doing. A percentage is how often a mistake happens (lower is better); a score is out of 100 (higher is
+            better).
+          </li>
+          <li>
+            <b className="font-medium text-ink">90% range</b>: how sure Talk is. A narrow range means it&apos;s confident; a wide one means it needs more recordings.
+          </li>
+          <li>
+            <b className="font-medium text-ink">Evidence</b>: how many recordings and days it&apos;s based on, and for mistakes, how many out of how many chances.
+          </li>
+          <li>
+            <b className="font-medium text-ink">Trend</b>: whether your last few recordings are better or worse than usual. <b className="font-medium text-ink">Priority</b>: how
+            strongly the path would work on it (only issues have one).
+          </li>
+        </ul>
         {axes.map((axis) => (
           <div key={axis} className="flex flex-col gap-2">
             <h3 className="text-[17px] font-medium">{AXIS_LABEL[axis]}</h3>
@@ -310,49 +335,115 @@ function rows(c: ChapterContent): [string, string][] {
   return out;
 }
 
-/** Estimated analysis cost of recent recordings. */
+const ACTIVITY_LABEL: Record<string, string> = {
+  analysis: "Analysing recordings",
+  upload: "Finding voices in uploads",
+  practice: "Scoring practice",
+  exercises: "Making exercises",
+  goals: "Understanding goals",
+  voice: "Example voices",
+  other: "Other",
+};
+
+/** Start times (ms) of the spending periods, counted back from the request time. */
+function periods() {
+  const now = new Date();
+  return { day: now.getTime() - 86_400_000, week: now.getTime() - 7 * 86_400_000, month: new Date(now.getFullYear(), now.getMonth(), 1).getTime() };
+}
+
+/** Spending: every paid call since the ledger started, plus estimates for recordings analysed before it. */
 async function Costs() {
-  const sessions = (await listSessions(15)).filter((s) => s.status === "done" && s.report);
-  if (!sessions.length) return null;
-  const rows = sessions.map((s) => ({ s, c: estimateCost(s.report!, s.durationSec) }));
-  const minutes = rows.reduce((n, r) => n + r.c.minutes, 0);
-  const total = rows.reduce((n, r) => n + r.c.total, 0);
+  const [events, sessions] = await Promise.all([listUsageEvents(), listSessions(15)]);
   const usd = (v: number) => `$${v.toFixed(v < 1 ? 3 : 2)}`;
+  const sum = (since: number) => events.filter((e) => new Date(e.at).getTime() >= since).reduce((n, e) => n + e.cost, 0);
+  const p = periods();
+  const totals: [string, number][] = [
+    ["Last 24 hours", sum(p.day)],
+    ["Last 7 days", sum(p.week)],
+    ["This month", sum(p.month)],
+    ["Since tracking began", sum(0)],
+  ];
+  const byActivity = new Map<string, { cost: number; calls: number }>();
+  for (const e of events) {
+    const a = byActivity.get(e.activity) ?? { cost: 0, calls: 0 };
+    a.cost += e.cost;
+    a.calls++;
+    byActivity.set(e.activity, a);
+  }
+  const bySession = new Map<string, number>();
+  for (const e of events) if (e.sessionId) bySession.set(e.sessionId, (bySession.get(e.sessionId) ?? 0) + e.cost);
+  const recordings = sessions
+    .filter((s) => s.status === "done" && s.report)
+    .map((s) => {
+      const est = estimateCost(s.report!, s.durationSec);
+      const tracked = bySession.get(s.id);
+      return { s, minutes: est.minutes, cost: tracked ?? est.total, tracked: tracked !== undefined };
+    });
+
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-4">
       <h2 className="serif text-[32px]">Cost</h2>
-      <p className="text-[15px] text-muted">
-        Estimated: {usd(total)} for {Math.round(minutes)} minutes of recordings{minutes > 0 ? `, about ${usd((total / minutes) * 60)} per hour` : ""}. Recordings analysed before
-        silences were cut out cost more.
+      <p className="max-w-[70ch] text-[15px] text-muted">
+        Every paid call (AI, speech recognition, example voices) is logged with what it used. Prices are estimates from public price lists, so expect the real bill to be within about
+        30%. Anything answered from a cache is free and not counted.
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-[14px]">
-          <thead className="text-muted">
-            <tr>
-              <th className="py-1.5 pr-3 font-normal">Recording</th>
-              <th className="py-1.5 pr-3 font-normal">Length</th>
-              <th className="py-1.5 pr-3 font-normal">Audio sent</th>
-              <th className="py-1.5 pr-3 font-normal">Speech</th>
-              <th className="py-1.5 pr-3 font-normal">AI coach</th>
-              <th className="py-1.5 font-normal">Total</th>
-            </tr>
-          </thead>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {totals.map(([label, v]) => (
+          <div key={label} className="rounded-[9px] bg-tint p-4">
+            <dt className="text-[13px] text-muted">{label}</dt>
+            <dd className="serif text-[30px]">{usd(v)}</dd>
+          </div>
+        ))}
+      </dl>
+      {byActivity.size > 0 && (
+        <table className="w-full max-w-[560px] text-left text-[14px]">
           <tbody>
-            {rows.map(({ s, c }) => (
-              <tr key={s.id} className="border-t border-rule">
-                <td className="py-2 pr-3">
-                  {s.topic ?? s.source} <span className="text-muted">{s.createdAt.slice(0, 10)}</span>
-                </td>
-                <td className="py-2 pr-3">{c.minutes.toFixed(1)} min</td>
-                <td className="py-2 pr-3 text-muted">{c.sentMinutes.toFixed(1)} min</td>
-                <td className="py-2 pr-3">{usd(c.speech)}</td>
-                <td className="py-2 pr-3">{usd(c.ai)}</td>
-                <td className="py-2">{usd(c.total)}</td>
-              </tr>
-            ))}
+            {[...byActivity.entries()]
+              .sort((a, b) => b[1].cost - a[1].cost)
+              .map(([activity, a]) => (
+                <tr key={activity} className="border-t border-rule">
+                  <td className="py-2 pr-3">{ACTIVITY_LABEL[activity] ?? activity}</td>
+                  <td className="py-2 pr-3 text-muted">
+                    {a.calls} call{a.calls === 1 ? "" : "s"}
+                  </td>
+                  <td className="py-2 text-right">{usd(a.cost)}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
-      </div>
+      )}
+      {recordings.length > 0 && (
+        <>
+          <h3 className="mt-2 text-[17px] font-medium">Recent recordings</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left text-[14px]">
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1.5 pr-3 font-normal">Recording</th>
+                  <th className="py-1.5 pr-3 font-normal">Length</th>
+                  <th className="py-1.5 pr-3 font-normal">Cost</th>
+                  <th className="py-1.5 font-normal">Per hour</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recordings.map(({ s, minutes, cost, tracked }) => (
+                  <tr key={s.id} className="border-t border-rule">
+                    <td className="py-2 pr-3">
+                      {s.topic ?? s.source} <span className="text-muted">{s.createdAt.slice(0, 10)}</span>
+                    </td>
+                    <td className="py-2 pr-3">{minutes.toFixed(1)} min</td>
+                    <td className="py-2 pr-3">
+                      {usd(cost)} {tracked ? "" : <span className="text-muted">(estimated, before tracking)</span>}
+                    </td>
+                    {/* Short recordings are mostly the coach's fixed cost, so per-hour figures only mean something for longer ones. */}
+                    <td className="py-2 text-muted">{minutes >= 5 ? usd((cost / minutes) * 60) : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }

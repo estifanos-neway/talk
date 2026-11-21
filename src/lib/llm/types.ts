@@ -18,4 +18,13 @@ export interface LanguageModel {
   generateObject<T extends z.ZodType>(request: StructuredRequest<T>): Promise<z.infer<T>>;
 }
 
+/** Tokens used by one call, reported so spending can be tracked. */
+export interface TokenUsage {
+  input: number;
+  output: number;
+  cached: number;
+  purpose: string;
+}
+export type OnUsage = (usage: TokenUsage) => void;
+
 export class ModelOutputError extends Error {}

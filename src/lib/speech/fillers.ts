@@ -1,5 +1,6 @@
 import "server-only";
 import { cached, hashKey } from "../cache";
+import { pcmSeconds, recordUsage } from "../usage";
 import { REQUIRED_SAMPLE_RATE } from "./wav";
 
 /**
@@ -22,7 +23,9 @@ export async function countHesitations(pcm: Buffer): Promise<Record<string, numb
     const counts: Record<string, number> = {};
     const chunkBytes = CHUNK_SEC * REQUIRED_SAMPLE_RATE * 2;
     for (let start = 0; start < pcm.length; start += chunkBytes) {
-      const text = await transcribeChunk(key, pcm.subarray(start, start + chunkBytes));
+      const chunk = pcm.subarray(start, start + chunkBytes);
+      recordUsage("openai-transcribe", { seconds: pcmSeconds(chunk) }, "filler words");
+      const text = await transcribeChunk(key, chunk);
       for (const token of text.toLowerCase().match(/[a-z']+/g) ?? []) {
         if (HESITATIONS.includes(token)) {
           const k = token.startsWith("u") && token.length > 2 ? token.slice(0, 2) : token; // "umm" -> "um"

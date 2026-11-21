@@ -3,6 +3,7 @@ import { getAppState, getChapterContentRow, getSession, latestPlan, listObservat
 import { getLanguageModel } from "../llm";
 import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
 import { proposeGoal } from "./goals";
+import { withUsage } from "../usage";
 import { buildModel, NO_PREFERENCES, type LearnerModel, type Preferences } from "./model";
 import { buildPlan, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
 
@@ -35,7 +36,7 @@ export function setPreferences(prefs: Preferences) {
  * Until there's a confirm screen, the proposal is saved as is and can be removed.
  */
 export async function addGoal(text: string): Promise<boolean> {
-  const proposal = await proposeGoal(getLanguageModel(), text);
+  const proposal = await withUsage({ activity: "goals" }, () => proposeGoal(getLanguageModel(), text));
   if (!proposal.speakingGoal || !Object.keys(proposal.skills).length) return false;
   const prefs = getPreferences();
   const { speakingGoal: _, ...goal } = proposal;
@@ -110,11 +111,11 @@ export async function chapterContent(chapter: Chapter, model: LearnerModel): Pro
   const { goals } = getPreferences();
   const goalText = goals.map((g) => `${g.text} (e.g. ${g.situations.slice(0, 3).join("; ")})`).join(". ");
   const context = [goalText && `Their goals: ${goalText}.`, topics && `Recent recordings: ${topics}.`].filter(Boolean).join(" ") || "general office work";
-  const content = await buildChapterContent(chapter, state, {
+  const content = await withUsage({ activity: "exercises" }, () => buildChapterContent(chapter, state, {
     model: getLanguageModel(),
     report: async (id) => (await getSession(id))?.report ?? null,
     context,
-  });
+  }));
   saveChapterContentRow(chapter.id, content);
   return content;
 }

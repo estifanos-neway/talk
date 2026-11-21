@@ -1,9 +1,9 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { z } from "zod";
-import { ModelOutputError, type LanguageModel, type StructuredRequest } from "./types";
+import { ModelOutputError, type LanguageModel, type OnUsage, type StructuredRequest } from "./types";
 
-export function createOpenAIModel(): LanguageModel {
+export function createOpenAIModel(onUsage?: OnUsage): LanguageModel {
   const model = process.env.OPENAI_MODEL;
   if (!model) {
     throw new Error("OPENAI_MODEL is not set. Add the OpenAI model you want to use to .env.local.");
@@ -20,6 +20,14 @@ export function createOpenAIModel(): LanguageModel {
         input: prompt,
         text: { format: zodTextFormat(schema, schemaName) },
       });
+      if (response.usage) {
+        onUsage?.({
+          input: response.usage.input_tokens,
+          output: response.usage.output_tokens, // includes reasoning tokens
+          cached: response.usage.input_tokens_details?.cached_tokens ?? 0,
+          purpose: schemaName,
+        });
+      }
       if (!response.output_parsed) {
         throw new ModelOutputError("The model returned output that didn't match the expected format.");
       }

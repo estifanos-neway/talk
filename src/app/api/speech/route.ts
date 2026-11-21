@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isAuthorized, unauthorized } from "@/lib/auth";
 import { dataPath } from "@/lib/paths";
+import { recordUsage, withUsage } from "@/lib/usage";
 
 /**
  * Speaks a short sentence aloud (example answers, corrected sentences), so lessons can be heard rather than read.
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
       }),
     });
     if (!res.ok) return Response.json({ error: "Couldn't create the audio." }, { status: 502 });
+    await withUsage({ activity: "voice" }, async () => recordUsage("openai-tts", { chars: text.length }, "example sentence"));
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   }

@@ -14,7 +14,31 @@ export const PRICES = {
   /** The coaching model, per million tokens. */
   llmInputPerMillion: 2,
   llmOutputPerMillion: 10,
+  /** Cached (repeated) input is billed at a tenth. */
+  llmCachedInputPerMillion: 0.2,
+  /** OpenAI text-to-speech (example sentences), per 1,000 characters (about a minute of speech per 900). */
+  ttsPerThousandChars: 0.017,
 };
+
+export type PaidService = "azure-pronunciation" | "azure-transcribe" | "openai-transcribe" | "openai-tts" | "llm";
+
+/** Cost of one call. Units: seconds of audio, characters (TTS), or tokens (llm, as input/output/cached). */
+export function costOf(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number }): number {
+  switch (service) {
+    case "azure-pronunciation":
+      return ((units.seconds ?? 0) / 3600) * PRICES.azurePronunciationPerHour;
+    case "azure-transcribe":
+      return ((units.seconds ?? 0) / 3600) * PRICES.azureTranscribePerHour;
+    case "openai-transcribe":
+      return ((units.seconds ?? 0) / 60) * PRICES.openaiTranscribePerMinute;
+    case "openai-tts":
+      return ((units.chars ?? 0) / 1000) * PRICES.ttsPerThousandChars;
+    case "llm": {
+      const cached = units.cached ?? 0;
+      return (((units.input ?? 0) - cached) * PRICES.llmInputPerMillion + cached * PRICES.llmCachedInputPerMillion + (units.output ?? 0) * PRICES.llmOutputPerMillion) / 1_000_000;
+    }
+  }
+}
 
 export interface CostEstimate {
   speech: number;

@@ -1,6 +1,7 @@
 import "server-only";
 import * as sdk from "microsoft-cognitiveservices-speech-sdk";
 import { cached, hashKey } from "../cache";
+import { pcmSeconds, recordUsage } from "../usage";
 import type { AssessedWord, PronunciationResult, TranscriptSegment } from "../types";
 import { REQUIRED_SAMPLE_RATE } from "./wav";
 
@@ -120,6 +121,7 @@ function pronunciationConfig(referenceText: string) {
 
 export function assessPronunciation(pcm: Buffer): Promise<PronunciationResult> {
   return cached("azure-pronunciation", hashKey(pcm, process.env.SPEECH_LANGUAGE || "en-US"), async () => {
+    recordUsage("azure-pronunciation", { seconds: pcmSeconds(pcm) }, "your voice");
     const segments = await recognizeAll(pcm, (r) => pronunciationConfig("").applyTo(r));
     return summarise(segments);
   });
@@ -128,6 +130,7 @@ export function assessPronunciation(pcm: Buffer): Promise<PronunciationResult> {
 /** Transcript with timings, no scoring. Used for the other people on a call. */
 export function transcribe(pcm: Buffer): Promise<TranscriptSegment[]> {
   return cached("azure-transcribe", hashKey(pcm, process.env.SPEECH_LANGUAGE || "en-US"), async () => {
+    recordUsage("azure-transcribe", { seconds: pcmSeconds(pcm) }, "call audio");
     const segments = await recognizeAll(pcm);
     return segments.map(toSegment).filter((s): s is TranscriptSegment => s !== null);
   });
@@ -142,6 +145,7 @@ export interface ScriptedResult {
 /** Scores a known sentence read aloud. Words the speaker skipped come back with errorType "Omission". */
 export function assessScripted(pcm: Buffer, referenceText: string): Promise<ScriptedResult> {
   return cached("azure-scripted", hashKey(pcm, referenceText), async () => {
+    recordUsage("azure-pronunciation", { seconds: pcmSeconds(pcm) }, "read aloud");
     const segments = await recognizeAll(pcm, (r) => pronunciationConfig(referenceText).applyTo(r));
     const words: AssessedWord[] = [];
     const texts: string[] = [];

@@ -3,6 +3,7 @@ import { isAuthorized, unauthorized } from "@/lib/auth";
 import { saveDrill } from "@/lib/db";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
+import { withUsage } from "@/lib/usage";
 
 /**
  * Read-aloud practice: scores one sentence the user read out.
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
   if (decoded.durationSec > 30) return Response.json({ error: "Keep practice recordings under 30 seconds." }, { status: 400 });
 
   try {
-    const result = await assessScripted(decoded.pcm, text);
+    const result = await withUsage({ activity: "practice" }, () => assessScripted(decoded.pcm, text));
     if (!result.words.length || !result.recognizedText) {
       return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });
     }

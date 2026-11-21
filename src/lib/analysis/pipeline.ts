@@ -12,6 +12,7 @@ import type { PronunciationResult, SessionReport, SessionSource, TranscriptSegme
 import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
 import { computeFluency, fluencySkillScore } from "./metrics";
+import { withUsage } from "../usage";
 
 /** Minimum words from the user before analysis is worthwhile. */
 const MIN_WORDS = 15;
@@ -34,7 +35,11 @@ export interface RecordingInput {
  * 4. AI coach: grammar, vocabulary, clarity, answers in context, lessons
  * 5. Combine into the tracked skill scores and save.
  */
-export async function analyseRecording({ sessionId, source, topic, mic, others }: RecordingInput) {
+export async function analyseRecording(input: RecordingInput) {
+  return withUsage({ activity: "analysis", sessionId: input.sessionId }, () => analyse(input));
+}
+
+async function analyse({ sessionId, source, topic, mic, others }: RecordingInput) {
   try {
     // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
     const micCut = shortenSilences(mic.pcm);

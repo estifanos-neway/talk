@@ -1,0 +1,37 @@
+import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { insertUsageEvent } from "./db";
+import { costOf, type PaidService } from "./pricing";
+
+/**
+ * The spending ledger: every paid call records what it used and roughly what it cost. Calls answered from a cache
+ * cost nothing and record nothing. Which activity a call belongs to (analysing a recording, making exercises, scoring
+ * practice...) comes from the surrounding `withUsage(...)`, so deep code doesn't need to be told.
+ */
+export type Activity = "analysis" | "upload" | "practice" | "exercises" | "goals" | "voice" | "other";
+
+const context = new AsyncLocalStorage<{ activity: Activity; sessionId?: string }>();
+
+export function withUsage<T>(ctx: { activity: Activity; sessionId?: string }, fn: () => Promise<T>): Promise<T> {
+  return context.run(ctx, fn);
+}
+
+export function recordUsage(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number }, purpose?: string) {
+  try {
+    const ctx = context.getStore();
+    insertUsageEvent({
+      at: new Date().toISOString(),
+      activity: ctx?.activity ?? "other",
+      service,
+      purpose: purpose ?? null,
+      units: Object.fromEntries(Object.entries(units).map(([k, v]) => [k, Math.round((v ?? 0) * 100) / 100])),
+      cost: costOf(service, units),
+      sessionId: ctx?.sessionId ?? null,
+    });
+  } catch (err) {
+    console.warn("Couldn't record usage:", err); // never let bookkeeping break the real work
+  }
+}
+
+/** Seconds of 16 kHz, 16-bit mono audio in a buffer. */
+export const pcmSeconds = (pcm: Buffer) => pcm.length / 32000;

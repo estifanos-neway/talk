@@ -103,6 +103,19 @@ function getDb(): DatabaseSync {
       content    TEXT NOT NULL
     );
 
+    -- Every paid call (AI, speech, voice examples) with what it cost, for keeping track of spending.
+    CREATE TABLE IF NOT EXISTS usage_events (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      at         TEXT NOT NULL,
+      activity   TEXT NOT NULL,
+      service    TEXT NOT NULL,
+      purpose    TEXT,
+      units      TEXT NOT NULL,
+      cost       REAL NOT NULL,
+      session_id TEXT
+    );
+    CREATE INDEX IF NOT EXISTS usage_events_at ON usage_events (at);
+
     -- Steps finished in path chapters.
     CREATE TABLE IF NOT EXISTS step_progress (
       chapter_id TEXT NOT NULL,
@@ -398,4 +411,30 @@ export function saveChapterContentRow(chapterId: string, content: unknown) {
   getDb()
     .prepare("INSERT INTO chapter_content (chapter_id, created_at, content) VALUES (?, ?, ?) ON CONFLICT (chapter_id) DO UPDATE SET content = excluded.content, created_at = excluded.created_at")
     .run(chapterId, new Date().toISOString(), JSON.stringify(content));
+}
+
+// --- Spending ---------------------------------------------------------------------------------------
+
+export interface UsageEvent {
+  at: string;
+  activity: string;
+  service: string;
+  purpose: string | null;
+  units: Record<string, number>;
+  cost: number;
+  sessionId: string | null;
+}
+
+export function insertUsageEvent(e: UsageEvent) {
+  getDb()
+    .prepare("INSERT INTO usage_events (at, activity, service, purpose, units, cost, session_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(e.at, e.activity, e.service, e.purpose, JSON.stringify(e.units), e.cost, e.sessionId);
+}
+
+export async function listUsageEvents(since?: string): Promise<UsageEvent[]> {
+  await connection();
+  const rows = getDb()
+    .prepare("SELECT * FROM usage_events WHERE at >= ? ORDER BY at DESC")
+    .all(since ?? "") as { at: string; activity: string; service: string; purpose: string | null; units: string; cost: number; session_id: string | null }[];
+  return rows.map((r) => ({ at: r.at, activity: r.activity, service: r.service, purpose: r.purpose, units: JSON.parse(r.units), cost: r.cost, sessionId: r.session_id }));
 }

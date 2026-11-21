@@ -17,6 +17,11 @@ The web app always shows the user's current level, goals, focus areas, lessons a
   Use the `frontend-design` skill in `.claude/skills/` for UI work.
 - **Owner prefers short replies**: one-line outcome + a few bullets; details on request.
 
+## Roadmap
+
+The owner's living roadmap is a Claude Doc: https://claude.ai/artifact/XXEaewyuh8AvPU2duYJd8m
+Update it (decisions, now/next, done) whenever a direction is decided or work lands.
+
 ## Running
 
 ```bash

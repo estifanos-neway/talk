@@ -32,7 +32,10 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]/g, " ").replace
 /** Finds the sentence in the user's speech that contains `phrase`, with its time and what was said before it. */
 function locate(report: SessionReport, phrase: string) {
   const target = norm(phrase);
-  const turns = report.conversation ?? report.pronunciation.segments.map((s) => ({ ...s, speaker: "me" as const }));
+  // Recordings analysed by the first version have no segments: fall back to the plain transcript.
+  const turns =
+    report.conversation ??
+    (report.pronunciation.segments ?? [{ startMs: 0, endMs: 0, text: report.pronunciation.transcript }]).map((s) => ({ ...s, speaker: "me" as const }));
   for (let i = 0; i < turns.length; i++) {
     const t = turns[i];
     if (t.speaker !== "me" || !norm(t.text).includes(target)) continue;
@@ -40,7 +43,7 @@ function locate(report: SessionReport, phrase: string) {
     const before = [...turns.slice(0, i)].reverse().find((x) => x.speaker === "others");
     return { sentence: sentence.trim(), atMs: t.startMs, context: before?.text ?? null };
   }
-  return { sentence: phrase, atMs: null, context: null };
+  return { sentence: phrase, atMs: null as number | null, context: null as string | null };
 }
 
 /** Replaces the first case-insensitive occurrence of `from` with `to`. */
@@ -72,7 +75,7 @@ export function momentsFor(report: SessionReport, max = 8): Moment[] {
     });
   }
 
-  for (const g of coach.grammarIssues) {
+  for (const g of coach.grammarIssues ?? []) {
     const where = locate(report, g.original);
     out.push({
       kind: "grammar",
@@ -87,7 +90,7 @@ export function momentsFor(report: SessionReport, max = 8): Moment[] {
     });
   }
 
-  for (const v of coach.vocabularySuggestions) {
+  for (const v of coach.vocabularySuggestions ?? []) {
     const where = locate(report, v.original);
     const better = firstSentence(v.better.split(/\s*\/\s*/)[0]);
     out.push({

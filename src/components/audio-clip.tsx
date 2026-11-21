@@ -141,7 +141,7 @@ export function AudioClip({ src, label, caption, compact = false }: { src: strin
         </span>
       </div>
       {(caption || failed) && (
-        <p className={`mt-1 text-[12px] ${failed ? "text-bad" : "text-muted"} ${compact ? "ml-[52px]" : "ml-16"}`}>{failed ? "Couldn't play this. Check your sound, then try again." : caption}</p>
+        <p className={`mt-1 text-[12px] ${failed ? "text-bad" : "text-muted"} ${compact ? "ml-[52px]" : "ml-16"} ${failed ? "" : "hidden sm:block"}`}>{failed ? "Couldn't play this. Check your sound, then try again." : caption}</p>
       )}
       <audio ref={audio} src={src} preload="metadata" />
     </div>

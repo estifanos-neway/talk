@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Artwork, PrimaryLink, SecondaryLink, TextLink } from "@/components/gallery";
+import { Artwork, PrimaryLink, SecondaryLink } from "@/components/gallery";
 import { LevelScale } from "@/components/level-scale";
-import { formatDate } from "@/components/ui";
+import { Icons, NextStep, RowLink } from "@/components/next-step";
 import { getLessonStatuses, listDrills, listSessions } from "@/lib/db";
 import { levelFor, type LevelCode } from "@/lib/levels";
 import { momentsFor } from "@/lib/moments";
@@ -11,11 +11,13 @@ import { buildProfile } from "@/lib/profile";
 
 export default function TodayPage() {
   return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
+    <Suspense fallback={<div className="screen" />}>
       <Today />
     </Suspense>
   );
 }
+
+const SOURCE_ICON = { meeting: Icons.meeting, practice: Icons.mic, dictation: Icons.pen } as const;
 
 async function Today() {
   const [sessions, drills, statuses] = await Promise.all([listSessions(), listDrills(), getLessonStatuses()]);
@@ -29,90 +31,80 @@ async function Today() {
   const latestMoments = latest?.report ? momentsFor(latest.report).length : 0;
   const next = profile.nextLesson;
 
-  return (
-    <div className="flex flex-col gap-10">
-      {pending && <PendingNotice id={pending.id} needsYou={pending.status === "needs_speaker"} />}
-
-      <section>
-        <p className="mb-2 text-[16px] text-muted">Speaking level</p>
-        <h1 className="serif text-[clamp(56px,13vw,90px)] italic">
-          {level?.band ?? "Finding your"}
-          <span className="-mt-1 block font-sans text-[0.56em] font-normal tracking-[-0.035em] text-muted not-italic">
-            {level ? "speaker" : "level"}
-          </span>
-        </h1>
-
-        <div className="mt-8 grid grid-cols-[1fr_88px] items-start gap-5 sm:grid-cols-[1fr_140px] sm:gap-8">
-          <LevelScale current={(level?.code as LevelCode) ?? null} />
-          <Artwork className="h-[300px]" sizes="(min-width: 640px) 140px, 88px" priority position="40% 50%" />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-10">
-        <div className="max-w-md">
-          {level && (
-            <>
-              <p className="text-[23px] font-medium tracking-[-0.025em]">{level.canDo}</p>
-              <p className="mt-1 mb-5 text-muted">{level.stretch}</p>
-            </>
-          )}
-          <PrimaryLink href={next ? `/lessons/${next.sessionId}/${next.index}` : "/practice"}>Practise next</PrimaryLink>
-          <p className="mt-3 text-[12px] text-muted">
-            {next ? `Next: ${next.lesson.title}. ` : ""}
-            {profile.sessionCount === 1 ? "Based on your latest recording." : `Based on your last ${Math.min(profile.sessionCount, 3)} recordings.`}
-          </p>
-        </div>
-
-        {latest && (
-          <div className="min-w-[280px] border-t border-line pt-4">
-            <p className="text-[14px] text-muted">From your recordings</p>
-            <p className="mt-1 text-[18px] font-medium">{latest.topic ?? "Your latest recording"}</p>
-            <p className="mt-0.5 text-[14px] text-muted">
-              {latestMoments ? `${latestMoments} moment${latestMoments === 1 ? "" : "s"} to revisit` : "Nothing to fix"} · {formatDate(latest.createdAt, false)}
-            </p>
-            <TextLink href={`/sessions/${latest.id}`}>Open the recording</TextLink>
-          </div>
-        )}
-      </section>
+  const title = (
+    <div>
+      <h1 className="serif text-[clamp(48px,13vw,64px)] italic lg:text-[96px]">
+        {level?.band ?? "Finding your"}
+        <span className="-mt-1 block font-sans text-[0.5em] font-normal tracking-[-0.035em] text-muted not-italic">{level ? "speaker" : "level"}</span>
+      </h1>
     </div>
   );
-}
 
-function PendingNotice({ id, needsYou }: { id: string; needsYou: boolean }) {
+  const actions = (
+    <div className="flex flex-col gap-1">
+      <NextStep href={next ? `/lessons/${next.sessionId}/${next.index}` : "/practice"} action="Practise next" detail={next ? next.lesson.title : "Talk for two minutes about anything"} />
+      {pending ? (
+        <RowLink
+          href={`/sessions/${pending.id}`}
+          icon={pending.status === "needs_speaker" ? Icons.meeting : <span className="h-2 w-2 animate-pulse rounded-full bg-olive" />}
+          title={pending.topic ?? "New recording"}
+          detail={pending.status === "needs_speaker" ? "Pick your voice to finish" : "Listening to it now…"}
+        />
+      ) : (
+        latest && (
+          <RowLink
+            href={`/sessions/${latest.id}`}
+            icon={SOURCE_ICON[latest.source]}
+            title={latest.topic ?? "Your latest recording"}
+            detail={latestMoments ? `${latestMoments} moment${latestMoments === 1 ? "" : "s"} to revisit` : "Nothing to fix"}
+          />
+        )
+      )}
+    </div>
+  );
+
   return (
-    <Link href={`/sessions/${id}`} className="flex w-fit items-center gap-3 text-[15px] text-muted hover:text-ink">
-      <span className={`h-2 w-2 rounded-full bg-olive ${needsYou ? "" : "animate-pulse"}`} aria-hidden />
-      <span className="underline underline-offset-4">{needsYou ? "A recording needs you: pick your voice" : "Listening to a new recording…"}</span>
-    </Link>
+    <div className="screen flex flex-col justify-between gap-6 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(260px,360px)] lg:gap-16 lg:pt-4">
+      {/* Phone: title, then scale beside a slim painting, then the actions. Desktop: three columns. */}
+      <div className="contents lg:flex lg:flex-col lg:justify-between">
+        {title}
+        <div className="hidden lg:block">{actions}</div>
+      </div>
+      <div className="grid grid-cols-[1fr_76px] items-stretch gap-4 lg:contents">
+        <div className="self-center">
+          <LevelScale current={(level?.code as LevelCode) ?? null} />
+        </div>
+        <Artwork className="h-full min-h-[216px] lg:h-auto lg:min-h-0" sizes="(min-width: 1024px) 360px, 76px" priority position="40% 50%" />
+      </div>
+      <div className="lg:hidden">{actions}</div>
+    </div>
   );
 }
 
 /** First visit: no recordings yet. */
 function Welcome({ pendingId, pendingNeedsYou }: { pendingId?: string; pendingNeedsYou: boolean }) {
   return (
-    <section className="grid grid-cols-[1fr_110px] items-start gap-6 sm:grid-cols-[1fr_150px] sm:gap-8">
-      <div>
-        <h1 className="serif text-[clamp(52px,12vw,96px)] italic">
+    <section className="screen grid grid-cols-[1fr_96px] items-stretch gap-6 pt-2 lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-4">
+      <div className="flex flex-col justify-between gap-8">
+        <h1 className="serif text-[clamp(48px,12vw,64px)] italic lg:text-[104px]">
           Find your
           <br />
           clearer voice.
         </h1>
-        <p className="mt-10 text-[17px] text-muted sm:mt-14">
-          Learn from how you speak.
-          <br />
-          Talk listens to your meetings and practice, then shows you one small change at a time.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-4">
-          <PrimaryLink href="/practice">Get started</PrimaryLink>
-          <SecondaryLink href="/connect">Connect your meetings</SecondaryLink>
-        </div>
-        {pendingId && (
-          <div className="mt-6">
-            <PendingNotice id={pendingId} needsYou={pendingNeedsYou} />
+        <div>
+          <p className="mb-6 text-[17px] text-muted lg:text-[19px]">Learn from how you speak.</p>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <PrimaryLink href="/practice">Get started</PrimaryLink>
+            <SecondaryLink href="/connect">Connect your meetings</SecondaryLink>
           </div>
-        )}
+          {pendingId && (
+            <Link href={`/sessions/${pendingId}`} className="mt-5 block text-[15px] text-muted underline underline-offset-4">
+              {pendingNeedsYou ? "A recording needs you: pick your voice" : "Listening to your first recording…"}
+            </Link>
+          )}
+        </div>
       </div>
-      <Artwork className="h-[340px] sm:h-[420px]" sizes="150px" priority position="35% 50%" />
+      <Artwork className="h-full min-h-[300px]" sizes="(min-width: 1024px) 420px, 96px" priority position="35% 50%" />
     </section>
   );
 }

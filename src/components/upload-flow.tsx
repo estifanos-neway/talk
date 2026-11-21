@@ -83,7 +83,7 @@ export function UploadFlow() {
           <path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
         </svg>
         <span className="text-[17px]">Choose audio or video</span>
-        <span className="text-[13px] text-muted">A meeting recording, voice memo or video, up to 2 hours</span>
+        <span className="text-[13px] text-muted">or drop it here · up to 2 hours</span>
       </label>
 
       {file && (

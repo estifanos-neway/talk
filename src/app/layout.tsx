@@ -27,10 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<NavView pathname={null} />}>
           <Nav />
         </Suspense>
-        <main className="mx-auto w-full max-w-[640px] flex-1 px-6 pt-4 pb-16 sm:px-8 sm:pt-6">{children}</main>
-        <footer className="mx-auto w-full max-w-[640px] px-6 sm:px-8">
-          <p className="border-t border-line py-6 text-[12px] text-muted">A little clearer, in your own voice.</p>
-        </footer>
+        {/* Phones and tablets: one centred column. Desktop (lg): each page lays out its own wider composition. */}
+        <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col px-6 pb-8 sm:px-8 lg:max-w-[1240px] lg:px-12">{children}</main>
       </body>
     </html>
   );

@@ -134,3 +134,22 @@ dialog::backdrop {
     animation-duration: 0ms !important;
   }
 }
+
+/*
+ * A page that fits on one screen: fills the space under the header (72px on phones, 88px on desktop).
+ * `screen` grows if it must; `screen-fixed` is exactly one screen tall, for pages whose list scrolls inside.
+ * Defined as utilities so they work with breakpoints (e.g. lg:screen).
+ */
+@utility screen {
+  min-height: calc(100dvh - 72px - 2rem);
+  @media (min-width: 1024px) {
+    min-height: max(600px, calc(100dvh - 88px - 2rem));
+  }
+}
+@utility screen-fixed {
+  height: calc(100dvh - 72px - 2rem);
+  min-height: 520px;
+  @media (min-width: 1024px) {
+    height: max(600px, calc(100dvh - 88px - 2rem));
+  }
+}

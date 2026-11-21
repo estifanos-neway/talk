@@ -282,6 +282,12 @@ app.whenReady().then(() => {
   setInterval(pollForCalls, POLL_MS);
   setInterval(() => state.recording && refreshTray(), 1000); // keep the elapsed time fresh
   setInterval(() => uploader.flush(), RETRY_MS);
+  // Check in now and then, so the web app can show that this computer is connected.
+  const checkIn = () =>
+    settings.isConfigured() &&
+    fetch(`${settings.get("serverUrl").replace(/\/+$/, "")}/api/health`, { headers: { Authorization: `Bearer ${settings.get("token")}` } }).catch(() => {});
+  checkIn();
+  setInterval(checkIn, 5 * 60 * 1000);
   uploader.flush();
   log(`started (${app.getVersion()}, ${process.platform}); server ${settings.get("serverUrl") || "not set"}`);
 });

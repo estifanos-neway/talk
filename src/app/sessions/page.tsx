@@ -8,14 +8,16 @@ import type { SessionRecord } from "@/lib/types";
 
 export default function SessionsPage() {
   return (
-    <div>
-      <div className="mb-8 flex items-start justify-between gap-6">
+    <div className="screen-fixed flex flex-col pt-2 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20 lg:pt-4">
+      <div className="mb-6 flex items-start justify-between gap-6 lg:mb-0 lg:flex-col lg:justify-start lg:gap-8">
         <PageTitle first="Your" second="recordings." />
-        <Artwork className="h-[110px] w-[82px] shrink-0 sm:h-[160px] sm:w-[125px]" sizes="125px" priority />
+        <Artwork className="h-[110px] w-[82px] shrink-0 sm:h-[160px] sm:w-[125px] lg:h-[300px] lg:w-full lg:max-w-[340px]" sizes="(min-width: 1024px) 340px, 125px" priority />
       </div>
-      <Suspense fallback={<div className="h-40" />}>
-        <Library />
-      </Suspense>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Suspense fallback={<div className="h-40" />}>
+          <Library />
+        </Suspense>
+      </div>
     </div>
   );
 }
@@ -59,7 +61,7 @@ async function Library() {
   return (
     <>
       <RecordingsList rows={rows} />
-      <div className="mt-8 flex flex-wrap items-center gap-5">
+      <div className="mt-8 flex flex-wrap items-center gap-5 lg:mt-6">
         <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
         <TextLink href="/practice">Record a practice</TextLink>
       </div>

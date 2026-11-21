@@ -22,11 +22,11 @@ export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
   }, [rows, query]);
 
   return (
-    <div>
+    <div className="flex min-h-0 flex-1 flex-col">
       <label htmlFor="recording-search" className="sr-only">
         Search recordings
       </label>
-      <div className="relative max-w-[550px]">
+      <div className="relative">
         <svg className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 fill-none stroke-muted stroke-[1.6]" viewBox="0 0 24 24" aria-hidden>
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-4-4" />
@@ -44,7 +44,7 @@ export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
       <p className="mt-4 mb-1 text-[14px] text-muted" role="status">
         {query ? `${shown.length} of ${rows.length} recordings` : `${rows.length} recording${rows.length === 1 ? "" : "s"}`}
       </p>
-      <ul>
+      <ul className="min-h-0 flex-1 overflow-y-auto lg:pr-2">
         {shown.map((r) => (
           <li key={r.id}>
             <Link href={`/sessions/${r.id}`} className="group flex items-center gap-4 border-b border-line py-4">

@@ -55,6 +55,12 @@ function getDb(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS drills_created_at ON drills (created_at);
   `);
   db.exec(`
+    -- Small facts about the app, e.g. when the desktop app last checked in.
+    CREATE TABLE IF NOT EXISTS app_state (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
     -- The user's voice fingerprint, learned from their own recordings (one row).
     CREATE TABLE IF NOT EXISTS voice_profile (
       id          INTEGER PRIMARY KEY CHECK (id = 1),
@@ -222,4 +228,15 @@ export function saveVoiceProfile(embedding: number[], recordings: number) {
 
 export function deleteVoiceProfile() {
   getDb().prepare("DELETE FROM voice_profile").run();
+}
+
+// --- App state ------------------------------------------------------------------------------------
+
+export function setAppState(key: string, value: string) {
+  getDb().prepare("INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(key, value);
+}
+
+export function getAppState(key: string): string | null {
+  const row = getDb().prepare("SELECT value FROM app_state WHERE key = ?").get(key) as { value: string } | undefined;
+  return row?.value ?? null;
 }

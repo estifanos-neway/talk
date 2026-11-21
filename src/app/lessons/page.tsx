@@ -1,79 +1,99 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ButtonLink, SectionTitle, SourceTag } from "@/components/ui";
+import { Artwork, PrimaryLink } from "@/components/gallery";
+import { Icons, RowLink } from "@/components/next-step";
 import { getLessonStatuses, listSessions } from "@/lib/db";
 import { buildProfile, type LessonRef } from "@/lib/profile";
-import { SKILLS } from "@/lib/types";
+import type { SkillName } from "@/lib/types";
 
-export default function LessonsPage() {
+export default function LearningPage({ searchParams }: PageProps<"/lessons">) {
   return (
-    <div className="flex flex-col gap-8">
-      <div className="max-w-2xl">
-        <h1 className="font-display text-4xl font-extrabold tracking-tight">Lessons</h1>
-        <p className="mt-2 text-ink-soft">Built from your own recordings, most important first. Each one ends with sentences to practise out loud.</p>
-      </div>
-      <Suspense fallback={<p className="text-ink-soft">Loading…</p>}>
-        <LessonList />
-      </Suspense>
+    <Suspense fallback={<div className="screen" />}>
+      <Learning searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+const SKILL_ICON: Record<SkillName, React.ReactNode> = {
+  pronunciation: Icons.sound,
+  prosody: Icons.sound,
+  fluency: Icons.mic,
+  grammar: Icons.book,
+  vocabulary: Icons.book,
+  clarity: Icons.meeting,
+  relevance: Icons.meeting,
+};
+
+const lessonHref = (l: LessonRef) => `/lessons/${l.sessionId}/${l.index}`;
+
+async function Learning({ searchParams }: { searchParams: PageProps<"/lessons">["searchParams"] }) {
+  const showDone = (await searchParams).show === "done";
+  const [sessions, statuses] = await Promise.all([listSessions(), getLessonStatuses()]);
+  const profile = buildProfile(sessions, [], statuses);
+  const todo = profile.lessons.filter((l) => l.status === "todo");
+  const done = profile.lessons.filter((l) => l.status === "done");
+  const next = todo[0];
+  const sounds = profile.recurringWeakSounds.slice(0, 2);
+
+  const hero = (
+    <div className="flex items-start justify-between gap-5">
+      <h1 className="serif text-[clamp(44px,12vw,60px)] lg:text-[84px]">
+        <span className="block italic">{next ? "Your next" : "All caught"}</span>
+        <span className="block italic">{next ? "small step." : "up."}</span>
+      </h1>
+      <Artwork className="h-[96px] w-[76px] shrink-0 lg:hidden" sizes="76px" priority />
     </div>
   );
-}
 
-async function LessonList() {
-  const [sessions, statuses] = await Promise.all([listSessions(), getLessonStatuses()]);
-  const { lessons } = buildProfile(sessions, [], statuses);
-  if (!lessons.length) {
-    return (
-      <div className="rounded-3xl bg-paper p-8">
-        <p className="font-display text-xl font-bold">Your lessons appear here after your first recording</p>
-        <div className="mt-4">
-          <ButtonLink href="/practice">Record a practice session</ButtonLink>
-        </div>
-      </div>
-    );
-  }
-  const todo = lessons.filter((l) => l.status === "todo");
-  const done = lessons.filter((l) => l.status === "done");
-  return (
-    <>
-      <section>
-        <SectionTitle>To do</SectionTitle>
-        {todo.length ? <Rows lessons={todo} /> : <p className="text-ink-soft">All caught up. New lessons arrive with your next recording.</p>}
-      </section>
-      {done.length > 0 && (
-        <section>
-          <SectionTitle>Done</SectionTitle>
-          <Rows lessons={done} />
-        </section>
-      )}
-    </>
+  const recommended = next ? (
+    <div>
+      <p className="serif text-[18px] text-olive italic">Recommended</p>
+      <p className="mt-1 text-[20px] leading-snug font-medium lg:text-[24px]">{next.lesson.title}</p>
+      <p className="mt-1 mb-5 text-[14px] text-muted">From {next.sessionTopic ?? "a recent recording"}</p>
+      <PrimaryLink href={lessonHref(next)}>Start lesson</PrimaryLink>
+    </div>
+  ) : (
+    <div>
+      <p className="mb-5 text-muted">New lessons arrive with your next recording.</p>
+      <PrimaryLink href="/practice">Practise speaking</PrimaryLink>
+    </div>
   );
-}
 
-const skillLabel = (key: string) => SKILLS.find((s) => s.key === key)?.label ?? key;
+  const list = (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <p className="mb-1 text-[14px] text-muted">{showDone ? "Completed" : "Also on your list"}</p>
+      <ul className="min-h-0 flex-1 overflow-y-auto">
+        {!showDone &&
+          sounds.map((s) => (
+            <li key={s.phoneme}>
+              <RowLink href={`/practice/sound/${encodeURIComponent(s.phoneme)}`} icon={Icons.sound} title={`Sound practice: /${s.phoneme}/`} detail={s.exampleWords.slice(0, 3).join(", ") || "Read-aloud drills"} />
+            </li>
+          ))}
+        {(showDone ? done : todo.slice(1)).map((l) => (
+          <li key={`${l.sessionId}:${l.index}`}>
+            <RowLink href={lessonHref(l)} icon={showDone ? Icons.check : SKILL_ICON[l.lesson.skill]} title={l.lesson.title} detail={l.sessionTopic ?? "Recent recording"} />
+          </li>
+        ))}
+      </ul>
+      {done.length > 0 && (
+        <Link href={showDone ? "/lessons" : "/lessons?show=done"} className="mt-3 flex items-center justify-between py-2 text-[15px]">
+          <span className="serif text-[18px] italic">{showDone ? "Back to your list" : `Completed (${done.length})`}</span>
+          <svg width="8" height="13" viewBox="0 0 8 13" className="fill-none stroke-muted stroke-[1.5]" aria-hidden>
+            <path d="m1.5 1.5 5 5-5 5" />
+          </svg>
+        </Link>
+      )}
+    </div>
+  );
 
-function Rows({ lessons }: { lessons: LessonRef[] }) {
   return (
-    <ul className="flex flex-col gap-3">
-      {lessons.map((l) => (
-        <li key={`${l.sessionId}:${l.index}`}>
-          <Link href={`/lessons/${l.sessionId}/${l.index}`} className="flex items-start gap-4 rounded-3xl bg-paper p-5 hover:bg-ultra-soft">
-            <span
-              className={`mt-1 h-3 w-3 shrink-0 rounded-full ${l.status === "done" ? "bg-mint" : l.lesson.priority === "high" ? "bg-rose" : l.lesson.priority === "medium" ? "bg-amber" : "bg-line"}`}
-              aria-label={l.status === "done" ? "Done" : `${l.lesson.priority} priority`}
-            />
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-lg font-bold leading-snug">{l.lesson.title}</span>
-              <span className="mt-0.5 block text-[15px] text-ink-soft">{l.lesson.why}</span>
-              <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                <span className="rounded-full bg-sky px-2.5 py-0.5 font-semibold text-ink">{skillLabel(l.lesson.skill)}</span>
-                <SourceTag source={l.source} />
-                <span className="truncate">{l.sessionTopic ?? "Untitled recording"}</span>
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="screen-fixed flex flex-col gap-6 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_300px_minmax(0,1fr)] lg:gap-14 lg:pt-4">
+      <div className="flex flex-col gap-7 lg:justify-between">
+        {hero}
+        {recommended}
+      </div>
+      <Artwork className="hidden lg:block lg:h-full" sizes="300px" priority />
+      <div className="flex min-h-0 flex-1 flex-col lg:pt-6">{list}</div>
+    </div>
   );
 }

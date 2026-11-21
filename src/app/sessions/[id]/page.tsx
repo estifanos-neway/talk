@@ -12,9 +12,16 @@ import { hasPendingAudio } from "@/lib/pending-audio";
 import { formatAt, momentsFor } from "@/lib/moments";
 import type { SessionRecord } from "@/lib/types";
 
-const KIND = { meeting: "Meeting", practice: "Practice", dictation: "Dictation" } as const;
+const KIND = {
+  meeting: "Meeting",
+  practice: "Practice",
+  dictation: "Dictation",
+} as const;
 
-export default function SessionPage({ params, searchParams }: PageProps<"/sessions/[id]">) {
+export default function SessionPage({
+  params,
+  searchParams,
+}: PageProps<"/sessions/[id]">) {
   return (
     <Suspense fallback={<div className="min-h-[60vh]" />}>
       <Review params={params} searchParams={searchParams} />
@@ -22,7 +29,10 @@ export default function SessionPage({ params, searchParams }: PageProps<"/sessio
   );
 }
 
-async function Review({ params, searchParams }: Pick<PageProps<"/sessions/[id]">, "params" | "searchParams">) {
+async function Review({
+  params,
+  searchParams,
+}: Pick<PageProps<"/sessions/[id]">, "params" | "searchParams">) {
   const { id } = await params;
   const { m } = await searchParams;
   const session = await getSession(id);
@@ -30,20 +40,41 @@ async function Review({ params, searchParams }: Pick<PageProps<"/sessions/[id]">
   const meta = `${session.topic ?? "Untitled recording"} · ${KIND[session.source]} · ${formatDate(session.createdAt, false)}`;
 
   return (
-    <div>
+    <div className="lg:screen lg:flex lg:flex-col">
       <BackLink href="/sessions" label="Recordings" />
-      {session.status === "processing" && <ProcessingStatus id={session.id} meta={meta} />}
-      {session.status === "needs_speaker" && !hasPendingAudio(session.id) && <Expired meta={meta} />}
-      {session.status === "needs_speaker" && session.speakers && hasPendingAudio(session.id) && (
-        <SpeakerPicker sessionId={session.id} speakers={session.speakers} suggested={session.suggestedSpeaker} meta={meta} />
+      {session.status === "processing" && (
+        <ProcessingStatus id={session.id} meta={meta} />
       )}
+      {session.status === "needs_speaker" && !hasPendingAudio(session.id) && (
+        <Expired meta={meta} />
+      )}
+      {session.status === "needs_speaker" &&
+        session.speakers &&
+        hasPendingAudio(session.id) && (
+          <SpeakerPicker
+            sessionId={session.id}
+            speakers={session.speakers}
+            suggested={session.suggestedSpeaker}
+            meta={meta}
+          />
+        )}
       {session.status === "failed" && <Failed session={session} meta={meta} />}
-      {session.status === "done" && session.report && <Moments session={session} meta={meta} selected={Number(m ?? 0)} />}
+      {session.status === "done" && session.report && (
+        <Moments session={session} meta={meta} selected={Number(m ?? 0)} />
+      )}
     </div>
   );
 }
 
-function Moments({ session, meta, selected }: { session: SessionRecord; meta: string; selected: number }) {
+function Moments({
+  session,
+  meta,
+  selected,
+}: {
+  session: SessionRecord;
+  meta: string;
+  selected: number;
+}) {
   const moments = momentsFor(session.report!);
   const moment = moments.find((x) => x.index === selected) ?? moments[0];
 
@@ -51,59 +82,99 @@ function Moments({ session, meta, selected }: { session: SessionRecord; meta: st
     return (
       <>
         <Title meta={meta} first="Nothing to" second="fix this time." />
-        <p className="max-w-md text-[17px] text-muted">{session.report!.coach.summary}</p>
+        <p className="max-w-md text-[17px] text-muted">
+          {session.report!.coach.summary}
+        </p>
         <div className="mt-8">
-          <TextLink href={`/sessions/${session.id}/details`}>A closer listen</TextLink>
+          <TextLink href={`/sessions/${session.id}/details`}>
+            A closer listen
+          </TextLink>
         </div>
       </>
     );
   }
 
   return (
-    <>
-      <Title meta={meta} first="A moment worth" second="another listen." />
-      <MomentChooser
-        sessionId={session.id}
-        context={meta}
-        selected={moment.index}
-        options={moments.map((x) => ({ index: x.index, title: x.title, kindLabel: x.kindLabel, at: formatAt(x.atMs) }))}
-      />
+    <div className="lg:grid lg:flex-1 lg:grid-cols-2 lg:gap-x-20">
+      <div>
+        <Title meta={meta} first="A moment worth" second="another listen." />
+        <MomentChooser
+          sessionId={session.id}
+          context={meta}
+          selected={moment.index}
+          options={moments.map((x) => ({
+            index: x.index,
+            title: x.title,
+            kindLabel: x.kindLabel,
+            at: formatAt(x.atMs),
+          }))}
+        />
 
-      {moment.context && (
-        <div className="mb-6 text-[16px]">
-          <span className="mb-0.5 block text-[14px] text-muted">{moment.kind === "answer" ? "You were asked" : "Just before, someone said"}</span>
-          {moment.context}
-        </div>
-      )}
-      <div className="border-t border-line pt-5">
-        <span className="block text-[14px] text-muted">You said</span>
-        <p className="serif mt-3 mb-6 max-w-[22em] text-[clamp(28px,7vw,44px)] leading-[1.2] tracking-[-0.03em]">&ldquo;{moment.said}&rdquo;</p>
-        {session.report!.clips?.[moment.index] && (
-          <div className="mb-8">
-            <AudioClip key={moment.index} src={`/api/sessions/${session.id}/clips/${moment.index}`} label="what you said" caption="Your voice, from the recording" />
+        {moment.context && (
+          <div className="mb-4 text-[15px] lg:mb-6 lg:text-[16px]">
+            <span className="mb-0.5 block text-[14px] text-muted">
+              {moment.kind === "answer"
+                ? "You were asked"
+                : "Just before, someone said"}
+            </span>
+            {moment.context}
           </div>
         )}
       </div>
+      <div className="lg:self-center">
+        <div className="border-t border-line pt-4 lg:border-0 lg:pt-0">
+          <span className="block text-[14px] text-muted">You said</span>
+          <p className="serif mt-2 mb-5 max-w-[22em] text-[clamp(24px,6.5vw,30px)] leading-[1.2] lg:text-[44px] tracking-[-0.03em]">
+            &ldquo;{moment.said}&rdquo;
+          </p>
+          {session.report!.clips?.[moment.index] && (
+            <div className="mb-6 lg:mb-8">
+              <AudioClip
+                key={moment.index}
+                src={`/api/sessions/${session.id}/clips/${moment.index}`}
+                label="what you said"
+                caption="Your voice, from the recording"
+              />
+            </div>
+          )}
+        </div>
 
-      <div className="flex flex-wrap items-center gap-6">
-        <PrimaryLink href={`/sessions/${session.id}/moments/${moment.index}`}>Practise this moment</PrimaryLink>
-        <TextLink href={`/sessions/${session.id}/details`}>A closer listen</TextLink>
+        <div className="flex flex-wrap items-center gap-6">
+          <PrimaryLink href={`/sessions/${session.id}/moments/${moment.index}`}>
+            Practise this moment
+          </PrimaryLink>
+          <TextLink href={`/sessions/${session.id}/details`}>
+            A closer listen
+          </TextLink>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
-function Title({ meta, first, second }: { meta: string; first: string; second: string }) {
+function Title({
+  meta,
+  first,
+  second,
+}: {
+  meta: string;
+  first: string;
+  second: string;
+}) {
   return (
-    <div className="mb-8 flex items-start justify-between gap-6">
+    <div className="mb-5 flex items-start justify-between gap-4 lg:mb-8">
       <div>
-        <p className="mb-2 text-[14px] text-muted">{meta}</p>
-        <h1 className="serif text-[clamp(44px,11vw,72px)]">
+        <p className="mb-1 text-[13px] text-muted lg:mb-2 lg:text-[14px]">{meta}</p>
+        <h1 className="serif text-[clamp(36px,9.5vw,46px)] lg:text-[64px]">
           <span className="block">{first}</span>
           <span className="block italic">{second}</span>
         </h1>
       </div>
-      <Artwork className="mt-6 h-[90px] w-[72px] shrink-0 sm:h-[115px] sm:w-[145px]" sizes="145px" priority />
+      <Artwork
+        className="mt-6 h-[72px] w-[56px] shrink-0 sm:h-[115px] sm:w-[145px] lg:hidden"
+        sizes="145px"
+        priority
+      />
     </div>
   );
 }
@@ -126,7 +197,10 @@ function Expired({ meta }: { meta: string }) {
   return (
     <>
       <Title meta={meta} first="This upload" second="has expired." />
-      <p className="max-w-md text-[17px]">Uploaded audio is kept for 24 hours while it waits for you to pick your voice. Upload it again to continue.</p>
+      <p className="max-w-md text-[17px]">
+        Uploaded audio is kept for 24 hours while it waits for you to pick your
+        voice. Upload it again to continue.
+      </p>
       <div className="mt-8">
         <PrimaryLink href="/sessions/new">Upload again</PrimaryLink>
       </div>

@@ -35,14 +35,13 @@ export function MomentChooser({ sessionId, options, selected, context }: { sessi
       <button
         onClick={() => dialog.current?.showModal()}
         aria-haspopup="dialog"
-        className="mb-8 flex w-full max-w-[540px] items-center justify-between gap-6 rounded-[9px] bg-tint px-[19px] py-4 text-left hover:bg-tint-strong"
+        className="mb-4 flex w-full max-w-[540px] items-center justify-between gap-6 rounded-[9px] bg-tint px-4 py-3 lg:mb-8 lg:px-[19px] lg:py-4 text-left hover:bg-tint-strong"
       >
         <span className="min-w-0">
+          <span className="block truncate text-[17px] leading-snug font-[550] lg:text-[18px]">{current.title}</span>
           <span className="block text-[13px] text-muted">
-            Moment {options.indexOf(current) + 1} of {options.length}
+            Moment {options.indexOf(current) + 1} of {options.length} · {[current.at, current.kindLabel].filter(Boolean).join(" · ")}
           </span>
-          <span className="my-0.5 block text-[18px] leading-snug font-[550]">{current.title}</span>
-          <span className="block text-[13px] text-muted">{[current.at, current.kindLabel].filter(Boolean).join(" · ")}</span>
         </span>
         <svg width="18" height="12" viewBox="0 0 18 12" className="shrink-0 fill-none stroke-ink stroke-[1.5]" aria-hidden>
           <path d="m2 3 7 7 7-7" />

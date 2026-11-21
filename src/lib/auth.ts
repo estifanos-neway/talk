@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { setAppState } from "./db";
 import { isValidSessionToken, passwordRequired, readCookie, SESSION_COOKIE } from "./session";
 
 /**
@@ -16,7 +17,21 @@ export function isAuthorized(request: Request): boolean {
   const header = request.headers.get("authorization") ?? "";
   const given = Buffer.from(header.startsWith("Bearer ") ? header.slice(7) : "");
   const expected = Buffer.from(token);
-  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  const ok = given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  if (ok) noteDesktopSeen();
+  return ok;
+}
+
+let lastNoted = 0;
+/** Remembers when the desktop app (the only bearer-key client) last reached the server, for the Connect page. */
+function noteDesktopSeen() {
+  if (Date.now() - lastNoted < 60_000) return;
+  lastNoted = Date.now();
+  try {
+    setAppState("desktop_last_seen", new Date().toISOString());
+  } catch {
+    // Never let bookkeeping block a request.
+  }
 }
 
 export const unauthorized = () => Response.json({ error: "Sign in, or send a valid desktop app key." }, { status: 401 });

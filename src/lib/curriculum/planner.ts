@@ -182,7 +182,9 @@ export function buildPlan(
  * that depend on them.
  */
 export function rankCandidates(model: LearnerModel): SkillState[] {
-  const pool = model.states.filter((s) => s.status === "issue" || (s.status === "watch" && s.priority > 0)).sort((a, b) => b.priority - a.priority);
+  const pool = model.states
+    .filter((s) => (s.status === "issue" || (s.status === "watch" && s.priority > 0)) && hasMaterial(s))
+    .sort((a, b) => b.priority - a.priority);
   const inPool = new Map(pool.map((s) => [s.skill.id, s]));
   const ordered: SkillState[] = [];
   const placed = new Set<string>();
@@ -197,6 +199,32 @@ export function rankCandidates(model: LearnerModel): SkillState[] {
   };
   pool.forEach((s) => place(s));
   return ordered;
+}
+
+/**
+ * Whether the user's recordings give enough to build exercises from: grammar needs a corrected sentence, word choice
+ * a real word swap (not a rewrite), answers an example moment. Sounds and fluency can always be practised.
+ */
+export function hasMaterial(s: SkillState): boolean {
+  switch (s.skill.axis) {
+    case "grammar":
+      return s.examples.some((e) => e.better && e.better !== e.text);
+    case "vocabulary":
+      return s.examples.some((e) => e.better && isWordSwap(e.text, e.better));
+    case "structure":
+      return s.examples.length > 0;
+    default:
+      return true;
+  }
+}
+
+/** "do a decision" -> "make a decision" is a swap; a whole new sentence is a rewrite. */
+export function isWordSwap(said: string, better: string): boolean {
+  const a = said.toLowerCase().split(/\s+/);
+  const b = better.toLowerCase().split(/\s+/);
+  if (a.length > 8 || b.length > 8) return false;
+  const shared = a.filter((w) => b.includes(w)).length;
+  return a.length <= 2 || shared >= 1;
 }
 
 /** The steps of a chapter: the same ladder for every skill, with each area's best kind of practice. */

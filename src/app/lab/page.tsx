@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { revalidatePath } from "next/cache";
-import { getCurriculum, requestReplan, setPreferences } from "@/lib/curriculum/service";
+import { chapterContent, getCurriculum, requestReplan, setPreferences, storedChapterContent } from "@/lib/curriculum/service";
+import type { ChapterContent, ClipRef } from "@/lib/curriculum/content";
 import type { SkillState } from "@/lib/curriculum/model";
 import { AXIS_LABEL, ROLE_LABEL, SKILL_LIST, type Axis, type Role } from "@/lib/curriculum/skills";
 
@@ -33,6 +34,15 @@ async function savePreferences(form: FormData) {
     .split(/[\s,]+/)
     .filter(Boolean);
   setPreferences({ focus, role, accentOk });
+  revalidatePath("/lab");
+}
+
+async function prepareChapter(form: FormData) {
+  "use server";
+  const id = String(form.get("chapter"));
+  const { model, plan } = await getCurriculum();
+  const chapter = plan?.chapters.find((c) => c.id === id);
+  if (chapter) await chapterContent(chapter, model);
   revalidatePath("/lab");
 }
 
@@ -111,6 +121,7 @@ async function Lab() {
                     <p className="text-[13px] opacity-75">{c.state.replace("_", " ")}</p>
                   </div>
                   <p className="text-[14px] opacity-80">{c.reason}</p>
+                  {c.state !== "done" && <ChapterExercises id={c.id} light={c.state === "current"} />}
                   <p className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
                     {c.steps.map((st, i) => (
                       <span key={i} className={`rounded-full px-2.5 py-0.5 ${done.includes(i) ? "line-through opacity-60" : ""} ${c.state === "current" ? "bg-white/15" : "bg-paper"}`}>
@@ -202,4 +213,59 @@ async function Lab() {
       </section>
     </div>
   );
+}
+
+function ChapterExercises({ id, light }: { id: string; light: boolean }) {
+  const content = storedChapterContent(id);
+  if (!content)
+    return (
+      <form action={prepareChapter} className="mt-3">
+        <input type="hidden" name="chapter" value={id} />
+        <button className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium ${light ? "bg-white text-ink" : "bg-ink text-white"}`}>Prepare exercises</button>
+      </form>
+    );
+  return (
+    <details className="mt-3 text-[14px]" open={light}>
+      <summary className="cursor-pointer opacity-80">Exercises</summary>
+      <dl className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-[140px_1fr]">
+        {rows(content).map(([k, v], i) => (
+          <div key={i} className="contents">
+            <dt className="opacity-70">{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+const clip = (c: ClipRef | null) => (c ? " (with your clip)" : "");
+
+/** A readable summary of a chapter's exercises, for checking their quality. */
+function rows(c: ChapterContent): [string, string][] {
+  const out: [string, string][] = [["Rule", c.rule]];
+  switch (c.kind) {
+    case "grammar":
+      out.push(["Your slip", `“${c.spot.said}”${clip(c.spot.clip)}`], ["Tap", `${c.spot.wrong} → ${c.spot.right}`], ["Options", c.spot.options.join(" / ")]);
+      c.more.forEach((m) => out.push(["More", `${m.wrong} → ${m.right}`]));
+      out.push(["Your way", c.transfer], ["Checkpoint", [...c.checkpoint.say.map((x) => `say “${x}”`), c.checkpoint.prompt].join("; ")]);
+      break;
+    case "pronunciation":
+      out.push(["Your words", c.words.map((w) => w.text + clip(w.clip)).join(", ") || "none"], ["Pairs", c.pairs.map((p) => p.join("/")).join(", ") || "none"]);
+      c.sentences.forEach((x) => out.push(["Sentence", x]));
+      out.push(["Your way", c.transfer], ["Checkpoint", `${c.checkpoint.words.join(", ")}; “${c.checkpoint.sentence}”`]);
+      break;
+    case "structure":
+      if (c.moment.context) out.push(["Question", c.moment.context]);
+      out.push(["You said", `“${c.moment.said}”${clip(c.moment.clip)}`], ["Missing?", c.missing.join(" / ")], ["Order", c.parts.join(" | ") || "(dropped: parts didn't match)"]);
+      out.push(["New question", c.transfer], ["Checkpoint", c.checkpoint]);
+      break;
+    case "fluency":
+      out.push(["Topic", c.topic], ["Passage", c.passage || "(dropped)"], ["Checkpoint", c.checkpoint]);
+      break;
+    case "vocabulary":
+      out.push(["You said", `“${c.spot.said}”${clip(c.spot.clip)}`], ["Options", c.spot.options.join(" / ")], ["Your way", c.transfer], ["Checkpoint", c.checkpoint]);
+      break;
+  }
+  return out;
 }

@@ -1,7 +1,9 @@
 import "server-only";
-import { getAppState, latestPlan, listObservations, listStepProgress, savePlan, setAppState } from "../db";
+import { getAppState, getChapterContentRow, getSession, latestPlan, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, setAppState } from "../db";
+import { getLanguageModel } from "../llm";
+import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
 import { buildModel, NO_PREFERENCES, type LearnerModel, type Preferences } from "./model";
-import { buildPlan, replanTrigger, type ChapterProgress, type Plan } from "./planner";
+import { buildPlan, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
 
 /**
  * Where the curriculum comes together: evidence -> learner model -> path. Called when a page needs the path; it
@@ -65,4 +67,32 @@ function progressByChapter(): Record<string, ChapterProgress> {
     if ((row.result as { checkpointPassed?: boolean } | null)?.checkpointPassed) p.checkpointPassed = true;
   }
   return out;
+}
+
+/** The chapter's exercises if they were already made. */
+export function storedChapterContent(chapterId: string): ChapterContent | null {
+  const c = getChapterContentRow<ChapterContent>(chapterId);
+  return c && c.version === CONTENT_VERSION ? c : null;
+}
+
+/** The chapter's exercises, made once from the user's recordings (a few cents of AI time) and then kept. */
+export async function chapterContent(chapter: Chapter, model: LearnerModel): Promise<ChapterContent> {
+  const stored = storedChapterContent(chapter.id);
+  if (stored) return stored;
+  const state = model.states.find((s) => s.skill.id === chapter.skill);
+  if (!state) throw new Error(`Unknown skill ${chapter.skill}`);
+  const recent = (await listSessions(5)).filter((s) => s.status === "done" && s.report);
+  const context =
+    recent
+      .map((s) => s.topic ?? s.report!.coach.summary.split(/(?<=\.)\s/)[0])
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(" / ") || "general office work";
+  const content = await buildChapterContent(chapter, state, {
+    model: getLanguageModel(),
+    report: async (id) => (await getSession(id))?.report ?? null,
+    context,
+  });
+  saveChapterContentRow(chapter.id, content);
+  return content;
 }

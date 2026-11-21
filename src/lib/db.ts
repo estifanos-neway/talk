@@ -96,6 +96,13 @@ function getDb(): DatabaseSync {
       plan       TEXT NOT NULL
     );
 
+    -- The exercises for a chapter, generated once from the user's recordings (see src/lib/curriculum/content.ts).
+    CREATE TABLE IF NOT EXISTS chapter_content (
+      chapter_id TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL,
+      content    TEXT NOT NULL
+    );
+
     -- Steps finished in path chapters.
     CREATE TABLE IF NOT EXISTS step_progress (
       chapter_id TEXT NOT NULL,
@@ -380,4 +387,15 @@ export function saveStepProgress(chapterId: string, stepIndex: number, result: u
        ON CONFLICT (chapter_id, step_index) DO UPDATE SET result = excluded.result, updated_at = excluded.updated_at`,
     )
     .run(chapterId, stepIndex, JSON.stringify(result ?? null), new Date().toISOString());
+}
+
+export function getChapterContentRow<T>(chapterId: string): T | null {
+  const row = getDb().prepare("SELECT content FROM chapter_content WHERE chapter_id = ?").get(chapterId) as { content: string } | undefined;
+  return row ? (JSON.parse(row.content) as T) : null;
+}
+
+export function saveChapterContentRow(chapterId: string, content: unknown) {
+  getDb()
+    .prepare("INSERT INTO chapter_content (chapter_id, created_at, content) VALUES (?, ?, ?) ON CONFLICT (chapter_id) DO UPDATE SET content = excluded.content, created_at = excluded.created_at")
+    .run(chapterId, new Date().toISOString(), JSON.stringify(content));
 }

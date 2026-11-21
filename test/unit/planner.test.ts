@@ -63,6 +63,13 @@ describe("planner", () => {
     expect(stepsFor(skill("gram.tense"), true).map((s) => s.kind)).toEqual(["spot", "say", "checkpoint"]);
   });
 
+  it("skips word choice when there's only rewrites to learn from", () => {
+    const obs = days.map((d, i) => ({ ...rateObs("voc.word_choice", d, 30, 6, `r${i}`), examples: [{ text: "the results is quite good", better: "more users are completing onboarding" }] }));
+    expect(rankCandidates(buildModel(obs, NO_PREFERENCES, now))).toHaveLength(0);
+    const swap = obs.map((o) => ({ ...o, examples: [{ text: "do a decision", better: "make a decision" }] }));
+    expect(rankCandidates(buildModel(swap, NO_PREFERENCES, now))).toHaveLength(1);
+  });
+
   it("no issues, no path", () => {
     const plan = buildPlan(buildModel([], NO_PREFERENCES, now), null, {}, "first", now);
     expect(plan.chapters).toHaveLength(0);

@@ -1246,32 +1246,41 @@ main:focus {
 main:has(> .page-back) {
   padding-top: 0;
 }
+/* Approved compact return cue: a footnote-sized "‹ Section" directly under the header, adding ~24px. */
 .shell:has(> main > .page-back) > .site-header {
-  height: 76px;
+  height: 64px;
 }
 @media (max-width: 760px) {
   .shell:has(> main > .page-back) > .site-header {
-    height: 64px;
+    height: 54px;
   }
 }
 .page-back {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   width: fit-content;
-  min-height: 44px;
-  margin: 0 0 6px;
-  padding: 0 9px 0 0;
-  color: var(--ink);
+  min-height: 24px;
+  margin: 0 0 4px;
+  padding: 0 4px 0 0;
+  color: #56534f;
   font-size: 14px;
+  line-height: 1;
   text-decoration: none;
 }
+/* Larger invisible touch area without taking up layout space. */
+.page-back::before {
+  content: "";
+  position: absolute;
+  inset: -10px -12px -4px -12px;
+}
 .page-back svg {
-  width: 9px;
-  height: 16px;
+  width: 6px;
+  height: 10px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.6;
   flex-shrink: 0;
 }
 .page-back:hover span {

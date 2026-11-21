@@ -69,3 +69,11 @@ Navigation validation covers all 12 preview routes at 320, 390 and 1280 pixels, 
 ## Labelled return control
 
 The return chevron now includes its visible destination and appears once below the main logo header, before any practice-step tabs. The label and URL share the same target: Home for Today, Learning for the lesson library, Recordings for the recording library, or Product standup for the sample meeting. Meeting/lesson metadata remains a separate line after the step indicator. This replaces the previous bare chevron beside metadata; it does not change the return destinations, selected moment, or source-page scroll behavior.
+
+## Compact return cue (approved)
+
+Following `design/concepts/compact-back.png`: the return link is a footnote-sized "‹ Destination" (14px, muted charcoal,
+6×10px chevron) in a 24px row directly under the header, 4px above the practice steps. Pages with a return link use a
+shorter header (54px phone, 64px desktop). An invisible extended hit area keeps it easy to tap without adding layout space.
+Header + return + steps now take about 117px on a 390px phone, down from about 200px. Checked at 320, 390 and 1280px on
+the practice and meeting review screens: no overflow, no page errors.

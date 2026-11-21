@@ -4,6 +4,8 @@ import { addGoal, chapterContent, getCurriculum, getPreferences, removeGoal, req
 import type { ChapterContent, ClipRef } from "@/lib/curriculum/content";
 import type { SkillState } from "@/lib/curriculum/model";
 import { AXIS_LABEL, SKILL_LIST, type Axis } from "@/lib/curriculum/skills";
+import { listSessions } from "@/lib/db";
+import { estimateCost } from "@/lib/pricing";
 
 /**
  * Behind the scenes: what the curriculum sees. Not linked from the menu; it's for checking the skill model and the
@@ -202,6 +204,8 @@ async function Lab() {
         </form>
       </section>
 
+      <Costs />
+
       <section className="flex flex-col gap-6">
         <h2 className="serif text-[32px]">Every skill</h2>
         {axes.map((axis) => (
@@ -304,4 +308,51 @@ function rows(c: ChapterContent): [string, string][] {
       break;
   }
   return out;
+}
+
+/** Estimated analysis cost of recent recordings. */
+async function Costs() {
+  const sessions = (await listSessions(15)).filter((s) => s.status === "done" && s.report);
+  if (!sessions.length) return null;
+  const rows = sessions.map((s) => ({ s, c: estimateCost(s.report!, s.durationSec) }));
+  const minutes = rows.reduce((n, r) => n + r.c.minutes, 0);
+  const total = rows.reduce((n, r) => n + r.c.total, 0);
+  const usd = (v: number) => `$${v.toFixed(v < 1 ? 3 : 2)}`;
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="serif text-[32px]">Cost</h2>
+      <p className="text-[15px] text-muted">
+        Estimated: {usd(total)} for {Math.round(minutes)} minutes of recordings{minutes > 0 ? `, about ${usd((total / minutes) * 60)} per hour` : ""}. Recordings analysed before
+        silences were cut out cost more.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-left text-[14px]">
+          <thead className="text-muted">
+            <tr>
+              <th className="py-1.5 pr-3 font-normal">Recording</th>
+              <th className="py-1.5 pr-3 font-normal">Length</th>
+              <th className="py-1.5 pr-3 font-normal">Audio sent</th>
+              <th className="py-1.5 pr-3 font-normal">Speech</th>
+              <th className="py-1.5 pr-3 font-normal">AI coach</th>
+              <th className="py-1.5 font-normal">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ s, c }) => (
+              <tr key={s.id} className="border-t border-rule">
+                <td className="py-2 pr-3">
+                  {s.topic ?? s.source} <span className="text-muted">{s.createdAt.slice(0, 10)}</span>
+                </td>
+                <td className="py-2 pr-3">{c.minutes.toFixed(1)} min</td>
+                <td className="py-2 pr-3 text-muted">{c.sentMinutes.toFixed(1)} min</td>
+                <td className="py-2 pr-3">{usd(c.speech)}</td>
+                <td className="py-2 pr-3">{usd(c.ai)}</td>
+                <td className="py-2">{usd(c.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }

@@ -1,12 +1,14 @@
 import "server-only";
 import { completeSession, failSession, recordObservations } from "../db";
 import { getLanguageModel } from "../llm";
-import { assessPronunciation, resummarise, transcribe } from "../speech/azure";
+import { assessPronunciation, resummarise } from "../speech/azure";
+import { transcribeOthers } from "../speech/others";
+import { shortenSilences, toOriginalMs, type KeptSpan } from "../audio/silence";
 import { countHesitations } from "../speech/fillers";
 import { learnVoice } from "../speech/voiceprint";
 import { saveClips } from "../clips";
 import { momentsFor } from "../moments";
-import type { SessionReport, SessionSource, TranscriptSegment } from "../types";
+import type { PronunciationResult, SessionReport, SessionSource, TranscriptSegment } from "../types";
 import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
 import { computeFluency, fluencySkillScore } from "./metrics";
@@ -34,14 +36,21 @@ export interface RecordingInput {
  */
 export async function analyseRecording({ sessionId, source, topic, mic, others }: RecordingInput) {
   try {
-    const [rawPronunciation, othersSegments, hesitations] = await Promise.all([
-      assessPronunciation(mic.pcm),
-      others ? transcribe(others.pcm) : Promise.resolve([] as TranscriptSegment[]),
-      countHesitations(mic.pcm).catch((err) => {
+    // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
+    const micCut = shortenSilences(mic.pcm);
+    const othersCut = others ? shortenSilences(others.pcm) : null;
+    const [assessed, othersResult, hesitations] = await Promise.all([
+      assessPronunciation(micCut.pcm).then((r) => remapPronunciation(r, micCut.spans)),
+      othersCut
+        ? transcribeOthers(othersCut.pcm).then((r) => ({ ...r, segments: r.segments.map((seg) => remapSegment(seg, othersCut.spans)) }))
+        : Promise.resolve({ segments: [] as TranscriptSegment[], service: null }),
+      countHesitations(micCut.pcm).catch((err) => {
         console.warn("Hesitation detection skipped:", err);
         return null;
       }),
     ]);
+    const rawPronunciation = assessed;
+    const othersSegments = othersResult.segments;
 
     const leaked = findLeakage(rawPronunciation.segments, othersSegments);
     const pronunciation = leaked.size
@@ -72,6 +81,13 @@ export async function analyseRecording({ sessionId, source, topic, mic, others }
       conversation,
       leakageRemoved: leaked.size,
       model: model.id,
+      usage: {
+        micMs: micCut.originalMs,
+        micSentMs: micCut.keptMs,
+        othersMs: othersCut?.originalMs ?? 0,
+        othersSentMs: othersCut?.keptMs ?? 0,
+        othersService: othersResult.service,
+      },
       skills: {
         pronunciation: pronunciation.scores.accuracy,
         fluency: fluencySkillScore(pronunciation.scores.fluency, fluency),
@@ -102,4 +118,21 @@ export async function analyseRecording({ sessionId, source, topic, mic, others }
     console.error(`Analysis failed for session ${sessionId}:`, err);
     failSession(sessionId, err instanceof Error ? err.message : "Analysis failed.");
   }
+}
+
+function remapSegment<T extends TranscriptSegment>(seg: T, spans: KeptSpan[]): T {
+  return { ...seg, startMs: toOriginalMs(spans, seg.startMs), endMs: toOriginalMs(spans, seg.endMs) };
+}
+
+/** Moves word and segment times from the shortened audio back onto the original recording's timeline. */
+function remapPronunciation(r: PronunciationResult, spans: KeptSpan[]): PronunciationResult {
+  if (spans.length === 1 && spans[0].srcMs === 0) return r;
+  return {
+    ...r,
+    segments: r.segments.map((seg) => remapSegment(seg, spans)),
+    words: r.words.map((w) => {
+      const start = toOriginalMs(spans, w.offsetMs);
+      return { ...w, offsetMs: start, durationMs: Math.max(1, toOriginalMs(spans, w.offsetMs + w.durationMs) - start) };
+    }),
+  };
 }

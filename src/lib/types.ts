@@ -87,6 +87,14 @@ export interface SessionReport {
   clips?: Record<number, { startMs: number; endMs: number }>;
   /** Which AI provider/model produced the coaching, for comparing providers later. */
   model: string;
+  /** How much audio was sent to paid speech services (after removing long silences), for cost tracking. */
+  usage?: {
+    micMs: number;
+    micSentMs: number;
+    othersMs: number;
+    othersSentMs: number;
+    othersService: "openai" | "azure" | null;
+  };
 }
 
 export interface SessionRecord {

@@ -5,6 +5,7 @@ import path from "node:path";
 import { connection } from "next/server";
 import { dataPath, legacyDataPath } from "./paths";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "./types";
+import { EXTRACTOR_VERSION, extractObservations, type Observation } from "./curriculum/evidence";
 
 /**
  * Phase 1 storage: one SQLite file via Node's built-in driver, so there's nothing to install or run.
@@ -68,6 +69,24 @@ function getDb(): DatabaseSync {
       recordings  INTEGER NOT NULL,
       updated_at  TEXT NOT NULL
     );
+  `);
+  db.exec(`
+    -- Evidence per skill from each recording (see src/lib/curriculum/evidence.ts). Derived from the stored reports,
+    -- so it can be wiped and rebuilt whenever the rules change (extractor_version).
+    CREATE TABLE IF NOT EXISTS observations (
+      session_id        TEXT NOT NULL,
+      skill             TEXT NOT NULL,
+      at                TEXT NOT NULL,
+      source            TEXT NOT NULL,
+      opportunities     REAL,
+      errors            REAL,
+      score             REAL,
+      weight            REAL NOT NULL,
+      examples          TEXT NOT NULL,
+      extractor_version INTEGER NOT NULL,
+      PRIMARY KEY (session_id, skill)
+    );
+    CREATE INDEX IF NOT EXISTS observations_at ON observations (at);
   `);
   // Added after the first release: speaker-picking data for uploaded recordings.
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
@@ -239,4 +258,75 @@ export function setAppState(key: string, value: string) {
 export function getAppState(key: string): string | null {
   const row = getDb().prepare("SELECT value FROM app_state WHERE key = ?").get(key) as { value: string } | undefined;
   return row?.value ?? null;
+}
+
+// --- Skill evidence ---------------------------------------------------------------------------------
+
+/** Re-scores one recording into per-skill evidence, replacing what was stored for it. */
+export function recordObservations(sessionId: string) {
+  const d = getDb();
+  const row = d.prepare("SELECT * FROM sessions WHERE id = ?").get(sessionId) as Row | undefined;
+  d.prepare("DELETE FROM observations WHERE session_id = ?").run(sessionId);
+  if (!row || row.status !== "done" || !row.report) return;
+  const rec = toRecord(row);
+  const insert = d.prepare(
+    `INSERT INTO observations (session_id, skill, at, source, opportunities, errors, score, weight, examples, extractor_version)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (const o of extractObservations({ id: rec.id, createdAt: rec.createdAt, source: rec.source, topic: rec.topic, report: rec.report! })) {
+    insert.run(o.sessionId, o.skill, o.at, o.source, o.opportunities, o.errors, o.score, o.weight, JSON.stringify(o.examples), EXTRACTOR_VERSION);
+  }
+}
+
+/**
+ * Makes sure every finished recording has evidence from the current rules: fills in recordings that have none and
+ * re-scores everything when the rules changed. It only reads stored reports, so it costs nothing.
+ */
+export function ensureObservations() {
+  const d = getDb();
+  const stale = d
+    .prepare(
+      `SELECT s.id FROM sessions s
+       WHERE s.status = 'done' AND s.report IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM observations o WHERE o.session_id = s.id AND o.extractor_version = ?)`,
+    )
+    .all(EXTRACTOR_VERSION) as { id: string }[];
+  // Evidence left from recordings that were deleted or failed on a re-run.
+  d.exec("DELETE FROM observations WHERE session_id NOT IN (SELECT id FROM sessions WHERE status = 'done')");
+  if (!stale.length) return;
+  d.exec("BEGIN");
+  try {
+    for (const { id } of stale) recordObservations(id);
+    d.exec("COMMIT");
+  } catch (err) {
+    d.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+export async function listObservations(): Promise<Observation[]> {
+  await connection();
+  ensureObservations();
+  const rows = getDb().prepare("SELECT * FROM observations ORDER BY at ASC").all() as {
+    session_id: string;
+    skill: string;
+    at: string;
+    source: string;
+    opportunities: number | null;
+    errors: number | null;
+    score: number | null;
+    weight: number;
+    examples: string;
+  }[];
+  return rows.map((r) => ({
+    sessionId: r.session_id,
+    skill: r.skill,
+    at: r.at,
+    source: r.source as SessionSource,
+    opportunities: r.opportunities,
+    errors: r.errors,
+    score: r.score,
+    weight: r.weight,
+    examples: JSON.parse(r.examples),
+  }));
 }

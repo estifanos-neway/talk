@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GRAMMAR_SKILL_IDS } from "../curriculum/skills";
 
 /** What the AI coach returns for one recording. Shared by the server (validation) and the UI (types). */
 export const CoachFeedbackSchema = z.object({
@@ -28,6 +29,11 @@ export const CoachFeedbackSchema = z.object({
         corrected: z.string(),
         explanation: z.string().describe("One sentence on the rule, in plain language."),
         category: z.string().describe("Short label, e.g. 'verb tense', 'articles', 'subject-verb agreement'."),
+        skill: z
+          .enum(GRAMMAR_SKILL_IDS)
+          .describe(
+            "The one grammar skill this mistake belongs to: gram.tense (tense/time), gram.agreement (subject-verb), gram.articles (a/an/the), gram.prepositions, gram.plurals (plural/countable/quantity), gram.word_order, gram.questions (question forms, indirect questions), gram.verb_patterns (infinitive/gerund/modals/auxiliaries/passive), gram.word_forms (adjective vs adverb, noun vs verb form, comparatives), gram.missing_words (a needed word left out), gram.pronouns, gram.conditionals.",
+          ),
       }),
     )
     .describe("Real grammar mistakes only, most important first, at most 8. Ignore normal spoken-language features like false starts."),
@@ -37,6 +43,9 @@ export const CoachFeedbackSchema = z.object({
         original: z.string().describe("Word or phrase as spoken."),
         better: z.string().describe("A more precise, natural or varied alternative."),
         why: z.string(),
+        issue: z
+          .enum(["wrong", "unnatural", "upgrade"])
+          .describe("wrong: the word doesn't mean what they meant; unnatural: a fluent speaker wouldn't say it that way (e.g. 'do a decision'); upgrade: it was fine, this is just more precise or varied."),
       }),
     )
     .describe("At most 6 suggestions that would most improve precision or variety."),
@@ -53,6 +62,8 @@ export const CoachFeedbackSchema = z.object({
             verdict: z.enum(["answered well", "partly answered", "missed the point"]),
             feedback: z.string().describe("One or two sentences: what worked or what was missing for the listener."),
             strongerAnswer: z.string().describe("How the speaker could have replied, in their own voice, one level better. Empty string if the answer was already strong."),
+            mainPointFirst: z.boolean().describe("True if the reply opened with the answer or main point within its first sentence; false if it started with background, hedging or detail first."),
+            concise: z.boolean().describe("True if the reply was about as short as it could be while still complete; false if it repeated itself, drifted or ran much longer than needed."),
           }),
         )
         .describe("The key question-and-answer or explanation moments, in order, at most 6. Include good moments too. Empty if there was no conversation and no topic."),

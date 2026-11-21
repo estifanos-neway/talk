@@ -1,5 +1,5 @@
 import "server-only";
-import { completeSession, failSession } from "../db";
+import { completeSession, failSession, recordObservations } from "../db";
 import { getLanguageModel } from "../llm";
 import { assessPronunciation, resummarise, transcribe } from "../speech/azure";
 import { countHesitations } from "../speech/fillers";
@@ -88,6 +88,11 @@ export async function analyseRecording({ sessionId, source, topic, mic, others }
       console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
     }
     completeSession(sessionId, report);
+    try {
+      recordObservations(sessionId);
+    } catch (err) {
+      console.warn("Couldn't record skill evidence (it will be rebuilt on the next read):", err);
+    }
     try {
       learnVoice(mic.pcm, pronunciation.segments);
     } catch (err) {

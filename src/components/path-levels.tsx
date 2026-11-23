@@ -13,8 +13,8 @@ export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]
   const finished = chapters.filter((c) => c.state === "finished");
   const current = chapters.find((c) => c.state === "current");
   const ahead = chapters.filter((c) => c.state === "next" || c.state === "upcoming");
-  // With nothing to do right now, the finished chapters are the path: show them.
-  const [open, setOpen] = useState(!current && !ahead.length);
+  // History stays folded so the next stop is at the front; with nothing at all to do, the finished chapters are shown.
+  const [open, setOpen] = useState(!current && !ahead.length && !quick);
 
   // Each row is one stop on the line; rows share the height, and each draws its own piece of the dashed line so it
   // starts at the first token and ends at the last, however many there are.

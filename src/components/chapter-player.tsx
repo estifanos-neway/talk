@@ -1,0 +1,743 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { alignToSentence, needsWork } from "@/lib/align";
+import { useRecorder } from "@/lib/audio/use-recorder";
+import type { ClipRef } from "@/lib/curriculum/content";
+import type { AttemptResult } from "@/lib/curriculum/judge";
+import type { Bubble as BubbleData, PlayerStep, StepUI } from "@/lib/curriculum/player";
+import type { ChapterPlayerView } from "@/lib/curriculum/service";
+import { setPageTitle } from "@/lib/nav-history";
+
+const speech = (text: string) => `/api/speech?text=${encodeURIComponent(text)}`;
+
+type Foot = { text: string; tone: "ok" | "muted" | "bad"; ready: boolean; result?: Record<string, unknown> };
+type Finish = { finished: boolean; next: { title: string; line: string; href: string } | null; pills: AttemptResult["pills"] };
+const EMPTY: Foot = { text: "", tone: "muted", ready: false };
+
+/**
+ * The chapter player: one step at a time, each with a big title, one hint and one thing to do. A small round arrow
+ * wakes up once the step is done. The last step (the checkpoint) is scored on the server; passing it finishes the
+ * chapter and the path moves on.
+ */
+export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
+  const pathname = usePathname();
+  useEffect(() => setPageTitle(pathname, view.title), [pathname, view.title]);
+
+  const n = view.steps.length;
+  const firstOpen = view.steps.findIndex((_, i) => !view.done.includes(i));
+  const [cur, setCur] = useState(firstOpen < 0 ? 0 : firstOpen);
+  const [foot, setFoot] = useState<Foot>(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [finish, setFinish] = useState<Finish | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const lastPills = useRef<AttemptResult["pills"]>([]);
+
+  const step = view.steps[cur];
+  const onFoot = useCallback((f: Foot) => setFoot(f), []);
+
+  async function next() {
+    if (!foot.ready || busy) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/chapters/${encodeURIComponent(view.id)}/steps`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: cur, result: foot.result ?? { ok: true } }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Couldn't save that step.");
+      if (step.checkpoint) {
+        setFinish({ finished: json.finished, next: json.next, pills: lastPills.current });
+      } else {
+        setFoot(EMPTY);
+        setCur(cur + 1);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save that step.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="screen-fixed flex flex-col">
+      <div className={`flex flex-none gap-[5px] ${finish ? "invisible" : ""}`} aria-label={`Step ${cur + 1} of ${n}`} role="progressbar" aria-valuemin={1} aria-valuemax={n} aria-valuenow={cur + 1}>
+        {view.steps.map((_, i) => (
+          <button
+            key={i}
+            disabled={!(view.done.includes(i) || i < cur) || busy}
+            onClick={() => {
+              setFoot(EMPTY);
+              setCur(i);
+            }}
+            aria-label={`Go to step ${i + 1}`}
+            className={`h-[5px] flex-1 rounded-[3px] transition-colors duration-300 ${i < cur || (i !== cur && view.done.includes(i)) ? "bg-ink" : i === cur ? "bg-olive" : "bg-line"}`}
+          />
+        ))}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col pt-[22px] lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[72px] lg:pt-9">
+        <div className="flex min-h-0 flex-1 flex-col">
+          {finish ? (
+            <Done title={view.title} finish={finish} />
+          ) : (
+            <section key={cur} className="step-in flex min-h-0 flex-1 flex-col">
+              <h1 className="serif mb-1.5 text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">{step.title}</h1>
+              <p className="mb-[22px] text-[15px] text-muted">{cur === 0 && view.source && step.ui.type === "listen" && step.ui.clip ? view.source : step.hint}</p>
+              <div className="flex min-h-0 flex-1 flex-col justify-center gap-3.5 overflow-y-auto lg:max-w-[560px] lg:justify-start lg:pt-[18px]">
+                <StepBody chapterId={view.id} index={cur} step={step} onFoot={onFoot} onPills={(p) => (lastPills.current = p)} />
+              </div>
+              <div className="flex min-h-16 flex-none items-center justify-between gap-3.5 pt-2.5 lg:max-w-[560px]">
+                <span className={`text-[15px] ${error || foot.tone === "bad" ? "text-bad" : foot.tone === "ok" ? "font-medium text-olive" : "text-muted"}`} role="status">
+                  {error ?? foot.text}
+                </span>
+                <button
+                  onClick={next}
+                  disabled={!foot.ready || busy}
+                  aria-label={step.checkpoint ? "Finish" : "Next"}
+                  className="grid h-[60px] w-[60px] flex-none place-items-center rounded-full bg-ink text-white transition-[transform,opacity] hover:enabled:scale-105 disabled:cursor-default disabled:opacity-20"
+                >
+                  {busy ? <Spinner /> : <Arrow />}
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+        <div className="hidden rounded-[4px] bg-[url(/art/sky-and-fields.png)] bg-cover bg-[40%_50%] lg:block" aria-hidden />
+      </div>
+    </div>
+  );
+}
+
+function StepBody({ chapterId, index, step, onFoot, onPills }: { chapterId: string; index: number; step: PlayerStep; onFoot: (f: Foot) => void; onPills: (p: AttemptResult["pills"]) => void }) {
+  const ui = step.ui;
+  switch (ui.type) {
+    case "listen":
+      return <Listen ui={ui} onFoot={onFoot} />;
+    case "words":
+      return <Words ui={ui} onFoot={onFoot} />;
+    case "choose":
+      return <Choose ui={ui} onFoot={onFoot} />;
+    case "tap":
+      return <Tap ui={ui} onFoot={onFoot} />;
+    case "order":
+      return <Order ui={ui} onFoot={onFoot} />;
+    case "rounds":
+      return <Rounds ui={ui} onFoot={onFoot} />;
+    case "speak":
+      return <Speak ui={ui} chapterId={chapterId} index={index} checkpoint={step.checkpoint} onFoot={onFoot} onPills={onPills} />;
+  }
+}
+
+// --- Steps --------------------------------------------------------------------------------------------------------
+
+type UI<T extends StepUI["type"]> = Extract<StepUI, { type: T }>;
+
+function Listen({ ui, onFoot }: { ui: UI<"listen">; onFoot: (f: Foot) => void }) {
+  const needsPlay = Boolean(ui.clip || ui.example);
+  useEffect(() => {
+    onFoot(needsPlay ? { ...EMPTY, text: "Tap play" } : { text: "", tone: "muted", ready: true });
+  }, [needsPlay, onFoot]);
+  const played = () => onFoot({ text: ui.clip ? "That's how it went." : "That's how it can sound.", tone: "muted", ready: true });
+  return (
+    <>
+      {ui.question && <Bubble data={ui.question} />}
+      {ui.clip ? (
+        <div className="w-[86%] self-end rounded-[18px] rounded-br-[6px] bg-ink px-4 py-3.5 text-white">
+          <div className="mb-1 text-[12px] opacity-70">You</div>
+          <ClipPlayer clip={ui.clip} label="your answer" dark onEnded={played} />
+        </div>
+      ) : (
+        ui.said && (
+          <div className="w-[86%] self-end rounded-[18px] rounded-br-[6px] bg-ink px-4 py-3.5 text-white">
+            <div className="mb-1 text-[12px] opacity-70">You said</div>
+            <p className="serif text-[20px] leading-[1.25] tracking-[-0.015em]">“{ui.said}”</p>
+          </div>
+        )
+      )}
+      {ui.example && (
+        <div className="rounded-[18px] bg-tint px-4 py-3.5">
+          <div className="mb-2 text-[12px] text-muted">How it can sound</div>
+          <ClipPlayer clip={{ url: speech(ui.example) }} label="the example" onEnded={played} />
+          {ui.example.length <= 90 && <p className="mt-2 text-[15px] text-muted">{ui.example}</p>}
+        </div>
+      )}
+      {ui.note && <p className="serif max-w-[22ch] text-[28px] leading-[1.15] lg:text-[34px]">{ui.note}</p>}
+    </>
+  );
+}
+
+function Words({ ui, onFoot }: { ui: UI<"words">; onFoot: (f: Foot) => void }) {
+  useEffect(() => onFoot({ ...EMPTY, text: "Tap to hear them" }), [onFoot]);
+  const heard = () => onFoot({ text: "Hear the difference?", tone: "muted", ready: true });
+  return (
+    <div className="flex flex-col divide-y divide-line">
+      {ui.words.map((w) => (
+        <div key={w.text} className="flex items-center justify-between gap-3 py-3">
+          <span className="serif text-[28px]">{w.text}</span>
+          <span className="flex gap-2">
+            {w.clip && <PlayPill clip={w.clip} label="You" onEnded={heard} />}
+            <PlayPill clip={{ url: speech(w.text) }} label="Clear" dark onEnded={heard} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Choose({ ui, onFoot }: { ui: UI<"choose">; onFoot: (f: Foot) => void }) {
+  const [right, setRight] = useState(false);
+  const [wrong, setWrong] = useState<number | null>(null);
+  const tries = useRef(0);
+  useEffect(() => onFoot(EMPTY), [onFoot]);
+  const pick = (i: number) => {
+    if (right) return;
+    tries.current++;
+    if (i === ui.answer) {
+      setRight(true);
+      onFoot({ text: ui.explain, tone: "ok", ready: true, result: { ok: tries.current === 1, tries: tries.current } });
+    } else {
+      setWrong(i);
+      setTimeout(() => setWrong(null), 900);
+    }
+  };
+  const [before, after] = ui.sentence?.split("____") ?? [];
+  return (
+    <>
+      {ui.question && <Bubble data={ui.question} />}
+      {ui.sentence && (
+        <p className="serif mb-1 text-[24px] leading-[1.25] tracking-[-0.015em]">
+          {after !== undefined ? (
+            <>
+              {before}
+              <span className={`rounded-[6px] px-1.5 ${right ? "bg-olive-soft text-olive" : "bg-tint text-muted"}`}>{right ? ui.options[ui.answer] : "____"}</span>
+              {after}
+            </>
+          ) : (
+            ui.sentence
+          )}
+        </p>
+      )}
+      {ui.options.map((o, i) => (
+        <ChoiceButton key={o} text={o} state={right && i === ui.answer ? "right" : wrong === i ? "wrong" : null} onClick={() => pick(i)} />
+      ))}
+    </>
+  );
+}
+
+function Tap({ ui, onFoot }: { ui: UI<"tap">; onFoot: (f: Foot) => void }) {
+  const [found, setFound] = useState(false);
+  const [wrong, setWrong] = useState<number | null>(null);
+  const tries = useRef(0);
+  useEffect(() => onFoot(EMPTY), [onFoot]);
+  const tap = (i: number) => {
+    if (found) return;
+    tries.current++;
+    if (ui.targets.includes(i)) {
+      setFound(true);
+      onFoot({ text: ui.explain, tone: "ok", ready: true, result: { ok: tries.current === 1, tries: tries.current } });
+    } else {
+      setWrong(i);
+      setTimeout(() => setWrong(null), 700);
+    }
+  };
+  return (
+    <>
+      {ui.clip && (
+        <div className="rounded-[18px] bg-tint px-4 py-3">
+          <ClipPlayer clip={ui.clip} label="what you said" />
+        </div>
+      )}
+      <p className="serif -mx-[3px] text-[26px] leading-[1.5] tracking-[-0.015em] lg:text-[30px]">
+        {ui.tokens.map((t, i) => (
+          <span key={i}>
+            <button
+              onClick={() => tap(i)}
+              className={`rounded-[6px] px-[3px] transition-colors ${found && ui.targets.includes(i) ? "bg-olive-soft text-olive" : wrong === i ? "nudge bg-bad-soft text-bad" : "hover:bg-tint"}`}
+            >
+              {t}
+            </button>{" "}
+          </span>
+        ))}
+      </p>
+    </>
+  );
+}
+
+function Order({ ui, onFoot }: { ui: UI<"order">; onFoot: (f: Foot) => void }) {
+  const [placed, setPlaced] = useState(0);
+  const [nudged, setNudged] = useState<number | null>(null);
+  const tries = useRef(0);
+  useEffect(() => onFoot(EMPTY), [onFoot]);
+  const tap = (pieceIndex: number) => {
+    tries.current++;
+    if (ui.order[placed] !== pieceIndex) {
+      setNudged(pieceIndex);
+      setTimeout(() => setNudged(null), 260);
+      return;
+    }
+    const p = placed + 1;
+    setPlaced(p);
+    if (p === ui.order.length) onFoot({ text: ui.explain, tone: "ok", ready: true, result: { ok: tries.current === ui.order.length, tries: tries.current } });
+  };
+  const used = new Set(ui.order.slice(0, placed));
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        {ui.order.map((pi, k) => (
+          <div
+            key={k}
+            className={`flex min-h-[54px] items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-[17px] ${k < placed ? "border-olive bg-olive-soft text-ink" : "border-dashed border-rule text-muted"}`}
+          >
+            <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-tint text-[13px] font-semibold text-muted">{k + 1}</span>
+            {k < placed && ui.pieces[pi]}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex min-h-[52px] flex-wrap gap-2">
+        {ui.pieces.map((p, i) =>
+          used.has(i) ? null : (
+            <button key={i} onClick={() => tap(i)} className={`rounded-full bg-ink px-4 py-[11px] text-left text-[16px] text-white ${nudged === i ? "nudge" : ""}`}>
+              {p}
+            </button>
+          ),
+        )}
+      </div>
+    </>
+  );
+}
+
+function Rounds({ ui, onFoot }: { ui: UI<"rounds">; onFoot: (f: Foot) => void }) {
+  const [round, setRound] = useState(0);
+  const [right, setRight] = useState(false);
+  const [wrong, setWrong] = useState<number | null>(null);
+  const [heard, setHeard] = useState(false);
+  const misses = useRef(0);
+  const r = ui.rounds[round];
+  useEffect(() => onFoot({ ...EMPTY, text: `1 of ${ui.rounds.length}` }), [onFoot, ui.rounds.length]);
+  const pick = (i: number) => {
+    if (right || (r.play && !heard)) return;
+    if (i !== r.answer) {
+      misses.current++;
+      setWrong(i);
+      setTimeout(() => setWrong(null), 900);
+      return;
+    }
+    setRight(true);
+    if (round + 1 < ui.rounds.length) {
+      onFoot({ ...EMPTY, text: `${round + 2} of ${ui.rounds.length}` });
+      setTimeout(() => {
+        setRound(round + 1);
+        setRight(false);
+        setHeard(false);
+      }, 700);
+    } else {
+      onFoot({ text: misses.current ? ui.explain : "All right.", tone: "ok", ready: true, result: { ok: misses.current === 0, tries: ui.rounds.length + misses.current } });
+    }
+  };
+  return (
+    <div key={round} className="step-in flex flex-col gap-3.5">
+      {r.play && (
+        <div className="flex flex-col items-center gap-2 py-2">
+          <PlayButton src={speech(r.play)} big label="Play the word" onEnded={() => setHeard(true)} />
+          <span className="text-[14px] text-muted">{heard ? "Which one was it?" : "Tap to listen"}</span>
+        </div>
+      )}
+      {r.sentence && <p className="serif text-[22px]">{r.sentence}</p>}
+      {r.options.map((o, i) => (
+        <ChoiceButton key={o} text={o} disabled={Boolean(r.play && !heard)} state={right && i === r.answer ? "right" : wrong === i ? "wrong" : null} onClick={() => pick(i)} />
+      ))}
+    </div>
+  );
+}
+
+const BARS = 18;
+
+function Speak({
+  ui,
+  chapterId,
+  index,
+  checkpoint,
+  onFoot,
+  onPills,
+}: {
+  ui: UI<"speak">;
+  chapterId: string;
+  index: number;
+  checkpoint: boolean;
+  onFoot: (f: Foot) => void;
+  onPills: (p: AttemptResult["pills"]) => void;
+}) {
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [scoring, setScoring] = useState(false);
+  const tries = useRef(0);
+  useEffect(() => onFoot({ ...EMPTY, text: "Tap the mic" }), [onFoot]);
+
+  const rec = useRecorder({
+    maxSeconds: ui.limitSec,
+    onDone: async (wav) => {
+      setScoring(true);
+      onFoot({ ...EMPTY, text: "Listening…" });
+      try {
+        const body = new FormData();
+        body.append("audio", wav, "attempt.wav");
+        body.append("step", String(index));
+        const res = await fetch(`/api/chapters/${encodeURIComponent(chapterId)}/attempt`, { method: "POST", body });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "That didn't work. Try again.");
+        const r = json as AttemptResult;
+        tries.current++;
+        setResult(r);
+        onPills(r.pills);
+        // Practice steps move on after any try; the checkpoint needs a pass (or three honest tries).
+        const ready = !checkpoint || r.ok || tries.current >= 3;
+        onFoot({ text: r.say, tone: r.ok ? "ok" : "muted", ready, result: { ok: r.ok, tries: tries.current } });
+      } catch (err) {
+        onFoot({ ...EMPTY, text: err instanceof Error ? err.message : "That didn't work. Try again.", tone: "bad", ready: Boolean(result) && !checkpoint });
+      } finally {
+        setScoring(false);
+        rec.reset();
+      }
+    },
+  });
+
+  const level = useRef(0);
+  useEffect(() => {
+    level.current = rec.level;
+  }, [rec.level]);
+  const [bars, setBars] = useState<number[]>(() => Array(BARS).fill(0));
+  const recording = rec.state === "recording";
+  useEffect(() => {
+    if (!recording) return;
+    const t = setInterval(() => setBars((h) => [...h.slice(1), level.current]), 110);
+    return () => clearInterval(t);
+  }, [recording]);
+
+  const showCues = ui.cues.length > 0 && (ui.showCues || result);
+  const left = ui.limitSec - rec.seconds;
+
+  return (
+    <>
+      {ui.question && <Bubble data={ui.question} />}
+      {ui.read &&
+        (result?.words ? (
+          <ScoredRead text={ui.read} words={result.words} />
+        ) : (
+          <div className="rounded-[18px] bg-tint px-4 py-3.5">
+            <p className="serif text-[22px] leading-[1.3] tracking-[-0.015em]">{ui.read}</p>
+            <div className="mt-2">
+              <PlayPill clip={{ url: speech(ui.read) }} label="Hear it" />
+            </div>
+          </div>
+        ))}
+      <div className="flex flex-col items-center gap-3.5 py-2">
+        <button
+          onClick={recording ? rec.stop : rec.start}
+          disabled={scoring || rec.state === "processing"}
+          aria-label={recording ? "Stop recording" : result ? "Try again" : "Record"}
+          className={`grid h-24 w-24 place-items-center rounded-full text-white transition-transform disabled:opacity-60 ${
+            recording ? "rec-pulse bg-bad shadow-[0_0_0_10px_var(--bad-soft)]" : "bg-olive shadow-[0_0_0_10px_var(--olive-soft)] hover:scale-[1.03]"
+          }`}
+        >
+          {scoring ? (
+            <Spinner />
+          ) : recording ? (
+            <svg width="26" height="26" viewBox="0 0 24 24" className="fill-current" aria-hidden>
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+          ) : (
+            <svg width="30" height="30" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+          )}
+        </button>
+        <div className="flex h-[34px] items-center gap-[3px]" aria-hidden>
+          {bars.map((v, i) => (
+            <b key={i} className="w-1 rounded-sm bg-ink transition-[height] duration-100" style={{ height: recording ? `${Math.max(6, Math.min(34, 6 + v * 60))}px` : "6px" }} />
+          ))}
+        </div>
+        {recording && left <= 15 && <span className="text-[14px] text-muted tabular-nums">{left} s left</span>}
+        {rec.error && <span className="max-w-sm text-center text-[14px] text-bad">{rec.error}</span>}
+        {showCues && (
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {ui.cues.map((c) => (
+              <span key={c} className={`rounded-full px-[11px] py-[5px] text-[13px] ${result?.hits.includes(c) ? "bg-olive-soft text-olive" : "bg-tint text-muted"}`}>
+                {result?.hits.includes(c) ? `✓ ${c}` : c}
+              </span>
+            ))}
+          </div>
+        )}
+        {result && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {result.pills.filter((p) => !(showCues && ui.cues.some((c) => p.text.toLowerCase() === `✓ ${c.toLowerCase()}`))).map((p) => (
+              <span key={p.text} className={`rounded-full px-3 py-1.5 text-[14px] font-medium ${p.good ? "bg-olive-soft text-olive" : "bg-tint text-muted"}`}>
+                {p.text}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Done({ title, finish }: { title: string; finish: Finish }) {
+  return (
+    <div className="step-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
+      <div
+        className={`token-pop grid h-[132px] w-[132px] place-items-center rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:360%_auto] bg-[45%_70%] text-white ${
+          finish.finished ? "shadow-[0_0_0_8px_var(--paper),0_0_0_11px_var(--olive)]" : "opacity-60 shadow-[0_0_0_8px_var(--paper),0_0_0_11px_var(--line)]"
+        }`}
+      >
+        {finish.finished && (
+          <svg width="44" height="44" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[2.2]" aria-hidden>
+            <path d="m6 12.5 4 4 8-9" />
+          </svg>
+        )}
+      </div>
+      <h1 className="serif mt-2 text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">{finish.finished ? "Chapter done." : "Nearly there."}</h1>
+      {finish.finished && finish.pills.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {finish.pills.map((p) => (
+            <span key={p.text} className="rounded-full bg-olive-soft px-3 py-1.5 text-[14px] font-medium text-olive">
+              {p.text}
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="mt-1 max-w-[30ch] text-[15px] text-muted">
+        {finish.finished ? "Talk will listen for it in your next meetings." : `Come back to “${title}” for the last check when you're ready.`}
+      </p>
+      {finish.finished && finish.next ? (
+        <Link href={finish.next.href} className="mt-2 flex items-center gap-3.5 rounded-[14px] bg-tint px-4 py-3 text-left hover:bg-tint-strong">
+          <span className="h-11 w-11 flex-none rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:360%_auto] bg-[62%_35%]" aria-hidden />
+          <span>
+            <span className="block text-[13px] text-muted">Next on your path</span>
+            <span className="text-[17px]">{finish.next.title}</span>
+          </span>
+        </Link>
+      ) : (
+        <Link href="/path" className="mt-2 text-[15px] underline underline-offset-[5px]">
+          Back to your path
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// --- Pieces -------------------------------------------------------------------------------------------------------
+
+function Bubble({ data }: { data: BubbleData }) {
+  return (
+    <div className="max-w-[92%] self-start rounded-[18px] rounded-bl-[6px] bg-tint px-4 py-3.5">
+      <div className="mb-1 text-[12px] text-muted">{data.who}</div>
+      <div className="flex items-start gap-3">
+        {data.audio && <PlayButton src={speech(data.text)} label="Hear the question" />}
+        <p className="serif text-[20px] leading-[1.25] tracking-[-0.015em]">“{data.text}”</p>
+      </div>
+    </div>
+  );
+}
+
+function ChoiceButton({ text, state, disabled, onClick }: { text: string; state: "right" | "wrong" | null; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex items-center gap-3.5 rounded-[14px] border-[1.5px] px-4 py-[15px] text-left text-[18px] transition-colors disabled:opacity-50 ${
+        state === "right" ? "border-olive bg-olive-soft" : state === "wrong" ? "nudge border-bad bg-bad-soft" : "border-line bg-paper hover:border-rule"
+      }`}
+    >
+      <span
+        className={`grid h-[26px] w-[26px] flex-none place-items-center rounded-full border-[1.5px] text-[14px] text-white ${
+          state === "right" ? "border-olive bg-olive" : state === "wrong" ? "border-bad bg-bad" : "border-rule"
+        }`}
+        aria-hidden
+      >
+        {state === "right" ? "✓" : state === "wrong" ? "×" : ""}
+      </span>
+      {text}
+    </button>
+  );
+}
+
+/** A read-aloud result: words that need work are marked; tap one to hear it said clearly. */
+function ScoredRead({ text, words }: { text: string; words: AttemptResult["words"] & object }) {
+  const aligned = alignToSentence(text, words);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const hear = (w: string) => {
+    audio.current?.pause();
+    audio.current = new Audio(speech(w.replace(/[^\p{L}\p{N}'’-]/gu, "")));
+    void audio.current.play().catch(() => {});
+  };
+  return (
+    <div className="rounded-[18px] bg-tint px-4 py-3.5">
+      <p className="serif text-[22px] leading-[1.45] tracking-[-0.015em]">
+        {aligned.map((w, i) =>
+          needsWork(w) ? (
+            <span key={i}>
+              <button
+                onClick={() => hear(w.token)}
+                aria-label={`Hear “${w.token}”`}
+                className={`rounded-[4px] px-0.5 underline decoration-dotted underline-offset-[6px] ${w.errorType === "Omission" ? "text-muted line-through" : "bg-bad-soft text-bad"}`}
+              >
+                {w.token}
+              </button>{" "}
+            </span>
+          ) : (
+            <span key={i}>{w.token} </span>
+          ),
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** A calm, fixed waveform shape for clips (the real one would need the whole file downloaded first). */
+const CLIP_BARS = Array.from({ length: 46 }, (_, i) => Math.round(18 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.45)) * 82));
+
+/** Plays a clip (or part of one) with bars that fill as it plays. */
+function ClipPlayer({ clip, label, dark = false, onEnded }: { clip: ClipRef; label: string; dark?: boolean; onEnded?: () => void }) {
+  const { playing, progress, duration, toggle } = useClip(clip, onEnded);
+  return (
+    <div className="flex items-center gap-3">
+      <button
+        onClick={toggle}
+        aria-label={`${playing ? "Pause" : "Play"} ${label}`}
+        className={`grid h-11 w-11 flex-none place-items-center rounded-full ${dark ? "bg-white text-ink" : "bg-ink text-white"}`}
+      >
+        {playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+      <div className="flex h-[30px] flex-1 items-center gap-[2px]" aria-hidden>
+        {CLIP_BARS.map((h, i) => (
+          <b key={i} className="flex-1 rounded-sm bg-current transition-opacity" style={{ height: `${h}%`, opacity: i / CLIP_BARS.length < progress ? 1 : 0.4 }} />
+        ))}
+      </div>
+      <span className="min-w-[34px] text-right text-[13px] tabular-nums opacity-70">{duration ? fmt(duration) : ""}</span>
+    </div>
+  );
+}
+
+function PlayPill({ clip, label, dark = false, onEnded }: { clip: ClipRef; label: string; dark?: boolean; onEnded?: () => void }) {
+  const { playing, toggle } = useClip(clip, onEnded);
+  return (
+    <button
+      onClick={toggle}
+      aria-label={`${playing ? "Pause" : "Play"}: ${label}`}
+      className={`inline-flex items-center gap-2 rounded-full py-2 pr-3.5 pl-3 text-[14px] ${dark ? "bg-ink text-white" : "border-[1.5px] border-line bg-paper"}`}
+    >
+      {playing ? <PauseIcon /> : <PlayIcon />}
+      {label}
+    </button>
+  );
+}
+
+function PlayButton({ src, label, big = false, onEnded }: { src: string; label: string; big?: boolean; onEnded?: () => void }) {
+  const { playing, toggle } = useClip({ url: src }, onEnded);
+  return (
+    <button onClick={toggle} aria-label={`${playing ? "Pause" : "Play"}: ${label}`} className={`grid flex-none place-items-center rounded-full bg-ink text-white ${big ? "h-20 w-20" : "h-9 w-9"}`}>
+      {playing ? <PauseIcon /> : <PlayIcon size={big ? 20 : 12} />}
+    </button>
+  );
+}
+
+/** One audio element per clip; respects a clip's start and end; only one plays at a time. */
+function useClip(clip: ClipRef, onEnded?: () => void) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const ended = useRef(onEnded);
+  useEffect(() => {
+    ended.current = onEnded;
+  });
+  const from = (clip.fromMs ?? 0) / 1000;
+  const to = clip.toMs !== undefined ? clip.toMs / 1000 : null;
+
+  useEffect(() => {
+    const a = new Audio(clip.url);
+    a.preload = "metadata";
+    audio.current = a;
+    const length = () => (to ?? a.duration) - from;
+    const onMeta = () => Number.isFinite(a.duration) && setDuration(length());
+    const finish = () => {
+      a.pause();
+      setPlaying(false);
+      setProgress(1);
+      ended.current?.();
+    };
+    const onTime = () => {
+      if (to !== null && a.currentTime >= to) return finish();
+      const l = length();
+      if (l > 0) setProgress((a.currentTime - from) / l);
+    };
+    a.addEventListener("loadedmetadata", onMeta);
+    a.addEventListener("timeupdate", onTime);
+    a.addEventListener("ended", finish);
+    a.addEventListener("pause", () => setPlaying(false));
+    return () => {
+      a.pause();
+      a.src = "";
+    };
+  }, [clip.url, from, to]);
+
+  const toggle = async () => {
+    const a = audio.current;
+    if (!a) return;
+    if (!a.paused) return a.pause();
+    document.querySelectorAll("audio").forEach((o) => o.pause());
+    window.dispatchEvent(new CustomEvent("talk:play", { detail: a }));
+    if (a.currentTime < from || (to !== null && a.currentTime >= to) || a.ended) a.currentTime = from;
+    try {
+      await a.play();
+      setPlaying(true);
+    } catch {
+      setPlaying(false);
+    }
+  };
+
+  // Only one clip at a time: pause this one when another starts.
+  useEffect(() => {
+    const onOther = (e: Event) => (e as CustomEvent).detail !== audio.current && audio.current?.pause();
+    window.addEventListener("talk:play", onOther);
+    return () => window.removeEventListener("talk:play", onOther);
+  }, []);
+
+  return { playing, progress, duration, toggle };
+}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+function PlayIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" className="translate-x-px fill-current" aria-hidden>
+      <path d="M3 1.5v13l11-6.5z" />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" className="fill-current" aria-hidden>
+      <rect x="2" y="1" width="3.5" height="12" rx="1" />
+      <rect x="8.5" y="1" width="3.5" height="12" rx="1" />
+    </svg>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" className="fill-none stroke-current stroke-2" aria-hidden>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function Spinner() {
+  return <span className="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Working" />;
+}

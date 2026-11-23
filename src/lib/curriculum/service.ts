@@ -1,5 +1,5 @@
 import "server-only";
-import { getAppState, getChapterContentRow, getSession, latestPlan, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, setAppState } from "../db";
+import { getAppState, getChapterContentRow, getSession, latestPlan, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, saveStepProgress, setAppState } from "../db";
 import { getLanguageModel } from "../llm";
 import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
 import { proposeGoal } from "./goals";
@@ -7,6 +7,8 @@ import { withUsage } from "../usage";
 import { buildModel, NO_PREFERENCES, type LearnerModel, type Preferences, type SkillState } from "./model";
 import { momentsFor } from "../moments";
 import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
+import { playerSteps, type PlayerStep } from "./player";
+import { SKILLS_BY_ID } from "./skills";
 
 /**
  * Where the curriculum comes together: evidence -> learner model -> path. Called when a page needs the path; it
@@ -135,7 +137,7 @@ export interface PathChapter {
   /** Steps done and total, for the current chapter's ring. */
   done: number;
   total: number;
-  /** Where tapping it goes. Until the step player exists, the closest practice we already have. */
+  /** Where tapping it goes: the chapter player. */
   href: string;
   /** "Easier after …" when a skill it builds on is still ahead on the path. */
   easierAfter: string | null;
@@ -172,7 +174,7 @@ export async function getPathView(): Promise<PathView> {
         mastered: graduated.has(c.skill),
         done: progress[c.id]?.done.length ?? 0,
         total: c.steps.length,
-        href: s ? await practiceHref(s) : "/practice",
+        href: chapterHref(c.id),
         easierAfter: pre && c.state !== "done" ? (pre.title ?? stateOf.get(pre.skill)?.skill.action ?? null) : null,
       } satisfies PathChapter;
     }),
@@ -211,11 +213,85 @@ async function findMoment(s: SkillState) {
   return null;
 }
 
-/** Until the chapter player exists: the practice screen that fits the skill best. */
-async function practiceHref(s: SkillState): Promise<string> {
-  const found = await findMoment(s);
-  if (found) return `/sessions/${found.sessionId}/moments/${found.moment.index}`;
-  const phoneme = s.examples.find((e) => e.detail && /^[a-z]{1,3}$/.test(e.detail))?.detail ?? s.skill.phonemes?.[0];
-  if (s.skill.axis === "pronunciation" && phoneme) return `/practice/sound/${phoneme}`;
-  return "/practice";
+/** Plans made before chapters had titles fall back to the skill's action. */
+const titleOf = (c: Chapter) => c.title ?? SKILLS_BY_ID.get(c.skill)?.action ?? c.skill;
+
+export const chapterHref = (id: string) => `/path/${encodeURIComponent(id)}`;
+
+// --- The chapter player ------------------------------------------------------------------------------
+
+export interface ChapterPlayerView {
+  id: string;
+  skill: string;
+  title: string;
+  rule: string;
+  /** Where the user's own moment came from, e.g. "From your recording on Tuesday". */
+  source: string | null;
+  steps: PlayerStep[];
+  done: number[];
+  checkpointPassed: boolean;
+  state: Chapter["state"];
+}
+
+/** A chapter on the path that can be played (finished and set-aside ones can be replayed too). */
+export async function findChapter(id: string): Promise<{ chapter: Chapter; curriculum: Curriculum } | null> {
+  const curriculum = await getCurriculum();
+  const chapter = curriculum.plan?.chapters.find((c) => c.id === id);
+  return chapter ? { chapter, curriculum } : null;
+}
+
+/** Everything the chapter player needs. Makes the exercises the first time (a few seconds and cents of AI time). */
+export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | null> {
+  const found = await findChapter(id);
+  if (!found) return null;
+  const { chapter, curriculum } = found;
+  const content = await chapterContent(chapter, curriculum.model);
+  const p = curriculum.progress[id];
+  const clip = "moment" in content ? content.moment.clip : "spot" in content ? content.spot.clip : null;
+  return {
+    id,
+    skill: chapter.skill,
+    title: titleOf(chapter),
+    rule: content.rule,
+    source: clip ? await sourceOf(clip.url) : null,
+    steps: playerSteps(chapter, content),
+    done: p?.done ?? [],
+    checkpointPassed: p?.checkpointPassed ?? false,
+    state: chapter.state,
+  };
+}
+
+/** One step of a chapter, as the player shows it, for scoring an attempt on the server. */
+export async function chapterStep(id: string, index: number): Promise<{ step: PlayerStep; skill: string; rule: string } | null> {
+  const found = await findChapter(id);
+  const content = found && storedChapterContent(id);
+  if (!found || !content) return null;
+  const step = playerSteps(found.chapter, content)[index];
+  return step ? { step, skill: found.chapter.skill, rule: content.rule } : null;
+}
+
+/** Saves a finished step. The checkpoint only counts when the server scored it as passed. */
+export function saveChapterStep(id: string, index: number, result: Record<string, unknown>) {
+  saveStepProgress(id, index, result);
+}
+
+/**
+ * After the last step: re-reads the curriculum (a passed checkpoint finishes the chapter and rebuilds the path) and
+ * returns what's next on the path.
+ */
+export async function finishChapter(id: string): Promise<{ finished: boolean; next: { id: string; title: string; line: string; href: string } | null }> {
+  const { plan, progress } = await getCurriculum();
+  const finished = Boolean(progress[id]?.checkpointPassed);
+  const next = plan?.chapters.find((c) => c.state === "current" && c.id !== id) ?? plan?.chapters.find((c) => c.state === "next" && c.id !== id);
+  return { finished, next: next ? { id: next.id, title: titleOf(next), line: next.line ?? "", href: chapterHref(next.id) } : null };
+}
+
+async function sourceOf(clipUrl: string): Promise<string | null> {
+  const id = clipUrl.match(/^\/api\/sessions\/([^/]+)\//)?.[1];
+  const session = id ? await getSession(id) : null;
+  if (!session) return null;
+  const at = new Date(session.createdAt);
+  const days = (Date.now() - at.getTime()) / 86_400_000;
+  const when = days < 6 ? at.toLocaleDateString("en-US", { weekday: "long" }) : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `From your recording on ${when}`;
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { pageName, previousPage, recordVisit } from "@/lib/nav-history";
+import { onPageTitles, pageName, pageTitleFor, previousPage, recordVisit } from "@/lib/nav-history";
 
 /** Main destinations, in the order of the index. */
 const DESTINATIONS = [
@@ -27,6 +27,7 @@ export function parentOf(pathname: string): string {
   if (/^\/sessions\/[^/]+$/.test(p)) return "/sessions";
   if (p.startsWith("/lessons/")) return "/lessons";
   if (p.startsWith("/practice/sound/")) return "/practice";
+  if (p.startsWith("/path/")) return "/path";
   return "/";
 }
 
@@ -144,7 +145,9 @@ function BackTitle({ pathname }: { pathname: string }) {
     const t = setTimeout(() => setHasPrevious(Boolean(previousPage())), 0);
     return () => clearTimeout(t);
   }, [pathname]);
-  const name = pageName(pathname);
+  // Some pages name themselves once loaded (a chapter's title); re-render when they do.
+  const own = useSyncExternalStore(onPageTitles, () => pageTitleFor(pathname), () => null);
+  const name = own ?? pageName(pathname);
 
   return (
     <div className="flex min-w-0 items-center gap-1">

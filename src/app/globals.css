@@ -153,3 +153,42 @@ dialog::backdrop {
     height: max(600px, calc(100dvh - 88px - 2rem));
   }
 }
+
+/* The chapter player: steps slide in, the finished token pops, the mic pulses while recording, wrong taps shake. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.step-in {
+  animation: step-in 0.35s ease both;
+}
+@keyframes token-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.token-pop {
+  animation: token-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes rec-pulse {
+  50% {
+    box-shadow: 0 0 0 18px var(--bad-soft);
+  }
+}
+.rec-pulse {
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+@keyframes nudge {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+.nudge {
+  animation: nudge 0.24s ease;
+}

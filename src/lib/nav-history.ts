@@ -52,6 +52,38 @@ export function pageName(path: string): string {
   if (p === "/practice") return "Practice";
   if (p === "/connect") return "Connect";
   if (p === "/path") return "Your path";
+  if (p.startsWith("/path/")) return "Chapter";
   if (p === "/lab") return "What Talk sees";
   return "Back";
+}
+
+/**
+ * Names a page can give itself once it knows them (e.g. a chapter's title), for its own header and for back links
+ * to it. Kept for this tab only.
+ */
+const pageTitles = new Map<string, string>();
+const titleListeners = new Set<() => void>();
+
+/** Paths can arrive encoded or not ("%40" or "@"), so titles are kept by the decoded path. */
+function titleKey(path: string) {
+  try {
+    return decodeURIComponent(path.split("?")[0]);
+  } catch {
+    return path;
+  }
+}
+
+/** The name a page gave itself, if any. */
+export const pageTitleFor = (path: string) => pageTitles.get(titleKey(path)) ?? null;
+
+export function setPageTitle(path: string, title: string) {
+  const key = titleKey(path);
+  if (pageTitles.get(key) === title) return;
+  pageTitles.set(key, title);
+  titleListeners.forEach((l) => l());
+}
+
+export function onPageTitles(listener: () => void) {
+  titleListeners.add(listener);
+  return () => void titleListeners.delete(listener);
 }

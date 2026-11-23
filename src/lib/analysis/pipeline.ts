@@ -13,6 +13,7 @@ import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
 import { computeFluency, fluencySkillScore } from "./metrics";
 import { withUsage } from "../usage";
+import { endProgress, setStage, startProgress } from "./progress";
 
 /** Minimum words from the user before analysis is worthwhile. */
 const MIN_WORDS = 15;
@@ -40,6 +41,7 @@ export async function analyseRecording(input: RecordingInput) {
 }
 
 async function analyse({ sessionId, source, topic, mic, others }: RecordingInput) {
+  startProgress(sessionId, mic.pcm);
   try {
     // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
     const micCut = shortenSilences(mic.pcm);
@@ -77,6 +79,7 @@ async function analyse({ sessionId, source, topic, mic, others }: RecordingInput
     const conversation = others ? buildConversation(pronunciation.segments, othersSegments) : null;
     const fluency = computeFluency(pronunciation.words, mic.durationSec, hesitations, othersSegments);
     const model = getLanguageModel();
+    setStage(sessionId, "words");
     const coach = await getCoachFeedback(model, { source, topic, pronunciation, fluency, conversation });
 
     const report: SessionReport = {
@@ -103,6 +106,7 @@ async function analyse({ sessionId, source, topic, mic, others }: RecordingInput
         relevance: coach.scores.relevance,
       },
     };
+    setStage(sessionId, "moments");
     try {
       report.clips = await saveClips(sessionId, mic.pcm, pronunciation.words, momentsFor(report));
     } catch (err) {
@@ -122,6 +126,8 @@ async function analyse({ sessionId, source, topic, mic, others }: RecordingInput
   } catch (err) {
     console.error(`Analysis failed for session ${sessionId}:`, err);
     failSession(sessionId, err instanceof Error ? err.message : "Analysis failed.");
+  } finally {
+    endProgress(sessionId);
   }
 }
 

@@ -715,8 +715,8 @@ function Speak({
             </div>
           </div>
         ))}
-      {/* The score and the mic share the space left under the question, centred in it. */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 py-4">
+      {/* The question, score and mic sit together, centred on the screen with room around them. */}
+      <div className="flex flex-col items-center gap-5 pt-3">
         {shown?.measure && !recording && !scoring && (
           <MeasureView m={shown.measure} ok={shown.ok} />
         )}
@@ -832,11 +832,11 @@ function MeasureView({
       aria-label={`${m.value} ${m.label}, aim for ${m.target} ${m.targetLabel}`}
     >
       <b
-        className={`serif text-[88px] leading-[0.9] font-[450] tracking-[-0.04em] ${ok ? "text-olive" : "text-bad"}`}
+        className={`serif text-[60px] leading-[0.95] font-[450] tracking-[-0.04em] ${ok ? "text-olive" : "text-bad"}`}
       >
         {m.value}
       </b>
-      <span className="text-center text-[15px] text-muted">
+      <span className="text-center text-[14px] text-muted">
         {m.label} · aim for{" "}
         <b className="font-semibold text-ink">
           {m.target} {m.targetLabel}

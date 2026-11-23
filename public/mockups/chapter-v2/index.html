@@ -76,6 +76,22 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
 .notice .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .btn { background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 14px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
 .or { font-size: 13px; color: var(--muted); }
+
+/* 4. Recording: blobs that swell and wobble with your voice */
+.micstage { position: relative; width: 300px; height: 300px; margin: 40px auto 0; display: grid; place-items: center; }
+.blob { position: absolute; width: 96px; height: 96px; border-radius: 50%; background: var(--bad); will-change: transform, border-radius; }
+.blob.b1 { opacity: .22; animation: morph 2.6s ease-in-out infinite; }
+.blob.b2 { opacity: .14; animation: morph 3.4s ease-in-out infinite reverse; }
+.blob.b3 { opacity: .08; animation: morph 4.2s ease-in-out infinite; }
+@keyframes morph {
+  0%,100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  25% { border-radius: 58% 42% 55% 45% / 45% 58% 42% 55%; }
+  50% { border-radius: 42% 58% 45% 55% / 58% 42% 58% 42%; }
+  75% { border-radius: 55% 45% 40% 60% / 50% 55% 45% 50%; }
+}
+.spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); opacity: 0; }
+.micbtn { position: relative; width: 96px; height: 96px; border-radius: 50%; background: var(--bad); display: grid; place-items: center; color: #fff; z-index: 2; }
+.rectime { text-align: center; font-size: 15px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -140,6 +156,23 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
     </div>
   </div>
 
+  <!-- 4 -->
+  <div>
+    <p class="label">4 · While you speak<span>Three soft blobs swell with your voice, each a beat behind the last, and keep wobbling. Loud bursts throw off small sparks.</span></p>
+    <div class="phone" id="rec">
+      <header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
+      <div class="prog"><i class="d"></i><i class="c"></i><i></i><i></i><i></i></div>
+      <div class="stepof"><span><b>Step 2</b> of 5</span></div>
+      <h1 class="serif">Tell it in 60 seconds.</h1>
+      <div class="micstage" id="stage">
+        <span class="blob b3"></span><span class="blob b2"></span><span class="blob b1"></span>
+        <span class="micbtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>
+      </div>
+      <div class="rectime" id="rt">0:12 · tap to stop</div>
+    </div>
+  </div>
+
 </div>
+<script src="rec.js"></script>
 </body>
 </html>

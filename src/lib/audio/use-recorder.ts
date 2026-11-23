@@ -8,6 +8,9 @@ export type RecorderState = "idle" | "recording" | "processing" | "error";
 /**
  * Microphone recording for the browser: live input level, elapsed seconds, and the result as a 16 kHz WAV.
  * `onDone` receives the WAV when recording stops.
+ *
+ * Leaving the page never sends a take: while recording, links and reloads ask first ("Stop recording?"), and if the
+ * page goes away anyway (browser back), the take is dropped instead of handed to `onDone`.
  */
 export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, durationSec: number) => void | Promise<void>; maxSeconds?: number }) {
   const [state, setState] = useState<RecorderState>("idle");
@@ -21,6 +24,7 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const rafRef = useRef<number | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
+  const cancelledRef = useRef(false);
   const onDoneRef = useRef(onDone);
   useEffect(() => {
     onDoneRef.current = onDone;
@@ -37,7 +41,42 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
     setLevel(0);
   }, []);
 
-  useEffect(() => release, [release]);
+  // Leaving the page: drop the take rather than send half of it.
+  useEffect(() => {
+    cancelledRef.current = false;
+    return () => {
+      cancelledRef.current = true;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      release();
+      // Pages can be kept alive in the background and shown again later (back/forward): come back to a fresh start,
+      // never to a frozen "Recording" or "Uploading…".
+      setState("idle");
+      setSeconds(0);
+    };
+  }, [release]);
+
+  // While recording, ask before following a link or reloading, so a take isn't lost by accident.
+  useEffect(() => {
+    if (state !== "recording") return;
+    const question = "Stop recording? What you've said so far won't be saved.";
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (!link) return;
+      if (window.confirm(question)) return; // leave: the unmount above drops the take
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = question;
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [state]);
 
   const stop = useCallback(() => {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
@@ -78,6 +117,7 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
         if (e.data.size) chunksRef.current.push(e.data);
       };
       recorder.onstop = async () => {
+        if (cancelledRef.current) return;
         setState("processing");
         try {
           const { wav, durationSec } = await blobToWav16k(new Blob(chunksRef.current, { type: recorder.mimeType }));

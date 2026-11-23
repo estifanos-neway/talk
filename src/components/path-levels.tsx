@@ -95,8 +95,8 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
     rows.push({
       key: "waiting",
       node: (
-        <div className="grid grid-cols-[64px_1fr] items-start gap-4">
-          <span className="mt-3 grid h-10 w-10 place-items-center justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper text-[20px] text-muted" aria-hidden>
+        <div className="grid grid-cols-[64px_1fr] items-center gap-4">
+          <span className="grid h-10 w-10 place-items-center justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper text-[20px] text-muted" aria-hidden>
             +
           </span>
           <div className="rounded-[16px] bg-tint px-4 py-3.5">

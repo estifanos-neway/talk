@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { groupOf } from "@/lib/curriculum/moment-groups";
 import type { PathView } from "@/lib/curriculum/service";
 import { PathLevels } from "./path-levels";
@@ -12,7 +13,7 @@ import { PathLevels } from "./path-levels";
  */
 const OTHER = "__everything_else";
 
-export function PathBoard({ view }: { view: PathView }) {
+export function PathBoard({ view, desktopConnected }: { view: PathView; desktopConnected: boolean }) {
   const [selected, setSelected] = useState<string[]>([]);
   // Skills no goal claims still get practised: they sit under one extra "Everything else" chip.
   const claimed = new Set(view.goals.flatMap((g) => g.skills));
@@ -69,6 +70,27 @@ export function PathBoard({ view }: { view: PathView }) {
         )}
       </div>
       <PathLevels key={selected.join(",")} chapters={chapters} quick={quick} />
+      {!desktopConnected && <MeetingsNote />}
     </>
+  );
+}
+
+/** One small line under the path: meetings are where most chapters come from. Worded for the device in hand. */
+function MeetingsNote() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(pointer: coarse) and (max-width: 1023px)");
+    const update = () => setPhone(q.matches);
+    update();
+    q.addEventListener("change", update);
+    return () => q.removeEventListener("change", update);
+  }, []);
+  return (
+    <p className="text-[14px] text-muted">
+      Want to record your meetings?{" "}
+      <Link href="/connect" className="text-ink underline underline-offset-4">
+        {phone ? "Connect your computer" : "Get the desktop app"}
+      </Link>
+    </p>
   );
 }

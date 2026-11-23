@@ -162,7 +162,7 @@ export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]
   return (
     <ol className="-mx-3 flex max-h-[600px] min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2" aria-label="Your path">
       {rows.map((r, i) => (
-        <li key={r.key} className="relative flex min-h-[72px] flex-1 flex-col justify-center">
+        <li key={r.key} className="relative flex min-h-[108px] flex-col justify-center">
           <span
             className="pointer-events-none absolute left-[31px] w-0.5 bg-[repeating-linear-gradient(var(--rule)_0_6px,transparent_6px_11px)]"
             style={{ top: i === 0 ? "50%" : 0, bottom: i === rows.length - 1 ? "50%" : 0 }}

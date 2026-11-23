@@ -9,10 +9,11 @@ import type { PathChapter } from "@/lib/curriculum/service";
  * progress ring; tap it to continue), then what's ahead in full colour, each open to start.
  */
 export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
-  const [open, setOpen] = useState(false);
   const finished = chapters.filter((c) => c.state === "finished");
   const current = chapters.find((c) => c.state === "current");
   const ahead = chapters.filter((c) => c.state === "next" || c.state === "upcoming");
+  // With nothing to do right now, the finished chapters are the path: show them.
+  const [open, setOpen] = useState(!current && !ahead.length);
 
   // Each row is one stop on the line; rows share the height, and each draws its own piece of the dashed line so it
   // starts at the first token and ends at the last, however many there are.
@@ -89,8 +90,29 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
       ),
     });
 
+  // Everything done for now: the end of the line says what brings the next chapter.
+  if (!current && !ahead.length)
+    rows.push({
+      key: "waiting",
+      node: (
+        <div className="grid grid-cols-[64px_1fr] items-start gap-4">
+          <span className="mt-3 grid h-10 w-10 place-items-center justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper text-[20px] text-muted" aria-hidden>
+            +
+          </span>
+          <div className="rounded-[16px] bg-tint px-4 py-3.5">
+            <p className="serif text-[21px] leading-[1.15] tracking-[-0.02em]">Your next chapter is on its way.</p>
+            <p className="mt-1 mb-3 text-[14px] text-muted">Add a recording, or it&rsquo;ll appear after your next meetings.</p>
+            <Link href="/practice" className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-[14px] text-white">
+              <span className="h-2.5 w-2.5 rounded-full bg-white" aria-hidden />
+              Talk for two minutes
+            </Link>
+          </div>
+        </div>
+      ),
+    });
+
   // A short path explains itself: faded stops for what's still to come.
-  const placeholders = Math.max(0, 3 - ahead.length);
+  const placeholders = !current && !ahead.length ? 0 : Math.max(0, 3 - ahead.length);
   for (let i = 0; i < placeholders; i++)
     rows.push({
       key: `more-${i}`,

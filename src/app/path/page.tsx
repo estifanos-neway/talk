@@ -14,7 +14,7 @@ export default function PathPage() {
 
 async function Path() {
   const view = await getPathView();
-  const hasPath = view.chapters.some((c) => c.state !== "finished");
+  const hasPath = view.chapters.length > 0;
 
   return (
     <div className="screen flex flex-col gap-4 pt-1 lg:grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">

@@ -26,7 +26,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
     // A kept free answer also counts for the user's other skills: analyse it after replying (an AI call, ~1-2 cents).
     if (attempt.speech && !attempt.report) after(() => analyseKeptAttempt(attempt.id));
     const r = attempt.result as Partial<AttemptResult>;
-    const kept = { ok: attempt.ok, attemptId: attempt.id, pills: r.pills ?? [], say: r.say ?? "", hits: r.hits ?? [] };
+    const kept = { ok: attempt.ok, attemptId: attempt.id, pills: r.pills ?? [], say: r.say ?? "", hits: r.hits ?? [], measure: r.measure };
     if (found.step.checkpoint) {
       saveChapterStep(id, index, { ...kept, checkpointPassed: attempt.ok, checkpointKept: !attempt.ok });
       return Response.json(await finishChapter(id));

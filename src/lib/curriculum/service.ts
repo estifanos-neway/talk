@@ -7,6 +7,7 @@ import { withUsage } from "../usage";
 import { buildModel, NO_PREFERENCES, type LearnerModel, type Preferences, type SkillState } from "./model";
 import { momentsFor } from "../moments";
 import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
+import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
 import { SKILLS_BY_ID } from "./skills";
 
@@ -246,6 +247,7 @@ export interface SavedStep {
   pills?: { text: string; good: boolean }[];
   say?: string;
   hits?: string[];
+  measure?: Measure;
 }
 
 /** A chapter on the path that can be played (finished and set-aside ones can be replayed too). */
@@ -293,6 +295,7 @@ function savedStep(raw: unknown): SavedStep {
     pills: Array.isArray(r.pills) ? (r.pills as SavedStep["pills"]) : undefined,
     say: typeof r.say === "string" ? r.say : undefined,
     hits: Array.isArray(r.hits) ? (r.hits as string[]) : undefined,
+    measure: r.measure && typeof r.measure === "object" ? (r.measure as Measure) : undefined,
   };
 }
 

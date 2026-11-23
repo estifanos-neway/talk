@@ -21,6 +21,8 @@ type Foot = {
   text: string;
   tone: "ok" | "muted" | "bad";
   ready: boolean;
+  /** A try below the bar: offer "Keep this score" instead of the arrow. */
+  keep?: boolean;
   result?: Record<string, unknown>;
 };
 type Finish = {
@@ -53,6 +55,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
   const [finish, setFinish] = useState<Finish | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lastPills = useRef<AttemptResult["pills"]>([]);
+  const lastMeasure = useRef<AttemptResult["measure"]>(undefined);
 
   const step = view.steps[cur];
   const saved = useMemo(
@@ -81,8 +84,8 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
     setCur(i);
   };
 
-  async function next() {
-    if (!foot.ready || busy) return;
+  async function next(keeping = false) {
+    if (!(foot.ready || (keeping && foot.keep)) || busy) return;
     setError(null);
     if (foot.result?.revisit) {
       if (step.checkpoint)
@@ -114,6 +117,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
         [cur]: {
           ok: Boolean(result.ok),
           pills: step.ui.type === "speak" ? lastPills.current : undefined,
+          measure: step.ui.type === "speak" ? lastMeasure.current : undefined,
           say: foot.text,
         },
       }));
@@ -137,7 +141,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
   return (
     <div className="screen-fixed flex flex-col">
       <div
-        className={`flex flex-none gap-[5px] ${finish ? "invisible" : ""}`}
+        className={`flex flex-none items-center gap-[5px] ${finish ? "invisible" : ""}`}
         aria-label={`Step ${cur + 1} of ${n}`}
         role="progressbar"
         aria-valuemin={1}
@@ -154,7 +158,9 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
             }
             onClick={() => goTo(i)}
             aria-label={`Go to step ${i + 1}`}
-            className={`h-[5px] flex-1 rounded-[3px] transition-colors duration-300 ${i === cur ? "bg-rule" : done.has(i) || i < cur ? "bg-ink" : "bg-line"}`}
+            className={`flex-1 rounded-full transition-all duration-300 ${
+              i === cur ? "h-[11px] bg-olive" : done.has(i) || i < cur ? "h-[7px] bg-ink" : "h-[7px] shadow-[inset_0_0_0_1.5px_var(--line)]"
+            }`}
           />
         ))}
       </div>
@@ -183,18 +189,27 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
                   step={step}
                   saved={saved}
                   onFoot={onFoot}
-                  onPills={(p) => (lastPills.current = p)}
+                  onPills={(p, m) => {
+                    lastPills.current = p;
+                    lastMeasure.current = m;
+                  }}
                 />
               </div>
               <div className="flex min-h-16 flex-none items-center justify-between gap-3.5 pt-2.5 lg:max-w-[560px]">
-                <span
-                  className={`text-[15px] ${error || foot.tone === "bad" ? "text-bad" : foot.tone === "ok" ? "font-medium text-ink" : "text-muted"}`}
-                  role="status"
-                >
-                  {error ?? foot.text}
-                </span>
+                {foot.keep && !error ? (
+                  <button onClick={() => next(true)} disabled={busy} className="py-3 text-[16px] font-medium underline underline-offset-[5px]">
+                    Keep this score
+                  </button>
+                ) : (
+                  <span
+                    className={`text-[15px] ${error || foot.tone === "bad" ? "text-bad" : foot.tone === "ok" ? "font-medium text-ink" : "text-muted"}`}
+                    role="status"
+                  >
+                    {error ?? foot.text}
+                  </span>
+                )}
                 <button
-                  onClick={next}
+                  onClick={() => next()}
                   disabled={!foot.ready || busy}
                   aria-label={step.checkpoint ? "Finish" : "Next"}
                   className="grid h-[60px] w-[60px] flex-none place-items-center rounded-full bg-ink text-white transition-[transform,opacity] hover:enabled:scale-105 disabled:cursor-default disabled:opacity-20"
@@ -227,7 +242,7 @@ function StepBody({
   step: PlayerStep;
   saved: SavedStep | null;
   onFoot: (f: Foot) => void;
-  onPills: (p: AttemptResult["pills"]) => void;
+  onPills: (p: AttemptResult["pills"], m?: AttemptResult["measure"]) => void;
 }) {
   const ui = step.ui;
   switch (ui.type) {
@@ -604,7 +619,7 @@ function Speak({
   index: number;
   saved: SavedStep | null;
   onFoot: (f: Foot) => void;
-  onPills: (p: AttemptResult["pills"]) => void;
+  onPills: (p: AttemptResult["pills"], m?: AttemptResult["measure"]) => void;
 }) {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [scoring, setScoring] = useState(false);
@@ -630,13 +645,15 @@ function Speak({
         const r = json as AttemptResult & { attemptId: string };
         tries.current++;
         setResult(r);
-        onPills(r.pills);
+        onPills(r.pills, r.measure);
         if (r.ok) navigator.vibrate?.([20, 40, 20]);
         // After any try: try again, or keep this score and move on.
+        // Passed: the arrow goes on. Below the bar: tap the mic again, or keep this score (the arrow stays off).
         onFoot({
-          text: r.ok ? r.say : "Or keep this score and go on",
+          text: r.ok ? r.say : "",
           tone: r.ok ? "ok" : "muted",
-          ready: true,
+          ready: r.ok,
+          keep: !r.ok,
           result: { ok: r.ok, tries: tries.current, attemptId: r.attemptId },
         });
       } catch (err) {
@@ -656,22 +673,10 @@ function Speak({
   const recording = rec.state === "recording";
   const passed = result?.ok && !recording && !scoring;
   // Without a new try, a finished step shows the score that was kept.
-  const shown =
-    result ??
-    (saved?.pills
-      ? {
-          ok: saved.ok,
-          pills: saved.pills,
-          hits: saved.hits ?? [],
-          say: saved.say ?? "",
-        }
-      : null);
-  const showCues = ui.cues.length > 0 && (ui.showCues || shown);
+  const shown: Pick<AttemptResult, "ok" | "pills" | "hits" | "say" | "measure"> | null =
+    result ?? (saved?.pills ? { ok: saved.ok, pills: saved.pills, hits: saved.hits ?? [], say: saved.say ?? "", measure: saved.measure } : null);
+  const showCues = ui.cues.length > 0 && (ui.showCues || shown) && !shown?.measure;
   const left = ui.limitSec - rec.seconds;
-  // The ring around the mic breathes with your voice while recording.
-  const ring = recording
-    ? 10 + Math.round(Math.min(1, rec.level * 1.6) * 18)
-    : 10;
 
   return (
     <>
@@ -681,144 +686,184 @@ function Speak({
           <ScoredRead text={ui.read} words={result.words} />
         ) : (
           <div className="rounded-[18px] bg-tint px-4 py-3.5">
-            <p className="serif text-[22px] leading-[1.3] tracking-[-0.015em]">
-              {ui.read}
-            </p>
+            <p className="serif text-[22px] leading-[1.3] tracking-[-0.015em]">{ui.read}</p>
             <div className="mt-2">
               <PlayPill clip={{ url: speech(ui.read) }} label="Hear it" />
             </div>
           </div>
         ))}
+      {shown?.measure && !recording && !scoring && <MeasureView m={shown.measure} ok={shown.ok} />}
+      {shown?.measure && !shown.ok && !recording && !scoring && shown.say && <p className="text-center text-[15px] font-medium">{shown.say}</p>}
       <div className="flex flex-col items-center gap-3.5 py-2">
         {passed ? (
           <div className="flex flex-col items-center gap-2" role="status">
             <div className="relative grid h-24 w-24 place-items-center">
-              <span
-                className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive"
-                aria-hidden
-              />
-              <span
-                className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive [animation-delay:150ms]"
-                aria-hidden
-              />
+              <span className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive" aria-hidden />
+              <span className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive [animation-delay:150ms]" aria-hidden />
               <span className="token-pop grid h-24 w-24 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_10px_var(--olive-soft)]">
-                <svg
-                  width="40"
-                  height="40"
-                  viewBox="0 0 24 24"
-                  className="fill-none stroke-current stroke-[2.4]"
-                  aria-hidden
-                >
+                <svg width="40" height="40" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[2.4]" aria-hidden>
                   <path className="tick-draw" d="m6 12.5 4 4 8-9" />
                 </svg>
               </span>
             </div>
-            <span className="serif mt-1 text-[30px] italic">
-              {CHEERS[Math.round(result.seconds) % CHEERS.length]}
-            </span>
-            <button
-              onClick={rec.start}
-              className="text-[14px] text-muted underline underline-offset-4"
-            >
+            <span className="serif mt-1 text-[30px] italic">{CHEERS[Math.round(result.seconds) % CHEERS.length]}</span>
+            <button onClick={rec.start} className="text-[14px] text-muted underline underline-offset-4">
               Record again
             </button>
           </div>
         ) : (
-          <button
+          <MicButton
+            recording={recording}
+            level={rec.level}
+            busy={scoring || rec.state === "processing"}
+            label={recording ? "Stop recording" : result ? "Try again" : "Record"}
             onClick={recording ? rec.stop : rec.start}
-            disabled={scoring || rec.state === "processing"}
-            aria-label={
-              recording ? "Stop recording" : result ? "Try again" : "Record"
-            }
-            style={{
-              boxShadow: `0 0 0 ${ring}px ${recording ? "var(--bad-soft)" : "var(--tint-strong)"}`,
-            }}
-            className={`grid h-24 w-24 place-items-center rounded-full text-white transition-[transform,box-shadow] duration-100 disabled:opacity-60 ${
-              recording ? "bg-bad" : "bg-ink hover:scale-[1.03]"
-            }`}
-          >
-            {scoring ? (
-              <Spinner />
-            ) : recording ? (
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 24 24"
-                className="fill-current"
-                aria-hidden
-              >
-                <rect x="6" y="6" width="12" height="12" rx="2" />
-              </svg>
-            ) : (
-              <svg
-                width="30"
-                height="30"
-                viewBox="0 0 24 24"
-                className="fill-none stroke-current stroke-[1.8]"
-                aria-hidden
-              >
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
-            )}
-          </button>
+          />
         )}
-        {recording && (
-          <span className="text-[14px] text-muted tabular-nums">
-            {left <= 15 ? `${left} s left` : "Tap to stop"}
-          </span>
-        )}
-        {rec.error && (
-          <span className="max-w-sm text-center text-[14px] text-bad">
-            {rec.error}
-          </span>
-        )}
+        {recording && <span className="relative z-10 text-[14px] text-muted tabular-nums">{left <= 15 ? `${left} s left` : "Tap to stop"}</span>}
+        {result && !result.ok && !recording && !scoring && <span className="text-[14px] text-muted">Tap to try again</span>}
+        {rec.error && <span className="max-w-sm text-center text-[14px] text-bad">{rec.error}</span>}
         {showCues && !recording && (
           <div className="flex flex-wrap justify-center gap-1.5">
             {ui.cues.map((c) => (
-              <span
-                key={c}
-                className={`rounded-full px-[11px] py-[5px] text-[13px] ${shown?.hits.includes(c) ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
-              >
+              <span key={c} className={`rounded-full px-[11px] py-[5px] text-[13px] ${shown?.hits.includes(c) ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}>
                 {shown?.hits.includes(c) ? `✓ ${c}` : c}
               </span>
             ))}
           </div>
         )}
-        {shown && !recording && (
+        {shown && !shown.measure && !recording && (
           <div className="flex flex-wrap justify-center gap-2">
-            {!result && (
-              <span className="py-1.5 text-[14px] text-muted">Kept:</span>
-            )}
             {shown.pills
-              .filter((p) => !/long pause/.test(p.text))
-              .filter(
-                (p) =>
-                  !(
-                    showCues &&
-                    ui.cues.some(
-                      (c) => p.text.toLowerCase() === `✓ ${c.toLowerCase()}`,
-                    )
-                  ),
-              )
+              .filter((p) => !(showCues && ui.cues.some((c) => p.text.toLowerCase() === `✓ ${c.toLowerCase()}`)))
               .map((p) => (
-                <span
-                  key={p.text}
-                  className={`rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
-                >
+                <span key={p.text} className={`rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}>
                   {p.text}
                 </span>
               ))}
           </div>
         )}
-        {result && !result.ok && !recording && !scoring && (
-          <p className="max-w-[32ch] text-center text-[15px]" role="alert">
-            <span className="font-medium">Not yet.</span> {result.say} Tap the
-            mic to try again, or keep this score with the arrow.
-          </p>
-        )}
       </div>
     </>
+  );
+}
+
+/** The one number that matters against its target, big: 5 / 2, with dots for small counts. */
+function MeasureView({ m, ok }: { m: NonNullable<AttemptResult["measure"]>; ok: boolean }) {
+  const target = typeof m.target === "number" ? m.target : null;
+  const dots = target !== null && Number.isInteger(m.value) && Math.max(m.value, target) <= 8 && Math.max(m.value, target) > 0 ? Math.max(m.value, target) : 0;
+  return (
+    <div className="step-in flex flex-col items-center gap-3" aria-label={`${m.value} ${m.label}, target ${m.target} ${m.targetLabel}`}>
+      <div className="flex items-end gap-5">
+        <div className="flex flex-col items-center">
+          <b className={`serif text-[76px] leading-[0.9] font-[450] ${ok ? "text-olive" : "text-bad"}`}>{m.value}</b>
+          <span className="mt-1 text-[14px] text-muted">{m.label}</span>
+        </div>
+        <span className="serif pb-7 text-[32px] text-rule">/</span>
+        <div className="flex flex-col items-center">
+          <b className="serif text-[76px] leading-[0.9] font-[450]">{m.target}</b>
+          <span className="mt-1 text-[14px] text-muted">{m.targetLabel}</span>
+        </div>
+      </div>
+      {dots > 0 && (
+        <div className="flex gap-[7px]" aria-hidden>
+          {Array.from({ length: dots }, (_, i) => {
+            const filled = m.lower ? true : i < m.value;
+            const over = m.lower && i >= target!;
+            return <i key={i} className={`h-3.5 w-3.5 rounded-full ${over ? "bg-bad" : filled ? "bg-ink" : "bg-line"}`} />;
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The record button. While recording it turns olive and three soft blobs swell with your voice, each a beat behind
+ * the last, wobbling as they go; loud moments throw off small sparks. Driven straight from the mic level, without
+ * re-rendering.
+ */
+function MicButton({ recording, level, busy, label, onClick }: { recording: boolean; level: number; busy: boolean; label: string; onClick: () => void }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const blobs = useRef<(HTMLSpanElement | null)[]>([]);
+  const levelRef = useRef(0);
+  useEffect(() => {
+    levelRef.current = level;
+  }, [level]);
+  useEffect(() => {
+    if (!recording) return;
+    const scales = [1, 1, 1];
+    let smooth = 0;
+    let lastSpark = 0;
+    let raf = 0;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = (now: number) => {
+      const v = Math.min(1, levelRef.current * 1.8);
+      smooth += (v - smooth) * 0.35;
+      const goals = [1.2 + smooth * 0.8, 1.45 + smooth * 1.2, 1.7 + smooth * 1.5];
+      const ease = [0.3, 0.16, 0.08];
+      blobs.current.forEach((b, i) => {
+        if (!b) return;
+        scales[i] += ((reduce ? 1.3 + i * 0.25 : goals[i]) - scales[i]) * ease[i];
+        b.style.transform = `scale(${scales[i].toFixed(3)})`;
+      });
+      if (!reduce && v > 0.75 && now - lastSpark > 120 && stage.current) {
+        lastSpark = now;
+        const s = document.createElement("span");
+        s.className = "pointer-events-none absolute h-2 w-2 rounded-full bg-olive";
+        const a = Math.random() * Math.PI * 2;
+        const d = 80 + v * 60;
+        stage.current.append(s);
+        s.animate(
+          [
+            { transform: "translate(0,0) scale(1)", opacity: 0.6 },
+            { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(.3)`, opacity: 0 },
+          ],
+          { duration: 700, easing: "cubic-bezier(.2,.8,.3,1)" },
+        ).onfinish = () => s.remove();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [recording]);
+
+  return (
+    <div ref={stage} className="relative grid h-24 w-24 place-items-center">
+      {recording &&
+        [0.22, 0.14, 0.08].map((o, i) => (
+          <span
+            key={i}
+            ref={(el) => {
+              blobs.current[i] = el;
+            }}
+            className="mic-blob absolute inset-0 rounded-full bg-olive"
+            style={{ opacity: o, animationDuration: `${2.6 + i * 0.8}s`, animationDirection: i === 1 ? "reverse" : "normal" }}
+            aria-hidden
+          />
+        ))}
+      <button
+        onClick={onClick}
+        disabled={busy}
+        aria-label={label}
+        className={`relative grid h-24 w-24 place-items-center rounded-full text-white transition-transform disabled:opacity-60 ${
+          recording ? "bg-olive" : "bg-ink shadow-[0_0_0_10px_var(--tint-strong)] hover:scale-[1.03]"
+        }`}
+      >
+        {busy ? (
+          <Spinner />
+        ) : recording ? (
+          <svg width="26" height="26" viewBox="0 0 24 24" className="fill-current" aria-hidden>
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+        ) : (
+          <svg width="30" height="30" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        )}
+      </button>
+    </div>
   );
 }
 
@@ -920,7 +965,7 @@ function Done({ title, finish }: { title: string; finish: Finish }) {
 
 function Bubble({ data }: { data: BubbleData }) {
   return (
-    <div className="max-w-[92%] self-start rounded-[18px] rounded-bl-[6px] bg-tint px-4 py-3.5">
+    <div className="relative z-10 max-w-[92%] self-start rounded-[18px] rounded-bl-[6px] bg-tint px-4 py-3.5">
       <div className="mb-1 text-[12px] text-muted">{data.who}</div>
       <div className="flex items-start gap-3">
         {data.audio && (

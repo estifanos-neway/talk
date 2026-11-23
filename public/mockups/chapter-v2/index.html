@@ -27,9 +27,9 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
 
 /* 1. Progress bar */
 .prog { display: flex; gap: 5px; align-items: center; }
-.prog i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
-.prog i.d { background: #bdbab2; }
-.prog i.c { height: 9px; background: var(--ink); border-radius: 5px; }
+.prog i { flex: 1; height: 7px; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+.prog i.d { background: var(--ink); box-shadow: none; }
+.prog i.c { height: 11px; border-radius: 6px; background: var(--olive); box-shadow: 0 0 0 3px var(--olive-soft); }
 .stepof { font-size: 13px; color: var(--muted); margin-top: 10px; display: flex; justify-content: space-between; }
 .stepof b { color: var(--ink); font-weight: 600; }
 .donetag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--tint); border-radius: 999px; padding: 4px 10px; color: var(--ink); }
@@ -55,6 +55,11 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
 .choices button { flex: 1; height: 56px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
 .again { background: var(--paper); border: 1.5px solid var(--ink); color: var(--ink); }
 .keep { background: var(--ink); border: 0; color: #fff; }
+.ctrls { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 36px; padding-bottom: 8px; }
+.ctl { border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.ctl.again { width: 84px; height: 84px; background: var(--paper); color: var(--ink); border: 0; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 9px var(--tint); }
+.ctl.keep { width: 84px; height: 84px; background: var(--ink); color: #fff; border: 0; display: flex; gap: 2px; align-items: center; justify-content: center; }
+.ctl.keep .kn { font-family: var(--serif); font-size: 30px; line-height: 1; }
 .small { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
 
 /* 3. Path */
@@ -99,11 +104,11 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
 
   <!-- 1 -->
   <div>
-    <p class="label">1 · Where am I?<span>The current step is thick and black, finished steps are pale, steps ahead are lighter still. "Step 2 of 5" under it, plus a "Done" tag when you're back on a finished step.</span></p>
+    <p class="label">1 · Where am I?<span>Done: solid black. Now: thick olive with a soft glow. Ahead: empty outline. No text.</span></p>
     <div class="phone">
       <header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
       <div class="prog"><i class="d"></i><i class="c"></i><i class="d"></i><i class="d"></i><i></i></div>
-      <div class="stepof"><span><b>Step 2</b> of 5</span><span class="donetag">✓ Done before</span></div>
+      
       <h1 class="serif">Tell it in 60 seconds.</h1>
       <p class="hint">Keep talking through the gaps</p>
       <div class="bub"><div class="who">Your topic</div><div class="q">“Describe a problem you solved at work last week.”</div></div>
@@ -112,11 +117,11 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
 
   <!-- 2 -->
   <div>
-    <p class="label">2 · Not there yet<span>The number you got against the target, big. Two plain buttons replace the sentence and the round arrow.</span></p>
+    <p class="label">2 · Not there yet<span>Your number against the target, big. Two round controls: record again (left), or carry your 5 forward (right).</span></p>
     <div class="phone">
       <header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
       <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
-      <div class="stepof"><span><b>Step 5</b> of 5</span></div>
+      
       <h1 class="serif">One last check.</h1>
       <div class="bub"><div class="who">Your topic</div><div class="q">“Describe a problem you solved at work.”</div></div>
       <div class="result">
@@ -128,11 +133,15 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
         <div class="dots"><i class="ok"></i><i class="ok"></i><i class="over"></i><i class="over"></i><i class="over"></i></div>
         <div class="verdict">3 too many. Keep talking through the gaps.</div>
       </div>
-      <div class="choices" style="margin-top:auto">
-        <button class="again">↻ Try again</button>
-        <button class="keep">Keep score →</button>
+      <div class="ctrls">
+        <button class="ctl again" aria-label="Try again">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9.5" y="5" width="5" height="9" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v2.5"/><path d="M3.2 8.2A9.5 9.5 0 0 1 19.5 5.5M19.5 2.5v3h-3"/></svg>
+        </button>
+        <button class="ctl keep" aria-label="Keep this score and go on">
+          <span class="kn">5</span>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
-      <div class="small">Kept scores still count. This chapter comes back in 3 days.</div>
     </div>
   </div>
 
@@ -162,7 +171,7 @@ h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
     <div class="phone" id="rec">
       <header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
       <div class="prog"><i class="d"></i><i class="c"></i><i></i><i></i><i></i></div>
-      <div class="stepof"><span><b>Step 2</b> of 5</span></div>
+      
       <h1 class="serif">Tell it in 60 seconds.</h1>
       <div class="micstage" id="stage">
         <span class="blob b3"></span><span class="blob b2"></span><span class="blob b1"></span>

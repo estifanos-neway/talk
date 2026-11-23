@@ -4,16 +4,18 @@ import { MomentPractice } from "@/components/moment-practice";
 import { getSession } from "@/lib/db";
 import { momentsFor } from "@/lib/moments";
 
-export default function MomentPage({ params }: PageProps<"/sessions/[id]/moments/[n]">) {
+export default function MomentPage({ params, searchParams }: PageProps<"/sessions/[id]/moments/[n]">) {
   return (
     <Suspense fallback={<div className="min-h-[60vh]" />}>
-      <Practice params={params} />
+      <Practice params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Practice({ params }: { params: PageProps<"/sessions/[id]/moments/[n]">["params"] }) {
+async function Practice({ params, searchParams }: Pick<PageProps<"/sessions/[id]/moments/[n]">, "params" | "searchParams">) {
   const { id, n } = await params;
+  // Opened from "Quick fixes" on the path: "Next" goes to the next quick fix, wherever it is.
+  const fromQuick = (await searchParams).from === "quick";
   const session = await getSession(id);
   if (!session?.report) notFound();
   const moments = momentsFor(session.report);
@@ -30,7 +32,7 @@ async function Practice({ params }: { params: PageProps<"/sessions/[id]/moments/
         sessionTitle={title}
         moment={moment}
         position={`${moments.indexOf(moment) + 1} of ${moments.length}`}
-        nextHref={next ? `/sessions/${id}/moments/${next.index}` : null}
+        nextHref={fromQuick ? "/path/quick" : next ? `/sessions/${id}/moments/${next.index}` : null}
         clipSrc={session.report.clips?.[moment.index] ? `/api/sessions/${id}/clips/${moment.index}` : null}
       />
     </div>

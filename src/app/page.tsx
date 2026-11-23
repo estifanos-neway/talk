@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Artwork, PrimaryLink, SecondaryLink } from "@/components/gallery";
 import { LevelScale } from "@/components/level-scale";
 import { Icons, NextStep, RowLink } from "@/components/next-step";
-import { getLessonStatuses, listDrills, listSessions } from "@/lib/db";
+import { getAppState, getLessonStatuses, listDrills, listSessions } from "@/lib/db";
 import { levelFor, type LevelCode } from "@/lib/levels";
-import { momentsFor } from "@/lib/moments";
+import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { hasPendingAudio } from "@/lib/pending-audio";
 import { buildProfile } from "@/lib/profile";
 import { getPathView } from "@/lib/curriculum/service";
@@ -18,7 +18,6 @@ export default function TodayPage() {
   );
 }
 
-const SOURCE_ICON = { meeting: Icons.meeting, practice: Icons.mic, dictation: Icons.pen } as const;
 
 async function Today() {
   const [sessions, drills, statuses] = await Promise.all([listSessions(), listDrills(), getLessonStatuses()]);
@@ -28,10 +27,17 @@ async function Today() {
   if (profile.sessionCount === 0) return <Welcome pendingId={pending?.id} pendingNeedsYou={pending?.status === "needs_speaker"} />;
 
   const level = levelFor(profile.level);
-  const latest = sessions.find((s) => s.status === "done" && s.report);
-  const latestMoments = latest?.report ? momentsFor(latest.report).length : 0;
-  const next = profile.nextLesson;
-  const current = (await getPathView()).chapters.find((c) => c.state === "current");
+  // One way to learn: "Practise next" opens the path's next stop (a chapter, or quick fixes). The library is separate.
+  const path = await getPathView();
+  const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
+  const practise = current
+    ? { href: current.href, detail: current.moments ? `${current.title} · ${current.moments.count} moment${current.moments.count === 1 ? "" : "s"}` : current.title }
+    : path.quick
+      ? { href: path.quick.href, detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"}` }
+      : { href: "/practice", detail: "Talk for two minutes about anything" };
+  const seen = getAppState(RECORDINGS_SEEN_KEY);
+  const done = sessions.filter((s) => s.status === "done");
+  const fresh = seen ? done.filter((s) => s.createdAt > seen).length : 0;
 
   const title = (
     <div>
@@ -44,7 +50,7 @@ async function Today() {
 
   const actions = (
     <div className="flex flex-col gap-1">
-      <NextStep href="/path" action="Practise next" detail={current ? current.title : next ? next.lesson.title : "Talk for two minutes about anything"} />
+      <NextStep href={practise.href} action="Practise next" detail={practise.detail} />
       {pending ? (
         <RowLink
           href={`/sessions/${pending.id}`}
@@ -53,14 +59,12 @@ async function Today() {
           detail={pending.status === "needs_speaker" ? "Pick your voice to finish" : "Listening to it now…"}
         />
       ) : (
-        latest && (
-          <RowLink
-            href={`/sessions/${latest.id}`}
-            icon={SOURCE_ICON[latest.source]}
-            title={latest.topic ?? "Your latest recording"}
-            detail={latestMoments ? `${latestMoments} moment${latestMoments === 1 ? "" : "s"} to revisit` : "Nothing to fix"}
-          />
-        )
+        <RowLink
+          href="/sessions"
+          icon={Icons.library}
+          title="Your recordings"
+          detail={fresh ? `${fresh} new since your last visit` : `${done.length} recording${done.length === 1 ? "" : "s"} Talk learns from`}
+        />
       )}
     </div>
   );

@@ -147,6 +147,14 @@ function getDb(): DatabaseSync {
       report        TEXT
     );
     CREATE INDEX IF NOT EXISTS chapter_attempts_chapter ON chapter_attempts (chapter_id, step_index);
+
+    -- Moments the user practised on their own (listen, change, say it again).
+    CREATE TABLE IF NOT EXISTS moment_practice (
+      session_id   TEXT NOT NULL,
+      moment_index INTEGER NOT NULL,
+      at           TEXT NOT NULL,
+      PRIMARY KEY (session_id, moment_index)
+    );
   `);
   // Added after the first release: speaker-picking data for uploaded recordings.
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
@@ -447,6 +455,20 @@ export function saveStepProgress(chapterId: string, stepIndex: number, result: u
        ON CONFLICT (chapter_id, step_index) DO UPDATE SET result = excluded.result, updated_at = excluded.updated_at`,
     )
     .run(chapterId, stepIndex, JSON.stringify(result ?? null), new Date().toISOString());
+}
+
+// --- Moments practised ------------------------------------------------------------------------------
+
+export function markMomentPractised(sessionId: string, momentIndex: number) {
+  getDb()
+    .prepare("INSERT INTO moment_practice (session_id, moment_index, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
+    .run(sessionId, momentIndex, new Date().toISOString());
+}
+
+/** "sessionId:index" for every moment practised on its own. */
+export function listPractisedMoments(): Set<string> {
+  const rows = getDb().prepare("SELECT session_id, moment_index FROM moment_practice").all() as { session_id: string; moment_index: number }[];
+  return new Set(rows.map((r) => `${r.session_id}:${r.moment_index}`));
 }
 
 // --- Chapter attempts --------------------------------------------------------------------------------

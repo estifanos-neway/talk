@@ -1,4 +1,5 @@
 import type { SessionReport } from "./types";
+import { grammarSkillFor } from "./curriculum/evidence";
 
 /**
  * A "moment" is one thing worth revisiting in a recording: an answer that missed the question, a grammar slip,
@@ -13,6 +14,8 @@ export interface Moment {
   title: string;
   /** Plain label for the kind, e.g. "Grammar". */
   kindLabel: string;
+  /** The skill it teaches (see curriculum/skills.ts), so the path can group moments from many recordings. */
+  skill: string;
   /** When it happened in the recording, if known. */
   atMs: number | null;
   /** What led up to it, e.g. the question someone asked. */
@@ -66,6 +69,7 @@ export function momentsFor(report: SessionReport, max = 8): Moment[] {
       kind: "answer",
       title: m.verdict === "missed the point" ? "Answer the question first" : "Finish the answer",
       kindLabel: "Answer",
+      skill: m.mainPointFirst === false ? "disc.main_point_first" : "int.answered",
       atMs: where.atMs,
       context: m.context,
       said: m.whatYouSaid,
@@ -81,6 +85,7 @@ export function momentsFor(report: SessionReport, max = 8): Moment[] {
       kind: "grammar",
       title: capitalise(g.category),
       kindLabel: "Grammar",
+      skill: grammarSkillFor(g),
       atMs: where.atMs,
       context: where.context,
       said: where.sentence,
@@ -97,6 +102,7 @@ export function momentsFor(report: SessionReport, max = 8): Moment[] {
       kind: "words",
       title: "A more precise word",
       kindLabel: "Word choice",
+      skill: "voc.word_choice",
       atMs: where.atMs,
       context: where.context,
       said: where.sentence,

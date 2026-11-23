@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { PathChapter } from "@/lib/curriculum/service";
+import type { MomentGroup, PathChapter, PathView } from "@/lib/curriculum/service";
 
 /**
  * The path, top to bottom like episodes: finished chapters folded at the top, the current one (large, with a
- * progress ring; tap it to continue), then what's ahead in full colour, each open to start.
+ * progress ring; tap it to continue), then what's ahead in full colour, each open to start. Every moment from the
+ * user's recordings sits in a chapter on its skill, or in one "Quick fixes" stop for one-off slips.
  */
-export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
+export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]; quick?: PathView["quick"] }) {
   const finished = chapters.filter((c) => c.state === "finished");
   const current = chapters.find((c) => c.state === "current");
   const ahead = chapters.filter((c) => c.state === "next" || c.state === "upcoming");
@@ -64,9 +65,10 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
               <Title lines={3}>{current.title}</Title>
             </span>
             <Line>
-              {current.line}
+              {current.moments ? momentsLine(current.moments) : current.line}
               {current.total ? (current.done ? ` · ${current.done} of ${current.total} steps done` : ` · ${current.total} short steps`) : ""}
             </Line>
+            {current.moments && <Chips group={current.moments} />}
           </Link>
         </div>
       ),
@@ -82,7 +84,7 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
           <Link href={c.href} className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 text-[18px] hover:bg-tint">
             <Title>{c.title}</Title>
             <Line>
-              {c.easierAfter ? `Easier after “${c.easierAfter}”` : c.line}
+              {c.easierAfter ? `Easier after “${c.easierAfter}”` : c.moments ? momentsLine(c.moments) : c.line}
               {c.state === "next" ? " · next" : ""}
             </Line>
           </Link>
@@ -90,8 +92,36 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
       ),
     });
 
+  // One-off slips from the latest recordings, practised one by one. With no chapter to do, this is the next stop.
+  if (quick) {
+    const lead = !current && !ahead.length;
+    const token = { skill: "quick-fixes", axis: "grammar" } as PathChapter;
+    rows.push({
+      key: "quick",
+      node: (
+        <div className="grid grid-cols-[64px_1fr] items-center gap-4">
+          <Link href={quick.href} aria-label="Quick fixes" className="relative grid h-16 w-16 place-items-center justify-self-center">
+            {lead && <span className="absolute -inset-[7px] rounded-full border-[3px] border-olive" aria-hidden />}
+            <Token chapter={token} size={lead ? 64 : 48} />
+          </Link>
+          <Link href={quick.href} className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 hover:bg-tint">
+            {lead ? (
+              <span className="serif block text-[26px] leading-[1.1] text-olive lg:text-[32px]">Quick fixes</span>
+            ) : (
+              <span className="block text-[18px]">Quick fixes</span>
+            )}
+            <Line>
+              {quick.count} one-off slip{quick.count === 1 ? "" : "s"} from {quick.from ? quick.from : `your last ${quick.recordings} recordings`}
+            </Line>
+            {lead && <Chips group={quick} />}
+          </Link>
+        </div>
+      ),
+    });
+  }
+
   // Everything done for now: the end of the line says what brings the next chapter.
-  if (!current && !ahead.length)
+  if (!current && !ahead.length && !quick)
     rows.push({
       key: "waiting",
       node: (
@@ -112,7 +142,7 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
     });
 
   // A short path explains itself: faded stops for what's still to come.
-  const placeholders = !current && !ahead.length ? 0 : Math.max(0, 3 - ahead.length);
+  const placeholders = !current && !ahead.length ? (quick ? 1 : 0) : Math.max(0, 3 - ahead.length - (quick ? 1 : 0));
   for (let i = 0; i < placeholders; i++)
     rows.push({
       key: `more-${i}`,
@@ -144,6 +174,25 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function momentsLine(g: MomentGroup): string {
+  return `${g.count} moment${g.count === 1 ? "" : "s"} from ${g.from ?? `${g.recordings} recordings`}`;
+}
+
+/** A couple of the user's own slips, as small chips under the current stop. */
+function Chips({ group }: { group: MomentGroup }) {
+  const more = group.count - group.chips.length;
+  return (
+    <span className="mt-2 flex flex-wrap gap-1.5">
+      {group.chips.map((c) => (
+        <span key={c} className="max-w-full truncate rounded-full bg-tint px-2.5 py-1 text-[13px]">
+          {c}
+        </span>
+      ))}
+      {more > 0 && <span className="rounded-full bg-tint px-2.5 py-1 text-[13px] text-muted">+{more}</span>}
+    </span>
   );
 }
 

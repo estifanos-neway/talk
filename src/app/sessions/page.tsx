@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { Artwork, PageTitle, PrimaryLink, TextLink } from "@/components/gallery";
 import { RecordingsList, type RecordingRow } from "@/components/recordings-list";
-import { listSessions } from "@/lib/db";
-import { momentsFor } from "@/lib/moments";
+import { listSessions, setAppState } from "@/lib/db";
+import { momentLedger } from "@/lib/curriculum/service";
+import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { hasPendingAudio } from "@/lib/pending-audio";
 import type { SessionRecord } from "@/lib/types";
 
@@ -24,16 +25,38 @@ export default function SessionsPage() {
 
 const KIND = { meeting: "Meeting", practice: "Practice", dictation: "Dictation" } as const;
 
-function statusOf(s: SessionRecord): { text: string; attention: boolean } {
-  if (s.status === "processing") return { text: "Analysing", attention: true };
-  if (s.status === "needs_speaker") return hasPendingAudio(s.id) ? { text: "Pick your voice", attention: true } : { text: "Upload expired", attention: false };
-  if (s.status === "failed") return { text: "Couldn't analyse", attention: true };
-  const n = s.report ? momentsFor(s.report).length : 0;
-  return { text: n ? `${n} moment${n === 1 ? "" : "s"} to revisit` : "Nothing to fix", attention: false };
+/** What a recording gave the path: moments still to practise (marked with a dot), all practised, or nothing. */
+function statusOf(s: SessionRecord, moments: { open: number; total: number }): { text: string; attention: boolean; fresh: boolean; practised: boolean } {
+  const base = { fresh: false, practised: false };
+  if (s.status === "processing") return { ...base, text: "Analysing", attention: true };
+  if (s.status === "needs_speaker") return hasPendingAudio(s.id) ? { ...base, text: "Pick your voice", attention: true } : { ...base, text: "Upload expired", attention: false };
+  if (s.status === "failed") return { ...base, text: "Couldn't analyse", attention: true };
+  if (moments.open) return { ...base, text: `${moments.open} moment${moments.open === 1 ? "" : "s"}, on your path`, attention: false, fresh: true };
+  if (moments.total) return { ...base, text: `${moments.total} moment${moments.total === 1 ? "" : "s"}`, attention: false, practised: true };
+  return { ...base, text: "Nothing to fix", attention: false };
+}
+
+/** "Today", "Yesterday", "This week", or the month, for grouping the library by when things were said. */
+function dayGroup(iso: string, now: Date): string {
+  const d = new Date(iso);
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return "This week";
+  return d.toLocaleDateString(undefined, { month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
 }
 
 async function Library() {
   const sessions = await listSessions(500);
+  // Visiting the library counts as having seen what's new (for "3 new since your last visit" on Today).
+  setAppState(RECORDINGS_SEEN_KEY, new Date().toISOString());
+  const ledger = await momentLedger();
+  const momentsOf = (id: string) => {
+    const mine = ledger.filter((m) => m.sessionId === id);
+    return { open: mine.filter((m) => !m.practised).length, total: mine.length };
+  };
+  const now = new Date();
   if (!sessions.length) {
     return (
       <div className="max-w-md">
@@ -47,13 +70,16 @@ async function Library() {
     );
   }
   const rows: RecordingRow[] = sessions.map((s) => {
-    const status = statusOf(s);
+    const status = statusOf(s, momentsOf(s.id));
     return {
       id: s.id,
       title: s.topic ?? "Untitled recording",
       kind: KIND[s.source],
       status: status.text,
       attention: status.attention,
+      fresh: status.fresh,
+      practised: status.practised,
+      group: dayGroup(s.createdAt, now),
       date: new Date(s.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       icon: s.source,
     };

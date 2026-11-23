@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isAuthorized, unauthorized } from "@/lib/auth";
-import { saveDrill } from "@/lib/db";
+import { markMomentPractised, saveDrill } from "@/lib/db";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
 import { withUsage } from "@/lib/usage";
@@ -35,6 +35,9 @@ export async function POST(request: NextRequest) {
     const lessonIndexRaw = form.get("lessonIndex");
     const lessonIndex = lessonIndexRaw === null || lessonIndexRaw === "" ? null : Number(lessonIndexRaw);
     const id = saveDrill({ sessionId, lessonIndex, text, score: result.scores.pronunciation, result });
+    // Saying a moment again counts as practising it (its recording loses its "not practised" dot).
+    const momentIndex = Number(form.get("momentIndex") ?? NaN);
+    if (sessionId && Number.isInteger(momentIndex)) markMomentPractised(sessionId, momentIndex);
     return Response.json({ id, ...result });
   } catch (err) {
     console.error("Drill scoring failed:", err);

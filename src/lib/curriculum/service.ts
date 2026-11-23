@@ -1,5 +1,5 @@
 import "server-only";
-import { getAppState, getChapterContentRow, getSession, latestPlan, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, saveStepProgress, setAppState } from "../db";
+import { getAppState, getChapterContentRow, getSession, latestPlan, listPractisedMoments, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, saveStepProgress, setAppState } from "../db";
 import { getLanguageModel } from "../llm";
 import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
 import { proposeGoal } from "./goals";
@@ -146,6 +146,17 @@ export interface PathChapter {
   href: string;
   /** "Easier after …" when a skill it builds on is still ahead on the path. */
   easierAfter: string | null;
+  /** Moments from the user's recordings that this chapter covers and they haven't practised yet. */
+  moments: MomentGroup | null;
+}
+
+/** A handful of moments shown together: how many, from how many recordings, and a couple as examples. */
+export interface MomentGroup {
+  count: number;
+  recordings: number;
+  /** The recording's title when they all come from one. */
+  from: string | null;
+  chips: string[];
 }
 
 export interface PathView {
@@ -155,6 +166,8 @@ export interface PathView {
   moment: { said: string; context: string | null; clip: string | null } | null;
   reason: string | null;
   recordings: number;
+  /** One-off slips that no chapter covers yet, practised one by one ("Quick fixes"). */
+  quick: (MomentGroup & { href: string }) | null;
 }
 
 export async function getPathView(): Promise<PathView> {
@@ -163,6 +176,7 @@ export async function getPathView(): Promise<PathView> {
   const graduated = new Set(plan?.graduated ?? []);
   const visible = (plan?.chapters ?? []).filter((c) => c.state !== "set_aside");
   const ahead = visible.filter((c) => c.state === "next" || c.state === "upcoming");
+  const open = (await momentLedger(plan)).filter((m) => !m.practised);
 
   const chapters: PathChapter[] = await Promise.all(
     visible.map(async (c) => {
@@ -182,9 +196,12 @@ export async function getPathView(): Promise<PathView> {
         total: c.steps.length,
         href: chapterHref(c.id),
         easierAfter: pre && c.state !== "done" ? (pre.title ?? stateOf.get(pre.skill)?.skill.action ?? null) : null,
+        moments: c.state === "done" ? null : groupOf(open.filter((m) => m.skill === c.skill && m.recency < CHAPTER_FROM_RECORDINGS)),
       } satisfies PathChapter;
     }),
   );
+  const onPath = new Set(visible.filter((c) => c.state !== "done").map((c) => c.skill));
+  const quick = groupOf(open.filter((m) => !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS));
 
   const current = visible.find((c) => c.state === "current");
   const currentState = current ? stateOf.get(current.skill) : undefined;
@@ -194,7 +211,78 @@ export async function getPathView(): Promise<PathView> {
     moment: currentState ? await momentFor(currentState) : null,
     reason: plan && plan.version > 1 ? plan.reason : null,
     recordings: model.recordings,
+    quick: quick ? { ...quick, href: QUICK_HREF } : null,
   };
+}
+
+// --- Moments on the path --------------------------------------------------------------------------
+
+export const QUICK_HREF = "/path/quick";
+/** Quick fixes look at the latest recordings only, so old one-off slips don't pile up. */
+const QUICK_FROM_RECORDINGS = 5;
+/** A chapter shows the moments on its skill from this many recent recordings (older ones are still covered by it). */
+const CHAPTER_FROM_RECORDINGS = 10;
+
+export interface MomentRef {
+  sessionId: string;
+  index: number;
+  skill: string;
+  wrong: string;
+  sessionTitle: string;
+  at: string;
+  practised: boolean;
+  /** Position among recordings with moments, newest first (0 = latest). */
+  recency: number;
+}
+
+/**
+ * Every moment in the user's recordings, and whether it's been practised: on its own (said again), or by finishing
+ * a chapter on its skill after the recording was made.
+ */
+export async function momentLedger(plan?: Plan | null): Promise<MomentRef[]> {
+  const sessions = (await listSessions(500)).filter((s) => s.status === "done" && s.report);
+  const practised = listPractisedMoments();
+  const finished = (plan === undefined ? latestPlan() : plan)?.chapters.filter((c) => c.state === "done" && c.finishedAt) ?? [];
+  const out: MomentRef[] = [];
+  let recency = 0;
+  for (const s of sessions) {
+    const moments = momentsFor(s.report!);
+    if (!moments.length) continue;
+    for (const m of moments) {
+      const viaChapter = finished.some((c) => c.skill === m.skill && c.finishedAt! > s.createdAt);
+      out.push({
+        sessionId: s.id,
+        index: m.index,
+        skill: m.skill,
+        wrong: m.choice.wrong,
+        sessionTitle: s.topic ?? "Untitled recording",
+        at: s.createdAt,
+        practised: viaChapter || practised.has(`${s.id}:${m.index}`),
+        recency,
+      });
+    }
+    recency++;
+  }
+  return out;
+}
+
+function groupOf(moments: MomentRef[]): MomentGroup | null {
+  if (!moments.length) return null;
+  const sessions = [...new Set(moments.map((m) => m.sessionId))];
+  const short = (t: string) => (t.split(/\s+/).length > 4 ? t.split(/\s+/).slice(0, 4).join(" ") + "…" : t);
+  return {
+    count: moments.length,
+    recordings: sessions.length,
+    from: sessions.length === 1 ? moments[0].sessionTitle : null,
+    chips: moments.slice(0, 2).map((m) => `“${short(m.wrong)}”`),
+  };
+}
+
+/** The next quick fix to practise, newest recording first, or null when there are none. */
+export async function nextQuickFix(): Promise<MomentRef | null> {
+  const { plan } = await getCurriculum();
+  const onPath = new Set((plan?.chapters ?? []).filter((c) => c.state !== "done" && c.state !== "set_aside").map((c) => c.skill));
+  return (await momentLedger(plan)).find((m) => !m.practised && !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS) ?? null;
 }
 
 /** The user's own moment behind a skill: what they said, what led up to it, and their clip if one was saved. */

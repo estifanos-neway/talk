@@ -36,6 +36,11 @@ export function RowLink({ href, icon, title, detail }: { href: string; icon: Rea
 }
 
 export const Icons = {
+  library: (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
+      <path d="M5 4v16M10 4v16M15 5l4 15" />
+    </svg>
+  ),
   meeting: (
     <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
       <circle cx="9" cy="8" r="3" />

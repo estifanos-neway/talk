@@ -363,6 +363,7 @@ function Retry({
       body.append("audio", wav, "retry.wav");
       body.append("text", target);
       body.append("sessionId", sessionId);
+      body.append("momentIndex", String(moment.index));
       const res = await fetch("/api/drills", { method: "POST", body });
       const json = await res.json();
       if (!res.ok)

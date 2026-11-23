@@ -11,9 +11,18 @@ export interface RecordingRow {
   date: string;
   icon: "meeting" | "practice" | "dictation";
   attention: boolean;
+  /** Has moments the user hasn't practised yet: marked with a dot. */
+  fresh: boolean;
+  /** Had moments, and all of them are practised. */
+  practised: boolean;
+  /** "Today", "Yesterday", "This week", or a month. */
+  group: string;
 }
 
-/** Searchable list of recordings. Each row opens one recording. */
+/**
+ * The library of everything Talk learns from, newest first and grouped by day. A dot marks recordings with moments
+ * not practised yet; each row says where its moments went. Searchable; each row opens one recording.
+ */
 export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => {
@@ -45,19 +54,27 @@ export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
         {query ? `${shown.length} of ${rows.length} recordings` : `${rows.length} recording${rows.length === 1 ? "" : "s"}`}
       </p>
       <ul className="min-h-0 flex-1 overflow-y-auto lg:pr-2">
-        {shown.map((r) => (
+        {shown.map((r, i) => (
           <li key={r.id}>
+            {(i === 0 || shown[i - 1].group !== r.group) && <p className={`mb-0.5 text-[12px] tracking-[0.08em] text-muted uppercase ${i === 0 ? "mt-1" : "mt-5"}`}>{r.group}</p>}
             <Link href={`/sessions/${r.id}`} className="group flex items-center gap-4 border-b border-line py-4">
               <Glyph kind={r.icon} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[18px] font-medium group-hover:underline group-hover:underline-offset-4">{r.title}</span>
                 <span className={`block truncate text-[14px] ${r.attention ? "text-olive" : "text-muted"}`}>
-                  {r.kind} · {r.status} · {r.date}
+                  {r.kind} · {r.status}
+                  {r.group === "Today" || r.group === "Yesterday" || r.group === "This week" ? "" : ` · ${r.date}`}
                 </span>
               </span>
-              <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
-                <path d="m1.5 1.5 5 5-5 5" />
-              </svg>
+              {r.fresh ? (
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-olive" aria-label="Not practised yet" />
+              ) : r.practised ? (
+                <span className="shrink-0 text-[13px] text-muted">✓ Practised</span>
+              ) : (
+                <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
+                  <path d="m1.5 1.5 5 5-5 5" />
+                </svg>
+              )}
             </Link>
           </li>
         ))}

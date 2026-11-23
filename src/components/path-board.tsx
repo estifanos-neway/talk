@@ -69,8 +69,7 @@ export function PathBoard({ view, desktopConnected }: { view: PathView; desktopC
           </div>
         )}
       </div>
-      <PathLevels key={selected.join(",")} chapters={chapters} quick={quick} />
-      {!desktopConnected && <MeetingsNote />}
+      <PathLevels key={selected.join(",")} chapters={chapters} quick={quick} note={desktopConnected ? undefined : <MeetingsNote />} />
     </>
   );
 }
@@ -86,11 +85,11 @@ function MeetingsNote() {
     return () => q.removeEventListener("change", update);
   }, []);
   return (
-    <p className="text-[14px] text-muted">
+    <>
       Want to record your meetings?{" "}
-      <Link href="/connect" className="text-ink underline underline-offset-4">
+      <Link href="/connect" className="whitespace-nowrap text-ink underline underline-offset-4">
         {phone ? "Connect your computer" : "Get the desktop app"}
       </Link>
-    </p>
+    </>
   );
 }

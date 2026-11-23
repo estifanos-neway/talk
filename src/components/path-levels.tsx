@@ -9,7 +9,7 @@ import type { MomentGroup, PathChapter, PathView } from "@/lib/curriculum/servic
  * progress ring; tap it to continue), then what's ahead in full colour, each open to start. Every moment from the
  * user's recordings sits in a chapter on its skill, or in one "Quick fixes" stop for one-off slips.
  */
-export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]; quick?: PathView["quick"] }) {
+export function PathLevels({ chapters, quick = null, note }: { chapters: PathChapter[]; quick?: PathView["quick"]; note?: React.ReactNode }) {
   const finished = chapters.filter((c) => c.state === "finished");
   const current = chapters.find((c) => c.state === "current");
   const ahead = chapters.filter((c) => c.state === "next" || c.state === "upcoming");
@@ -150,7 +150,7 @@ export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]
           {i === 0 ? (
             <span className="text-[15px] text-muted">
               More chapters appear as Talk hears more of you
-              <span className="block text-[13px]">Every meeting or practice adds to your path</span>
+              <span className="block text-[13px]">{note ?? "Every meeting or practice adds to your path"}</span>
             </span>
           ) : (
             <span />

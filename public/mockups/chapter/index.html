@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#FBFAF6" />
+<title>Chapter player</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; font-display: swap; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --olive-soft:#e6e7dc; --bad:#9c3d2e; --bad-soft:#f2dcd6; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.03em; line-height: 1.08; }
+.muted { color: var(--muted); }
+
+.page { height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding: 0 24px 24px; }
+@media (min-width: 1024px) { .page { max-width: 1240px; padding: 0 48px 40px; } }
+header { display: flex; align-items: center; justify-content: space-between; height: 72px; flex: none; }
+@media (min-width: 1024px) { header { height: 88px; } }
+.back { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.back a { width: 44px; height: 44px; margin-left: -12px; display: grid; place-items: center; border-radius: 50%; }
+.back span { font-size: 19px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.close { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
+
+/* Progress: one segment per step */
+.prog { display: flex; gap: 5px; flex: none; }
+.prog i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); transition: background .3s; }
+.prog i.d { background: var(--ink); }
+.prog i.n { background: var(--olive); }
+
+/* Layout: phone single column; desktop a painting beside the step */
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 22px; }
+@media (min-width: 1024px) { .stage { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 72px; padding-top: 36px; } }
+.side { display: none; }
+@media (min-width: 1024px) { .side { display: block; background: url("/art/sky-and-fields.png") 40% 50% / cover; border-radius: 4px; } }
+.step { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.step.on { display: flex; animation: in .35s ease; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .step.on { animation: none; } }
+.ask { font-size: clamp(30px, 8.5vw, 40px); margin: 0 0 6px; font-style: italic; }
+@media (min-width: 1024px) { .ask { font-size: 56px; } }
+.hint { font-size: 15px; color: var(--muted); margin: 0 0 22px; }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+@media (min-width: 1024px) { .body { justify-content: flex-start; padding-top: 18px; max-width: 560px; } }
+
+/* Bottom: feedback + a small round "next" arrow */
+.foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 64px; padding-top: 10px; }
+@media (min-width: 1024px) { .foot { max-width: 560px; } }
+.say-what { font-size: 15px; }
+.next { width: 60px; height: 60px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; flex: none; transition: transform .15s, opacity .2s; }
+.next:disabled { opacity: .18; cursor: default; }
+.next:not(:disabled):hover { transform: scale(1.05); }
+.ok { color: var(--olive); font-weight: 500; }
+
+/* Speech bubbles: the question (them) and your answer (you) */
+.bub { border-radius: 18px; padding: 14px 16px; max-width: 92%; }
+.bub.them { background: var(--tint); align-self: flex-start; border-bottom-left-radius: 6px; }
+.bub.you { background: var(--ink); color: #fff; align-self: flex-end; border-bottom-right-radius: 6px; width: 86%; }
+.bub.them:has(.player) { width: 92%; }
+.bub .who { font-size: 12px; opacity: .7; margin-bottom: 4px; }
+.bub .q { font-family: var(--serif); font-size: 20px; line-height: 1.25; letter-spacing: -0.015em; }
+.player { display: flex; align-items: center; gap: 12px; }
+.pbtn { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; flex: none; }
+.bub.them .pbtn { background: var(--ink); color: #fff; }
+.wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 30px; }
+.wave b { flex: 1; background: currentColor; opacity: .45; border-radius: 2px; }
+.wave b.p { opacity: 1; }
+.time { font-size: 13px; opacity: .7; min-width: 34px; text-align: right; }
+
+/* Choices */
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; border: 1.5px solid var(--line); border-radius: 14px; padding: 15px 16px; font-size: 18px; background: var(--paper); transition: border-color .15s, background .15s; }
+.choice:hover { border-color: var(--rule); }
+.choice .mk { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--rule); flex: none; display: grid; place-items: center; color: #fff; }
+.choice.right { border-color: var(--olive); background: var(--olive-soft); }
+.choice.right .mk { background: var(--olive); border-color: var(--olive); }
+.choice.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.choice.wrong .mk { background: var(--bad); border-color: var(--bad); }
+
+/* Ordering */
+.slots { display: flex; flex-direction: column; gap: 8px; }
+.slot { min-height: 54px; border-radius: 14px; border: 1.5px dashed var(--rule); display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 17px; color: var(--muted); }
+.slot.f { border-style: solid; border-color: var(--ink); color: var(--ink); background: var(--paper); }
+.slot.f.right { border-color: var(--olive); background: var(--olive-soft); }
+.slot .n { width: 24px; height: 24px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--muted); flex: none; }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 52px; }
+.tile { background: var(--ink); color: #fff; border-radius: 999px; padding: 11px 16px; font-size: 16px; }
+
+/* Speaking */
+.mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0; }
+.mic { width: 96px; height: 96px; border-radius: 50%; background: var(--olive); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 10px var(--olive-soft); transition: transform .15s; }
+.mic.rec { background: var(--bad); box-shadow: 0 0 0 10px var(--bad-soft); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 18px var(--bad-soft); } }
+@media (prefers-reduced-motion: reduce) { .mic.rec { animation: none; } }
+.live { display: flex; align-items: center; gap: 3px; height: 34px; }
+.live b { width: 4px; border-radius: 2px; background: var(--ink); height: 6px; transition: height .12s; }
+.cue { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.cue span { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--tint); color: var(--muted); }
+.cue span.hit { background: var(--olive-soft); color: var(--olive); }
+.result { display: flex; gap: 10px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 13px; font-size: 14px; background: var(--olive-soft); color: var(--olive); font-weight: 500; }
+.pill.meh { background: var(--tint); color: var(--muted); }
+.compare { display: flex; flex-direction: column; gap: 8px; }
+
+/* Done */
+.done-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 16px; }
+.big-token { width: 132px; height: 132px; border-radius: 50%; background: url("/art/sky-and-fields.png") 45% 70% / 360% auto; box-shadow: 0 0 0 8px var(--paper), 0 0 0 11px var(--olive); display: grid; place-items: center; color: #fff; animation: pop .6s cubic-bezier(.2,1.4,.4,1); }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .big-token { animation: none; } }
+.nextch { display: flex; align-items: center; gap: 14px; border-radius: 14px; background: var(--tint); padding: 12px 16px; text-align: left; margin-top: 8px; }
+.nextch .t { width: 44px; height: 44px; border-radius: 50%; background: url("/art/sky-and-fields.png") 62% 35% / 360% auto; flex: none; }
+
+/* Mock helper (not part of the design) */
+.jump { position: fixed; right: 10px; top: 14px; display: flex; gap: 2px; background: #292929; padding: 4px; border-radius: 999px; z-index: 50; opacity: .85; }
+.jump button { color: #cfccc4; font-size: 12px; width: 26px; height: 26px; border-radius: 50%; }
+.jump button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="back"><a href="/mockups/path-v2/index.html#d" aria-label="Back to your path"><svg width="11" height="19" viewBox="0 0 12 20" fill="none" stroke="#292929" stroke-width="1.7"><path d="m9.5 2-7.5 8 7.5 8"/></svg></a><span>Answer first, then explain</span></div>
+  </header>
+  <div class="prog" id="prog"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="stage">
+    <div style="display:flex;flex-direction:column;flex:1;min-height:0">
+
+      <!-- 1. Hear -->
+      <section class="step" data-step="0">
+        <h1 class="serif ask">Hear how it went.</h1>
+        <p class="hint">From Tuesday's stand-up</p>
+        <div class="body">
+          <div class="bub them"><div class="who">Your manager</div><div class="q">“Quick update, is anything blocking you?”</div></div>
+          <div class="bub you">
+            <div class="who">You</div>
+            <div class="player"><button class="pbtn" data-play="ans" aria-label="Play your answer"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><div class="wave" data-wave="ans"></div><span class="time">0:42</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="say-what muted" id="f0">Tap play</span><button class="next" disabled aria-label="Next">→</button></div>
+      </section>
+
+      <!-- 2. Spot -->
+      <section class="step" data-step="1">
+        <h1 class="serif ask">What did they wait for?</h1>
+        <p class="hint">Tap one</p>
+        <div class="body" id="spot">
+          <button class="choice" data-right="1"><span class="mk"></span>Whether you were blocked</button>
+          <button class="choice"><span class="mk"></span>More detail on the steps</button>
+          <button class="choice"><span class="mk"></span>When it will ship</button>
+        </div>
+        <div class="foot"><span class="say-what" id="f1"></span><button class="next" disabled aria-label="Next">→</button></div>
+      </section>
+
+      <!-- 3. Order -->
+      <section class="step" data-step="2">
+        <h1 class="serif ask">Put the answer first.</h1>
+        <p class="hint">Tap the pieces in order</p>
+        <div class="body">
+          <div class="slots" id="slots"><div class="slot"><span class="n">1</span></div><div class="slot"><span class="n">2</span></div><div class="slot"><span class="n">3</span></div></div>
+          <div class="tiles" id="tiles">
+            <button class="tile" data-i="1">We shortened the steps</button>
+            <button class="tile" data-i="0">Yes, the design review</button>
+            <button class="tile" data-i="2">and added a progress bar</button>
+          </div>
+        </div>
+        <div class="foot"><span class="say-what" id="f2"></span><button class="next" disabled aria-label="Next">→</button></div>
+      </section>
+
+      <!-- 4. Say it again -->
+      <section class="step" data-step="3">
+        <h1 class="serif ask">Now say it.</h1>
+        <p class="hint">Answer first, then the reason</p>
+        <div class="body">
+          <div class="bub them"><div class="who">Your manager</div><div class="q">“Quick update, is anything blocking you?”</div></div>
+          <div class="mic-wrap">
+            <button class="mic" data-mic="3" aria-label="Record"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <div class="live" data-live="3"></div>
+            <div class="cue" data-cue="3"><span>answer</span><span>reason</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="say-what" id="f3"></span><button class="next" disabled aria-label="Next">→</button></div>
+      </section>
+
+      <!-- 5. New question -->
+      <section class="step" data-step="4">
+        <h1 class="serif ask">A new one.</h1>
+        <p class="hint">Same idea, your own words</p>
+        <div class="body">
+          <div class="bub them">
+            <div class="who">A colleague</div>
+            <div class="player" style="margin-bottom:8px"><button class="pbtn" aria-label="Hear the question"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><div class="wave" data-wave="q2"></div></div>
+            <div class="q">“How's the signup work going? Anything slowing you down?”</div>
+          </div>
+          <div class="mic-wrap">
+            <button class="mic" data-mic="4" aria-label="Record"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <div class="live" data-live="4"></div>
+            <div class="cue" data-cue="4"><span>answer</span><span>reason</span></div>
+          </div>
+        </div>
+        <div class="foot"><span class="say-what" id="f4"></span><button class="next" disabled aria-label="Next">→</button></div>
+      </section>
+
+      <!-- 6. Checkpoint -->
+      <section class="step" data-step="5">
+        <h1 class="serif ask">One last check.</h1>
+        <p class="hint">No hints this time</p>
+        <div class="body">
+          <div class="bub them"><div class="who">Your team lead</div><div class="q">“Can we launch on Friday?”</div></div>
+          <div class="mic-wrap">
+            <button class="mic" data-mic="5" aria-label="Record"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <div class="live" data-live="5"></div>
+          </div>
+        </div>
+        <div class="foot"><span class="say-what" id="f5"></span><button class="next" disabled aria-label="Finish">→</button></div>
+      </section>
+
+      <!-- Done -->
+      <section class="step" data-step="6">
+        <div class="done-wrap">
+          <div class="big-token"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 12.5 4 4 8-9"/></svg></div>
+          <h1 class="serif ask" style="margin:8px 0 0">Chapter done.</h1>
+          <div class="result" style="justify-content:center">
+            <span class="pill">✓ Answer first</span><span class="pill">16 s, down from 42</span>
+          </div>
+          <p class="muted" style="margin:4px 0 0;font-size:15px;max-width:30ch">Talk will listen for it in your next meetings.</p>
+          <a class="nextch" href="/mockups/path-v2/index.html#d" style="color:inherit;text-decoration:none">
+            <span class="t"></span><span><span style="display:block;font-size:13px;color:var(--muted)">Next on your path</span><span style="font-size:17px">Drop the extra “more”</span></span>
+          </a>
+        </div>
+      </section>
+
+    </div>
+    <div class="side" aria-hidden="true"></div>
+  </div>
+</div>
+
+<nav class="jump" aria-label="Jump to step (mockup only)"></nav>
+
+<script>
+const steps = [...document.querySelectorAll(".step")];
+const prog = [...document.querySelectorAll("#prog i")];
+let cur = 0;
+function go(n) {
+  cur = Math.max(0, Math.min(steps.length - 1, n));
+  steps.forEach((s, i) => s.classList.toggle("on", i === cur));
+  prog.forEach((p, i) => { p.className = i < cur ? "d" : i === cur ? "n" : ""; });
+  document.querySelectorAll(".jump button").forEach((b, i) => b.setAttribute("aria-pressed", i === cur));
+  document.getElementById("prog").style.visibility = cur === steps.length - 1 ? "hidden" : "visible";
+  history.replaceState(null, "", "#" + (cur + 1));
+}
+const ready = (i, text, cls = "ok") => {
+  const f = document.getElementById("f" + i);
+  if (f) { f.textContent = text; f.className = "say-what " + cls; }
+  steps[i].querySelector(".next").disabled = false;
+};
+steps.forEach((s, i) => s.querySelector(".next")?.addEventListener("click", () => go(i + 1)));
+
+// Waveforms
+document.querySelectorAll("[data-wave]").forEach((w) => {
+  let seed = w.dataset.wave.length * 7;
+  for (let i = 0; i < 46; i++) { seed = (seed * 9301 + 49297) % 233280; const b = document.createElement("b"); b.style.height = 18 + (seed / 233280) * 82 + "%"; w.append(b); }
+});
+// 1. Play your answer: the bars fill as it "plays"
+document.querySelector('[data-play="ans"]').addEventListener("click", (e) => {
+  const bars = [...document.querySelectorAll('[data-wave="ans"] b')];
+  let k = 0;
+  const t = setInterval(() => { bars[k]?.classList.add("p"); k++; if (k >= bars.length) { clearInterval(t); ready(0, "40 seconds before the answer", "muted"); } }, 30);
+});
+// 2. Spot
+document.querySelectorAll("#spot .choice").forEach((c) => c.addEventListener("click", () => {
+  if (c.dataset.right) { c.classList.add("right"); c.querySelector(".mk").textContent = "✓"; ready(1, "Yes. It came last."); }
+  else { c.classList.add("wrong"); c.querySelector(".mk").textContent = "×"; setTimeout(() => { c.classList.remove("wrong"); c.querySelector(".mk").textContent = ""; }, 900); }
+}));
+// 3. Order
+const slots = [...document.querySelectorAll("#slots .slot")];
+let filled = 0;
+document.querySelectorAll("#tiles .tile").forEach((t) => t.addEventListener("click", () => {
+  if (+t.dataset.i !== filled) { t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], 240); return; }
+  slots[filled].classList.add("f", "right"); slots[filled].append(t.textContent); t.remove(); filled++;
+  if (filled === 3) ready(2, "Answer first, then the why.");
+}));
+// 4-6. Record (simulated)
+document.querySelectorAll("[data-mic]").forEach((m) => {
+  const i = +m.dataset.mic;
+  const live = document.querySelector(`[data-live="${i}"]`);
+  for (let k = 0; k < 18; k++) live.append(document.createElement("b"));
+  let t;
+  m.addEventListener("click", () => {
+    if (!m.classList.contains("rec")) {
+      m.classList.add("rec");
+      t = setInterval(() => live.querySelectorAll("b").forEach((b) => (b.style.height = 6 + Math.random() * 28 + "px")), 120);
+      const cue = document.querySelectorAll(`[data-cue="${i}"] span`);
+      cue.forEach((c, j) => setTimeout(() => c.classList.add("hit"), 900 + j * 900));
+    } else {
+      m.classList.remove("rec"); clearInterval(t);
+      live.querySelectorAll("b").forEach((b) => (b.style.height = "6px"));
+      ready(i, i === 5 ? "Answer first ✓" : i === 3 ? "Answer first ✓ · 16 s" : "Answer first ✓ · reason ✓");
+    }
+  });
+});
+// Mock jump bar
+const jump = document.querySelector(".jump");
+steps.forEach((_, i) => { const b = document.createElement("button"); b.textContent = i < 6 ? i + 1 : "✓"; b.onclick = () => go(i); jump.append(b); });
+go((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import path from "node:path";
 import { connection } from "next/server";
 import { dataPath, legacyDataPath } from "./paths";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "./types";
-import { EXTRACTOR_VERSION, extractObservations, type Observation } from "./curriculum/evidence";
+import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, type Observation } from "./curriculum/evidence";
 import type { Plan } from "./curriculum/planner";
 
 /**
@@ -125,6 +125,28 @@ function getDb(): DatabaseSync {
       updated_at TEXT NOT NULL,
       PRIMARY KEY (chapter_id, step_index)
     );
+
+    -- Every scored try at a spoken chapter step. The one the user moved on with is "kept": it's shown on the step
+    -- and joins the learner model as practice evidence (see src/lib/curriculum/judge.ts).
+    CREATE TABLE IF NOT EXISTS chapter_attempts (
+      id            TEXT PRIMARY KEY,
+      chapter_id    TEXT NOT NULL,
+      step_index    INTEGER NOT NULL,
+      skill         TEXT NOT NULL,
+      at            TEXT NOT NULL,
+      ok            INTEGER NOT NULL,
+      kept          INTEGER NOT NULL DEFAULT 0,
+      seconds       REAL NOT NULL,
+      opportunities REAL,
+      errors        REAL,
+      score         REAL,
+      result        TEXT NOT NULL,
+      -- Free speech only: the transcript and word scores, then (once kept) a short analysis of the whole answer, so
+      -- the take also counts for the user's other skills.
+      speech        TEXT,
+      report        TEXT
+    );
+    CREATE INDEX IF NOT EXISTS chapter_attempts_chapter ON chapter_attempts (chapter_id, step_index);
   `);
   // Added after the first release: speaker-picking data for uploaded recordings.
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
@@ -356,7 +378,7 @@ export async function listObservations(): Promise<Observation[]> {
     weight: number;
     examples: string;
   }[];
-  return rows.map((r) => ({
+  const fromRecordings: Observation[] = rows.map((r) => ({
     sessionId: r.session_id,
     skill: r.skill,
     at: r.at,
@@ -367,6 +389,31 @@ export async function listObservations(): Promise<Observation[]> {
     weight: r.weight,
     examples: JSON.parse(r.examples),
   }));
+  // Kept chapter tries: one "chapter" source per chapter, so a chapter never counts as a recording.
+  const kept = listKeptChapterAttempts();
+  const fromChapters: Observation[] = kept
+    .filter((a) => a.opportunities !== null || a.score !== null)
+    .map((a) => ({
+      sessionId: `chapter:${a.chapterId}`,
+      skill: a.skill,
+      at: a.at,
+      source: "chapter",
+      opportunities: a.opportunities,
+      errors: a.errors,
+      score: a.score,
+      weight: Math.round(Math.min(1, a.seconds / 30) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000,
+      examples: [],
+    }));
+  // A kept free answer's analysis also counts for the other skills it shows (grammar, words, sounds...), at the same
+  // half weight. Re-extracted on every read, like recordings, so rule changes apply to it too.
+  const fromAnswers: Observation[] = kept.flatMap((a) =>
+    a.report
+      ? extractObservations({ id: `chapter:${a.chapterId}`, createdAt: a.at, source: "practice", topic: null, report: a.report })
+          .filter((o) => o.skill !== a.skill)
+          .map((o) => ({ ...o, source: "chapter" as const, weight: Math.round((o.weight / PRACTICE_FACTOR) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000 }))
+      : [],
+  );
+  return [...fromRecordings, ...fromChapters, ...fromAnswers].sort((a, b) => a.at.localeCompare(b.at));
 }
 
 // --- Path ------------------------------------------------------------------------------------------
@@ -400,6 +447,75 @@ export function saveStepProgress(chapterId: string, stepIndex: number, result: u
        ON CONFLICT (chapter_id, step_index) DO UPDATE SET result = excluded.result, updated_at = excluded.updated_at`,
     )
     .run(chapterId, stepIndex, JSON.stringify(result ?? null), new Date().toISOString());
+}
+
+// --- Chapter attempts --------------------------------------------------------------------------------
+
+export interface ChapterAttemptRow {
+  id: string;
+  chapterId: string;
+  stepIndex: number;
+  skill: string;
+  at: string;
+  ok: boolean;
+  kept: boolean;
+  seconds: number;
+  opportunities: number | null;
+  errors: number | null;
+  score: number | null;
+  result: unknown;
+  speech?: unknown;
+  report?: SessionReport | null;
+}
+
+type AttemptDbRow = { id: string; chapter_id: string; step_index: number; skill: string; at: string; ok: number; kept: number; seconds: number; opportunities: number | null; errors: number | null; score: number | null; result: string; speech: string | null; report: string | null };
+const toAttempt = (r: AttemptDbRow): ChapterAttemptRow => ({
+  id: r.id,
+  chapterId: r.chapter_id,
+  stepIndex: r.step_index,
+  skill: r.skill,
+  at: r.at,
+  ok: Boolean(r.ok),
+  kept: Boolean(r.kept),
+  seconds: r.seconds,
+  opportunities: r.opportunities,
+  errors: r.errors,
+  score: r.score,
+  result: JSON.parse(r.result),
+  speech: r.speech ? JSON.parse(r.speech) : null,
+  report: r.report ? (JSON.parse(r.report) as SessionReport) : null,
+});
+
+export function insertChapterAttempt(a: Omit<ChapterAttemptRow, "id" | "at" | "kept" | "report">): string {
+  const id = crypto.randomUUID();
+  getDb()
+    .prepare(
+      "INSERT INTO chapter_attempts (id, chapter_id, step_index, skill, at, ok, kept, seconds, opportunities, errors, score, result, speech) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
+    )
+    .run(id, a.chapterId, a.stepIndex, a.skill, new Date().toISOString(), a.ok ? 1 : 0, a.seconds, a.opportunities, a.errors, a.score, JSON.stringify(a.result), a.speech ? JSON.stringify(a.speech) : null);
+  return id;
+}
+
+export function setChapterAttemptReport(id: string, report: SessionReport) {
+  getDb().prepare("UPDATE chapter_attempts SET report = ? WHERE id = ?").run(JSON.stringify(report), id);
+}
+
+export function getChapterAttempt(id: string): ChapterAttemptRow | null {
+  const row = getDb().prepare("SELECT * FROM chapter_attempts WHERE id = ?").get(id) as AttemptDbRow | undefined;
+  return row ? toAttempt(row) : null;
+}
+
+/** Marks the attempt the user moved on with; any earlier kept attempt at the same step is replaced. */
+export function keepChapterAttempt(id: string) {
+  const a = getChapterAttempt(id);
+  if (!a) return;
+  const d = getDb();
+  d.prepare("UPDATE chapter_attempts SET kept = 0 WHERE chapter_id = ? AND step_index = ?").run(a.chapterId, a.stepIndex);
+  d.prepare("UPDATE chapter_attempts SET kept = 1 WHERE id = ?").run(id);
+}
+
+export function listKeptChapterAttempts(): ChapterAttemptRow[] {
+  return (getDb().prepare("SELECT * FROM chapter_attempts WHERE kept = 1 ORDER BY at ASC").all() as AttemptDbRow[]).map(toAttempt);
 }
 
 export function getChapterContentRow<T>(chapterId: string): T | null {

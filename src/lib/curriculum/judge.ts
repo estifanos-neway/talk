@@ -1,4 +1,5 @@
 import type { ScoredWord } from "../align";
+import { paceScore } from "./evidence";
 
 /**
  * How a spoken attempt in the chapter player is judged, from the speech service's numbers. Pure, so the rules are
@@ -15,7 +16,21 @@ export interface AttemptResult {
   /** Read-aloud: the scored words, to mark the ones that need work. */
   words?: ScoredWord[];
   seconds: number;
+  /**
+   * What this attempt says about the skill, in the same units as evidence from recordings (rate: chances and
+   * mistakes; score: 0-100). A kept attempt joins the learner model as weaker, practice-only evidence.
+   */
+  evidence: Evidence | null;
 }
+
+export interface Evidence {
+  opportunities: number | null;
+  errors: number | null;
+  score: number | null;
+}
+
+const rate = (opportunities: number, errors: number): Evidence | null => (opportunities > 0 ? { opportunities, errors: Math.min(errors, opportunities), score: null } : null);
+const scored = (score: number): Evidence => ({ opportunities: null, errors: null, score: Math.max(0, Math.min(100, Math.round(score))) });
 
 /** Read aloud: clear enough overall, nothing skipped, and the words being practised said clearly. */
 export const READ_PASS = 70;
@@ -45,13 +60,21 @@ export function judgeRead(
     say: ok ? "Clear and complete." : r.scores.completeness < 80 ? "A few words went missing. Try again." : "Tap a marked word to hear it, then try again.",
     words: r.words,
     seconds,
+    evidence: rate(focusWords.filter((f) => said.some((w) => clean(w.word) === f)).length, weakFocus.length),
   };
 }
 
 /** Free speech, judged by an AI against the chapter's cues (structure, grammar, word choice). */
-export function judgeRubric(r: { cues: { label: string; heard: boolean }[]; ok: boolean; tip: string }, cues: string[], seconds: number): AttemptResult {
+export function judgeRubric(
+  r: { cues: { label: string; heard: boolean }[]; ok: boolean; tip: string },
+  cues: string[],
+  seconds: number,
+  kind: "rate" | "score" = "rate",
+): AttemptResult {
   const hits = cues.filter((c) => r.cues.find((x) => x.label.toLowerCase() === c.toLowerCase())?.heard);
   const ok = r.ok && hits.length === cues.length;
+  // How much of the technique was there: the share of cues heard, at most half when the answer missed the point.
+  const fraction = Math.min(cues.length ? hits.length / cues.length : 1, r.ok ? 1 : 0.5);
   return {
     ok,
     hits,
@@ -61,6 +84,7 @@ export function judgeRubric(r: { cues: { label: string; heard: boolean }[]; ok: 
     ],
     say: ok ? "That's it." : r.tip || "Nearly. Try once more.",
     seconds,
+    evidence: kind === "rate" ? rate(1, Math.round((1 - fraction) * 100) / 100) : scored(40 + 60 * fraction),
   };
 }
 
@@ -76,6 +100,7 @@ export function judgeWords(words: ScoredWord[], targets: string[], seconds: numb
     pills: [{ text: `${clear.length} of ${targets.length} words, clear`, good: ok }],
     say: !used.length ? "Try to use one of your words." : ok ? "Clear." : `“${used.find((t) => !clear.includes(t))}” needs another go.`,
     seconds,
+    evidence: rate(used.length, used.length - clear.length),
   };
 }
 
@@ -94,9 +119,11 @@ export function judgeFluency(
   const pills: AttemptResult["pills"] = [{ text: `${Math.round(seconds)} s`, good: true }];
   let ok: boolean;
   let say: string;
+  let evidence: Evidence | null;
   switch (skillId) {
     case "flu.pace":
       ok = wpm >= 105 && wpm <= 165;
+      evidence = scored(paceScore(wpm));
       pills.push({ text: `${wpm} words a minute`, good: ok });
       say = ok ? "A pace people can follow." : wpm > 165 ? "Still quick. Breathe between points." : "A little slow. Let it flow.";
       break;
@@ -104,23 +131,27 @@ export function judgeFluency(
       ok = r.hesitations !== null ? r.hesitations <= Math.max(3, Math.floor(3 * minutes)) : pauses <= Math.max(3, Math.floor(3 * minutes));
       pills.push({ text: r.hesitations === null ? `${pauses} long pause${pauses === 1 ? "" : "s"}` : `${r.hesitations} “um”${r.hesitations === 1 ? "" : "s"}`, good: ok });
       say = ok ? "Calm and clean." : "Pause silently instead of saying “um”.";
+      evidence = r.hesitations === null ? null : rate(spoken, r.hesitations);
       break;
     case "flu.pausing":
       // About two long pauses a minute is fine; short answers get the same allowance, not a stricter one.
       ok = pauses <= Math.max(2, Math.floor(2 * minutes));
       pills.push({ text: `${pauses} long pause${pauses === 1 ? "" : "s"}`, good: ok });
       say = ok ? "You kept it moving." : `${pauses} long pauses. Keep talking through the gaps.`;
+      evidence = rate(spoken, pauses);
       break;
     default:
       ok = r.fluencyScore >= 70;
       pills.push({ text: ok ? "✓ Smooth" : "A bit choppy", good: ok });
       say = ok ? "Smooth runs." : "Try longer runs between pauses.";
+      evidence = scored(r.fluencyScore);
   }
   if (spoken < 8) {
     ok = false;
     say = "Say a bit more this time.";
+    evidence = null;
   }
-  return { ok, hits: [], pills, say, seconds };
+  return { ok, hits: [], pills, say, seconds, evidence };
 }
 
 const clean = (w: string) => w.toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9']/g, "");

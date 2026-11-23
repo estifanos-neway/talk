@@ -88,7 +88,9 @@ function progressByChapter(): Record<string, ChapterProgress> {
     const p = (out[row.chapterId] ??= { done: [], lastActivity: null, checkpointPassed: false });
     p.done.push(row.stepIndex);
     if (!p.lastActivity || row.updatedAt > p.lastActivity) p.lastActivity = row.updatedAt;
-    if ((row.result as { checkpointPassed?: boolean } | null)?.checkpointPassed) p.checkpointPassed = true;
+    const r = row.result as { checkpointPassed?: boolean; checkpointKept?: boolean } | null;
+    if (r?.checkpointPassed) p.checkpointPassed = true;
+    if (r?.checkpointKept) p.checkpointKept = true;
   }
   return out;
 }
@@ -134,6 +136,8 @@ export interface PathChapter {
   line: string;
   state: "finished" | "current" | "next" | "upcoming";
   mastered: boolean;
+  /** Finished by keeping a last-check score below the bar: it comes back soon. */
+  kept: boolean;
   /** Steps done and total, for the current chapter's ring. */
   done: number;
   total: number;
@@ -172,6 +176,7 @@ export async function getPathView(): Promise<PathView> {
         line: c.line ?? (s ? chapterLine(s) : ""),
         state: c.state === "done" ? "finished" : c.state === "current" ? "current" : c.state === "next" ? "next" : "upcoming",
         mastered: graduated.has(c.skill),
+        kept: c.outcome === "kept",
         done: progress[c.id]?.done.length ?? 0,
         total: c.steps.length,
         href: chapterHref(c.id),
@@ -229,8 +234,18 @@ export interface ChapterPlayerView {
   source: string | null;
   steps: PlayerStep[];
   done: number[];
+  /** What was kept at each finished step, shown when the user goes back to it. */
+  results: Record<number, SavedStep>;
   checkpointPassed: boolean;
   state: Chapter["state"];
+}
+
+/** A finished step's kept result. */
+export interface SavedStep {
+  ok: boolean;
+  pills?: { text: string; good: boolean }[];
+  say?: string;
+  hits?: string[];
 }
 
 /** A chapter on the path that can be played (finished and set-aside ones can be replayed too). */
@@ -256,6 +271,7 @@ export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | 
     source: clip ? await sourceOf(clip.url) : null,
     steps: playerSteps(chapter, content),
     done: p?.done ?? [],
+    results: Object.fromEntries(listStepProgress().filter((r) => r.chapterId === id).map((r) => [r.stepIndex, savedStep(r.result)])),
     checkpointPassed: p?.checkpointPassed ?? false,
     state: chapter.state,
   };
@@ -270,7 +286,17 @@ export async function chapterStep(id: string, index: number): Promise<{ step: Pl
   return step ? { step, skill: found.chapter.skill, rule: content.rule } : null;
 }
 
-/** Saves a finished step. The checkpoint only counts when the server scored it as passed. */
+function savedStep(raw: unknown): SavedStep {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    ok: Boolean(r.ok ?? r.checkpointPassed),
+    pills: Array.isArray(r.pills) ? (r.pills as SavedStep["pills"]) : undefined,
+    say: typeof r.say === "string" ? r.say : undefined,
+    hits: Array.isArray(r.hits) ? (r.hits as string[]) : undefined,
+  };
+}
+
+/** Saves a finished step. The checkpoint's outcome comes from the server-scored attempt the user kept. */
 export function saveChapterStep(id: string, index: number, result: Record<string, unknown>) {
   saveStepProgress(id, index, result);
 }
@@ -279,11 +305,12 @@ export function saveChapterStep(id: string, index: number, result: Record<string
  * After the last step: re-reads the curriculum (a passed checkpoint finishes the chapter and rebuilds the path) and
  * returns what's next on the path.
  */
-export async function finishChapter(id: string): Promise<{ finished: boolean; next: { id: string; title: string; line: string; href: string } | null }> {
+export async function finishChapter(id: string): Promise<{ finished: boolean; kept: boolean; next: { id: string; title: string; line: string; href: string } | null }> {
   const { plan, progress } = await getCurriculum();
   const finished = Boolean(progress[id]?.checkpointPassed);
+  const kept = !finished && Boolean(progress[id]?.checkpointKept);
   const next = plan?.chapters.find((c) => c.state === "current" && c.id !== id) ?? plan?.chapters.find((c) => c.state === "next" && c.id !== id);
-  return { finished, next: next ? { id: next.id, title: titleOf(next), line: next.line ?? "", href: chapterHref(next.id) } : null };
+  return { finished, kept, next: next ? { id: next.id, title: titleOf(next), line: next.line ?? "", href: chapterHref(next.id) } : null };
 }
 
 async function sourceOf(clipUrl: string): Promise<string | null> {

@@ -90,8 +90,15 @@ export function buildModel(observations: Observation[], prefs: Preferences = NO_
   const bySkill = new Map<string, Observation[]>();
   for (const o of observations) bySkill.set(o.skill, [...(bySkill.get(o.skill) ?? []), o]);
   const states = SKILL_LIST.map((s) => skillState(s, (bySkill.get(s.id) ?? []).sort((a, b) => a.at.localeCompare(b.at)), prefs, now));
-  return { states, topIssues: pickTopIssues(states), recordings: new Set(observations.map((o) => o.sessionId)).size };
+  return { states, topIssues: pickTopIssues(states), recordings: new Set(real(observations).map((o) => o.sessionId)).size };
 }
+
+/**
+ * Evidence from real recordings only. Kept chapter tries move the estimates (as weaker evidence), but they never count
+ * as recordings: they can't flag or clear an issue on their own, refresh the path, or show up as "in 3 of your last 5
+ * recordings".
+ */
+const real = (obs: Observation[]) => obs.filter((o) => o.source !== "chapter");
 
 /** The three highest-priority issues, keeping one place for the top default issue when the user has a focus. */
 export function pickTopIssues(states: SkillState[], count = 3): SkillState[] {
@@ -191,26 +198,26 @@ const GOAL_BOOST = { 1: 1.25, 2: 1.6, 3: 2 } as const;
 const ACCENT_OK_DAMPING = 0.15;
 
 function skillState(s: Skill, obs: Observation[], prefs: Preferences, now: Date): SkillState {
-  const recordings = new Set(obs.map((o) => o.sessionId)).size;
-  const days = new Set(obs.map((o) => o.at.slice(0, 10))).size;
-  const opportunities = obs.reduce((n, o) => n + (o.opportunities ?? 0), 0);
-  const errors = obs.reduce((n, o) => n + (o.errors ?? 0), 0);
-  const recent = obs.slice(-5);
+  const fromRecordings = real(obs);
+  const recordings = new Set(fromRecordings.map((o) => o.sessionId)).size;
+  const days = new Set(fromRecordings.map((o) => o.at.slice(0, 10))).size;
+  const opportunities = fromRecordings.reduce((n, o) => n + (o.opportunities ?? 0), 0);
+  const errors = fromRecordings.reduce((n, o) => n + (o.errors ?? 0), 0);
+  const recent = fromRecordings.slice(-5);
   const persistence = recent.length ? recent.filter((o) => isBad(s, o)).length / recent.length : 0;
-  const examples = obs
-    .slice()
-    .reverse()
+  // Examples from real recordings first (they have the user's voice); slips caught in kept chapter answers after them.
+  const examples = [...fromRecordings.slice().reverse(), ...obs.filter((o) => o.source === "chapter").reverse()]
     .flatMap((o) => o.examples.map((e) => ({ ...e, sessionId: o.sessionId, at: o.at })))
     .slice(0, 6);
   const base = { skill: s, recordings, days, opportunities, errors, persistence, examples, lastSeen: obs.at(-1)?.at ?? null };
 
   if (!s.measured) return { ...base, status: "unmeasured", estimate: null, low: null, high: null, trend: null, priority: 0, defaultPriority: 0 };
-  if (!obs.length) return { ...base, status: "no_evidence", estimate: null, low: null, high: null, trend: null, priority: 0, defaultPriority: 0 };
+  if (!fromRecordings.length) return { ...base, status: "no_evidence", estimate: null, low: null, high: null, trend: null, priority: 0, defaultPriority: 0 };
 
   const estimateWith = s.kind === "rate" ? rateEstimate : scoreEstimate;
   const long = estimateWith(s, obs, now, HALF_LIFE_DAYS);
   const status = statusOverTime(s, obs, now, estimateWith);
-  const trend = trendFor(s, obs, long);
+  const trend = trendFor(s, fromRecordings, long);
 
   let defaultPriority = 0;
   if (status === "issue" || status === "watch") {
@@ -242,9 +249,10 @@ function statusOverTime(
     const seen = obs.slice(0, i + 1);
     const at = i === obs.length - 1 ? now : new Date(obs[i].at);
     const e = estimateWith(s, seen, at, HALF_LIFE_DAYS);
-    const recordings = new Set(seen.map((o) => o.sessionId)).size;
-    const days = new Set(seen.map((o) => o.at.slice(0, 10))).size;
-    const evidence = s.kind === "rate" ? seen.reduce((n, o) => n + (o.opportunities ?? 0), 0) : recordings;
+    const seenReal = real(seen);
+    const recordings = new Set(seenReal.map((o) => o.sessionId)).size;
+    const days = new Set(seenReal.map((o) => o.at.slice(0, 10))).size;
+    const evidence = s.kind === "rate" ? seenReal.reduce((n, o) => n + (o.opportunities ?? 0), 0) : recordings;
     const enough = recordings >= MIN_RECORDINGS && days >= MIN_DAYS && evidence >= s.minEvidence;
     const clearlyBad = s.kind === "rate" ? e.low > s.flagAt : e.high < s.flagAt;
     // Fine = under the lower line, and clearly under the flag line. (Requiring the whole range under the lower line

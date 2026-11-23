@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getLanguageModel } from "../llm";
 import { assessPronunciation, assessScripted } from "../speech/azure";
 import { countHesitations } from "../speech/fillers";
+import type { PronunciationResult } from "../types";
 import { withUsage } from "../usage";
 import { judgeFluency, judgeRead, judgeRubric, judgeWords, type AttemptResult } from "./judge";
 import type { PlayerStep } from "./player";
@@ -22,18 +23,29 @@ const Rubric = z.object({
   tip: z.string().describe("If not ok: one short, friendly instruction for the next try, under 10 words. Else empty."),
 });
 
-export async function scoreAttempt(step: PlayerStep, skillId: string, rule: string, pcm: Buffer, seconds: number): Promise<AttemptResult> {
+/** A free answer's transcript and word scores, kept with the try so a kept take can be analysed for other skills. */
+export interface AttemptSpeech {
+  prompt: string;
+  pronunciation: PronunciationResult;
+}
+
+export async function scoreAttempt(step: PlayerStep, skillId: string, rule: string, pcm: Buffer, seconds: number): Promise<{ result: AttemptResult; speech: AttemptSpeech | null }> {
   if (step.ui.type !== "speak") throw new Error("This step isn't spoken.");
-  const { score, cues } = step.ui;
-  return withUsage({ activity: "practice" }, async () => {
+  const { score } = step.ui;
+  let speech: AttemptSpeech | null = null;
+  const result = await withUsage({ activity: "practice" }, async () => {
+    const { cues } = step.ui as Extract<PlayerStep["ui"], { type: "speak" }>;
     if (score.mode === "read") {
       const r = await assessScripted(pcm, score.text);
       if (!r.words.length || !r.recognizedText) throw new NotHeard();
-      return judgeRead(r, score.focus, seconds);
+      const judged = judgeRead(r, score.focus, seconds);
+      // Reading a given sentence says something about sounds, not about grammar, word choice or answers.
+      return SKILLS_BY_ID.get(skillId)?.axis === "pronunciation" ? judged : { ...judged, evidence: null };
     }
 
     const heard = await assessPronunciation(pcm);
     if (!heard.transcript.trim()) throw new NotHeard();
+    speech = { prompt: score.prompt, pronunciation: heard };
 
     if (score.mode === "words") return judgeWords(heard.words, score.words, seconds);
     if (score.mode === "fluency") {
@@ -54,6 +66,7 @@ They were asked: "${score.prompt}"
 They said: "${heard.transcript}"
 For each cue, say whether the answer clearly did it: ${cues.map((c) => `"${c}"`).join(", ") || "(none)"}.`,
     });
-    return judgeRubric(verdict, cues, seconds);
+    return judgeRubric(verdict, cues, seconds, skill?.kind ?? "rate");
   });
+  return { result, speech };
 }

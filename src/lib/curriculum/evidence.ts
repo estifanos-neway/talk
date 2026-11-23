@@ -19,12 +19,18 @@ export interface EvidenceExample {
   detail?: string;
 }
 
+/** Where evidence came from: a recording, or a kept try in a path chapter (weaker, practice-only evidence). */
+export type ObservationSource = SessionSource | "chapter";
+
+/** Chapter tries are prompted and short, so they count for half of a practice recording of the same length. */
+export const CHAPTER_EVIDENCE_FACTOR = 0.5;
+
 export interface Observation {
   sessionId: string;
   skill: string;
   /** When the recording was made (ISO). */
   at: string;
-  source: SessionSource;
+  source: ObservationSource;
   /** rate skills: chances to make the mistake, and mistakes made. */
   opportunities: number | null;
   errors: number | null;
@@ -49,7 +55,8 @@ const UNCLEAR_BELOW = 60;
 const GRAMMAR_WORDS_REVIEWED = 400;
 const WORDS_PER_CLAUSE = 8;
 /** Read-aloud and practice recordings are easier than real conversations, so they count for less. */
-const SOURCE_FACTOR: Record<SessionSource, number> = { meeting: 1, practice: 0.8, dictation: 0.8 };
+export const PRACTICE_FACTOR = 0.8;
+const SOURCE_FACTOR: Record<SessionSource, number> = { meeting: 1, practice: PRACTICE_FACTOR, dictation: 0.8 };
 const CONSONANTS = new Set(["p", "b", "t", "d", "k", "g", "f", "v", "th", "dh", "s", "z", "sh", "zh", "ch", "jh", "m", "n", "ng", "l", "r"]);
 
 export function extractObservations(rec: RecordingForEvidence): Observation[] {

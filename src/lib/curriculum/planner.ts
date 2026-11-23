@@ -24,6 +24,8 @@ const SWAP_MARGIN = 1.5;
 const ABANDON_AFTER_DAYS = 10;
 /** After a chapter is finished, its skill stays off the path this long while real recordings show if it stuck. */
 const REST_DAYS = 14;
+/** When the user moved on with a score below the bar, the skill rests only briefly before coming back. */
+const KEPT_REST_DAYS = 3;
 /** Short reviews after a chapter is finished: days after the chapter, then after each review. */
 const REVIEW_AFTER_DAYS = [3, 7, 21];
 /** Mastered: this many real recordings after the chapter, over at least this many days, (nearly) all clean. */
@@ -63,6 +65,8 @@ export interface Chapter {
   review: boolean;
   createdAt: string;
   finishedAt?: string;
+  /** How it ended: the last check passed, or the user kept a score below the bar and moved on. */
+  outcome?: "passed" | "kept";
 }
 
 export interface Plan {
@@ -83,6 +87,8 @@ export interface ChapterProgress {
   /** When the user last did a step in it. */
   lastActivity: string | null;
   checkpointPassed: boolean;
+  /** The user kept a last-check score below the bar and moved on. The chapter ends, and comes back sooner. */
+  checkpointKept?: boolean;
 }
 
 export type ReplanTrigger = "first" | "recordings" | "user" | "preferences" | "chapter_done";
@@ -96,7 +102,7 @@ export function replanTrigger(
 ): ReplanTrigger | null {
   if (!plan) return model.recordings > 0 ? "first" : null;
   const current = plan.chapters.find((c) => c.state === "current");
-  if (current && progress[current.id]?.checkpointPassed) return "chapter_done";
+  if (current && (progress[current.id]?.checkpointPassed || progress[current.id]?.checkpointKept)) return "chapter_done";
   if (!current && plan.chapters.some((c) => c.state === "next")) return "chapter_done";
   if (userAsked === "preferences") return "preferences";
   if (userAsked) return "user";
@@ -132,8 +138,11 @@ export function buildPlan(
     const p = progress[prevCurrent.id];
     const idleDays = p?.lastActivity ? (now.getTime() - new Date(p.lastActivity).getTime()) / 86_400_000 : (now.getTime() - new Date(prevCurrent.createdAt).getTime()) / 86_400_000;
     if (p?.checkpointPassed) {
-      kept.push({ ...prevCurrent, state: "done", finishedAt: at });
+      kept.push({ ...prevCurrent, state: "done", finishedAt: at, outcome: "passed" });
       reasons.push(`finished ${label(prevCurrent.skill)}`);
+    } else if (p?.checkpointKept) {
+      kept.push({ ...prevCurrent, state: "done", finishedAt: at, outcome: "kept" });
+      reasons.push(`moved on from ${label(prevCurrent.skill)}; it comes back soon`);
     } else if (idleDays > ABANDON_AFTER_DAYS) {
       kept.push({ ...prevCurrent, state: "set_aside" });
       reasons.push(`set ${label(prevCurrent.skill)} aside for now`);
@@ -144,7 +153,9 @@ export function buildPlan(
 
   // Skills just finished rest for a while: the next real recordings show whether the change stuck, and if not they
   // come back as a short review.
-  const resting = kept.filter((c) => c.state === "done" && now.getTime() - new Date(c.finishedAt ?? c.createdAt).getTime() < REST_DAYS * 86_400_000);
+  const resting = kept.filter(
+    (c) => c.state === "done" && now.getTime() - new Date(c.finishedAt ?? c.createdAt).getTime() < (c.outcome === "kept" ? KEPT_REST_DAYS : REST_DAYS) * 86_400_000,
+  );
   const taken = new Set<string>([...(current ? [current.skill] : []), ...resting.map((c) => c.skill)]);
   const ahead: Chapter[] = [];
   const newChapter = (s: SkillState, why: string): Chapter => ({
@@ -241,7 +252,8 @@ function finishedBySkill(history: Chapter[]): Map<string, Chapter[]> {
 /** Real-speech evidence for a skill since a date: how many recordings, over how many days, and how many were bad. */
 export function evidenceAfter(observations: Observation[], skillId: string, since: string): { recordings: number; days: number; bad: number } {
   const skill = SKILLS_BY_ID.get(skillId);
-  const obs = observations.filter((o) => o.skill === skillId && o.at > since && (o.opportunities ?? 1) > 0);
+  // Mastery needs real speech: kept chapter tries don't count here.
+  const obs = observations.filter((o) => o.skill === skillId && o.source !== "chapter" && o.at > since && (o.opportunities ?? 1) > 0);
   if (!skill || !obs.length) return { recordings: 0, days: 0, bad: 0 };
   const times = obs.map((o) => new Date(o.at).getTime());
   const bad = obs.filter((o) => (skill.kind === "score" ? (o.score ?? 100) < skill.flagAt : (o.errors ?? 0) / (o.opportunities || 1) > skill.flagAt)).length;

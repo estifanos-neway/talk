@@ -1,12 +1,13 @@
 import { isAuthorized, unauthorized } from "@/lib/auth";
-import { chapterStep, saveChapterStep } from "@/lib/curriculum/service";
+import { insertChapterAttempt } from "@/lib/db";
+import { chapterStep } from "@/lib/curriculum/service";
 import { NotHeard, scoreAttempt } from "@/lib/curriculum/scoring";
 import { decodeAudio } from "@/lib/speech/decode";
 
 /**
  * Scores one spoken attempt in a chapter step. Multipart form: audio (any format, at most 75 s) and step (its index).
- * What to score against comes from the stored chapter, never from the browser. A passed checkpoint is saved here, so
- * only a real pass can finish a chapter.
+ * What to score against comes from the stored chapter, never from the browser. Every try is stored with its id; the
+ * one the user moves on with is kept (see the steps route), so a step's result can only come from a real score.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/attempt">) {
   if (!isAuthorized(request)) return unauthorized();
@@ -29,9 +30,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   if (decoded.durationSec > 75) return Response.json({ error: "Keep it under a minute." }, { status: 400 });
 
   try {
-    const result = await scoreAttempt(found.step, found.skill, found.rule, decoded.pcm, decoded.durationSec);
-    if (found.step.checkpoint && result.ok) saveChapterStep(id, index, { checkpointPassed: true, pills: result.pills });
-    return Response.json(result);
+    const { result, speech } = await scoreAttempt(found.step, found.skill, found.rule, decoded.pcm, decoded.durationSec);
+    const stored = { ...result, words: undefined };
+    const attemptId = insertChapterAttempt({
+      chapterId: id,
+      stepIndex: index,
+      skill: found.skill,
+      ok: result.ok,
+      seconds: decoded.durationSec,
+      opportunities: result.evidence?.opportunities ?? null,
+      errors: result.evidence?.errors ?? null,
+      score: result.evidence?.score ?? null,
+      result: stored,
+      speech,
+    });
+    return Response.json({ ...result, attemptId });
   } catch (err) {
     if (err instanceof NotHeard) return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });
     console.error("Chapter attempt scoring failed:", err);

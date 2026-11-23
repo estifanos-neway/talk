@@ -10,11 +10,14 @@ import { PathLevels } from "./path-levels";
  * (each with what's left), and the stops. Selecting goals filters the path to the chapters and slips that serve them;
  * with none selected, everything shows.
  */
+const OTHER = "__everything_else";
+
 export function PathBoard({ view }: { view: PathView }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const skillsOf = (ids: string[]) => new Set(view.goals.filter((g) => ids.includes(g.id)).flatMap((g) => g.skills));
-  const active = selected.length ? skillsOf(selected) : null;
-  const fits = (skill: string) => !active || active.has(skill);
+  // Skills no goal claims still get practised: they sit under one extra "Everything else" chip.
+  const claimed = new Set(view.goals.flatMap((g) => g.skills));
+  const inChip = (id: string, skill: string) => (id === OTHER ? !claimed.has(skill) : (view.goals.find((g) => g.id === id)?.skills.includes(skill) ?? false));
+  const fits = (skill: string) => !selected.length || selected.some((id) => inChip(id, skill));
 
   const chapters = view.chapters.filter((c) => c.state === "finished" || fits(c.skill));
   const quickMoments = view.quickMoments.filter((m) => fits(m.skill));
@@ -23,9 +26,10 @@ export function PathBoard({ view }: { view: PathView }) {
   const done = view.recentMoments.filter((m) => m.practised && fits(m.skill)).length;
 
   // What's left for one goal: its open moments, plus its chapters that have no moments (like pace or pauses).
-  const toGo = (skills: Set<string>) =>
-    view.recentMoments.filter((m) => !m.practised && skills.has(m.skill)).length +
-    view.chapters.filter((c) => c.state !== "finished" && skills.has(c.skill) && !c.moments).length;
+  const toGo = (id: string) =>
+    view.recentMoments.filter((m) => !m.practised && inChip(id, m.skill)).length +
+    view.chapters.filter((c) => c.state !== "finished" && inChip(id, c.skill) && !c.moments).length;
+  const chips = [...view.goals.map((g) => ({ id: g.id, text: g.text })), ...(view.goals.length && toGo(OTHER) ? [{ id: OTHER, text: "Everything else" }] : [])];
 
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
@@ -40,11 +44,11 @@ export function PathBoard({ view }: { view: PathView }) {
             </span>
           )}
         </div>
-        {view.goals.length > 0 && (
+        {chips.length > 0 && (
           <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:-mx-8 sm:w-[calc(100%+4rem)] sm:px-8 lg:mx-0 lg:w-full lg:px-0" role="group" aria-label="Filter by goal">
-            {view.goals.map((g) => {
+            {chips.map((g) => {
               const on = selected.includes(g.id);
-              const left = toGo(new Set(g.skills));
+              const left = toGo(g.id);
               return (
                 <button
                   key={g.id}

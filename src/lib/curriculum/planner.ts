@@ -85,14 +85,20 @@ export interface ChapterProgress {
   checkpointPassed: boolean;
 }
 
-export type ReplanTrigger = "first" | "recordings" | "user" | "chapter_done";
+export type ReplanTrigger = "first" | "recordings" | "user" | "preferences" | "chapter_done";
 
 /** Whether the path should be rebuilt now. */
-export function replanTrigger(plan: Plan | null, model: LearnerModel, progress: Record<string, ChapterProgress>, userAsked = false): ReplanTrigger | null {
+export function replanTrigger(
+  plan: Plan | null,
+  model: LearnerModel,
+  progress: Record<string, ChapterProgress>,
+  userAsked: boolean | "preferences" = false,
+): ReplanTrigger | null {
   if (!plan) return model.recordings > 0 ? "first" : null;
   const current = plan.chapters.find((c) => c.state === "current");
   if (current && progress[current.id]?.checkpointPassed) return "chapter_done";
   if (!current && plan.chapters.some((c) => c.state === "next")) return "chapter_done";
+  if (userAsked === "preferences") return "preferences";
   if (userAsked) return "user";
   if (model.recordings - plan.recordings >= REPLAN_AFTER) return "recordings";
   // An empty path (not enough evidence yet) checks again after every new recording.
@@ -407,7 +413,14 @@ function whyText(s: SkillState): string {
 
 function reasonFor(trigger: ReplanTrigger, reasons: string[], chapters: Chapter[]): string {
   if (trigger === "first") return chapters.length ? "Your first path, built from your recordings so far." : "Not enough recordings yet to build a path.";
-  const lead = trigger === "user" ? "Refreshed with your new recording" : trigger === "chapter_done" ? "Chapter finished" : `Refreshed after ${REPLAN_AFTER} new recordings`;
+  const lead =
+    trigger === "user"
+      ? "Refreshed with your new recording"
+      : trigger === "preferences"
+        ? "Updated for your goals and focus"
+        : trigger === "chapter_done"
+          ? "Chapter finished"
+          : `Refreshed after ${REPLAN_AFTER} new recordings`;
   return reasons.length ? `${lead}: ${reasons.join("; ")}.` : `${lead}; nothing needed to change.`;
 }
 

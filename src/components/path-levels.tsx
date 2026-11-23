@@ -64,7 +64,7 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
             </span>
             <Line>
               {current.line}
-              {current.total ? ` · step ${Math.min(current.done + 1, current.total)} of ${current.total}` : ""}
+              {current.total ? (current.done ? ` · ${current.done} of ${current.total} steps done` : ` · ${current.total} short steps`) : ""}
             </Line>
           </Link>
         </div>
@@ -85,6 +85,26 @@ export function PathLevels({ chapters }: { chapters: PathChapter[] }) {
               {c.state === "next" ? " · next" : ""}
             </Line>
           </Link>
+        </div>
+      ),
+    });
+
+  // A short path explains itself: faded stops for what's still to come.
+  const placeholders = Math.max(0, 3 - ahead.length);
+  for (let i = 0; i < placeholders; i++)
+    rows.push({
+      key: `more-${i}`,
+      node: (
+        <div className="grid grid-cols-[64px_1fr] items-center gap-4" aria-hidden={i > 0}>
+          <span className="h-10 w-10 justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper" />
+          {i === 0 ? (
+            <span className="text-[15px] text-muted">
+              More chapters appear as Talk hears more of you
+              <span className="block text-[13px]">Every meeting or practice adds to your path</span>
+            </span>
+          ) : (
+            <span />
+          )}
         </div>
       ),
     });

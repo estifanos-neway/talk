@@ -29,7 +29,7 @@ export function getPreferences(): Preferences {
 /** Saving preferences re-weights the path, so the next read refreshes it. Progress is never touched. */
 export function setPreferences(prefs: Preferences) {
   setAppState(PREFERENCES_KEY, JSON.stringify(prefs));
-  requestReplan();
+  setAppState(REPLAN_REQUESTED_KEY, "preferences");
 }
 
 /**
@@ -69,12 +69,13 @@ export async function getCurriculum(at?: Date): Promise<Curriculum> {
   const model = buildModel(observations, preferences, now);
   const progress = progressByChapter();
   let plan = latestPlan();
-  const userAsked = getAppState(REPLAN_REQUESTED_KEY) === "1";
+  const requested = getAppState(REPLAN_REQUESTED_KEY);
+  const userAsked = requested === "preferences" ? "preferences" : requested === "1";
   const trigger = replanTrigger(plan, model, progress, userAsked);
   if (trigger) {
     plan = buildPlan(model, plan, progress, trigger, now, observations);
     savePlan(plan);
-    if (userAsked) setAppState(REPLAN_REQUESTED_KEY, "0");
+    if (requested && requested !== "0") setAppState(REPLAN_REQUESTED_KEY, "0");
   }
   return { model, plan, progress, preferences };
 }

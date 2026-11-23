@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Chapter fixes</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --olive-soft:#e6e7dc; --bad:#9c3d2e; --bad-soft:#f2dcd6; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e0; color: var(--ink); font: 16px/1.45 var(--sans); padding: 28px; }
+.row { display: flex; gap: 28px; flex-wrap: wrap; }
+.label { font-size: 15px; font-weight: 600; margin: 0 0 10px; max-width: 390px; }
+.label span { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 24px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); }
+header { height: 72px; display: flex; align-items: center; justify-content: space-between; flex: none; }
+header .t { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 500; }
+.menu { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); }
+.menu s + s { width: 16px; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.035em; line-height: 1.06; }
+h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
+.hint { font-size: 15px; color: var(--muted); margin: 0; }
+
+/* 1. Progress bar */
+.prog { display: flex; gap: 5px; align-items: center; }
+.prog i { flex: 1; height: 7px; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
+.prog i.d { background: var(--ink); box-shadow: none; }
+.prog i.c { height: 11px; border-radius: 6px; background: var(--olive); box-shadow: none; }
+.stepof { font-size: 13px; color: var(--muted); margin-top: 10px; display: flex; justify-content: space-between; }
+.stepof b { color: var(--ink); font-weight: 600; }
+.donetag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--tint); border-radius: 999px; padding: 4px 10px; color: var(--ink); }
+
+.bub { background: var(--tint); border-radius: 18px 18px 18px 6px; padding: 14px 16px; margin-top: 26px; }
+.bub .who { font-size: 12px; color: var(--muted); }
+.bub .q { font-family: var(--serif); font-size: 20px; line-height: 1.25; letter-spacing: -.015em; }
+
+/* 2. Result */
+.result { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.score { display: flex; align-items: flex-end; gap: 22px; }
+.num { display: flex; flex-direction: column; align-items: center; }
+.num b { font-family: var(--serif); font-size: 84px; line-height: .9; font-weight: 450; letter-spacing: -.04em; }
+.num span { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.num.you b { color: var(--bad); }
+.vs { font-family: var(--serif); font-size: 34px; color: var(--rule); padding-bottom: 26px; }
+.dots { display: flex; gap: 7px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.dots i.over { background: var(--bad); }
+.dots i.ok { background: var(--ink); }
+.verdict { font-size: 16px; font-weight: 600; }
+.choices { display: flex; gap: 10px; width: 100%; margin-top: auto; }
+.choices button { flex: 1; height: 56px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.again { background: var(--paper); border: 1.5px solid var(--ink); color: var(--ink); }
+.keep { background: var(--ink); border: 0; color: #fff; }
+.ctrls { margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 36px; padding-bottom: 8px; }
+.ctl { border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.ctl.again { width: 84px; height: 84px; background: var(--paper); color: var(--ink); border: 0; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 9px var(--tint); }
+.ctl.keep { width: 84px; height: 84px; background: var(--ink); color: #fff; border: 0; display: flex; gap: 2px; align-items: center; justify-content: center; }
+.ctl.keep .kn { font-family: var(--serif); font-size: 30px; line-height: 1; }
+.small { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+/* 3. Path */
+.path { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; }
+.stop { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; min-height: 82px; position: relative; }
+.stop::before { content: ""; position: absolute; left: 31px; top: 0; bottom: 0; border-left: 2px dashed var(--line); z-index: 0; }
+.stop:first-child::before { top: 50%; }
+.stop:last-child::before { bottom: 50%; }
+.tok { width: 48px; height: 48px; border-radius: 50%; justify-self: center; position: relative; z-index: 1; background: url("/art/sky-and-fields.png") 40% 60% / 360% auto; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line); }
+.tok.big { width: 64px; height: 64px; box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--olive); }
+.tok .tick { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 11px; box-shadow: 0 0 0 3px var(--paper); }
+.tok.empty { background: var(--paper); box-shadow: none; border: 2px dashed var(--rule); display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+.stop .tt { font-size: 18px; }
+.stop .ln { font-size: 13px; color: var(--muted); }
+.stop.just .tt { font-family: var(--serif); font-size: 24px; letter-spacing: -.02em; }
+.notice { background: var(--tint); border-radius: 16px; padding: 14px 16px; }
+.notice .tt { font-family: var(--serif); font-size: 21px; line-height: 1.15; letter-spacing: -.02em; }
+.notice p { margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+.notice .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 14px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.or { font-size: 13px; color: var(--muted); }
+
+/* 4. Recording: blobs that swell and wobble with your voice */
+.micstage { position: relative; width: 300px; height: 300px; margin: 40px auto 0; display: grid; place-items: center; }
+.blob { position: absolute; width: 96px; height: 96px; border-radius: 50%; background: var(--bad); will-change: transform, border-radius; }
+.blob.b1 { opacity: .22; animation: morph 2.6s ease-in-out infinite; }
+.blob.b2 { opacity: .14; animation: morph 3.4s ease-in-out infinite reverse; }
+.blob.b3 { opacity: .08; animation: morph 4.2s ease-in-out infinite; }
+@keyframes morph {
+  0%,100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  25% { border-radius: 58% 42% 55% 45% / 45% 58% 42% 55%; }
+  50% { border-radius: 42% 58% 45% 55% / 58% 42% 58% 42%; }
+  75% { border-radius: 55% 45% 40% 60% / 50% 55% 45% 50%; }
+}
+.spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); opacity: 0; }
+.micbtn { position: relative; width: 96px; height: 96px; border-radius: 50%; background: var(--bad); display: grid; place-items: center; color: #fff; z-index: 2; }
+.rectime { text-align: center; font-size: 15px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+
+.foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; min-height: 64px; }
+.arrow { width: 60px; height: 60px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; border: 0; }
+.arrow.off { opacity: .2; }
+.link { font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 5px; background: none; border: 0; padding: 12px 0; color: var(--ink); }
+.mutedline { font-size: 15px; color: var(--muted); }
+.mic { width: 84px; height: 84px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; margin: 18px auto 0; box-shadow: 0 0 0 9px var(--tint2); }
+.miclabel { text-align: center; font-size: 13px; color: var(--muted); margin-top: 14px; }
+.cap { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.ghost { width: 60px; height: 60px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--ink); border: 0; }
+
+.sc { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.big { font-family: var(--serif); font-size: 96px; line-height: .9; color: var(--bad); letter-spacing: -.04em; }
+.cap2 { font-size: 15px; color: var(--muted); text-align: center; }
+.cap2 b { color: var(--ink); font-weight: 600; }
+.bigdots { display: flex; gap: 12px; margin-top: 8px; }
+.bigdots i { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); }
+.bigdots i.over { background: var(--bad); }
+.meter { width: 100%; margin-top: 4px; }
+.track { position: relative; height: 14px; border-radius: 7px; background: var(--tint2); }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--bad); }
+.tick { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--ink); }
+.ticklab { position: absolute; top: 24px; transform: translateX(-50%); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.row2 { display: flex; align-items: baseline; gap: 10px; }
+.row2 .big { font-size: 72px; }
+</style></head><body><div class="row"><div><p class="label">A · One number<span>Just your number, big. The target is one small line under it.</span></p><div class="phone">
+<header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
+<div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
+<h1 class="serif">One last check.</h1>
+<div class="sc"><div class="big">5</div><div class="cap2">long pauses · aim for <b>2 or fewer</b></div></div>
+<button class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="miclabel">Tap to try again</div>
+<div class="foot"><button class="link">Keep this score</button><button class="arrow off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div></div><div><p class="label">B · Dots only<span>One dot per pause: black up to the target, red past it. For big numbers like pace, it falls back to A.</span></p><div class="phone">
+<header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
+<div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
+<h1 class="serif">One last check.</h1>
+<div class="sc"><div class="bigdots"><i></i><i></i><i class="over"></i><i class="over"></i><i class="over"></i></div><div class="cap2">5 long pauses · <b>2</b> is fine</div></div>
+<button class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="miclabel">Tap to try again</div>
+<div class="foot"><button class="link">Keep this score</button><button class="arrow off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div></div><div><p class="label">C · A bar<span>Your number, and a bar that fills past the target mark.</span></p><div class="phone">
+<header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
+<div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
+<h1 class="serif">One last check.</h1>
+<div class="sc" style="align-items:stretch"><div class="row2"><span class="big">5</span><span class="cap2">long pauses</span></div>
+<div class="meter"><div class="track"><div class="fill" style="width:83%"></div><div class="tick" style="left:33%"></div><span class="ticklab" style="left:33%">aim: 2</span></div></div></div>
+<button class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="miclabel">Tap to try again</div>
+<div class="foot"><button class="link">Keep this score</button><button class="arrow off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div></div></div></body></html>

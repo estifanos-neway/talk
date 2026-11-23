@@ -65,13 +65,22 @@ async function Connect() {
               ["Paste the key", <path key="k" d="M15 7a4 4 0 1 1-3.9 5H4v3H2v-5h9.1A4 4 0 0 1 15 7Z" />],
               ["Join a call", <path key="c" d="M3 6h12v12H3zM15 10l6-3v10l-6-3" />],
             ].map(([label, icon], i) => (
-              <li key={i} className="flex flex-col items-center gap-2">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-tint">
+              <li key={i} className="relative flex flex-col items-center gap-2">
+                <span className="relative grid h-12 w-12 place-items-center rounded-full bg-tint">
                   <svg width="20" height="20" viewBox="0 0 24 24" className="fill-none stroke-ink stroke-[1.7]" aria-hidden>
                     {icon}
                   </svg>
+                  <span className="absolute -top-1 -left-1 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white" aria-hidden>
+                    {i + 1}
+                  </span>
                 </span>
                 <span className="text-[13px] leading-tight">{label}</span>
+                {/* Steps, in order: a chevron leads from each to the next. */}
+                {i < 2 && (
+                  <svg width="10" height="16" viewBox="0 0 10 16" className="absolute top-4 -right-1.5 translate-x-1/2 fill-none stroke-rule stroke-[1.6]" aria-hidden>
+                    <path d="m2 2 6 6-6 6" />
+                  </svg>
+                )}
               </li>
             ))}
           </ol>

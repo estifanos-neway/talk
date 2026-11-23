@@ -168,6 +168,8 @@ export interface PathView {
   recordings: number;
   /** One-off slips that no chapter covers yet, practised one by one ("Quick fixes"). */
   quick: (MomentGroup & { href: string }) | null;
+  /** How far along: moments from recent recordings practised, and still to go. */
+  progress: { done: number; toGo: number } | null;
 }
 
 export async function getPathView(): Promise<PathView> {
@@ -176,7 +178,10 @@ export async function getPathView(): Promise<PathView> {
   const graduated = new Set(plan?.graduated ?? []);
   const visible = (plan?.chapters ?? []).filter((c) => c.state !== "set_aside");
   const ahead = visible.filter((c) => c.state === "next" || c.state === "upcoming");
-  const open = (await momentLedger(plan)).filter((m) => !m.practised);
+  const ledger = await momentLedger(plan);
+  const open = ledger.filter((m) => !m.practised);
+  const recent = ledger.filter((m) => m.recency < CHAPTER_FROM_RECORDINGS);
+  const recentProgress = recent.length ? { done: recent.filter((m) => m.practised).length, toGo: recent.filter((m) => !m.practised).length } : null;
 
   const chapters: PathChapter[] = await Promise.all(
     visible.map(async (c) => {
@@ -212,6 +217,7 @@ export async function getPathView(): Promise<PathView> {
     reason: plan && plan.version > 1 ? plan.reason : null,
     recordings: model.recordings,
     quick: quick ? { ...quick, href: QUICK_HREF } : null,
+    progress: recentProgress,
   };
 }
 

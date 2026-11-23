@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { PrimaryLink } from "@/components/gallery";
 import { AudioClip } from "@/components/audio-clip";
 import { PathLevels } from "@/components/path-levels";
+import { ProgressRing } from "@/components/progress-ring";
 import { getPathView } from "@/lib/curriculum/service";
 
 export default function PathPage() {
@@ -20,7 +21,10 @@ async function Path() {
     <div className="screen flex flex-col gap-4 pt-1 lg:grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <div className="flex flex-col items-start gap-2">
-          <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">Your path.</h1>
+          <div className="flex w-full items-center justify-between gap-3">
+            <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">Your path.</h1>
+            {view.progress && <ProgressRing {...view.progress} />}
+          </div>
           {view.goal && (
             <span className="flex items-center gap-2 rounded-full bg-tint py-1.5 pr-3 pl-2 text-[14px]">
               <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>

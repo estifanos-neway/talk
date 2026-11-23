@@ -30,10 +30,11 @@ async function Today() {
   // One way to learn: "Practise next" opens the path's next stop (a chapter, or quick fixes). The library is separate.
   const path = await getPathView();
   const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
+  // Always the path first: its current stop is at the front, ready to tap.
   const practise = current
-    ? { href: current.href, detail: current.moments ? `${current.title} · ${current.moments.count} moment${current.moments.count === 1 ? "" : "s"}` : current.title }
+    ? { href: "/path", detail: current.moments ? `${current.title} · ${current.moments.count} moment${current.moments.count === 1 ? "" : "s"}` : current.title }
     : path.quick
-      ? { href: path.quick.href, detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"}` }
+      ? { href: "/path", detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"}` }
       : { href: "/practice", detail: "Talk for two minutes about anything" };
   const seen = getAppState(RECORDINGS_SEEN_KEY);
   const done = sessions.filter((s) => s.status === "done");

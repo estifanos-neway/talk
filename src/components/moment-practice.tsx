@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { alignToSentence, type ScoredWord } from "@/lib/align";
 import { formatSeconds, useRecorder } from "@/lib/audio/use-recorder";
 import type { Moment } from "@/lib/moments";
@@ -505,6 +506,13 @@ function Done({
   moment: Moment;
   nextHref: string | null;
 }) {
+  // Reaching the end counts as practising it, with or without a scored retry. "Next" waits for it to be saved, so the
+  // path never sends you back to the moment you just finished.
+  const router = useRouter();
+  const saved = useRef<Promise<unknown> | null>(null);
+  useEffect(() => {
+    saved.current = fetch(`/api/sessions/${sessionId}/moments/${moment.index}`, { method: "POST" }).catch(() => {});
+  }, [sessionId, moment.index]);
   return (
     <>
       <Heading first="One step" second="clearer." />
@@ -517,6 +525,11 @@ function Done({
           {nextHref ? (
             <Link
               href={nextHref}
+              onClick={async (e) => {
+                e.preventDefault();
+                await saved.current;
+                router.push(nextHref);
+              }}
               className="inline-flex min-h-12 items-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e]"
             >
               Next moment

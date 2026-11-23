@@ -19,7 +19,7 @@ export function PathBoard({ view }: { view: PathView }) {
   const inChip = (id: string, skill: string) => (id === OTHER ? !claimed.has(skill) : (view.goals.find((g) => g.id === id)?.skills.includes(skill) ?? false));
   const fits = (skill: string) => !selected.length || selected.some((id) => inChip(id, skill));
 
-  const chapters = view.chapters.filter((c) => c.state === "finished" || fits(c.skill));
+  const chapters = view.chapters.filter((c) => fits(c.skill));
   const quickMoments = view.quickMoments.filter((m) => fits(m.skill));
   const quickGroup = groupOf(quickMoments);
   const quick = view.quick && quickGroup ? { ...view.quick, ...quickGroup } : null;

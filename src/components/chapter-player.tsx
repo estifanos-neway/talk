@@ -715,8 +715,8 @@ function Speak({
             </div>
           </div>
         ))}
-      {/* The question, score and mic sit together, centred on the screen with room around them. */}
-      <div className="flex flex-col items-center gap-5 pt-3">
+      {/* The question stays near the top; the score and mic share the space under it, centred in it. */}
+      <div className="flex min-h-[260px] flex-1 flex-col items-center justify-center gap-4 py-4">
         {shown?.measure && !recording && !scoring && (
           <MeasureView m={shown.measure} ok={shown.ok} />
         )}
@@ -819,30 +819,14 @@ function Speak({
 }
 
 /** The one number that matters against its target, big: 5 / 2, with dots for small counts. */
-function MeasureView({
-  m,
-  ok,
-}: {
-  m: NonNullable<AttemptResult["measure"]>;
-  ok: boolean;
-}) {
+function MeasureView({ m, ok }: { m: NonNullable<AttemptResult["measure"]>; ok: boolean }) {
   return (
-    <div
-      className="step-in flex flex-col items-center gap-2"
-      aria-label={`${m.value} ${m.label}, aim for ${m.target} ${m.targetLabel}`}
-    >
-      <b
-        className={`serif text-[60px] leading-[0.95] font-[450] tracking-[-0.04em] ${ok ? "text-olive" : "text-bad"}`}
-      >
-        {m.value}
-      </b>
-      <span className="text-center text-[14px] text-muted">
-        {m.label} · aim for{" "}
-        <b className="font-semibold text-ink">
-          {m.target} {m.targetLabel}
-        </b>
+    <p className="step-in text-center text-[16px] text-muted">
+      <b className={`text-[20px] font-semibold ${ok ? "text-olive" : "text-bad"}`}>{m.value}</b> {m.label} · aim for{" "}
+      <span className="font-medium text-ink">
+        {m.target} {m.targetLabel}
       </span>
-    </div>
+    </p>
   );
 }
 

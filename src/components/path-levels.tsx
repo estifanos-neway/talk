@@ -150,10 +150,12 @@ export function PathLevels({ chapters, quick = null, note }: { chapters: PathCha
           {i === 0 ? (
             <span className="text-[15px] text-muted">
               More chapters appear as Talk hears more of you
-              <Link href="/practice" className="mt-2 mb-1.5 inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-[14px] text-white">
-                <span className="h-2 w-2 rounded-full bg-white" aria-hidden />
-                Talk for two minutes
-              </Link>
+              <span className="mt-2.5 mb-2 block">
+                <Link href="/practice" className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-[14px] text-white">
+                  <span className="h-2 w-2 rounded-full bg-white" aria-hidden />
+                  Talk for two minutes
+                </Link>
+              </span>
               <span className="block text-[13px]">{note ?? "Every meeting or practice adds to your path"}</span>
             </span>
           ) : (

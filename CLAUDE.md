@@ -2,8 +2,6 @@
 
 # Talk: project guide
 
-**Picking this up in a new session? Read `docs/HANDOFF.md` first:** current state, conventions and the next task.
-
 A speaking coach that learns from how you actually speak: meetings (via a desktop app), dictation and practice sessions.
 The web app always shows the user's current level, goals, focus areas, lessons and practice, updated after every recording.
 

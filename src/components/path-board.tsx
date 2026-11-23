@@ -41,7 +41,7 @@ export function PathBoard({ view }: { view: PathView }) {
           )}
         </div>
         {view.goals.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by goal">
+          <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:-mx-8 sm:w-[calc(100%+4rem)] sm:px-8 lg:mx-0 lg:w-full lg:px-0" role="group" aria-label="Filter by goal">
             {view.goals.map((g) => {
               const on = selected.includes(g.id);
               const left = toGo(new Set(g.skills));

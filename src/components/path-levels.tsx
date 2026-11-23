@@ -68,7 +68,6 @@ export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]
               {current.moments ? momentsLine(current.moments) : current.line}
               {current.total ? (current.done ? ` · ${current.done} of ${current.total} steps done` : ` · ${current.total} short steps`) : ""}
             </Line>
-            {current.moments && <Chips group={current.moments} />}
           </Link>
         </div>
       ),
@@ -113,7 +112,6 @@ export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]
             <Line>
               {quick.count} one-off slip{quick.count === 1 ? "" : "s"} from {quick.from ? quick.from : `your last ${quick.recordings} recordings`}
             </Line>
-            {lead && <Chips group={quick} />}
           </Link>
         </div>
       ),
@@ -179,21 +177,6 @@ export function PathLevels({ chapters, quick = null }: { chapters: PathChapter[]
 
 function momentsLine(g: MomentGroup): string {
   return `${g.count} moment${g.count === 1 ? "" : "s"} from ${g.from ?? `${g.recordings} recordings`}`;
-}
-
-/** A couple of the user's own slips, as small chips under the current stop. */
-function Chips({ group }: { group: MomentGroup }) {
-  const more = group.count - group.chips.length;
-  return (
-    <span className="mt-2 flex flex-wrap gap-1.5">
-      {group.chips.map((c) => (
-        <span key={c} className="max-w-full truncate rounded-full bg-tint px-2.5 py-1 text-[13px]">
-          {c}
-        </span>
-      ))}
-      {more > 0 && <span className="rounded-full bg-tint px-2.5 py-1 text-[13px] text-muted">+{more}</span>}
-    </span>
-  );
 }
 
 function Title({ children, lines = 2 }: { children: React.ReactNode; lines?: 2 | 3 }) {

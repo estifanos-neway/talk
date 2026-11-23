@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Chapter fixes</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --olive-soft:#e6e7dc; --bad:#9c3d2e; --bad-soft:#f2dcd6; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e0; color: var(--ink); font: 16px/1.45 var(--sans); padding: 28px; }
+.row { display: flex; gap: 28px; flex-wrap: wrap; }
+.label { font-size: 15px; font-weight: 600; margin: 0 0 10px; max-width: 390px; }
+.label span { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 24px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); }
+header { height: 72px; display: flex; align-items: center; justify-content: space-between; flex: none; }
+header .t { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 500; }
+.menu { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); }
+.menu s + s { width: 16px; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.035em; line-height: 1.06; }
+h1 { font-size: 38px; font-style: italic; margin: 22px 0 6px; }
+.hint { font-size: 15px; color: var(--muted); margin: 0; }
+
+/* 1. Progress bar */
+.prog { display: flex; gap: 5px; align-items: center; }
+.prog i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.prog i.d { background: #bdbab2; }
+.prog i.c { height: 9px; background: var(--ink); border-radius: 5px; }
+.stepof { font-size: 13px; color: var(--muted); margin-top: 10px; display: flex; justify-content: space-between; }
+.stepof b { color: var(--ink); font-weight: 600; }
+.donetag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--tint); border-radius: 999px; padding: 4px 10px; color: var(--ink); }
+
+.bub { background: var(--tint); border-radius: 18px 18px 18px 6px; padding: 14px 16px; margin-top: 26px; }
+.bub .who { font-size: 12px; color: var(--muted); }
+.bub .q { font-family: var(--serif); font-size: 20px; line-height: 1.25; letter-spacing: -.015em; }
+
+/* 2. Result */
+.result { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.score { display: flex; align-items: flex-end; gap: 22px; }
+.num { display: flex; flex-direction: column; align-items: center; }
+.num b { font-family: var(--serif); font-size: 84px; line-height: .9; font-weight: 450; letter-spacing: -.04em; }
+.num span { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.num.you b { color: var(--bad); }
+.vs { font-family: var(--serif); font-size: 34px; color: var(--rule); padding-bottom: 26px; }
+.dots { display: flex; gap: 7px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.dots i.over { background: var(--bad); }
+.dots i.ok { background: var(--ink); }
+.verdict { font-size: 16px; font-weight: 600; }
+.choices { display: flex; gap: 10px; width: 100%; margin-top: auto; }
+.choices button { flex: 1; height: 56px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.again { background: var(--paper); border: 1.5px solid var(--ink); color: var(--ink); }
+.keep { background: var(--ink); border: 0; color: #fff; }
+.small { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+/* 3. Path */
+.path { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; }
+.stop { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; min-height: 82px; position: relative; }
+.stop::before { content: ""; position: absolute; left: 31px; top: 0; bottom: 0; border-left: 2px dashed var(--line); z-index: 0; }
+.stop:first-child::before { top: 50%; }
+.stop:last-child::before { bottom: 50%; }
+.tok { width: 48px; height: 48px; border-radius: 50%; justify-self: center; position: relative; z-index: 1; background: url("/art/sky-and-fields.png") 40% 60% / 360% auto; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line); }
+.tok.big { width: 64px; height: 64px; box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--olive); }
+.tok .tick { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 11px; box-shadow: 0 0 0 3px var(--paper); }
+.tok.empty { background: var(--paper); box-shadow: none; border: 2px dashed var(--rule); display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+.stop .tt { font-size: 18px; }
+.stop .ln { font-size: 13px; color: var(--muted); }
+.stop.just .tt { font-family: var(--serif); font-size: 24px; letter-spacing: -.02em; }
+.notice { background: var(--tint); border-radius: 16px; padding: 14px 16px; }
+.notice .tt { font-family: var(--serif); font-size: 21px; line-height: 1.15; letter-spacing: -.02em; }
+.notice p { margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+.notice .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 14px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.or { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="row">
+
+  <!-- 1 -->
+  <div>
+    <p class="label">1 · Where am I?<span>The current step is thick and black, finished steps are pale, steps ahead are lighter still. "Step 2 of 5" under it, plus a "Done" tag when you're back on a finished step.</span></p>
+    <div class="phone">
+      <header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
+      <div class="prog"><i class="d"></i><i class="c"></i><i class="d"></i><i class="d"></i><i></i></div>
+      <div class="stepof"><span><b>Step 2</b> of 5</span><span class="donetag">✓ Done before</span></div>
+      <h1 class="serif">Tell it in 60 seconds.</h1>
+      <p class="hint">Keep talking through the gaps</p>
+      <div class="bub"><div class="who">Your topic</div><div class="q">“Describe a problem you solved at work last week.”</div></div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div>
+    <p class="label">2 · Not there yet<span>The number you got against the target, big. Two plain buttons replace the sentence and the round arrow.</span></p>
+    <div class="phone">
+      <header><div class="t">‹ &nbsp;Keep going through the gaps</div><div class="menu"><s></s><s></s></div></header>
+      <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
+      <div class="stepof"><span><b>Step 5</b> of 5</span></div>
+      <h1 class="serif">One last check.</h1>
+      <div class="bub"><div class="who">Your topic</div><div class="q">“Describe a problem you solved at work.”</div></div>
+      <div class="result">
+        <div class="score">
+          <div class="num you"><b>5</b><span>long pauses</span></div>
+          <div class="vs">/</div>
+          <div class="num"><b>2</b><span>or fewer</span></div>
+        </div>
+        <div class="dots"><i class="ok"></i><i class="ok"></i><i class="over"></i><i class="over"></i><i class="over"></i></div>
+        <div class="verdict">3 too many. Keep talking through the gaps.</div>
+      </div>
+      <div class="choices" style="margin-top:auto">
+        <button class="again">↻ Try again</button>
+        <button class="keep">Keep score →</button>
+      </div>
+      <div class="small">Kept scores still count. This chapter comes back in 3 days.</div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div>
+    <p class="label">3 · After the last chapter<span>The Path keeps what you've done. The end of the line says what's next: record something, or wait for your next meetings.</span></p>
+    <div class="phone">
+      <header><div class="t">‹ &nbsp;Your path</div><div class="menu"><s></s><s></s></div></header>
+      <h1 class="serif" style="font-size:46px;margin-top:4px">Your path.</h1>
+      <ul class="path">
+        <li class="stop"><span class="tok" style="background-position:70% 30%"><span class="tick">✓</span></span><span><span class="tt">Slow down so people can follow</span><br /><span class="ln">Finished</span></span></li>
+        <li class="stop just"><span class="tok big"><span class="tick">✓</span></span><span><span class="tt">Keep going through the gaps</span><br /><span class="ln">Score kept · back in 3 days</span></span></li>
+        <li class="stop" style="align-items:start;padding-top:10px"><span class="tok empty">+</span>
+          <div class="notice">
+            <div class="tt">Your next chapter is on its way.</div>
+            <p>It's built from how you speak. Add a recording, or it'll appear after your next meetings.</p>
+            <div class="acts"><span class="btn">● Talk for two minutes</span><span class="or">or just wait</span></div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

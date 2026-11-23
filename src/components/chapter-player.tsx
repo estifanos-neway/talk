@@ -375,6 +375,7 @@ function Speak({
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [scoring, setScoring] = useState(false);
   const tries = useRef(0);
+  const [triesLeft, setTriesLeft] = useState(3);
   useEffect(() => onFoot({ ...EMPTY, text: "Tap the mic" }), [onFoot]);
 
   const rec = useRecorder({
@@ -391,11 +392,12 @@ function Speak({
         if (!res.ok) throw new Error(json.error || "That didn't work. Try again.");
         const r = json as AttemptResult;
         tries.current++;
+        setTriesLeft(3 - tries.current);
         setResult(r);
         onPills(r.pills);
         // Practice steps move on after any try; the checkpoint needs a pass (or three honest tries).
         const ready = !checkpoint || r.ok || tries.current >= 3;
-        onFoot({ text: r.say, tone: r.ok ? "ok" : "muted", ready, result: { ok: r.ok, tries: tries.current } });
+        onFoot({ text: r.ok ? r.say : ready ? "You can move on, or try once more." : "", tone: r.ok ? "ok" : "muted", ready, result: { ok: r.ok, tries: tries.current } });
       } catch (err) {
         onFoot({ ...EMPTY, text: err instanceof Error ? err.message : "That didn't work. Try again.", tone: "bad", ready: Boolean(result) && !checkpoint });
       } finally {
@@ -480,6 +482,16 @@ function Speak({
               </span>
             ))}
           </div>
+        )}
+        {result && !result.ok && !recording && !scoring && (
+          <p className="max-w-[32ch] text-center text-[15px]" role="alert">
+            <span className="font-medium">Not yet.</span> {result.say} Tap the mic to try again.
+            {checkpoint && triesLeft > 0 && (
+              <span className="mt-1 block text-[13px] text-muted">
+                {triesLeft === 1 ? "After one more try" : `After ${triesLeft} more tries`} you can move on either way.
+              </span>
+            )}
+          </p>
         )}
       </div>
     </>

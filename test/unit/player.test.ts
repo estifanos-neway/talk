@@ -146,3 +146,17 @@ describe("judging spoken attempts", () => {
     expect(judgeFluency("flu.pace", { words: words(4, 450), fluencyScore: 80, hesitations: null }, 3).ok).toBe(false); // too little
   });
 });
+
+describe("pausing allowance", () => {
+  const words = (n: number, gapAt: number[]) => {
+    let t = 0;
+    return Array.from({ length: n }, (_, i) => {
+      if (gapAt.includes(i)) t += 2000;
+      const w = { word: "w", offsetMs: t, durationMs: 250 };
+      t += 400;
+      return w;
+    });
+  };
+  it("lets two long pauses pass in an answer under a minute", () => expect(judgeFluency("flu.pausing", { words: words(110, [30, 70]), fluencyScore: 80, hesitations: null }, 60).ok).toBe(true));
+  it("flags four", () => expect(judgeFluency("flu.pausing", { words: words(110, [20, 40, 60, 80]), fluencyScore: 80, hesitations: null }, 60).ok).toBe(false));
+});

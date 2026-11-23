@@ -91,8 +91,6 @@ export function judgeFluency(
   const wpm = Math.round(spoken / minutes);
   let pauses = 0;
   for (let i = 1; i < spoken; i++) if (r.words[i].offsetMs - (r.words[i - 1].offsetMs + r.words[i - 1].durationMs) > 1200) pauses++;
-  const pausesPerMin = pauses / minutes;
-  const fillersPerMin = r.hesitations === null ? null : r.hesitations / minutes;
   const pills: AttemptResult["pills"] = [{ text: `${Math.round(seconds)} s`, good: true }];
   let ok: boolean;
   let say: string;
@@ -103,14 +101,15 @@ export function judgeFluency(
       say = ok ? "A pace people can follow." : wpm > 165 ? "Still quick. Breathe between points." : "A little slow. Let it flow.";
       break;
     case "flu.fillers":
-      ok = fillersPerMin !== null ? fillersPerMin <= 3 : pausesPerMin <= 3;
+      ok = r.hesitations !== null ? r.hesitations <= Math.max(3, Math.floor(3 * minutes)) : pauses <= Math.max(3, Math.floor(3 * minutes));
       pills.push({ text: r.hesitations === null ? `${pauses} long pause${pauses === 1 ? "" : "s"}` : `${r.hesitations} “um”${r.hesitations === 1 ? "" : "s"}`, good: ok });
       say = ok ? "Calm and clean." : "Pause silently instead of saying “um”.";
       break;
     case "flu.pausing":
-      ok = pausesPerMin <= 2;
+      // About two long pauses a minute is fine; short answers get the same allowance, not a stricter one.
+      ok = pauses <= Math.max(2, Math.floor(2 * minutes));
       pills.push({ text: `${pauses} long pause${pauses === 1 ? "" : "s"}`, good: ok });
-      say = ok ? "You kept it moving." : "Keep going through the gaps.";
+      say = ok ? "You kept it moving." : `${pauses} long pauses. Keep talking through the gaps.`;
       break;
     default:
       ok = r.fluencyScore >= 70;

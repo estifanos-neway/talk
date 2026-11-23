@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { PrimaryLink } from "@/components/gallery";
 import { AudioClip } from "@/components/audio-clip";
-import { PathLevels } from "@/components/path-levels";
-import { ProgressRing } from "@/components/progress-ring";
+import { PathBoard } from "@/components/path-board";
 import { getPathView } from "@/lib/curriculum/service";
 
 export default function PathPage() {
@@ -20,25 +19,11 @@ async function Path() {
   return (
     <div className="screen flex flex-col gap-4 pt-1 lg:grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        <div className="flex flex-col items-start gap-2">
-          <div className="flex w-full items-center justify-between gap-3">
-            <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">Your path.</h1>
-            {view.progress && <ProgressRing {...view.progress} />}
-          </div>
-          {view.goal && (
-            <span className="flex items-center gap-2 rounded-full bg-tint py-1.5 pr-3 pl-2 text-[14px]">
-              <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>
-                <circle cx="12" cy="12" r="8" />
-                <circle cx="12" cy="12" r="3.5" />
-              </svg>
-              {view.goal}
-            </span>
-          )}
-        </div>
         {hasPath ? (
-          <PathLevels chapters={view.chapters} quick={view.quick} />
+          <PathBoard view={view} />
         ) : (
           <div className="flex flex-1 flex-col justify-center gap-5">
+            <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">Your path.</h1>
             <p className="max-w-[34ch] text-[18px] text-muted">
               {view.recordings === 0
                 ? "Your path is built from how you speak. Record yourself or connect your meetings to start it."

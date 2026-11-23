@@ -9,6 +9,8 @@ import { momentsFor } from "../moments";
 import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
 import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
+import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
+export type { MomentGroup } from "./moment-groups";
 import { SKILLS_BY_ID } from "./skills";
 
 /**
@@ -150,14 +152,7 @@ export interface PathChapter {
   moments: MomentGroup | null;
 }
 
-/** A handful of moments shown together: how many, from how many recordings, and a couple as examples. */
-export interface MomentGroup {
-  count: number;
-  recordings: number;
-  /** The recording's title when they all come from one. */
-  from: string | null;
-  chips: string[];
-}
+
 
 export interface PathView {
   goal: string | null;
@@ -170,6 +165,12 @@ export interface PathView {
   quick: (MomentGroup & { href: string }) | null;
   /** How far along: moments from recent recordings practised, and still to go. */
   progress: { done: number; toGo: number } | null;
+  /** The user's goals, with the skills each relies on, to filter the path by goal. */
+  goals: { id: string; text: string; skills: string[] }[];
+  /** Quick-fix moments, so the path can regroup them when filtered by goal. */
+  quickMoments: MomentLite[];
+  /** Moments from recent recordings and whether they're practised, for "done" and "to go" under a filter. */
+  recentMoments: { skill: string; practised: boolean }[];
 }
 
 export async function getPathView(): Promise<PathView> {
@@ -206,7 +207,8 @@ export async function getPathView(): Promise<PathView> {
     }),
   );
   const onPath = new Set(visible.filter((c) => c.state !== "done").map((c) => c.skill));
-  const quick = groupOf(open.filter((m) => !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS));
+  const quickOpen = open.filter((m) => !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS);
+  const quick = groupOf(quickOpen);
 
   const current = visible.find((c) => c.state === "current");
   const currentState = current ? stateOf.get(current.skill) : undefined;
@@ -218,6 +220,9 @@ export async function getPathView(): Promise<PathView> {
     recordings: model.recordings,
     quick: quick ? { ...quick, href: QUICK_HREF } : null,
     progress: recentProgress,
+    goals: preferences.goals.map((g) => ({ id: g.id, text: g.text, skills: Object.keys(g.skills) })),
+    quickMoments: quickOpen.map(({ sessionId, sessionTitle, skill, wrong }) => ({ sessionId, sessionTitle, skill, wrong })),
+    recentMoments: recent.map((m) => ({ skill: m.skill, practised: m.practised })),
   };
 }
 
@@ -272,17 +277,6 @@ export async function momentLedger(plan?: Plan | null): Promise<MomentRef[]> {
   return out;
 }
 
-function groupOf(moments: MomentRef[]): MomentGroup | null {
-  if (!moments.length) return null;
-  const sessions = [...new Set(moments.map((m) => m.sessionId))];
-  const short = (t: string) => (t.split(/\s+/).length > 4 ? t.split(/\s+/).slice(0, 4).join(" ") + "…" : t);
-  return {
-    count: moments.length,
-    recordings: sessions.length,
-    from: sessions.length === 1 ? moments[0].sessionTitle : null,
-    chips: moments.slice(0, 2).map((m) => `“${short(m.wrong)}”`),
-  };
-}
 
 /** The next quick fix to practise, newest recording first, or null when there are none. */
 export async function nextQuickFix(): Promise<MomentRef | null> {

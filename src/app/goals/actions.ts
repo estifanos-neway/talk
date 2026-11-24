@@ -1,0 +1,60 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { keepGoal, previewGoal, removeGoal, setAccentOk, setFocus } from "@/lib/curriculum/service";
+import type { Axis } from "@/lib/curriculum/skills";
+import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
+
+export type GoalPreview =
+  | { ok: true; goal: { text: string; skills: { id: string; label: string; weight: 1 | 2 | 3 }[]; situations: string[] } }
+  | { ok: false; reason: "not_speaking" | "empty" | "failed" };
+
+/** What Talk takes from a goal, not saved yet. */
+export async function previewGoalAction(text: string): Promise<GoalPreview> {
+  const t = text.replace(/\s+/g, " ").trim().slice(0, 300);
+  if (t.length < 3) return { ok: false, reason: "empty" };
+  try {
+    const goal = await previewGoal(t);
+    if (!goal) return { ok: false, reason: "not_speaking" };
+    return {
+      ok: true,
+      goal: {
+        text: goal.text,
+        skills: Object.entries(goal.skills)
+          .sort((a, b) => b[1] - a[1])
+          .map(([id, weight]) => ({ id, label: SKILLS_BY_ID.get(id)?.label ?? id, weight })),
+        situations: goal.situations,
+      },
+    };
+  } catch (e) {
+    console.error("goal preview failed", e);
+    return { ok: false, reason: "failed" };
+  }
+}
+
+function refresh() {
+  revalidatePath("/goals");
+  revalidatePath("/path");
+  revalidatePath("/");
+}
+
+export async function keepGoalAction(goal: { text: string; skills: { id: string; weight: number }[]; situations: string[] }): Promise<boolean> {
+  const ok = keepGoal(goal);
+  refresh();
+  return ok;
+}
+
+export async function removeGoalAction(id: string) {
+  removeGoal(String(id));
+  refresh();
+}
+
+export async function setFocusAction(focus: string[]) {
+  setFocus(focus as Axis[]);
+  refresh();
+}
+
+export async function setAccentAction(skillId: string, on: boolean) {
+  setAccentOk(String(skillId), Boolean(on));
+  refresh();
+}

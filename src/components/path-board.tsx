@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { groupOf } from "@/lib/curriculum/moment-groups";
 import type { PathView } from "@/lib/curriculum/service";
 import { PathLevels } from "./path-levels";
@@ -64,14 +65,23 @@ export function PathBoard({ view }: { view: PathView }) {
             </span>
           )}
         </div>
-        {chips.length > 0 && (
-          // A soft fade at the right edge shows the row goes on.
+        {/* The goals as chips, after a "+" to add one. A soft fade at the right edge shows the row goes on. */}
           <div className="relative -mx-6 w-[calc(100%+3rem)] sm:-mx-8 sm:w-[calc(100%+4rem)] lg:mx-0 lg:w-full">
             <div
               className="flex gap-2 overflow-x-auto px-6 pr-12 pb-1 [scrollbar-width:none] sm:px-8 lg:px-0"
               role="group"
               aria-label="Filter by goal"
             >
+              <Link
+                href="/goals"
+                aria-label="Add a goal"
+                className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full py-1.5 ${chips.length ? "w-[34px]" : "pr-3 pl-2.5"} text-[14px] shadow-[inset_0_0_0_1.5px_var(--line)] hover:bg-tint`}
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" className="fill-none stroke-current stroke-[1.7]" aria-hidden>
+                  <path d="M6 1.5v9M1.5 6h9" />
+                </svg>
+                {!chips.length && "Add a goal"}
+              </Link>
               {chips.map((g) => {
                 const on = selected.includes(g.id);
                 const left = toGo(g.id);
@@ -107,7 +117,6 @@ export function PathBoard({ view }: { view: PathView }) {
               aria-hidden
             />
           </div>
-        )}
       </div>
       <PathLevels
         key={selected.join(",")}

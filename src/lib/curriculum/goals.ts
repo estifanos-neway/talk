@@ -45,15 +45,31 @@ ${SKILL_GUIDE}`,
     schema: GoalDraft,
     schemaName: "goal_profile",
   });
-  // Checks: known skills only, no duplicates (keep the highest weight), at most 8; short, distinct situations.
+  const goal = cleanGoal({ text: draft.title.trim() || text.trim(), skills: draft.skills, situations: draft.situations });
+  return { ...goal, speakingGoal: draft.speakingGoal };
+}
+
+/**
+ * Checks a goal before it is kept (from the model, or sent back by the confirm screen): known skills only, no
+ * duplicates (keep the highest weight), at most 8; short, distinct situations; a short title.
+ */
+export function cleanGoal(input: { text: unknown; skills: unknown; situations: unknown }): Omit<Goal, "id"> {
   const skills: Goal["skills"] = {};
-  for (const s of draft.skills) {
-    const w = Math.max(1, Math.min(3, Math.round(s.weight))) as 1 | 2 | 3;
-    if (SKILL_IDS.includes(s.id)) skills[s.id] = Math.max(skills[s.id] ?? 0, w) as 1 | 2 | 3;
+  const list = Array.isArray(input.skills)
+    ? (input.skills as { id?: unknown; weight?: unknown }[])
+    : input.skills && typeof input.skills === "object"
+      ? Object.entries(input.skills as Record<string, unknown>).map(([id, weight]) => ({ id, weight }))
+      : [];
+  for (const s of list) {
+    if (typeof s?.id !== "string" || !SKILL_IDS.includes(s.id)) continue;
+    const w = Math.max(1, Math.min(3, Math.round(Number(s.weight) || 1))) as 1 | 2 | 3;
+    skills[s.id] = Math.max(skills[s.id] ?? 0, w) as 1 | 2 | 3;
   }
   const top = Object.entries(skills)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8);
-  const situations = [...new Set(draft.situations.map((x) => x.replace(/\s+/g, " ").trim()))].filter((x) => x && x.split(" ").length <= 20).slice(0, 6);
-  return { text: draft.title.trim() || text.trim(), skills: Object.fromEntries(top), situations, speakingGoal: draft.speakingGoal };
+  const raw = Array.isArray(input.situations) ? input.situations.filter((x): x is string => typeof x === "string") : [];
+  const situations = [...new Set(raw.map((x) => x.replace(/\s+/g, " ").trim()))].filter((x) => x && x.split(" ").length <= 20).slice(0, 6);
+  const text = typeof input.text === "string" ? input.text.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  return { text, skills: Object.fromEntries(top), situations };
 }

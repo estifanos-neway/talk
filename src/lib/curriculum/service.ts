@@ -15,16 +15,16 @@ import {
 } from "../db";
 import { getLanguageModel } from "../llm";
 import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
-import { proposeGoal } from "./goals";
+import { cleanGoal, proposeGoal } from "./goals";
 import { withUsage } from "../usage";
-import { buildModel, NO_PREFERENCES, type LearnerModel, type Preferences, type SkillState } from "./model";
+import { buildModel, NO_PREFERENCES, type Goal, type LearnerModel, type Preferences, type SkillState } from "./model";
 import { momentsFor } from "../moments";
 import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
 import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
 import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
 export type { MomentGroup } from "./moment-groups";
-import { SKILLS_BY_ID } from "./skills";
+import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
 /**
  * Where the curriculum comes together: evidence -> learner model -> path. Called when a page needs the path; it
@@ -50,20 +50,33 @@ export function setPreferences(prefs: Preferences) {
   setAppState(REPLAN_REQUESTED_KEY, "preferences");
 }
 
+/** At most this many goals, so the path's goal row stays short. */
+export const MAX_GOALS = 5;
+
 /**
- * Adds a goal in the user's own words. Returns false when it isn't about speaking (nothing is saved then).
- * Until there's a confirm screen, the proposal is saved as is and can be removed.
+ * What Talk takes from a goal in the user's own words (a few cents of AI time), without saving it: the user confirms
+ * it first. Null when it isn't about speaking.
  */
-export async function addGoal(text: string): Promise<boolean> {
+export async function previewGoal(text: string): Promise<Omit<Goal, "id"> | null> {
   const proposal = await withUsage({ activity: "goals" }, () => proposeGoal(getLanguageModel(), text));
-  if (!proposal.speakingGoal || !Object.keys(proposal.skills).length) return false;
-  const prefs = getPreferences();
+  if (!proposal.speakingGoal || !Object.keys(proposal.skills).length) return null;
   const { speakingGoal: _, ...goal } = proposal;
-  setPreferences({
-    ...prefs,
-    goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal }],
-  });
+  return goal;
+}
+
+/** Keeps a confirmed goal (checked again, since it comes back from the page). False when there's nothing to keep. */
+export function keepGoal(input: { text: unknown; skills: unknown; situations: unknown }): boolean {
+  const goal = cleanGoal(input);
+  const prefs = getPreferences();
+  if (!goal.text || !Object.keys(goal.skills).length || prefs.goals.length >= MAX_GOALS) return false;
+  setPreferences({ ...prefs, goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal, by: "you" }] });
   return true;
+}
+
+/** Adds a goal in the user's own words without a confirm step (the behind-the-scenes page). False when it isn't about speaking. */
+export async function addGoal(text: string): Promise<boolean> {
+  const goal = await previewGoal(text);
+  return goal ? keepGoal(goal) : false;
 }
 
 export function removeGoal(id: string) {
@@ -512,4 +525,58 @@ async function sourceOf(clipUrl: string): Promise<{ line: string; topic: string 
       topic,
     };
   return { line: `From your recording on ${when}`, topic: null };
+}
+
+// --- Goals and focus -----------------------------------------------------------------------------------
+
+export interface GoalsView {
+  goals: { id: string; text: string; by: "you" | "talk"; skills: { id: string; label: string; weight: 1 | 2 | 3 }[]; situations: string[] }[];
+  focus: Axis[];
+  /** Sounds the user can mark as "just my accent": the ones that came up in their recordings, and any already marked. */
+  accent: { id: string; label: string; on: boolean }[];
+  canAdd: boolean;
+}
+
+/** A sound counts as "just my accent" when its skill, or one of its sounds (older saves), was marked. */
+export const isAccentOk = (s: Skill, accentOk: string[]) => accentOk.includes(s.id) || Boolean(s.phonemes?.some((p) => accentOk.includes(p)));
+
+const rate = (s: SkillState) => (s.opportunities ? s.errors / s.opportunities : 0);
+
+export async function getGoalsView(): Promise<GoalsView> {
+  const { model, preferences } = await getCurriculum();
+  const accent = model.states
+    .filter((s) => s.skill.phonemes?.length && s.skill.measured)
+    .map((s) => ({ s, on: isAccentOk(s.skill, preferences.accentOk) }))
+    .filter(({ s, on }) => on || s.errors > 0)
+    .sort((a, b) => Number(b.on) - Number(a.on) || b.s.priority - a.s.priority || rate(b.s) - rate(a.s))
+    .slice(0, 6)
+    .map(({ s, on }) => ({ id: s.skill.id, label: s.skill.label, on }));
+  return {
+    goals: preferences.goals.map((g) => ({
+      id: g.id,
+      text: g.text,
+      by: g.by ?? "you",
+      skills: Object.entries(g.skills)
+        .sort((a, b) => b[1] - a[1])
+        .map(([id, weight]) => ({ id, label: SKILLS_BY_ID.get(id)?.label ?? id, weight })),
+      situations: g.situations,
+    })),
+    focus: preferences.focus,
+    accent,
+    canAdd: preferences.goals.length < MAX_GOALS,
+  };
+}
+
+export function setFocus(focus: Axis[]) {
+  const valid = focus.filter((a) => a in AXIS_LABEL);
+  setPreferences({ ...getPreferences(), focus: [...new Set(valid)] });
+}
+
+/** Marks or unmarks a sound as "just my accent". Clears older per-sound marks for it too. */
+export function setAccentOk(skillId: string, on: boolean) {
+  const s = SKILLS_BY_ID.get(skillId);
+  if (!s?.phonemes?.length) return;
+  const prefs = getPreferences();
+  const rest = prefs.accentOk.filter((x) => x !== s.id && !s.phonemes!.includes(x));
+  setPreferences({ ...prefs, accentOk: on ? [...rest, s.id] : rest });
 }

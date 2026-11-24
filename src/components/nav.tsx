@@ -12,6 +12,8 @@ const DESTINATIONS = [
   { href: "/lessons", label: "Learning", note: "Your lessons" },
 ];
 const SECONDARY = [
+  { href: "/path", label: "Your path" },
+  { href: "/goals", label: "Goals" },
   { href: "/practice", label: "Practise" },
   { href: "/connect", label: "Connect" },
 ];
@@ -27,7 +29,7 @@ export function parentOf(pathname: string): string {
   if (/^\/sessions\/[^/]+$/.test(p)) return "/sessions";
   if (p.startsWith("/lessons/")) return "/lessons";
   if (p.startsWith("/practice/sound/")) return "/practice";
-  if (p.startsWith("/path/")) return "/path";
+  if (p.startsWith("/path/") || p === "/goals") return "/path";
   return "/";
 }
 

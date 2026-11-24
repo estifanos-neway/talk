@@ -237,7 +237,7 @@ export function PathLevels({
       {rows.map((r, i) => (
         <li
           key={r.key}
-          className={`relative flex min-h-[108px] flex-col ${r.key === "more" ? "flex-1 justify-end overflow-hidden pt-6" : "justify-center"}`}
+          className={`relative flex min-h-[108px] flex-col ${r.key === "more" ? "flex-[1_0_auto] justify-end overflow-hidden pt-6" : "justify-center"}`}
         >
           {r.key !== "more" && (
             <span

@@ -24,6 +24,7 @@ export function ScoredSentence({
   className = "",
   soundsOnly = false,
   autoOpen = true,
+  compact = false,
 }: {
   text: string;
   words: ScoredWord[];
@@ -33,6 +34,8 @@ export function ScoredSentence({
   soundsOnly?: boolean;
   /** Open the first marked word's explanation straight away. */
   autoOpen?: boolean;
+  /** A shorter explanation (what was off, how to fix it), for screens that must fit without scrolling. */
+  compact?: boolean;
 }) {
   const aligned = alignToSentence(text, words);
   const weakAt = (w: AlignedWord) => needsWork(w, { soundsOnly });
@@ -79,6 +82,7 @@ export function ScoredSentence({
           key={open}
           word={word}
           recording={recording}
+          compact={compact}
           onClose={() => setOpen(null)}
         />
       )}
@@ -153,11 +157,13 @@ function verdict(w: AlignedWord): Verdict {
 function WordDetail({
   word,
   recording,
+  compact = false,
   onClose,
 }: {
   word: AlignedWord;
   recording?: string | null;
   onClose: () => void;
+  compact?: boolean;
 }) {
   const v = verdict(word);
   const said = word.scored;
@@ -198,7 +204,7 @@ function WordDetail({
       </div>
 
       {/* Each sound in the word, coloured by how clear it was. */}
-      {sounds.length > 1 && word.errorType !== "Omission" && (
+      {!compact && sounds.length > 1 && word.errorType !== "Omission" && (
         <>
           <p className="mt-3 text-[12px] text-muted">
             The sounds in this word, as you said them

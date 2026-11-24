@@ -38,6 +38,8 @@ export interface PlayerStep {
   kind: StepKind;
   title: string;
   hint: string;
+  /** What Talk listens for, or a reminder of the original task, so it's clear what's expected. */
+  expect?: string;
   ui: StepUI;
   checkpoint: boolean;
 }
@@ -67,7 +69,7 @@ export function cuesFor(skill: Skill, content: ChapterContent): string[] {
   }
 }
 
-export function playerSteps(chapter: Chapter, content: ChapterContent): PlayerStep[] {
+export function playerSteps(chapter: Chapter, content: ChapterContent, ctx: { task?: string | null } = {}): PlayerStep[] {
   const skill = SKILLS_BY_ID.get(chapter.skill);
   if (!skill) return [];
   const ladder = stepsFor(skill, false);
@@ -77,8 +79,49 @@ export function playerSteps(chapter: Chapter, content: ChapterContent): PlayerSt
     let at = ladder.findIndex((l) => l.title === s.title && l.kind === s.kind);
     if (at < 0) at = ladder.findIndex((l) => l.kind === s.kind);
     const step = built[at] ?? built[i] ?? built[built.length - 1];
-    return { ...step, kind: s.kind, checkpoint: s.kind === "checkpoint" };
+    return { ...step, kind: s.kind, checkpoint: s.kind === "checkpoint", expect: expectFor(skill, content, step.ui, ctx.task ?? null) };
   });
+}
+
+/** What a structure answer should do, in plain words. */
+const STRUCTURE_EXPECT: Record<string, string> = {
+  "int.answered": "your direct answer first, then one detail",
+  "disc.main_point_first": "your main point in the first sentence, then the reason",
+  "disc.structure": "a clear point, the steps, and a short wrap-up",
+  "disc.concise": "your point in a few sentences, without detours",
+  "int.listener_fit": "plain words your listener knows, and why it matters to them",
+};
+
+const FLUENCY_EXPECT: Record<string, string> = {
+  "flu.pausing": "talking through the gaps: 2 long pauses or fewer",
+  "flu.fillers": "short silent pauses instead of “um”",
+  "flu.pace": "a steady pace: 105 to 165 words a minute",
+  "flu.smoothness": "smooth runs of words between pauses",
+};
+
+/**
+ * One line on what's expected at a step, without saying the answer: what Talk listens for in a spoken answer, or,
+ * when reading a corrected line, the task it came from (so "laptop" instead of "computer" makes sense when the task
+ * was explaining something to a 12-year-old).
+ */
+export function expectFor(skill: Skill, c: ChapterContent, ui: StepUI, task: string | null): string | undefined {
+  if (ui.type !== "speak") return undefined;
+  const listen = (what: string) => `We'll listen for ${what}`;
+  switch (ui.score.mode) {
+    case "read":
+      if (c.kind === "pronunciation") return listen(`clear sounds in ${ui.score.focus.slice(0, 3).map((w) => `“${w}”`).join(", ") || "every word"}`);
+      if (c.kind === "fluency") return listen("an even pace, with a breath between sentences");
+      return task ? `Remember the task: ${task}` : undefined;
+    case "words":
+      return listen(`your practised words, said clearly: ${ui.score.words.slice(0, 3).join(", ")}`);
+    case "fluency":
+      return listen(FLUENCY_EXPECT[skill.id] ?? "smooth, steady speech");
+    case "rubric":
+      if (c.kind === "structure") return listen(STRUCTURE_EXPECT[skill.id] ?? "your main point first, then the reason");
+      if (c.kind === "vocabulary") return listen(`precise words, like “${c.spot.strong}” instead of “${c.spot.weak}”`);
+      if (c.kind === "grammar") return listen(`${skill.label.toLowerCase()} said right, like “${c.spot.right}” rather than “${c.spot.wrong}”`);
+      return undefined;
+  }
 }
 
 type Built = Omit<PlayerStep, "kind" | "checkpoint">;

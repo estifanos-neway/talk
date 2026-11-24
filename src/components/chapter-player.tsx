@@ -179,18 +179,14 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
               <h1 className="serif mb-1.5 text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">
                 {step.title}
               </h1>
-              <p className="mb-[22px] text-[15px] text-muted">
-                {step.hint}
-              </p>
-              {/* Where this came from, so the change makes sense: the recording and what it was about. */}
-              {view.source && (step.kind === "hear" || step.kind === "spot" || step.kind === "fix" || step.kind === "say") && (
-                <p className="-mt-3 mb-4 flex items-start gap-1.5 text-[13px] text-muted">
-                  <svg width="13" height="13" viewBox="0 0 24 24" className="mt-0.5 shrink-0 fill-none stroke-current stroke-2" aria-hidden>
-                    <rect x="9" y="3" width="6" height="11" rx="3" />
-                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                  </svg>
-                  {view.source}
-                </p>
+              <p className="text-[15px] text-muted">{step.hint}</p>
+              {/* What's expected here, without giving the answer away. */}
+              {step.expect && <p className="mt-1.5 text-[14px] font-medium text-ink">{step.expect}</p>}
+              {/* Where the material came from, for anyone who wants it. */}
+              {view.source && (step.kind === "hear" || step.kind === "spot" || step.kind === "fix" || step.kind === "say") ? (
+                <SourceNote text={view.source} />
+              ) : (
+                <div className="mb-4" />
               )}
               <div className="flex min-h-0 flex-1 flex-col justify-center gap-3.5 overflow-y-auto lg:max-w-[560px] lg:justify-start lg:pt-[18px]">
                 <StepBody
@@ -239,6 +235,21 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
           aria-hidden
         />
       </div>
+    </div>
+  );
+}
+
+function SourceNote({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-1 mb-3 text-[13px] text-muted">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1 py-1 underline-offset-4 hover:underline">
+        Where&apos;s this from?
+        <svg width="10" height="10" viewBox="0 0 12 12" className={`fill-none stroke-current stroke-[1.6] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
+          <path d="m2 4 4 4 4-4" />
+        </svg>
+      </button>
+      {open && <p className="mt-0.5">{text}</p>}
     </div>
   );
 }
@@ -716,6 +727,7 @@ function Speak({
               words={result.words}
               soundsOnly
               autoOpen={false}
+              compact
               className="serif text-[22px] leading-[1.45] tracking-[-0.015em]"
             />
           </div>

@@ -1,5 +1,18 @@
 import "server-only";
-import { getAppState, getChapterContentRow, getSession, latestPlan, listPractisedMoments, listObservations, listSessions, listStepProgress, saveChapterContentRow, savePlan, saveStepProgress, setAppState } from "../db";
+import {
+  getAppState,
+  getChapterContentRow,
+  getSession,
+  latestPlan,
+  listPractisedMoments,
+  listObservations,
+  listSessions,
+  listStepProgress,
+  saveChapterContentRow,
+  savePlan,
+  saveStepProgress,
+  setAppState,
+} from "../db";
 import { getLanguageModel } from "../llm";
 import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
 import { proposeGoal } from "./goals";
@@ -46,7 +59,10 @@ export async function addGoal(text: string): Promise<boolean> {
   if (!proposal.speakingGoal || !Object.keys(proposal.skills).length) return false;
   const prefs = getPreferences();
   const { speakingGoal: _, ...goal } = proposal;
-  setPreferences({ ...prefs, goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal }] });
+  setPreferences({
+    ...prefs,
+    goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal }],
+  });
   return true;
 }
 
@@ -88,10 +104,17 @@ export async function getCurriculum(at?: Date): Promise<Curriculum> {
 function progressByChapter(): Record<string, ChapterProgress> {
   const out: Record<string, ChapterProgress> = {};
   for (const row of listStepProgress()) {
-    const p = (out[row.chapterId] ??= { done: [], lastActivity: null, checkpointPassed: false });
+    const p = (out[row.chapterId] ??= {
+      done: [],
+      lastActivity: null,
+      checkpointPassed: false,
+    });
     p.done.push(row.stepIndex);
     if (!p.lastActivity || row.updatedAt > p.lastActivity) p.lastActivity = row.updatedAt;
-    const r = row.result as { checkpointPassed?: boolean; checkpointKept?: boolean } | null;
+    const r = row.result as {
+      checkpointPassed?: boolean;
+      checkpointKept?: boolean;
+    } | null;
     if (r?.checkpointPassed) p.checkpointPassed = true;
     if (r?.checkpointKept) p.checkpointKept = true;
   }
@@ -119,12 +142,15 @@ export async function chapterContent(chapter: Chapter, model: LearnerModel): Pro
   // Exercises are set in the situations of the user's goals when they have any, else in their recent recordings.
   const { goals } = getPreferences();
   const goalText = goals.map((g) => `${g.text} (e.g. ${g.situations.slice(0, 3).join("; ")})`).join(". ");
-  const context = [goalText && `Their goals: ${goalText}.`, topics && `Recent recordings: ${topics}.`].filter(Boolean).join(" ") || "general office work";
-  const content = await withUsage({ activity: "exercises" }, () => buildChapterContent(chapter, state, {
-    model: getLanguageModel(),
-    report: async (id) => (await getSession(id))?.report ?? null,
-    context,
-  }));
+  const context =
+    [goalText && `Their goals: ${goalText}.`, topics && `Recent recordings: ${topics}.`].filter(Boolean).join(" ") || "general office work";
+  const content = await withUsage({ activity: "exercises" }, () =>
+    buildChapterContent(chapter, state, {
+      model: getLanguageModel(),
+      report: async (id) => (await getSession(id))?.report ?? null,
+      context,
+    }),
+  );
   saveChapterContentRow(chapter.id, content);
   return content;
 }
@@ -151,8 +177,6 @@ export interface PathChapter {
   /** Moments from the user's recordings that this chapter covers and they haven't practised yet. */
   moments: MomentGroup | null;
 }
-
-
 
 export interface PathView {
   goal: string | null;
@@ -182,7 +206,12 @@ export async function getPathView(): Promise<PathView> {
   const ledger = await momentLedger(plan);
   const open = ledger.filter((m) => !m.practised);
   const recent = ledger.filter((m) => m.recency < CHAPTER_FROM_RECORDINGS);
-  const recentProgress = recent.length ? { done: recent.filter((m) => m.practised).length, toGo: recent.filter((m) => !m.practised).length } : null;
+  const recentProgress = recent.length
+    ? {
+        done: recent.filter((m) => m.practised).length,
+        toGo: recent.filter((m) => !m.practised).length,
+      }
+    : null;
 
   const chapters: PathChapter[] = await Promise.all(
     visible.map(async (c) => {
@@ -220,9 +249,21 @@ export async function getPathView(): Promise<PathView> {
     recordings: model.recordings,
     quick: quick ? { ...quick, href: QUICK_HREF } : null,
     progress: recentProgress,
-    goals: preferences.goals.map((g) => ({ id: g.id, text: g.text, skills: Object.keys(g.skills) })),
-    quickMoments: quickOpen.map(({ sessionId, sessionTitle, skill, wrong }) => ({ sessionId, sessionTitle, skill, wrong })),
-    recentMoments: recent.map((m) => ({ skill: m.skill, practised: m.practised })),
+    goals: preferences.goals.map((g) => ({
+      id: g.id,
+      text: g.text,
+      skills: Object.keys(g.skills),
+    })),
+    quickMoments: quickOpen.map(({ sessionId, sessionTitle, skill, wrong }) => ({
+      sessionId,
+      sessionTitle,
+      skill,
+      wrong,
+    })),
+    recentMoments: recent.map((m) => ({
+      skill: m.skill,
+      practised: m.practised,
+    })),
   };
 }
 
@@ -277,7 +318,6 @@ export async function momentLedger(plan?: Plan | null): Promise<MomentRef[]> {
   return out;
 }
 
-
 /** The next quick fix to practise, newest recording first, or null when there are none. */
 export async function nextQuickFix(): Promise<MomentRef | null> {
   const { plan } = await getCurriculum();
@@ -290,19 +330,40 @@ async function momentFor(s: SkillState): Promise<PathView["moment"]> {
   const ex = s.examples.find((e) => e.text.split(/\s+/).length >= 3) ?? s.examples[0];
   if (!ex) return null;
   const found = await findMoment(s);
-  if (found) return { said: found.moment.said, context: found.moment.context, clip: found.clip };
-  return { said: ex.text, context: ex.detail && s.skill.axis === "structure" ? ex.detail : null, clip: null };
+  if (found)
+    return {
+      said: found.moment.said,
+      context: found.moment.context,
+      clip: found.clip,
+    };
+  return {
+    said: ex.text,
+    context: ex.detail && s.skill.axis === "structure" ? ex.detail : null,
+    clip: null,
+  };
 }
 
 async function findMoment(s: SkillState) {
   const kind = s.skill.axis === "grammar" ? "grammar" : s.skill.axis === "vocabulary" ? "words" : s.skill.axis === "structure" ? "answer" : null;
   if (!kind) return null;
-  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
+  const norm = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[^a-z0-9' ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   for (const ex of s.examples) {
     const session = await getSession(ex.sessionId);
     if (!session?.report) continue;
-    const moment = momentsFor(session.report).find((m) => m.kind === kind && (norm(m.choice.wrong) === norm(ex.text) || norm(m.said).includes(norm(ex.text))));
-    if (moment) return { sessionId: ex.sessionId, moment, clip: session.report.clips?.[moment.index] ? `/api/sessions/${ex.sessionId}/clips/${moment.index}` : null };
+    const moment = momentsFor(session.report).find(
+      (m) => m.kind === kind && (norm(m.choice.wrong) === norm(ex.text) || norm(m.said).includes(norm(ex.text))),
+    );
+    if (moment)
+      return {
+        sessionId: ex.sessionId,
+        moment,
+        clip: session.report.clips?.[moment.index] ? `/api/sessions/${ex.sessionId}/clips/${moment.index}` : null,
+      };
   }
   return null;
 }
@@ -353,23 +414,31 @@ export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | 
   const content = await chapterContent(chapter, curriculum.model);
   const p = curriculum.progress[id];
   const clip = "moment" in content ? content.moment.clip : "spot" in content ? content.spot.clip : null;
+  const src = clip
+    ? await sourceOf(clip.url)
+    : await (async () => {
+        // No saved clip: name the recording the chapter's example came from instead.
+        const said = ("spot" in content ? content.spot.said : "moment" in content ? content.moment.said : "").toLowerCase();
+        const own = (curriculum.model.states.find((st) => st.skill.id === chapter.skill)?.examples ?? []).filter(
+          (e) => !e.sessionId.startsWith("chapter:"),
+        );
+        const sid = (own.find((e) => said && said.includes(e.text.toLowerCase())) ?? own[0])?.sessionId;
+        return sid ? sourceOf(`/api/sessions/${sid}/`) : null;
+      })();
   return {
     id,
     skill: chapter.skill,
     title: titleOf(chapter),
     rule: content.rule,
-    source: clip
-      ? await sourceOf(clip.url)
-      : await (async () => {
-          // No saved clip: name the recording the chapter's example came from instead.
-          const said = ("spot" in content ? content.spot.said : "moment" in content ? content.moment.said : "").toLowerCase();
-          const own = (curriculum.model.states.find((st) => st.skill.id === chapter.skill)?.examples ?? []).filter((e) => !e.sessionId.startsWith("chapter:"));
-          const sid = (own.find((e) => said && said.includes(e.text.toLowerCase())) ?? own[0])?.sessionId;
-          return sid ? sourceOf(`/api/sessions/${sid}/`) : null;
-        })(),
-    steps: playerSteps(chapter, content),
+    source: src?.line ?? null,
+    steps: playerSteps(chapter, content, { task: src?.topic }),
+
     done: p?.done ?? [],
-    results: Object.fromEntries(listStepProgress().filter((r) => r.chapterId === id).map((r) => [r.stepIndex, savedStep(r.result)])),
+    results: Object.fromEntries(
+      listStepProgress()
+        .filter((r) => r.chapterId === id)
+        .map((r) => [r.stepIndex, savedStep(r.result)]),
+    ),
     checkpointPassed: p?.checkpointPassed ?? false,
     state: chapter.state,
   };
@@ -404,15 +473,31 @@ export function saveChapterStep(id: string, index: number, result: Record<string
  * After the last step: re-reads the curriculum (a passed checkpoint finishes the chapter and rebuilds the path) and
  * returns what's next on the path.
  */
-export async function finishChapter(id: string): Promise<{ finished: boolean; kept: boolean; next: { id: string; title: string; line: string; href: string } | null }> {
+export async function finishChapter(id: string): Promise<{
+  finished: boolean;
+  kept: boolean;
+  next: { id: string; title: string; line: string; href: string } | null;
+}> {
   const { plan, progress } = await getCurriculum();
   const finished = Boolean(progress[id]?.checkpointPassed);
   const kept = !finished && Boolean(progress[id]?.checkpointKept);
   const next = plan?.chapters.find((c) => c.state === "current" && c.id !== id) ?? plan?.chapters.find((c) => c.state === "next" && c.id !== id);
-  return { finished, kept, next: next ? { id: next.id, title: titleOf(next), line: next.line ?? "", href: chapterHref(next.id) } : null };
+  return {
+    finished,
+    kept,
+    next: next
+      ? {
+          id: next.id,
+          title: titleOf(next),
+          line: next.line ?? "",
+          href: chapterHref(next.id),
+        }
+      : null,
+  };
 }
 
-async function sourceOf(clipUrl: string): Promise<string | null> {
+/** The recording a chapter's material came from: a line to show, and what it was about (the task). */
+async function sourceOf(clipUrl: string): Promise<{ line: string; topic: string | null } | null> {
   const id = clipUrl.match(/^\/api\/sessions\/([^/]+)\//)?.[1];
   const session = id ? await getSession(id) : null;
   if (!session) return null;
@@ -421,6 +506,10 @@ async function sourceOf(clipUrl: string): Promise<string | null> {
   const when = days < 6 ? at.toLocaleDateString("en-US", { weekday: "long" }) : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   // What they were talking about says why the change matters (e.g. "explain it to a 12-year-old": simpler words).
   const topic = session.topic?.trim();
-  if (topic) return `From your recording on ${when}: “${topic.length > 70 ? topic.slice(0, 68).trimEnd() + "…" : topic}”`;
-  return `From your recording on ${when}`;
+  if (topic)
+    return {
+      line: `From your recording on ${when}: “${topic.length > 70 ? topic.slice(0, 68).trimEnd() + "…" : topic}”`,
+      topic,
+    };
+  return { line: `From your recording on ${when}`, topic: null };
 }

@@ -85,11 +85,8 @@ function MeetingsNote() {
     return () => q.removeEventListener("change", update);
   }, []);
   return (
-    <>
-      Want to record your meetings?{" "}
-      <Link href="/connect" className="whitespace-nowrap text-ink underline underline-offset-4">
-        {phone ? "Connect your computer" : "Get the desktop app"}
-      </Link>
-    </>
+    <Link href="/connect" className="text-ink underline underline-offset-4">
+      {phone ? "Connect your computer" : "Get the desktop app"}
+    </Link>
   );
 }

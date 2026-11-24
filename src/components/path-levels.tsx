@@ -191,17 +191,23 @@ export function PathLevels({
     });
   }
 
-  // Everything done for now: the end of the line says what brings the next chapter.
-  if (!current && !ahead.length && !quick)
+  // The end of the line, at the bottom of the screen: a shaded card on how the path grows, a way to add to it now,
+  // and (until the desktop app is connected) a link to record meetings. The same card whether or not a goal is picked.
+  const empty = !current && !ahead.length && !quick;
+  if (empty || ahead.length + (quick ? 1 : 0) < 3)
     rows.push({
-      key: "waiting",
+      key: "more",
       node: (
         <div className="grid grid-cols-[64px_1fr] items-center gap-4">
           <span
-            className="grid h-10 w-10 place-items-center justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper text-[20px] text-muted"
+            className="relative grid h-10 w-10 place-items-center justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper text-[20px] text-muted"
             aria-hidden
           >
             +
+            {/* The line runs up from this stop to the one above, however far away it is. */}
+            {rows.length > 0 && (
+              <span className="pointer-events-none absolute bottom-full left-1/2 h-[2000px] w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_top,var(--rule)_0_6px,transparent_6px_11px)]" />
+            )}
           </span>
           <div className="rounded-[16px] bg-tint px-4 py-3.5">
             <p className="serif text-[21px] leading-[1.15] tracking-[-0.02em]">
@@ -217,45 +223,8 @@ export function PathLevels({
               <span className="h-2.5 w-2.5 rounded-full bg-white" aria-hidden />
               Talk for two minutes
             </Link>
+            {note && <span className="mt-3 block text-[14px]">{note}</span>}
           </div>
-        </div>
-      ),
-    });
-
-  // A short path ends in one open stop at the bottom of the screen: how it grows, and a way to add to it now.
-  const tail =
-    !current && !ahead.length
-      ? Boolean(quick)
-      : ahead.length + (quick ? 1 : 0) < 3;
-  if (tail)
-    rows.push({
-      key: "more",
-      node: (
-        <div className="grid grid-cols-[64px_1fr] items-center gap-4">
-          <span className="relative h-10 w-10 justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper">
-            {/* The line runs up from this stop to the one above, however far away it is. */}
-            <span
-              className="pointer-events-none absolute bottom-full left-1/2 h-[2000px] w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_top,var(--rule)_0_6px,transparent_6px_11px)]"
-              aria-hidden
-            />
-          </span>
-          {
-            <span className="text-[15px] text-muted">
-              More chapters appear as Talk hears more of you
-              <span className="mt-2.5 mb-2 block">
-                <Link
-                  href="/practice"
-                  className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-[14px] text-white"
-                >
-                  <span className="h-2 w-2 rounded-full bg-white" aria-hidden />
-                  Talk for two minutes
-                </Link>
-              </span>
-              <span className="block text-[13px]">
-                {note ?? "Every meeting or practice adds to your path"}
-              </span>
-            </span>
-          }
         </div>
       ),
     });

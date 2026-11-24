@@ -50,6 +50,8 @@ export interface Goal {
   skills: Record<string, 1 | 2 | 3>;
   /** Situations the goal involves, used to set exercises and prompts in the user's world. */
   situations: string[];
+  /** Who set it: the user, or Talk from what it heard (a suggestion the user can remove). */
+  by?: "you" | "talk";
 }
 
 export const NO_PREFERENCES: Preferences = { focus: [], goals: [], accentOk: [] };
@@ -230,6 +232,10 @@ function skillState(s: Skill, obs: Observation[], prefs: Preferences, now: Date)
   if (prefs.focus.includes(s.axis)) priority *= FOCUS_BOOST;
   const goalWeight = Math.max(0, ...prefs.goals.map((g) => g.skills[s.id] ?? 0)) as 0 | 1 | 2 | 3;
   if (goalWeight) priority *= GOAL_BOOST[goalWeight];
+  // A goal the user (or Talk, for them) chose doesn't wait for the usual proof: a skill it claims gets a chapter as
+  // soon as real slips show up in 2+ recordings, ranked below confirmed issues.
+  const slipRecordings = new Set(fromRecordings.filter((o) => isBad(s, o) || (o.errors ?? 0) > 0).map((o) => o.sessionId)).size;
+  if (goalWeight && status === "too_early" && slipRecordings >= 2) priority = IMPACT_WEIGHT[s.impact] * 0.25 * GOAL_BOOST[goalWeight];
 
   return { ...base, status, estimate: round(long.estimate), low: round(long.low), high: round(long.high), trend, priority: round(priority), defaultPriority: round(defaultPriority) };
 }

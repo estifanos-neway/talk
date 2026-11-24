@@ -266,7 +266,7 @@ export function evidenceAfter(observations: Observation[], skillId: string, sinc
  */
 export function rankCandidates(model: LearnerModel): SkillState[] {
   const pool = model.states
-    .filter((s) => (s.status === "issue" || (s.status === "watch" && s.priority > 0)) && hasMaterial(s))
+    .filter((s) => (s.status === "issue" || ((s.status === "watch" || s.status === "too_early") && s.priority > 0)) && hasMaterial(s))
     .sort((a, b) => b.priority - a.priority);
   const inPool = new Map(pool.map((s) => [s.skill.id, s]));
   const ordered: SkillState[] = [];

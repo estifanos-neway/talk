@@ -4,6 +4,7 @@ import { analyseKeptAttempt } from "@/lib/curriculum/attempt-analysis";
 import { getChapterAttempt, keepChapterAttempt } from "@/lib/db";
 import type { AttemptResult } from "@/lib/curriculum/judge";
 import { chapterStep, finishChapter, saveChapterStep } from "@/lib/curriculum/service";
+import { asCurrentUser } from "@/lib/user-context";
 
 /**
  * Marks a chapter step done: JSON { step, result?, attemptId? }. A spoken step needs the id of the scored try the user
@@ -24,7 +25,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
     if (!attempt || attempt.chapterId !== id || attempt.stepIndex !== index) return Response.json({ error: "Record a try first." }, { status: 400 });
     keepChapterAttempt(attempt.id);
     // A kept free answer also counts for the user's other skills: analyse it after replying (an AI call, ~1-2 cents).
-    if (attempt.speech && !attempt.report) after(() => analyseKeptAttempt(attempt.id));
+    if (attempt.speech && !attempt.report) after(asCurrentUser(() => analyseKeptAttempt(attempt.id)));
     const r = attempt.result as Partial<AttemptResult>;
     const kept = { ok: attempt.ok, attemptId: attempt.id, pills: r.pills ?? [], say: r.say ?? "", hits: r.hits ?? [], measure: r.measure };
     if (found.step.checkpoint) {

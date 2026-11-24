@@ -62,7 +62,7 @@ cd desktop && npm test && npm run test:e2e                        # desktop app 
 
 ## Known limitations
 
-- Single user: one password (`TALK_PASSWORD`) protects the web app, and the desktop app uses its own key. Real accounts come later.
+- Single user by default: one password (`TALK_PASSWORD`) protects the web app, and the desktop app uses its own key. Accounts (email sign-in, a data folder per user, per-user desktop keys) switch on with `scripts/migrate-multi-user.mjs`: see `docs/multi-user.md`.
 - English only for now.
 - Desktop app builds aren't code-signed, and Mac system-audio capture still needs testing on a real Mac
   (see [docs/mac-checklist.md](docs/mac-checklist.md)).

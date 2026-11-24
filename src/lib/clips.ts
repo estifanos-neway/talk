@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import type { Moment } from "./moments";
-import { dataPath } from "./paths";
+import { userPath } from "./user-context";
 import { REQUIRED_SAMPLE_RATE } from "./speech/wav";
 import type { AssessedWord } from "./types";
 import { soundTallies } from "./curriculum/evidence";
@@ -49,7 +49,7 @@ export function findClipRange(words: AssessedWord[], said: string): ClipRange | 
   return { startMs, endMs };
 }
 
-export const clipFile = (sessionId: string, index: number) => path.join(dataPath("clips", sessionId.replace(/[^a-z0-9-]/gi, "")), `${index}.mp3`);
+export const clipFile = (sessionId: string, index: number) => path.join(userPath("clips", sessionId.replace(/[^a-z0-9-]/gi, "")), `${index}.mp3`);
 
 /** Cuts and saves a clip for each moment that can be located. Returns the ranges saved, keyed by moment index. */
 export async function saveClips(sessionId: string, pcm: Buffer, words: AssessedWord[], moments: Moment[]): Promise<Record<number, ClipRange>> {

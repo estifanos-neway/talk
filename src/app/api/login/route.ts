@@ -1,4 +1,5 @@
-import { checkPassword, createSessionToken, misconfigured, SESSION_COOKIE, SESSION_DAYS } from "@/lib/session";
+import { multiUser, verifyLogin } from "@/lib/accounts";
+import { checkPassword, createSessionToken, isSecure, misconfigured, OWNER_ID, sessionCookie } from "@/lib/session";
 
 // Slows down password guessing: at most 5 failed attempts per address per 10 minutes.
 const failures = new Map<string, { count: number; since: number }>();
@@ -9,7 +10,10 @@ function clientAddress(request: Request) {
   return request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
 }
 
-/** Form post from the login page: password, next. Sets the session cookie and redirects. */
+/**
+ * Form post from the login page: email (multi-user mode only), password, next. Sets the session cookie and
+ * redirects.
+ */
 export async function POST(request: Request) {
   const form = await request.formData();
   const next = String(form.get("next") || "/");
@@ -26,23 +30,13 @@ export async function POST(request: Request) {
   const record = failures.get(ip);
   if (record && Date.now() - record.since < WINDOW_MS && record.count >= MAX_FAILURES) return back("locked");
 
-  if (!checkPassword(String(form.get("password") ?? ""))) {
+  const password = String(form.get("password") ?? "");
+  const userId = multiUser() ? (verifyLogin(String(form.get("email") ?? ""), password)?.id ?? null) : checkPassword(password) ? OWNER_ID : null;
+  if (!userId) {
     const fresh = !record || Date.now() - record.since >= WINDOW_MS;
     failures.set(ip, { count: fresh ? 1 : record.count + 1, since: fresh ? Date.now() : record.since });
     return back("wrong");
   }
   failures.delete(ip);
-
-  const secure = request.headers.get("x-forwarded-proto") === "https" || new URL(request.url).protocol === "https:";
-  const cookie = [
-    `${SESSION_COOKIE}=${createSessionToken()}`,
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Lax",
-    `Max-Age=${SESSION_DAYS * 24 * 60 * 60}`,
-    secure ? "Secure" : "",
-  ]
-    .filter(Boolean)
-    .join("; ");
-  return new Response(null, { status: 303, headers: { Location: safeNext, "Set-Cookie": cookie } });
+  return new Response(null, { status: 303, headers: { Location: safeNext, "Set-Cookie": sessionCookie(createSessionToken(userId), isSecure(request)) } });
 }

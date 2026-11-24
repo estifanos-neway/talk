@@ -4,6 +4,7 @@ import { isAuthorized, unauthorized } from "@/lib/auth";
 import { createSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
+import { asCurrentUser } from "@/lib/user-context";
 
 const MAX_DURATION_SEC: Record<SessionSource, number> = { practice: 15 * 60, dictation: 30 * 60, meeting: 2 * 60 * 60 };
 const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
 
   const id = createSession({ source, topic, durationSec: mic.durationSec });
   // Audio is only held in memory for analysis and never written to disk.
-  after(() => analyseRecording({ sessionId: id, source, topic, mic, others }));
+  after(asCurrentUser(() => analyseRecording({ sessionId: id, source, topic, mic, others })));
 
   return Response.json({ id }, { status: 202 });
 }

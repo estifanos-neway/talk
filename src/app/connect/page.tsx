@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { CopyField } from "@/components/copy-field";
 import { ForgetVoiceButton } from "@/components/forget-voice";
+import { DesktopKeys, InviteLink } from "@/components/desktop-keys";
+import { listApiTokens, multiUser, signupMode } from "@/lib/accounts";
 import { getAppState, getVoiceProfile } from "@/lib/db";
+import { currentAccount } from "@/lib/user-context";
 import { isVoiceRecognitionAvailable } from "@/lib/speech/voiceprint";
 
 export default function ConnectPage() {
@@ -33,7 +36,11 @@ async function Connect() {
   await connection();
   const h = await headers();
   const server = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
-  const token = process.env.TALK_API_TOKEN;
+  const accounts = multiUser();
+  const account = currentAccount();
+  // Multi-user: each account makes its own keys. Single-user: the server's one key.
+  const keys = accounts ? listApiTokens(account.id) : [];
+  const token = accounts ? null : process.env.TALK_API_TOKEN;
   const lastSeen = getAppState("desktop_last_seen");
   const connected = recentlySeen(lastSeen);
   const voiceReady = isVoiceRecognitionAvailable();
@@ -87,7 +94,12 @@ async function Connect() {
         )}
 
         <Disclosure title="Connection details" detail={connected ? "Server address and key" : "You'll paste these into the app"}>
-          {token ? (
+          {accounts ? (
+            <div className="flex flex-col gap-3">
+              <CopyField label="Server address" value={server} />
+              <DesktopKeys keys={keys} />
+            </div>
+          ) : token ? (
             <div className="flex flex-col gap-3 pb-3">
               <CopyField label="Server address" value={server} />
               <CopyField label="Key" value={token} secret />
@@ -108,6 +120,12 @@ async function Connect() {
             </div>
           )}
         </Disclosure>
+
+        {signupMode() === "invite" && (
+          <Disclosure title="Invite someone" detail="They get their own private Talk">
+            <InviteLink origin={server} />
+          </Disclosure>
+        )}
 
         <Disclosure title="What gets recorded" detail="Your voice, and the call for context">
           <ul className="flex list-disc flex-col gap-1.5 pb-3 pl-5 text-[15px] text-muted">

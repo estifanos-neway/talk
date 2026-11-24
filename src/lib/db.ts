@@ -3,7 +3,9 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { connection } from "next/server";
-import { dataPath, legacyDataPath } from "./paths";
+import { legacyDataPath } from "./paths";
+import { currentAccount } from "./user-context";
+import { OWNER_ID } from "./session";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "./types";
 import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "./curriculum/evidence";
 import type { Plan } from "./curriculum/planner";
@@ -13,14 +15,22 @@ import type { Plan } from "./curriculum/planner";
  * Everything goes through the functions below, so moving to Postgres later only touches this file.
  */
 
-let db: DatabaseSync | null = null;
+/** One open database per account: each account's data folder has its own talk.db (see accounts.ts). */
+const open = new Map<string, DatabaseSync>();
 
 function getDb(): DatabaseSync {
-  if (db) return db;
-  const file = process.env.DATABASE_PATH ? path.resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH) : dataPath("talk.db");
+  const account = currentAccount();
+  // DATABASE_PATH (tests, one-off tools) only ever applies to the owner.
+  const file =
+    process.env.DATABASE_PATH && account.id === OWNER_ID
+      ? path.resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH)
+      : path.join(/*turbopackIgnore: true*/ account.dir, "talk.db");
+  const known = open.get(file);
+  if (known) return known;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (!process.env.DATABASE_PATH) migrateLegacyDatabase(file);
-  db = new DatabaseSync(file);
+  if (!process.env.DATABASE_PATH && account.id === OWNER_ID) migrateLegacyDatabase(file);
+  const db = new DatabaseSync(file);
+  open.set(file, db);
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS sessions (
@@ -160,6 +170,12 @@ function getDb(): DatabaseSync {
   const columns = (db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name);
   if (!columns.includes("pending")) db.exec("ALTER TABLE sessions ADD COLUMN pending TEXT");
   return db;
+}
+
+/** Tests only: close every open database (data folders change between tests). */
+export function closeDatabasesForTests() {
+  for (const d of open.values()) d.close();
+  open.clear();
 }
 
 /** Copies the database from its old location (./data/talk.db in the project) the first time. The old file is kept. */

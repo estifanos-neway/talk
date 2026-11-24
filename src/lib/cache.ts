@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { dataPath } from "./paths";
+import { userPath } from "./user-context";
 
 /**
  * Development cache for expensive calls (speech services, AI model). Enabled with ANALYSIS_CACHE=1.
@@ -10,7 +10,7 @@ import { dataPath } from "./paths";
  * Never enable this in production: it stores transcripts on disk.
  */
 const enabled = () => process.env.ANALYSIS_CACHE === "1";
-const dir = () => (process.env.ANALYSIS_CACHE_DIR ? path.resolve(/*turbopackIgnore: true*/ process.env.ANALYSIS_CACHE_DIR) : dataPath("cache"));
+const dir = () => (process.env.ANALYSIS_CACHE_DIR ? path.resolve(/*turbopackIgnore: true*/ process.env.ANALYSIS_CACHE_DIR) : userPath("cache"));
 
 export function hashKey(...parts: (string | Buffer)[]): string {
   const h = crypto.createHash("sha256");

@@ -3,7 +3,6 @@ import { PrimaryLink } from "@/components/gallery";
 import { AudioClip } from "@/components/audio-clip";
 import { PathBoard } from "@/components/path-board";
 import { getPathView } from "@/lib/curriculum/service";
-import { getAppState } from "@/lib/db";
 
 export default function PathPage() {
   return (
@@ -21,7 +20,7 @@ async function Path() {
     <div className="screen flex flex-col gap-4 pt-1 lg:grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         {hasPath ? (
-          <PathBoard view={view} desktopConnected={Boolean(getAppState("desktop_last_seen"))} />
+          <PathBoard view={view} />
         ) : (
           <div className="flex flex-1 flex-col justify-center gap-5">
             <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">Your path.</h1>

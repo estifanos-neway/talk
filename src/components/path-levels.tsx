@@ -16,11 +16,11 @@ import type {
 export function PathLevels({
   chapters,
   quick = null,
-  note,
+  grow = "card",
 }: {
   chapters: PathChapter[];
   quick?: PathView["quick"];
-  note?: React.ReactNode;
+  grow?: "card" | "link";
 }) {
   const finished = chapters.filter((c) => c.state === "finished");
   const current = chapters.find((c) => c.state === "current");
@@ -209,22 +209,7 @@ export function PathLevels({
               <span className="pointer-events-none absolute bottom-full left-1/2 h-[2000px] w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_top,var(--rule)_0_6px,transparent_6px_11px)]" />
             )}
           </span>
-          <div className="rounded-[16px] bg-tint px-4 py-3.5">
-            <p className="serif text-[21px] leading-[1.15] tracking-[-0.02em]">
-              Your next chapter is on its way.
-            </p>
-            <p className="mt-1 mb-3 text-[14px] text-muted">
-              Add a recording, or it&rsquo;ll appear after your next meetings.
-            </p>
-            <Link
-              href="/practice"
-              className="inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-[14px] text-white"
-            >
-              <span className="h-2.5 w-2.5 rounded-full bg-white" aria-hidden />
-              Talk for two minutes
-            </Link>
-            {note && <span className="mt-3 block text-[14px]">{note}</span>}
-          </div>
+          <GrowCard open={grow === "card"} />
         </div>
       ),
     });
@@ -396,5 +381,83 @@ function Glyph({ kind }: { kind: GlyphKind }) {
     >
       {GLYPHS[kind]}
     </svg>
+  );
+}
+
+const GROW = [
+  {
+    href: "/practice",
+    label: "Talk",
+    detail: "2 minutes, any topic",
+    icon: (
+      <>
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      </>
+    ),
+  },
+  {
+    href: "/sessions/new",
+    label: "Upload",
+    detail: "a meeting or memo",
+    icon: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
+  },
+  {
+    href: "/connect",
+    label: "Meetings",
+    detail: "record calls on your computer",
+    icon: <path d="M5 5h14v10H5zM3 19h18" />,
+  },
+];
+
+/**
+ * The end of the path: the three ways to give Talk more to learn from. Shown open when the path is nearly empty or the
+ * user is new; otherwise folded into a small "Grow your path" link.
+ */
+function GrowCard({ open: startOpen }: { open: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  if (!open)
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="justify-self-start py-2 text-[15px] text-muted underline underline-offset-4"
+      >
+        Grow your path
+      </button>
+    );
+  return (
+    <div className="rounded-[16px] bg-tint px-4 py-3.5">
+      <p className="serif text-[21px] leading-[1.15] tracking-[-0.02em]">
+        Grow your path.
+      </p>
+      <p className="mt-0.5 text-[13px] text-muted">
+        Talk builds chapters from how you speak.
+      </p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {GROW.map((g) => (
+          <Link
+            key={g.href}
+            href={g.href}
+            className="rounded-[12px] bg-paper px-2 py-2.5 text-center text-[13px] hover:bg-white"
+          >
+            <span className="mx-auto mb-1.5 grid h-9 w-9 place-items-center rounded-full bg-tint">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                className="fill-none stroke-current stroke-[1.8]"
+                aria-hidden
+              >
+                {g.icon}
+              </svg>
+            </span>
+            {g.label}
+            <span className="mt-0.5 block text-[11px] leading-snug text-muted">
+              {g.detail}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -30,7 +30,17 @@ The builds aren't code-signed yet, so your computer warns about them:
 
 - Every 5 seconds the app checks window titles for a call: Google Meet tabs, Zoom and Teams meeting windows,
   Slack huddles. When one stays open for 10 seconds, recording starts; 15 seconds after it closes, recording stops.
-- **Record this call now** and **Record just my voice** in the menu cover calls that aren't detected, and dictation.
+- **Record this call now** and **Record just my voice** in the menu cover calls that aren't detected.
+- **Always-on dictation** (on by default, switch it off in the menu or Settings): while another app is using your
+  microphone (dictating into Slack or Notes, talking to an assistant), Talk listens too, and stops when that app
+  does. It never listens during a call recording, while paused ("Pause dictation for an hour"), or in apps you've
+  chosen to skip ("Never listen in …"). The snippets of each clock hour are gathered into one recording (uploaded
+  when the hour ends, after 20 quiet minutes, or at 25 minutes of speech), with no notification. The coach counts
+  dictation as weaker evidence than meetings. Talk opens the mic only while a snippet lasts, and the tray icon shows
+  the red dot while it listens.
+  - How it knows another app is using the mic: Linux asks PulseAudio/PipeWire; Mac uses a tiny helper
+    (`native/mic-users.swift`, macOS 14.2+, built with `npm run build:mac-helper`); Windows reads the privacy
+    settings' list of apps using the microphone. Without that, dictation stays off.
 - Recordings shorter than a minute are ignored. Uploads are queued on disk and retried if you're offline.
 - If the other people are missing from your recordings (system audio capture isn't available on every Mac),
   install [BlackHole](https://existential.audio/blackhole/), route your call audio through it, and choose it as
@@ -41,7 +51,8 @@ The builds aren't code-signed yet, so your computer warns about them:
 ```bash
 npm install
 npm start           # run from source
-npm test            # unit tests (call detection)
+npm test            # unit tests (call detection, dictation rules)
 npm run test:e2e    # Linux only: full test with a virtual screen, virtual audio and a fake Meet window
+npm run test:dictation  # Linux only: dictation with a virtual mic and a stand-in app using it
 npm run dist        # build an installer for the current platform
 ```

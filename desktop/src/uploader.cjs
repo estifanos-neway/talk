@@ -17,13 +17,13 @@ class Uploader {
   }
 
   /** Saves a recording to the queue and tries to upload it straight away. */
-  async enqueue({ mic, others, topic, source, startedAt }) {
+  async enqueue({ mic, others, topic, source, startedAt, quiet = false }) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const folder = path.join(this.dir, id);
     fs.mkdirSync(folder);
     fs.writeFileSync(path.join(folder, "mic.webm"), Buffer.from(mic));
     if (others) fs.writeFileSync(path.join(folder, "others.webm"), Buffer.from(others));
-    fs.writeFileSync(path.join(folder, "meta.json"), JSON.stringify({ topic, source, startedAt }));
+    fs.writeFileSync(path.join(folder, "meta.json"), JSON.stringify({ topic, source, startedAt, quiet }));
     this.log(`queued recording ${id}`);
     return this.flush();
   }
@@ -79,7 +79,7 @@ class Uploader {
       }
       fs.rmSync(folder, { recursive: true, force: true });
       this.log(`uploaded, session ${json.id}`);
-      this.onUploaded({ id: json.id, url: `${base}/sessions/${json.id}`, topic: meta.topic });
+      this.onUploaded({ id: json.id, url: `${base}/sessions/${json.id}`, topic: meta.topic, quiet: Boolean(meta.quiet) });
       return true;
     } catch (err) {
       this.log(`server unreachable (${err.message}), will retry`);

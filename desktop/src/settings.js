@@ -23,6 +23,54 @@ function fillSelect(select, options, value, emptyLabel) {
   select.value = value || "";
 }
 
+let optOut = [];
+
+function renderOptOut() {
+  const box = $("optOut");
+  box.innerHTML = "";
+  if (!optOut.length) {
+    const none = document.createElement("span");
+    none.className = "hint";
+    none.textContent = "No apps yet.";
+    box.appendChild(none);
+  }
+  for (const name of optOut) {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = name;
+    const x = document.createElement("button");
+    x.type = "button";
+    x.textContent = "×";
+    x.setAttribute("aria-label", `Listen in ${name} again`);
+    x.onclick = () => {
+      optOut = optOut.filter((n) => n !== name);
+      renderOptOut();
+    };
+    chip.appendChild(x);
+    box.appendChild(chip);
+  }
+}
+
+function showPaused(until) {
+  const p = $("paused");
+  p.hidden = !(until > Date.now());
+  if (!p.hidden) p.textContent = `Paused until ${new Date(until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`;
+}
+
+$("optOutAdd").addEventListener("click", () => {
+  const name = $("optOutNew").value.trim();
+  if (name && !optOut.some((n) => n.toLowerCase() === name.toLowerCase())) optOut.push(name);
+  $("optOutNew").value = "";
+  renderOptOut();
+});
+
+window.talk.onSettingsChanged((s) => {
+  $("dictation").checked = s.dictation;
+  optOut = [...s.dictationOptOut];
+  renderOptOut();
+  showPaused(s.dictationPausedUntil);
+});
+
 function values() {
   return {
     serverUrl: $("serverUrl").value.trim(),
@@ -31,6 +79,8 @@ function values() {
     recordCallAudio: $("recordCallAudio").checked,
     micLabel: $("micLabel").value,
     callAudioDeviceLabel: $("callAudioDeviceLabel").value,
+    dictation: $("dictation").checked,
+    dictationOptOut: optOut,
   };
 }
 
@@ -40,6 +90,10 @@ async function load() {
   $("token").value = s.token;
   $("autoRecord").checked = s.autoRecord;
   $("recordCallAudio").checked = s.recordCallAudio;
+  $("dictation").checked = s.dictation;
+  optOut = [...(s.dictationOptOut || [])];
+  renderOptOut();
+  showPaused(s.dictationPausedUntil);
   let inputs = [];
   try {
     // Device names are only visible after microphone access is granted.
@@ -58,7 +112,7 @@ $("form").addEventListener("submit", async (e) => {
   const v = values();
   const check = await window.talk.testConnection(v);
   await window.talk.saveSettings(v);
-  setStatus(check.ok ? "Saved. Talk is ready for your next call." : `Saved, but: ${check.message}`, check.ok);
+  setStatus(check.ok ? "Saved. Talk is ready." : `Saved, but: ${check.message}`, check.ok);
 });
 
 $("test").addEventListener("click", async () => {

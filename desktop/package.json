@@ -8,7 +8,9 @@
     "start": "electron .",
     "test": "node --test test/*.test.cjs",
     "test:e2e": "bash test/e2e.sh",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "test:dictation": "bash test/dictation-e2e.sh",
+    "build:mac-helper": "mkdir -p native/bin && swiftc -O native/mic-users.swift -o native/bin/mic-users"
   },
   "devDependencies": {
     "electron": "^45.4.1",
@@ -44,7 +46,13 @@
         "NSMicrophoneUsageDescription": "Talk records your voice during calls so your speaking coach can give you feedback.",
         "NSAudioCaptureUsageDescription": "Talk records the call audio so the coach knows what you were asked.",
         "NSScreenCaptureUsageDescription": "Talk uses screen recording permission to capture call audio and to notice when a call starts."
-      }
+      },
+      "extraResources": [
+        {
+          "from": "native/bin/mic-users",
+          "to": "mic-users"
+        }
+      ]
     },
     "win": {
       "target": [

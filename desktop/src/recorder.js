@@ -9,7 +9,15 @@ window.talk.onCommand(async (cmd) => {
   try {
     if (cmd.type === "start") await start(cmd);
     else if (cmd.type === "stop") await stop();
+    else if (cmd.type === "dict-resume") await dictResume(cmd);
+    else if (cmd.type === "dict-pause") dictPause();
+    else if (cmd.type === "dict-finish") await dictFinish(cmd);
   } catch (err) {
+    if (cmd.type.startsWith("dict-")) {
+      dictCleanup();
+      window.talk.dictationFailed(err && err.message ? err.message : String(err));
+      return;
+    }
     cleanup();
     window.talk.recordingFailed(err && err.message ? err.message : String(err));
   }
@@ -94,4 +102,64 @@ function cleanup() {
   session.mic.getTracks().forEach((t) => t.stop());
   session.others?.getTracks().forEach((t) => t.stop());
   session = null;
+}
+
+// --- Always-on dictation ------------------------------------------------------------------------------
+// One recording per hour, paused between snippets. The mic is opened only while a snippet lasts (so the system's
+// mic indicator is on only then); a Web Audio node feeds whichever mic stream is current into one recorder.
+
+let dict = null;
+
+async function dictResume(cmd) {
+  if (!dict) {
+    const ctx = new AudioContext();
+    const dest = ctx.createMediaStreamDestination();
+    const rec = recordStream(dest.stream);
+    rec.recorder.start(5000);
+    rec.recorder.pause();
+    dict = { ctx, dest, rec, mic: null, source: null, startedAt: Date.now() };
+  }
+  if (dict.mic) return;
+  await dict.ctx.resume();
+  const micId = cmd.micLabel ? await deviceIdFor(cmd.micLabel) : undefined;
+  const mic = await navigator.mediaDevices.getUserMedia({
+    audio: { deviceId: micId ? { exact: micId } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  });
+  dict.mic = mic;
+  dict.source = dict.ctx.createMediaStreamSource(mic);
+  dict.source.connect(dict.dest);
+  if (dict.rec.recorder.state === "paused") dict.rec.recorder.resume();
+  window.talk.log("dictation: listening");
+}
+
+function dictPause() {
+  if (!dict || !dict.mic) return;
+  if (dict.rec.recorder.state === "recording") dict.rec.recorder.pause();
+  dict.source.disconnect();
+  dict.mic.getTracks().forEach((t) => t.stop());
+  dict.mic = null;
+  dict.source = null;
+  window.talk.log("dictation: paused");
+}
+
+async function dictFinish(cmd) {
+  if (!dict) return;
+  dictPause();
+  const d = dict;
+  dict = null;
+  d.rec.recorder.stop();
+  const blob = await d.rec.done;
+  await d.ctx.close();
+  if (cmd.discard) return window.talk.log("dictation: discarded");
+  window.talk.dictationFinished({ mic: await blob.arrayBuffer(), startedAt: new Date(d.startedAt).toISOString() });
+}
+
+function dictCleanup() {
+  if (!dict) return;
+  dict.mic?.getTracks().forEach((t) => t.stop());
+  try {
+    dict.rec.recorder.stop();
+  } catch {}
+  void dict.ctx.close();
+  dict = null;
 }

@@ -83,4 +83,6 @@ for (const [label, ok] of checks) { console.log(`  ${ok ? "PASS" : "FAIL"}  ${la
 console.log(`  topic: ${row.topic}; words: ${r.pronunciation.words.length}; turns: ${(r.conversation || []).length}`);
 process.exit(failed ? 1 : 0);
 ' "${TALK_TEST_DATA_DIR:-$HOME/.talk-test}/talk.db" "$SESSION" 2>/dev/null
+if grep -q "dictation snippet started" "$LOG"; then echo "  FAIL  dictation listened during the call"; exit 1; fi
+echo "  PASS  dictation stayed quiet during the call"
 echo "Desktop end-to-end test passed"

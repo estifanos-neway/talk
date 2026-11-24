@@ -132,7 +132,7 @@ export function Voiceprint({
         );
       })}
       <circle cx={C} cy={C} r={inner - 8} fill="var(--ink)" />
-      <text x={C} y={C + 4} textAnchor="middle" className="font-display" fontSize="44" fontWeight="800" fill="var(--paper)">
+      <text x={C} y={C + 4} textAnchor="middle" className="serif" fontSize="44" fontWeight="450" fill="var(--paper)">
         {overall ?? "–"}
       </text>
       <text x={C} y={C + 26} textAnchor="middle" fontSize="12" fill="var(--sky-deep)">
@@ -149,7 +149,7 @@ export function Voiceprint({
       <div className="shrink-0">{svg}</div>
       <div className="w-full max-w-xs" aria-live="polite">
         <div className="flex items-baseline gap-3">
-          <span className="font-display text-5xl font-extrabold tabular-nums" style={{ color: b.color }}>
+          <span className="serif text-[52px] tabular-nums" style={{ color: b.color }}>
             {current.score ?? "–"}
           </span>
           {current.change !== null && current.change !== 0 && (
@@ -158,7 +158,7 @@ export function Voiceprint({
             </span>
           )}
         </div>
-        <p className="font-display text-xl font-bold">{current.label}</p>
+        <p className="text-[18px] font-medium">{current.label}</p>
         {current.history && current.history.length >= 2 && <Trend points={current.history.slice(-12)} color={b.color} />}
         <p className="mt-1 text-[15px] text-ink-soft">{current.description}</p>
         <p className="mt-3 rounded-2xl px-3 py-2 text-[15px]" style={{ background: b.soft }}>

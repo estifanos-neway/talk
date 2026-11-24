@@ -35,10 +35,10 @@ export function LessonDrills({ sentences, sessionId, lessonIndex, done }: { sent
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="flex gap-1.5" aria-hidden>
           {sentences.map((_, i) => (
-            <span key={i} className={`h-2.5 w-8 rounded-full ${i < passed ? "bg-mint" : "bg-sky-deep"}`} />
+            <span key={i} className={`h-2.5 w-8 rounded-full ${i < passed ? "bg-mint" : "bg-tint-strong"}`} />
           ))}
         </div>
-        <span className="text-[15px] text-ink-soft">
+        <span className="text-[15px] text-muted">
           {passed} of {sentences.length} said clearly
         </span>
       </div>
@@ -46,7 +46,7 @@ export function LessonDrills({ sentences, sessionId, lessonIndex, done }: { sent
         <Drill key={i} text={sentence} sessionId={sessionId} lessonIndex={lessonIndex} onScore={(s) => onScore(i, s)} />
       ))}
       {completed && (
-        <p className="rounded-3xl bg-mint p-5 font-display text-xl font-bold text-paper">Lesson complete. Every sentence came across clearly.</p>
+        <p className="rounded-[12px] bg-olive p-5 serif text-[22px] text-white">Lesson complete. Every sentence came across clearly.</p>
       )}
     </div>
   );

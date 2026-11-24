@@ -6,7 +6,7 @@ import { describePhoneme } from "@/lib/phonemes";
 
 export default function SoundPage({ params }: PageProps<"/practice/sound/[phoneme]">) {
   return (
-    <Suspense fallback={<p className="py-20 text-center text-ink-soft">Loading…</p>}>
+    <Suspense fallback={<div className="screen" />}>
       <Sound params={params} />
     </Suspense>
   );
@@ -34,38 +34,39 @@ async function Sound({ params }: { params: PageProps<"/practice/sound/[phoneme]"
   const wordList = [...words];
 
   return (
-    <article className="flex flex-col gap-10">
-      <header className="max-w-2xl">
-        <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight">/{phoneme}/</h1>
-        <p className="mt-2 text-xl">Practise {guide.sound}.</p>
-        <p className="mt-4 rounded-3xl bg-paper p-5 text-lg leading-relaxed">{guide.tip}</p>
+    <article className="flex flex-col gap-8 pt-1 pb-8 lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
+      <header className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
+        <h1 className="serif text-[clamp(64px,18vw,96px)] italic leading-none">/{phoneme}/</h1>
+        <p className="text-[18px]">{guide.sound[0].toUpperCase() + guide.sound.slice(1)}.</p>
+        <p className="text-[15px] text-muted">{guide.tip}</p>
+        <p className="mt-1 text-[14px] font-medium">Hear each one, then say it. Talk listens for a clear /{phoneme}/.</p>
       </header>
 
-      {wordList.length > 0 && (
-        <section>
-          <SectionTitle>Words you found hard</SectionTitle>
-          <div className="grid gap-3">
-            {wordList.map((w) => (
-              <Drill key={w} text={w} />
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="flex flex-col gap-8">
+        {wordList.length > 0 && (
+          <section>
+            <SectionTitle>Words you found hard</SectionTitle>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {wordList.map((w) => (
+                <Drill key={w} text={w} />
+              ))}
+            </div>
+          </section>
+        )}
 
-      {sentences.size > 0 && (
-        <section>
-          <SectionTitle>In a sentence</SectionTitle>
-          <div className="flex flex-col gap-3">
-            {[...sentences].slice(0, 4).map((s) => (
-              <Drill key={s} text={s} />
-            ))}
-          </div>
-        </section>
-      )}
+        {sentences.size > 0 && (
+          <section>
+            <SectionTitle>In a sentence</SectionTitle>
+            <div className="flex flex-col gap-3">
+              {[...sentences].slice(0, 4).map((s) => (
+                <Drill key={s} text={s} />
+              ))}
+            </div>
+          </section>
+        )}
 
-      {wordList.length === 0 && sentences.size === 0 && (
-        <p className="text-ink-soft">No recent recordings had trouble with this sound. Nice work.</p>
-      )}
+        {wordList.length === 0 && sentences.size === 0 && <p className="text-[17px] text-muted">No recent recordings had trouble with this sound. Nice work.</p>}
+      </div>
     </article>
   );
 }

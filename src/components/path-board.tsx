@@ -46,11 +46,6 @@ export function PathBoard({ view }: { view: PathView }) {
       : []),
   ];
 
-  // The ways to grow the path stand out only when it's nearly empty or the user is new; otherwise they're a small link.
-  const openStops =
-    chapters.filter((c) => c.state !== "finished").length + (quick ? 1 : 0);
-  const growOpen = openStops <= 1 || view.recordings < 5;
-
   const toggle = (id: string) =>
     setSelected((s) =>
       s.includes(id) ? s.filter((x) => x !== id) : [...s, id],
@@ -118,7 +113,7 @@ export function PathBoard({ view }: { view: PathView }) {
         key={selected.join(",")}
         chapters={chapters}
         quick={quick}
-        grow={growOpen ? "card" : "link"}
+       
       />
     </>
   );

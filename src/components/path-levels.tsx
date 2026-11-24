@@ -16,11 +16,9 @@ import type {
 export function PathLevels({
   chapters,
   quick = null,
-  grow = "card",
 }: {
   chapters: PathChapter[];
   quick?: PathView["quick"];
-  grow?: "card" | "link";
 }) {
   const finished = chapters.filter((c) => c.state === "finished");
   const current = chapters.find((c) => c.state === "current");
@@ -193,11 +191,9 @@ export function PathLevels({
 
   // The end of the line, at the bottom of the screen: a shaded card on how the path grows, a way to add to it now,
   // and (until the desktop app is connected) a link to record meetings. The same card whether or not a goal is picked.
-  const empty = !current && !ahead.length && !quick;
-  if (empty || ahead.length + (quick ? 1 : 0) < 3)
-    rows.push({
+  rows.push({
       key: "more",
-      node: <GrowCard open={grow === "card"} />,
+      node: <GrowCard open />,
     });
 
   // The dashed line ends at the last stop; the card under it stands on its own.

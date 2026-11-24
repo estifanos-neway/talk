@@ -82,7 +82,7 @@ export function PathLevels({
             aria-label={`Continue: ${current.title}`}
             className="relative grid h-16 w-16 place-items-center justify-self-center"
           >
-            <Ring done={current.done} total={current.total} />
+            <span className="absolute -inset-[7px] rounded-full border-[3px] border-olive" aria-hidden />
             <Token chapter={current} size={64} />
             <span
               className="absolute grid h-10 w-10 place-items-center rounded-full bg-paper/90 text-ink"
@@ -197,22 +197,11 @@ export function PathLevels({
   if (empty || ahead.length + (quick ? 1 : 0) < 3)
     rows.push({
       key: "more",
-      node: (
-        <div className="grid grid-cols-[64px_1fr] items-center gap-4">
-          <span
-            className="relative grid h-10 w-10 place-items-center justify-self-center rounded-full border-[1.5px] border-dashed border-rule bg-paper text-[20px] text-muted"
-            aria-hidden
-          >
-            +
-            {/* The line runs up from this stop to the one above, however far away it is. */}
-            {rows.length > 0 && (
-              <span className="pointer-events-none absolute bottom-full left-1/2 h-[2000px] w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_top,var(--rule)_0_6px,transparent_6px_11px)]" />
-            )}
-          </span>
-          <GrowCard open={grow === "card"} />
-        </div>
-      ),
+      node: <GrowCard open={grow === "card"} />,
     });
+
+  // The dashed line ends at the last stop; the card under it stands on its own.
+  const lastStop = rows.map((r) => r.key).lastIndexOf(rows.filter((r) => r.key !== "more").at(-1)?.key ?? "");
 
   return (
     <ol
@@ -229,7 +218,7 @@ export function PathLevels({
               className="pointer-events-none absolute left-[31px] w-0.5 bg-[repeating-linear-gradient(var(--rule)_0_6px,transparent_6px_11px)]"
               style={{
                 top: i === 0 ? "50%" : 0,
-                bottom: i === rows.length - 1 ? "50%" : 0,
+                bottom: i === lastStop ? "50%" : 0,
               }}
               aria-hidden
             />
@@ -269,39 +258,6 @@ function Line({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Progress around the current chapter's token. */
-function Ring({ done, total }: { done: number; total: number }) {
-  const r = 38;
-  const c = 2 * Math.PI * r;
-  const share = total ? Math.min(1, done / total) : 0;
-  return (
-    <svg
-      viewBox="0 0 82 82"
-      className="absolute -inset-[9px] h-[82px] w-[82px]"
-      aria-hidden
-    >
-      <circle
-        cx="41"
-        cy="41"
-        r={r}
-        fill="none"
-        stroke="var(--olive-soft)"
-        strokeWidth="4"
-      />
-      <circle
-        cx="41"
-        cy="41"
-        r={r}
-        fill="none"
-        stroke="var(--olive)"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeDasharray={`${c * share} ${c}`}
-        transform="rotate(-90 41 41)"
-      />
-    </svg>
-  );
-}
 
 /** A round crop of the painting, different for each skill, with a small sign for its area. */
 function Token({
@@ -317,22 +273,19 @@ function Token({
   badge?: "tick";
   glyph?: "tick";
 }) {
-  const hash = [...chapter.skill].reduce(
-    (h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0,
-    7,
-  );
-  const pos = `${hash % 100}% ${(hash >> 8) % 100}%`;
+  // Every stop shows the same soft crop of the painting: sky above, golden grass below.
+  void chapter;
   return (
     <span
       className={`relative grid shrink-0 place-items-center justify-self-center rounded-full text-white shadow-[0_0_0_4px_var(--paper),0_0_0_5px_var(--line)] ${dim ? "brightness-110 contrast-75 grayscale" : ""}`}
       style={{
         width: size,
         height: size,
-        background: `url(/art/sky-and-fields.png) ${pos} / 360% auto`,
+        background: "url(/art/sky-and-fields.png) 50% 72% / 220% auto",
       }}
       aria-hidden
     >
-      <Glyph kind={glyph ?? glyphFor(chapter)} />
+      {glyph === "tick" && <Glyph kind="tick" />}
       {badge && (
         <span className="absolute -right-1 -bottom-1 grid h-5 w-5 place-items-center rounded-full bg-rule text-white shadow-[0_0_0_3px_var(--paper)]">
           <svg
@@ -352,13 +305,6 @@ function Token({
 type GlyphKind =
   "answer" | "grammar" | "sound" | "pace" | "flow" | "words" | "tick";
 
-function glyphFor(c: PathChapter): GlyphKind {
-  if (c.axis === "structure") return "answer";
-  if (c.axis === "grammar") return "grammar";
-  if (c.axis === "vocabulary") return "words";
-  if (c.axis === "fluency") return c.skill === "flu.pace" ? "pace" : "flow";
-  return "sound";
-}
 
 const GLYPHS: Record<GlyphKind, React.ReactNode> = {
   answer: <path d="M4 5h16v10H9l-5 4zM8 9h8M8 12h5" />,

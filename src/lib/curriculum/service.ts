@@ -23,6 +23,7 @@ import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgre
 import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
 import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
+import { skillProgress, type SkillProgress } from "./skill-progress";
 export type { MomentGroup } from "./moment-groups";
 import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
@@ -676,3 +677,36 @@ export async function issuesSummary(): Promise<string> {
   if (r.moreDays) return "One more day of recordings to find out";
   return "Nothing stands out right now";
 }
+
+// --- Progress: proof you're improving -------------------------------------------------------------------
+
+export interface ProgressView {
+  recordings: number;
+  days: number;
+  chaptersFinished: number;
+  mastered: string[];
+  /** Then and now for the skills on the path (and mastered ones), when there's enough to compare. */
+  skills: { id: string; label: string; kind: "rate" | "score"; flagAt: number; progress: SkillProgress | null; mastered: boolean }[];
+}
+
+export async function getProgressView(): Promise<ProgressView> {
+  const [{ plan, progress }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+  const ready = issueReadiness(observations);
+  const graduated = new Set(plan?.graduated ?? []);
+  const ids = [...new Set([...(plan?.chapters ?? []).filter((c) => c.state !== "set_aside").map((c) => c.skill), ...graduated])];
+  const skills = ids
+    .map((id) => SKILLS_BY_ID.get(id))
+    .filter((s): s is Skill => Boolean(s))
+    .map((s) => ({ id: s.id, label: s.label, kind: s.kind, flagAt: s.flagAt, progress: skillProgress(s, observations), mastered: graduated.has(s.id) }))
+    // Ones with something to show first, the clearest gains on top.
+    .sort((a, b) => rank(b.progress) - rank(a.progress));
+  return {
+    recordings: ready.recordings,
+    days: ready.days,
+    chaptersFinished: Object.values(progress).filter((p) => p.checkpointPassed || p.checkpointKept).length,
+    mastered: [...graduated].map((id) => SKILLS_BY_ID.get(id)?.label ?? id),
+    skills,
+  };
+}
+
+const rank = (p: SkillProgress | null) => (!p ? 0 : p.direction === "better" ? 3 : p.direction === "steady" ? 2 : 1);

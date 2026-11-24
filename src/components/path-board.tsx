@@ -60,9 +60,9 @@ export function PathBoard({ view }: { view: PathView }) {
             Your path.
           </h1>
           {view.recentMoments.length > 0 && (
-            <span className="shrink-0 text-[14px] text-muted">
+            <Link href="/progress" className="shrink-0 text-[14px] text-muted underline-offset-4 hover:underline">
               <b className="font-semibold text-ink">{done}</b> done
-            </span>
+            </Link>
           )}
         </div>
         {/* The goals as chips, after a "+" to add one. A soft fade at the right edge shows the row goes on. */}

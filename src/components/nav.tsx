@@ -10,6 +10,7 @@ const DESTINATIONS = [
   { href: "/", label: "Today", note: "Your level and next step" },
   { href: "/sessions", label: "Recordings", note: "Meetings, uploads and practice" },
   { href: "/lessons", label: "Learning", note: "Your lessons" },
+  { href: "/progress", label: "Progress", note: "Then and now, from your recordings" },
 ];
 const SECONDARY = [
   { href: "/path", label: "Your path" },
@@ -39,6 +40,7 @@ export function sectionFor(pathname: string | null): string {
   if (pathname.startsWith("/lessons")) return "Learning";
   if (pathname.startsWith("/practice")) return "Practice";
   if (pathname.startsWith("/connect")) return "Connect";
+  if (pathname.startsWith("/progress")) return "Progress";
   return "Talk";
 }
 

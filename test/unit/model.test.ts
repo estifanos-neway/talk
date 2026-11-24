@@ -93,3 +93,14 @@ describe("learner model", () => {
     expect(s.estimate!).toBeLessThan(0.06);
   });
 });
+
+describe("issueReadiness", () => {
+  it("says how many more recordings and days are needed, ignoring chapter tries", async () => {
+    const { issueReadiness } = await import("../../src/lib/curriculum/model");
+    const a = rateObs("pron.vowel.ih_iy", "2026-11-20", 30, 3);
+    const b = { ...rateObs("flu.pace", "2026-11-20", 30, 3), sessionId: "s2" };
+    const chapter = { ...rateObs("flu.pace", "2026-11-21", 30, 3), sessionId: "chapter:x", source: "chapter" as const };
+    expect(issueReadiness([a, b, chapter])).toEqual({ recordings: 2, days: 1, moreRecordings: 1, moreDays: 1 });
+    expect(issueReadiness([])).toMatchObject({ moreRecordings: 3, moreDays: 2 });
+  });
+});

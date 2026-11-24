@@ -36,6 +36,11 @@ export function RowLink({ href, icon, title, detail }: { href: string; icon: Rea
 }
 
 export const Icons = {
+  knot: (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
+      <path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12" />
+    </svg>
+  ),
   library: (
     <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
       <path d="M5 4v16M10 4v16M15 5l4 15" />

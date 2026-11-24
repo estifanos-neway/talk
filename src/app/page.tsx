@@ -8,7 +8,7 @@ import { levelFor, type LevelCode } from "@/lib/levels";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { hasPendingAudio } from "@/lib/pending-audio";
 import { buildProfile } from "@/lib/profile";
-import { getPathView } from "@/lib/curriculum/service";
+import { getPathView, issuesSummary } from "@/lib/curriculum/service";
 
 export default function TodayPage() {
   return (
@@ -28,7 +28,7 @@ async function Today() {
 
   const level = levelFor(profile.level);
   // One way to learn: "Practise next" opens the path's next stop (a chapter, or quick fixes). The library is separate.
-  const path = await getPathView();
+  const [path, issues] = await Promise.all([getPathView(), issuesSummary()]);
   const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
   // Always the path first: its current stop is at the front, ready to tap.
   const practise = current
@@ -52,6 +52,7 @@ async function Today() {
   const actions = (
     <div className="flex flex-col gap-1">
       <NextStep href={practise.href} action="Practise next" detail={practise.detail} />
+      <RowLink href="/issues" icon={Icons.knot} title="What's holding you back" detail={issues} />
       {pending ? (
         <RowLink
           href={`/sessions/${pending.id}`}

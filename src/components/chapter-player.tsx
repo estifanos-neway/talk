@@ -1064,7 +1064,7 @@ function ClipPlayer({
   );
 }
 
-function PlayPill({
+export function PlayPill({
   clip,
   label,
   dark = false,

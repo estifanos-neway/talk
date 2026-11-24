@@ -293,3 +293,14 @@ function trendFor(s: Skill, obs: Observation[], long: Estimate): Trend {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const round = (v: number) => Math.round(v * 10000) / 10000;
+
+/**
+ * How far the user is from the first issues: Talk needs 3 recordings on 2 different days before it calls anything an
+ * issue. Counts real recordings only (chapter tries don't count).
+ */
+export function issueReadiness(observations: Observation[]): { recordings: number; days: number; moreRecordings: number; moreDays: number } {
+  const own = real(observations);
+  const recordings = new Set(own.map((o) => o.sessionId)).size;
+  const days = new Set(own.map((o) => o.at.slice(0, 10))).size;
+  return { recordings, days, moreRecordings: Math.max(0, MIN_RECORDINGS - recordings), moreDays: Math.max(0, MIN_DAYS - days) };
+}

@@ -14,10 +14,10 @@ import {
   setAppState,
 } from "../db";
 import { getLanguageModel } from "../llm";
-import { buildChapterContent, CONTENT_VERSION, type ChapterContent } from "./content";
+import { buildChapterContent, CONTENT_VERSION, type ChapterContent, type ClipRef } from "./content";
 import { cleanGoal, proposeGoal } from "./goals";
 import { withUsage } from "../usage";
-import { buildModel, NO_PREFERENCES, type Goal, type LearnerModel, type Preferences, type SkillState } from "./model";
+import { buildModel, issueReadiness, NO_PREFERENCES, pickTopIssues, type Goal, type LearnerModel, type Preferences, type SkillState } from "./model";
 import { momentsFor } from "../moments";
 import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
 import type { Measure } from "./judge";
@@ -579,4 +579,100 @@ export function setAccentOk(skillId: string, on: boolean) {
   const prefs = getPreferences();
   const rest = prefs.accentOk.filter((x) => x !== s.id && !s.phonemes!.includes(x));
   setPreferences({ ...prefs, accentOk: on ? [...rest, s.id] : rest });
+}
+
+// --- What's holding you back (the top issues) ------------------------------------------------------------
+
+/** Why each area matters, in one plain line. */
+const WHY: Record<Axis, string> = {
+  pronunciation: "When a sound blurs, people have to guess the word.",
+  fluency: "Smooth speech keeps people on your ideas, not the gaps.",
+  grammar: "Small slips pull attention away from what you mean.",
+  vocabulary: "The right word lands your point the first time.",
+  structure: "A clear shape lets people follow and remember you.",
+};
+
+export interface IssueView {
+  skill: string;
+  label: string;
+  axis: Axis;
+  why: string;
+  /** What Talk counts, e.g. "In 4 of your last 5 recordings". */
+  seen: string;
+  examples: { said: string; better: string | null; detail: string | null; clip: ClipRef | null }[];
+  /** Pronunciation sounds can be marked "just my accent". */
+  accent: boolean;
+  chapter: { href: string; title: string; done: boolean } | null;
+}
+
+export interface IssuesView {
+  issues: IssueView[];
+  /** Too few recordings to call anything an issue yet: how many more, on how many more days. */
+  needs: { moreRecordings: number; moreDays: number } | null;
+  /** Things leaning towards an issue, not certain yet. */
+  watching: string[];
+  /** Sounds marked as "just my accent", left out here. */
+  accentOk: { id: string; label: string }[];
+  recordings: number;
+}
+
+export async function getIssuesView(): Promise<IssuesView> {
+  const [{ model, plan, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+  const ready = issueReadiness(observations);
+  const marked = (s: SkillState) => isAccentOk(s.skill, preferences.accentOk);
+  const top = pickTopIssues(model.states.filter((s) => !marked(s)));
+  const chapters = (plan?.chapters ?? []).filter((c) => c.state !== "set_aside");
+  const issues = await Promise.all(
+    top.map(async (s): Promise<IssueView> => {
+      const c = chapters.find((x) => x.skill === s.skill.id && x.state !== "done") ?? chapters.find((x) => x.skill === s.skill.id);
+      const own = s.examples.filter((e) => !e.sessionId.startsWith("chapter:"));
+      return {
+        skill: s.skill.id,
+        label: s.skill.label,
+        axis: s.skill.axis,
+        why: WHY[s.skill.axis],
+        seen: s.persistence > 0 ? `In ${Math.round(s.persistence * Math.min(5, s.recordings))} of your last ${Math.min(5, s.recordings)} recordings` : `Across ${s.recordings} recordings`,
+        examples: await Promise.all(own.slice(0, 3).map((e) => issueExample(s, e))),
+        accent: Boolean(s.skill.phonemes?.length),
+        chapter: c ? { href: chapterHref(c.id), title: titleOf(c), done: c.state === "done" } : null,
+      };
+    }),
+  );
+  return {
+    issues,
+    needs: ready.moreRecordings || ready.moreDays ? { moreRecordings: ready.moreRecordings, moreDays: ready.moreDays } : null,
+    watching: model.states.filter((s) => s.status === "watch" && !marked(s)).map((s) => s.skill.label),
+    accentOk: model.states.filter((s) => s.skill.phonemes?.length && marked(s)).map((s) => ({ id: s.skill.id, label: s.skill.label })),
+    recordings: ready.recordings,
+  };
+}
+
+/** One example of an issue in the user's own words, with their voice when a saved clip covers it. */
+async function issueExample(s: SkillState, e: SkillState["examples"][number]): Promise<IssueView["examples"][number]> {
+  const base = { said: e.text, better: e.better ?? null, detail: e.detail ?? null, clip: null as ClipRef | null };
+  const session = await getSession(e.sessionId);
+  const report = session?.report;
+  if (!report) return base;
+  const kind = s.skill.axis === "grammar" ? "grammar" : s.skill.axis === "vocabulary" ? "words" : s.skill.axis === "structure" ? "answer" : null;
+  if (kind) {
+    const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
+    const m = momentsFor(report).find((x) => x.kind === kind && (norm(x.choice.wrong) === norm(e.text) || norm(x.said).includes(norm(e.text))));
+    if (m && report.clips?.[m.index]) return { ...base, clip: { url: `/api/sessions/${e.sessionId}/clips/${m.index}` } };
+  }
+  if (e.startMs !== undefined && e.endMs !== undefined)
+    for (const [n, c] of Object.entries(report.clips ?? {}))
+      if (c.startMs <= e.startMs && c.endMs >= e.endMs)
+        return { ...base, clip: { url: `/api/sessions/${e.sessionId}/clips/${n}`, fromMs: Math.max(0, e.startMs - c.startMs - 250), toMs: e.endMs - c.startMs + 250 } };
+  return base;
+}
+
+/** A one-line summary of the top issues, for Today's row: their names, or what Talk still needs. */
+export async function issuesSummary(): Promise<string> {
+  const [{ model, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+  const top = pickTopIssues(model.states.filter((s) => !isAccentOk(s.skill, preferences.accentOk)));
+  if (top.length) return top.map((s) => s.skill.label).join(", ");
+  const r = issueReadiness(observations);
+  if (r.moreRecordings) return `${r.moreRecordings} more recording${r.moreRecordings === 1 ? "" : "s"} to find out`;
+  if (r.moreDays) return "One more day of recordings to find out";
+  return "Nothing stands out right now";
 }

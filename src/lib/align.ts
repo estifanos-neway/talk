@@ -17,9 +17,16 @@ export interface AlignedWord {
   scored: ScoredWord | null;
 }
 
-/** Whether a word needs attention: skipped, mispronounced, unclear, or a rhythm/tone problem. */
-export function needsWork(w: AlignedWord) {
-  return w.errorType === "Omission" || w.errorType === "Mispronunciation" || w.accuracy < 80 || Boolean(w.scored?.issues?.length);
+/** Below this, a word counts as unclear. */
+export const UNCLEAR_BELOW = 70;
+
+/**
+ * Whether a word needs attention: skipped, mispronounced or unclear, and (unless `sounds` only) a rhythm or tone
+ * problem. Short read-aloud lines often come back "flat", which says little, so chapters check sounds only.
+ */
+export function needsWork(w: AlignedWord, opts: { soundsOnly?: boolean } = {}) {
+  if (w.errorType === "Omission" || w.errorType === "Mispronunciation" || w.accuracy < UNCLEAR_BELOW) return true;
+  return !opts.soundsOnly && Boolean(w.scored?.issues?.length);
 }
 
 const norm = (w: string) => w.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9']/g, "");

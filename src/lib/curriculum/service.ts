@@ -358,7 +358,15 @@ export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | 
     skill: chapter.skill,
     title: titleOf(chapter),
     rule: content.rule,
-    source: clip ? await sourceOf(clip.url) : null,
+    source: clip
+      ? await sourceOf(clip.url)
+      : await (async () => {
+          // No saved clip: name the recording the chapter's example came from instead.
+          const said = ("spot" in content ? content.spot.said : "moment" in content ? content.moment.said : "").toLowerCase();
+          const own = (curriculum.model.states.find((st) => st.skill.id === chapter.skill)?.examples ?? []).filter((e) => !e.sessionId.startsWith("chapter:"));
+          const sid = (own.find((e) => said && said.includes(e.text.toLowerCase())) ?? own[0])?.sessionId;
+          return sid ? sourceOf(`/api/sessions/${sid}/`) : null;
+        })(),
     steps: playerSteps(chapter, content),
     done: p?.done ?? [],
     results: Object.fromEntries(listStepProgress().filter((r) => r.chapterId === id).map((r) => [r.stepIndex, savedStep(r.result)])),
@@ -411,5 +419,8 @@ async function sourceOf(clipUrl: string): Promise<string | null> {
   const at = new Date(session.createdAt);
   const days = (Date.now() - at.getTime()) / 86_400_000;
   const when = days < 6 ? at.toLocaleDateString("en-US", { weekday: "long" }) : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  // What they were talking about says why the change matters (e.g. "explain it to a 12-year-old": simpler words).
+  const topic = session.topic?.trim();
+  if (topic) return `From your recording on ${when}: “${topic.length > 70 ? topic.slice(0, 68).trimEnd() + "…" : topic}”`;
   return `From your recording on ${when}`;
 }

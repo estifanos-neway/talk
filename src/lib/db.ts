@@ -5,7 +5,7 @@ import path from "node:path";
 import { connection } from "next/server";
 import { dataPath, legacyDataPath } from "./paths";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "./types";
-import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, type Observation } from "./curriculum/evidence";
+import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "./curriculum/evidence";
 import type { Plan } from "./curriculum/planner";
 
 /**
@@ -421,7 +421,31 @@ export async function listObservations(): Promise<Observation[]> {
           .map((o) => ({ ...o, source: "chapter" as const, weight: Math.round((o.weight / PRACTICE_FACTOR) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000 }))
       : [],
   );
-  return [...fromRecordings, ...fromChapters, ...fromAnswers].sort((a, b) => a.at.localeCompare(b.at));
+  // Read-aloud retries (lessons, moments, sound practice) count for the sounds in them, as practice evidence.
+  const drillRows = getDb().prepare("SELECT id, created_at, result FROM drills").all() as { id: string; created_at: string; result: string }[];
+  const fromDrills: Observation[] = drillRows.flatMap((d) => {
+    let words: { word: string; errorType?: string; phonemes?: { phoneme: string; accuracy: number }[] }[] = [];
+    try {
+      words = (JSON.parse(d.result) as { words?: typeof words }).words ?? [];
+    } catch {
+      return [];
+    }
+    const said = words.filter((w) => w.errorType !== "Omission" && w.errorType !== "Insertion");
+    const weight = Math.round(Math.min(1, said.length / 20) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000;
+    if (!weight) return [];
+    return soundTallies(said).map((t) => ({
+      sessionId: `drill:${d.id}`,
+      skill: t.skill,
+      at: d.created_at,
+      source: "chapter" as const,
+      opportunities: t.n,
+      errors: t.bad,
+      score: null,
+      weight,
+      examples: [],
+    }));
+  });
+  return [...fromRecordings, ...fromChapters, ...fromAnswers, ...fromDrills].sort((a, b) => a.at.localeCompare(b.at));
 }
 
 // --- Path ------------------------------------------------------------------------------------------

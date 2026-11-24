@@ -139,7 +139,7 @@ function grammar(skill: Skill, c: GrammarContent): Built[] {
   return [
     tap ? { title: "Spot the slip.", hint: "Tap the words that sound off", ui: tap } : { title: "Hear the slip.", hint: "From your recording", ui: { type: "listen", clip: c.spot.clip, said: sentence } },
     { title: "Fix it yourself.", hint: "Tap the right words", ui: { type: "choose", sentence: blank.includes("____") ? blank : sentence, ...shuffledChoice(c.spot.options, c.spot.options.indexOf(c.spot.right), seed(skill.id, 1)), explain: c.rule } },
-    { title: "Say it right.", hint: "Read it out", ui: { type: "speak", score: { mode: "read", text: corrected, focus: words(c.spot.right) }, read: corrected, cues: [], showCues: false, limitSec: 30 } },
+    { title: "Say it right.", hint: c.rule, ui: { type: "speak", score: { mode: "read", text: corrected, focus: words(c.spot.right) }, read: corrected, cues: [], showCues: false, limitSec: 30 } },
     rounds.length
       ? { title: "Two more like it.", hint: "Tap the one that sounds right", ui: { type: "rounds", rounds, explain: c.rule } }
       : { title: "The rule.", hint: "One line to remember", ui: { type: "listen", note: c.rule } },
@@ -162,7 +162,7 @@ function vocabulary(skill: Skill, c: VocabularyContent): Built[] {
   return [
     tap ? { title: "Spot the weaker word.", hint: "Tap it", ui: tap } : { title: "Hear it again.", hint: "From your recording", ui: { type: "listen", clip: c.spot.clip, said: sentence } },
     { title: "Pick a better one.", hint: "Tap one", ui: { type: "choose", sentence: blank, ...shuffledChoice(c.spot.options, c.spot.options.indexOf(c.spot.strong), seed(skill.id, 1)), explain: c.rule } },
-    { title: "Say it.", hint: "Read it out", ui: { type: "speak", score: { mode: "read", text: better, focus: words(c.spot.strong) }, read: better, cues: [], showCues: false, limitSec: 30 } },
+    { title: "Say it.", hint: c.rule, ui: { type: "speak", score: { mode: "read", text: better, focus: words(c.spot.strong) }, read: better, cues: [], showCues: false, limitSec: 30 } },
     {
       title: "Use it your way.",
       hint: `Try “${c.spot.strong}”`,

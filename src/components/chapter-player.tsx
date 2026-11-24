@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { alignToSentence, needsWork } from "@/lib/align";
 import { useRecorder } from "@/lib/audio/use-recorder";
 import type { ClipRef } from "@/lib/curriculum/content";
 import type { AttemptResult } from "@/lib/curriculum/judge";
@@ -15,6 +14,7 @@ import type {
 import type { ChapterPlayerView, SavedStep } from "@/lib/curriculum/service";
 import { setPageTitle } from "@/lib/nav-history";
 import { MicButton } from "./mic-button";
+import { ScoredSentence } from "./scored-sentence";
 
 const speech = (text: string) => `/api/speech?text=${encodeURIComponent(text)}`;
 
@@ -180,13 +180,18 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
                 {step.title}
               </h1>
               <p className="mb-[22px] text-[15px] text-muted">
-                {cur === 0 &&
-                view.source &&
-                step.ui.type === "listen" &&
-                step.ui.clip
-                  ? view.source
-                  : step.hint}
+                {step.hint}
               </p>
+              {/* Where this came from, so the change makes sense: the recording and what it was about. */}
+              {view.source && (step.kind === "hear" || step.kind === "spot" || step.kind === "fix" || step.kind === "say") && (
+                <p className="-mt-3 mb-4 flex items-start gap-1.5 text-[13px] text-muted">
+                  <svg width="13" height="13" viewBox="0 0 24 24" className="mt-0.5 shrink-0 fill-none stroke-current stroke-2" aria-hidden>
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                  </svg>
+                  {view.source}
+                </p>
+              )}
               <div className="flex min-h-0 flex-1 flex-col justify-center gap-3.5 overflow-y-auto lg:max-w-[560px] lg:justify-start lg:pt-[18px]">
                 <StepBody
                   chapterId={view.id}
@@ -705,7 +710,15 @@ function Speak({
       {ui.question && <Bubble data={ui.question} />}
       {ui.read &&
         (result?.words ? (
-          <ScoredRead text={ui.read} words={result.words} />
+          <div className="rounded-[18px] bg-tint px-4 py-3.5">
+            <ScoredSentence
+              text={ui.read}
+              words={result.words}
+              soundsOnly
+              autoOpen={false}
+              className="serif text-[22px] leading-[1.45] tracking-[-0.015em]"
+            />
+          </div>
         ) : (
           <div className="rounded-[18px] bg-tint px-4 py-3.5">
             <p className="serif text-[22px] leading-[1.3] tracking-[-0.015em]">
@@ -818,6 +831,11 @@ function Speak({
     </>
   );
 }
+
+/** A calm, fixed waveform shape for clips (the real one would need the whole file downloaded first). */
+const CLIP_BARS = Array.from({ length: 46 }, (_, i) =>
+  Math.round(18 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.45)) * 82),
+);
 
 /** The one number that matters against its target, big: 5 / 2, with dots for small counts. */
 function MeasureView({
@@ -994,50 +1012,6 @@ function ChoiceButton({
   );
 }
 
-/** A read-aloud result: words that need work are marked; tap one to hear it said clearly. */
-function ScoredRead({
-  text,
-  words,
-}: {
-  text: string;
-  words: AttemptResult["words"] & object;
-}) {
-  const aligned = alignToSentence(text, words);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const hear = (w: string) => {
-    audio.current?.pause();
-    audio.current = new Audio(speech(w.replace(/[^\p{L}\p{N}'’-]/gu, "")));
-    void audio.current.play().catch(() => {});
-  };
-  return (
-    <div className="rounded-[18px] bg-tint px-4 py-3.5">
-      <p className="serif text-[22px] leading-[1.45] tracking-[-0.015em]">
-        {aligned.map((w, i) =>
-          needsWork(w) ? (
-            <span key={i}>
-              <button
-                onClick={() => hear(w.token)}
-                aria-label={`Hear “${w.token}”`}
-                className={`rounded-[4px] px-0.5 underline decoration-dotted underline-offset-[6px] ${w.errorType === "Omission" ? "text-muted line-through" : "bg-bad-soft text-bad"}`}
-              >
-                {w.token}
-              </button>{" "}
-            </span>
-          ) : (
-            <span key={i}>{w.token} </span>
-          ),
-        )}
-      </p>
-    </div>
-  );
-}
-
-/** A calm, fixed waveform shape for clips (the real one would need the whole file downloaded first). */
-const CLIP_BARS = Array.from({ length: 46 }, (_, i) =>
-  Math.round(18 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.45)) * 82),
-);
-
-/** Plays a clip (or part of one) with bars that fill as it plays. */
 function ClipPlayer({
   clip,
   label,

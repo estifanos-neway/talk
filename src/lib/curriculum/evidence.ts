@@ -75,27 +75,7 @@ export function extractObservations(rec: RecordingForEvidence): Observation[] {
 
   // --- Pronunciation: each sound occurrence is a chance; unclear ones are mistakes. -------------------------------
   const words = (report.pronunciation?.words ?? []).filter((w) => w.errorType !== "Omission" && w.errorType !== "Insertion");
-  const sounds = new Map<string, { n: number; bad: number; worst: { acc: number; ex: EvidenceExample }[] }>();
-  const tally = (skill: string, acc: number, ex: EvidenceExample) => {
-    const t = sounds.get(skill) ?? { n: 0, bad: 0, worst: [] };
-    t.n++;
-    if (acc < UNCLEAR_BELOW) {
-      t.bad++;
-      t.worst.push({ acc, ex });
-    }
-    sounds.set(skill, t);
-  };
-  for (const w of words) {
-    const phonemes = w.phonemes.filter((p) => p.phoneme);
-    phonemes.forEach((p, i) => {
-      const ex = { text: clean(w.word), startMs: w.offsetMs, endMs: w.offsetMs + w.durationMs, detail: p.phoneme };
-      // A word's last consonant counts towards "word endings" instead of its sound group, so it isn't counted twice.
-      const isFinal = i === phonemes.length - 1 && phonemes.length > 1 && CONSONANTS.has(p.phoneme);
-      const skill = isFinal ? "pron.final_consonants" : SKILL_FOR_PHONEME.get(p.phoneme);
-      if (skill) tally(skill, p.accuracy, ex);
-    });
-  }
-  for (const [skill, t] of sounds) rate(skill, t.n, t.bad, worstDistinct(t.worst));
+  for (const t of soundTallies(words)) rate(t.skill, t.n, t.bad, t.examples);
 
   // Rhythm and melody: only recordings analysed since Azure's prosody feedback was stored have `issues`.
   if (words.some((w) => Array.isArray(w.issues))) {
@@ -168,6 +148,31 @@ export function extractObservations(rec: RecordingForEvidence): Observation[] {
   }
 
   return out;
+}
+
+type ScoredSounds = { word: string; offsetMs?: number; durationMs?: number; phonemes?: { phoneme: string; accuracy: number }[] };
+
+/** Each sound occurrence is a chance; unclear ones are mistakes. Per pronunciation skill, with the clearest examples. */
+export function soundTallies(words: ScoredSounds[]): { skill: string; n: number; bad: number; examples: EvidenceExample[] }[] {
+  const sounds = new Map<string, { n: number; bad: number; worst: { acc: number; ex: EvidenceExample }[] }>();
+  for (const w of words) {
+    const phonemes = (w.phonemes ?? []).filter((p) => p.phoneme);
+    phonemes.forEach((p, i) => {
+      const ex = { text: clean(w.word), startMs: w.offsetMs, endMs: w.offsetMs !== undefined && w.durationMs !== undefined ? w.offsetMs + w.durationMs : undefined, detail: p.phoneme };
+      // A word's last consonant counts towards "word endings" instead of its sound group, so it isn't counted twice.
+      const isFinal = i === phonemes.length - 1 && phonemes.length > 1 && CONSONANTS.has(p.phoneme);
+      const skill = isFinal ? "pron.final_consonants" : SKILL_FOR_PHONEME.get(p.phoneme);
+      if (!skill) return;
+      const t = sounds.get(skill) ?? { n: 0, bad: 0, worst: [] };
+      t.n++;
+      if (p.accuracy < UNCLEAR_BELOW) {
+        t.bad++;
+        t.worst.push({ acc: p.accuracy, ex });
+      }
+      sounds.set(skill, t);
+    });
+  }
+  return [...sounds].map(([skill, t]) => ({ skill, n: t.n, bad: t.bad, examples: worstDistinct(t.worst) }));
 }
 
 /** 100 inside a comfortable 120-170 words a minute, falling off outside it. */

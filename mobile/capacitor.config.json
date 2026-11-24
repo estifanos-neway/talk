@@ -1,0 +1,18 @@
+{
+  "appId": "app.talk.mobile",
+  "appName": "Talk",
+  "webDir": "www",
+  "backgroundColor": "#FBFAF6",
+  "server": {
+    "url": "https://talk.estifanos.dev",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

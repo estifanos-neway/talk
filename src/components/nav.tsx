@@ -78,7 +78,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
       <dialog
         ref={dialog}
         aria-labelledby="index-title"
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-paper"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 pt-[env(safe-area-inset-top)] text-ink backdrop:bg-paper"
       >
         <div className="mx-auto max-w-[640px] lg:max-w-[1240px] lg:px-12 px-6 pb-8 sm:px-8">
           <div className="flex h-[72px] items-center justify-between lg:h-[88px]">

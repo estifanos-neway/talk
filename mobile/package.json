@@ -1,0 +1,21 @@
+{
+  "name": "talk-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Talk for iPhone and Android: the web app's screens in a native shell (Capacitor), with microphone access.",
+  "scripts": {
+    "assets": "node scripts/make-art.mjs && capacitor-assets generate --iconBackgroundColor '#FBFAF6' --splashBackgroundColor '#FBFAF6'",
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/ios": "^8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.2"
+  }
+}

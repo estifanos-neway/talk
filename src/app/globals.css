@@ -89,6 +89,8 @@ html {
 body {
   background: var(--paper);
   color: var(--ink);
+  /* In the phone app (and iPhones in landscape) the page runs under the status bar and home indicator: keep clear. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 /* Editorial headings: Newsreader, tight tracking. */
@@ -141,13 +143,13 @@ dialog::backdrop {
  * Defined as utilities so they work with breakpoints (e.g. lg:screen).
  */
 @utility screen {
-  min-height: calc(100dvh - 72px - 2rem);
+  min-height: calc(100dvh - 72px - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   @media (min-width: 1024px) {
     min-height: max(600px, calc(100dvh - 88px - 2rem));
   }
 }
 @utility screen-fixed {
-  height: calc(100dvh - 72px - 2rem);
+  height: calc(100dvh - 72px - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   min-height: 520px;
   @media (min-width: 1024px) {
     height: max(600px, calc(100dvh - 88px - 2rem));

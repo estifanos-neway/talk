@@ -69,7 +69,7 @@ async function Connect() {
           <ol className="mb-2 grid grid-cols-3 gap-3 text-center" aria-label="Set up in three steps">
             {[
               ["Install", <path key="i" d="M12 4v11M7 10l5 5 5-5M5 20h14" />],
-              ["Paste the key", <path key="k" d="M15 7a4 4 0 1 1-3.9 5H4v3H2v-5h9.1A4 4 0 0 1 15 7Z" />],
+              ["Sign in", <path key="k" d="M10 17l5-5-5-5M15 12H3M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5" />],
               ["Join a call", <path key="c" d="M3 6h12v12H3zM15 10l6-3v10l-6-3" />],
             ].map(([label, icon], i) => (
               <li key={i} className="relative flex flex-col items-center gap-2">
@@ -93,7 +93,13 @@ async function Connect() {
           </ol>
         )}
 
-        <Disclosure title="Connection details" detail={connected ? "Server address and key" : "You'll paste these into the app"}>
+        {!connected && (
+          <p className="mb-2 text-[14px] text-muted">
+            Open the app and choose <b className="font-medium text-ink">Sign in with Talk</b>. Your browser asks you to confirm, and the app connects itself.
+          </p>
+        )}
+
+        <Disclosure title="Use a key instead" detail="For setups where signing in from the app isn't possible">
           {accounts ? (
             <div className="flex flex-col gap-3">
               <CopyField label="Server address" value={server} />

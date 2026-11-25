@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Artwork } from "@/components/gallery";
 import { getProgressView, type ProgressView } from "@/lib/curriculum/service";
-import { MIN_TO_COMPARE } from "@/lib/curriculum/skill-progress";
+import { MIN_COMPARE_MINUTES, MIN_TO_COMPARE } from "@/lib/curriculum/skill-progress";
 
 /** Proof you're improving: then and now for the skills on your path, from your own recordings. */
 export default function ProgressPage() {
@@ -75,19 +75,26 @@ async function Progress() {
 }
 
 /** Stand-in rows when there's no path yet, so the chart still shows its shape. */
-const GHOSTS = [1, 2, 3].map((i) => ({ id: `ghost-${i}`, label: "", needs: { recordings: MIN_TO_COMPARE, days: 3 } }));
+const GHOSTS = [1, 2, 3].map((i) => ({ id: `ghost-${i}`, label: "", needs: { recordings: MIN_TO_COMPARE, minutes: MIN_COMPARE_MINUTES } }));
 
 /** The skill closest to having a chart: what it still needs. */
-function soonest(skills: { needs: { recordings: number; days: number } }[]) {
-  return skills.map((s) => s.needs).sort((a, b) => a.recordings + a.days - (b.recordings + b.days))[0] ?? { recordings: MIN_TO_COMPARE, days: 3 };
+function soonest(skills: { needs: Needs }[]): Needs {
+  return skills.map((s) => s.needs).sort((a, b) => a.recordings * 2 + a.minutes - (b.recordings * 2 + b.minutes))[0] ?? { recordings: MIN_TO_COMPARE, minutes: MIN_COMPARE_MINUTES };
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} more ${n === 1 ? one : many}`;
-const needsLine = (n: { recordings: number; days: number }) =>
-  n.recordings && n.days ? `${plural(n.recordings, "recording")} over ${plural(n.days, "day")}` : n.recordings ? plural(n.recordings, "recording") : n.days ? `a recording on ${plural(n.days, "day")}` : "your next recording";
+type Needs = { recordings: number; minutes: number };
+const needsLine = (n: Needs) =>
+  n.recordings && n.minutes > n.recordings
+    ? `${plural(n.recordings, "recording")}, ${n.minutes} minutes in all`
+    : n.recordings
+      ? plural(n.recordings, "recording")
+      : n.minutes
+        ? `${plural(n.minutes, "minute")} of speaking`
+        : "your next recording";
 
 /** An empty row on the chart: the skill's name, two outlined bars waiting to fill, and what it still needs. */
-function SoonRow({ label, needs, index, showNeeds }: { label: string; needs: { recordings: number; days: number }; index: number; showNeeds: boolean }) {
+function SoonRow({ label, needs, index, showNeeds }: { label: string; needs: Needs; index: number; showNeeds: boolean }) {
   // Varied lengths, so the empty chart still reads as a chart.
   const widths = [[46, 64], [58, 72], [38, 55], [62, 70], [50, 60]][index % 5];
   return (
@@ -105,19 +112,26 @@ function SoonRow({ label, needs, index, showNeeds }: { label: string; needs: { r
 }
 
 /** Over the empty chart: it fills in as you go, and how far there is to go. */
-function StartsHere({ needs }: { needs: { recordings: number; days: number } }) {
+function StartsHere({ needs }: { needs: Needs }) {
   const done = Math.max(0, MIN_TO_COMPARE - needs.recordings);
   return (
     <div className="mt-4">
       <div className="flex flex-col gap-3 rounded-[12px] bg-tint p-4">
         <p className="serif text-[24px] italic">Your chart grows here.</p>
-        {/* Filled steps only mean done: recordings and days are counted apart. */}
+        {/* Filled steps only mean done: recordings and minutes of speech are counted apart. */}
         <Steps label="Recordings" done={done} of={MIN_TO_COMPARE} />
-        <Steps label="Days" done={Math.max(0, 3 - needs.days)} of={3} />
+        <Steps label="Minutes" done={Math.max(0, MIN_COMPARE_MINUTES - needs.minutes)} of={MIN_COMPARE_MINUTES} />
         <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 flex-1 text-[14px] text-muted">Keep going: {needsLine(needs)}.</p>
-          <Link href="/practice" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-medium text-white hover:bg-[#41413e]">
-            Talk for two minutes
+          <Link
+            href="/practice"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border-[1.5px] border-[#b9b6ae] px-3.5 text-[14px] font-medium hover:bg-paper"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+            Record 2 minutes
           </Link>
         </div>
       </div>
@@ -131,7 +145,7 @@ function Steps({ label, done, of }: { label: string; done: number; of: number })
       <span className="w-[84px] shrink-0 text-[13px] text-muted">{label}</span>
       <div className="flex flex-1 gap-1.5" aria-hidden>
         {Array.from({ length: of }, (_, i) => (
-          <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-olive" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
+          <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-ink" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
         ))}
       </div>
     </div>
@@ -162,7 +176,7 @@ function SkillRow({ skill }: { skill: ProgressView["skills"][number] }) {
       </div>
       <div className="mt-2 flex flex-col gap-1" role="img" aria-label={`${skill.label}: ${v.text.toLowerCase()}`}>
         <span className="block h-[7px] rounded-full bg-tint-strong" style={{ width: `${then * 100}%` }} />
-        <span className={`block h-[7px] rounded-full ${p.direction === "better" ? "bg-olive" : "bg-ink"}`} style={{ width: `${now * 100}%` }} />
+        <span className="block h-[7px] rounded-full bg-ink" style={{ width: `${now * 100}%` }} />
       </div>
     </li>
   );

@@ -95,12 +95,29 @@ describe("learner model", () => {
 });
 
 describe("issueReadiness", () => {
-  it("says how many more recordings and days are needed, ignoring chapter tries", async () => {
+  it("counts minutes of speech, not days, and ignores chapter tries", async () => {
     const { issueReadiness } = await import("../../src/lib/curriculum/model");
-    const a = rateObs("pron.vowel.ih_iy", "2026-11-20", 30, 3);
-    const b = { ...rateObs("flu.pace", "2026-11-20", 30, 3), sessionId: "s2" };
-    const chapter = { ...rateObs("flu.pace", "2026-11-21", 30, 3), sessionId: "chapter:x", source: "chapter" as const };
-    expect(issueReadiness([a, b, chapter])).toEqual({ recordings: 2, days: 1, moreRecordings: 1, moreDays: 1 });
-    expect(issueReadiness([])).toMatchObject({ moreRecordings: 3, moreDays: 2 });
+    const a = { ...rateObs("pron.vowel.ih_iy", "2026-11-20", 30, 3), seconds: 90 };
+    const b = { ...rateObs("flu.pace", "2026-11-20", 30, 3), sessionId: "s2", seconds: 30 };
+    const chapter = { ...rateObs("flu.pace", "2026-11-21", 30, 3), sessionId: "chapter:x", source: "chapter" as const, seconds: 600 };
+    expect(issueReadiness([a, b, chapter])).toEqual({ recordings: 2, minutes: 2, moreMinutes: 1 });
+    expect(issueReadiness([])).toMatchObject({ moreMinutes: 3 });
+  });
+});
+
+describe("minutes, not days", () => {
+  it("flags a clear problem from one long recording, on one day", () => {
+    const m = buildModel([{ ...rateObs("pron.vowel.ih_iy", "2026-11-20", 120, 60), seconds: 600 }], NO_PREFERENCES, now);
+    expect(state(m, "pron.vowel.ih_iy").status).toBe("issue");
+  });
+
+  it("flags it from two short recordings on the same day", () => {
+    const obs = [1, 2].map((i) => ({ ...rateObs("pron.vowel.ih_iy", "2026-11-20", 40, 20, `r${i}`), seconds: 100 }));
+    expect(state(buildModel(obs, NO_PREFERENCES, now), "pron.vowel.ih_iy").status).toBe("issue");
+  });
+
+  it("still waits when there's under three minutes of speech", () => {
+    const obs = [1, 2].map((i) => ({ ...rateObs("pron.vowel.ih_iy", "2026-11-20", 40, 20, `r${i}`), seconds: 60 }));
+    expect(state(buildModel(obs, NO_PREFERENCES, now), "pron.vowel.ih_iy").status).toBe("too_early");
   });
 });

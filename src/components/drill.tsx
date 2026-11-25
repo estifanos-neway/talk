@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ScoredWord } from "@/lib/align";
 import { formatSeconds, useRecorder } from "@/lib/audio/use-recorder";
 import { ScoredSentence } from "./scored-sentence";
+import { PauseIcon, PlayIcon, useSpeech } from "./hear-button";
 
 interface DrillResult {
   scores: { pronunciation: number; accuracy: number; fluency: number; completeness: number };
@@ -93,21 +94,11 @@ export function Drill({ text, sessionId, lessonIndex, onScore }: { text: string;
 
 /** Plays the sentence in a clear example voice, so the learner hears it before saying it. */
 function HearIt({ text }: { text: string }) {
-  const [playing, setPlaying] = useState(false);
+  const { playing, toggle } = useSpeech(text);
   return (
-    <button
-      onClick={() => {
-        const a = new Audio(`/api/speech?text=${encodeURIComponent(text)}`);
-        setPlaying(true);
-        a.onended = a.onerror = () => setPlaying(false);
-        void a.play().catch(() => setPlaying(false));
-      }}
-      className="flex items-center gap-2 rounded-full border-[1.5px] border-line px-4 py-2 text-[15px] hover:bg-tint"
-    >
-      <svg width="12" height="12" viewBox="0 0 16 16" className={`fill-current ${playing ? "opacity-40" : ""}`} aria-hidden>
-        <path d="M3 1.5v13l11-6.5z" />
-      </svg>
-      Hear it
+    <button onClick={toggle} className="flex items-center gap-2 rounded-full border-[1.5px] border-line px-4 py-2 text-[15px] hover:bg-tint">
+      {playing ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
+      {playing ? "Stop" : "Hear it"}
     </button>
   );
 }

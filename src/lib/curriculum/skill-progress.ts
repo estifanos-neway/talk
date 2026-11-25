@@ -1,10 +1,11 @@
 import type { Observation } from "./evidence";
+import { speechMinutes } from "./model";
 import type { Skill } from "./skills";
 
 /**
  * Then and now for one skill, from real recordings only: the first few recordings that touched it against the latest
- * few. Pure, so it can be checked in tests. Returns null until there is enough to compare honestly (at least four
- * recordings, spread over at least three days), so the progress page never claims a change it can't show.
+ * few. Pure, so it can be checked in tests. Returns null until there is enough to compare honestly (two recordings
+ * and a few minutes of speech, on any days), so the progress page never claims a change it can't show.
  */
 export interface SkillProgress {
   /** rate skills: share of slips (0-1, lower is better). score skills: 0-100 (higher is better). */
@@ -16,17 +17,16 @@ export interface SkillProgress {
   recordings: number;
 }
 
-const DAY_MS = 86_400_000;
-export const MIN_TO_COMPARE = 4;
-const MIN_SPAN_DAYS = 3;
+/** Then and now need at least two recordings, and this many minutes of speech between them. */
+export const MIN_TO_COMPARE = 2;
+export const MIN_COMPARE_MINUTES = 2;
 
 export function skillProgress(skill: Skill, observations: Observation[]): SkillProgress | null {
   const own = observations
     .filter((o) => o.skill === skill.id && o.source !== "chapter" && (skill.kind === "rate" ? (o.opportunities ?? 0) > 0 : o.score !== null))
     .sort((a, b) => a.at.localeCompare(b.at));
   const sessions = new Set(own.map((o) => o.sessionId)).size;
-  if (sessions < MIN_TO_COMPARE) return null;
-  if ((new Date(own.at(-1)!.at).getTime() - new Date(own[0].at).getTime()) / DAY_MS < MIN_SPAN_DAYS) return null;
+  if (sessions < MIN_TO_COMPARE || speechMinutes(own) < MIN_COMPARE_MINUTES) return null;
   const k = Math.min(3, Math.floor(own.length / 2));
   const first = own.slice(0, k);
   const last = own.slice(-k);
@@ -47,12 +47,9 @@ export function skillProgress(skill: Skill, observations: Observation[]): SkillP
   return { then, now, direction, thenAt: first[0].at, nowAt: last.at(-1)!.at, recordings: sessions };
 }
 
-/** What's still missing before a skill can be compared: more recordings, and more days between the first and last. */
-export function progressNeeds(skill: Skill, observations: Observation[]): { recordings: number; days: number } {
-  const own = observations
-    .filter((o) => o.skill === skill.id && o.source !== "chapter" && (skill.kind === "rate" ? (o.opportunities ?? 0) > 0 : o.score !== null))
-    .sort((a, b) => a.at.localeCompare(b.at));
+/** What's still missing before a skill can be compared: more recordings, and more minutes of speech. */
+export function progressNeeds(skill: Skill, observations: Observation[]): { recordings: number; minutes: number } {
+  const own = observations.filter((o) => o.skill === skill.id && o.source !== "chapter" && (skill.kind === "rate" ? (o.opportunities ?? 0) > 0 : o.score !== null));
   const sessions = new Set(own.map((o) => o.sessionId)).size;
-  const span = own.length ? (new Date(own.at(-1)!.at).getTime() - new Date(own[0].at).getTime()) / DAY_MS : 0;
-  return { recordings: Math.max(0, MIN_TO_COMPARE - sessions), days: Math.max(0, Math.ceil(MIN_SPAN_DAYS - span)) };
+  return { recordings: Math.max(0, MIN_TO_COMPARE - sessions), minutes: Math.max(0, Math.ceil(MIN_COMPARE_MINUTES - speechMinutes(own))) };
 }

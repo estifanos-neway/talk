@@ -6,10 +6,12 @@ import { rateObs, scoreObs } from "./helpers";
 const ih = skill("pron.vowel.ih_iy");
 
 describe("skillProgress", () => {
-  it("needs four recordings over three days before comparing", () => {
-    expect(skillProgress(ih, ["2026-11-01", "2026-11-02", "2026-11-03"].map((d) => rateObs(ih.id, d, 40, 10)))).toBeNull();
-    const sameDay = [1, 2, 3, 4].map((i) => rateObs(ih.id, "2026-11-01", 40, 10, `s${i}`));
-    expect(skillProgress(ih, sameDay)).toBeNull();
+  it("needs two recordings and two minutes of speech, on any days", () => {
+    expect(skillProgress(ih, [{ ...rateObs(ih.id, "2026-11-01", 40, 10), seconds: 600 }])).toBeNull();
+    const short = [1, 2].map((i) => ({ ...rateObs(ih.id, "2026-11-01", 40, 10, `s${i}`), seconds: 45 }));
+    expect(skillProgress(ih, short)).toBeNull();
+    const enough = [1, 2].map((i) => ({ ...rateObs(ih.id, "2026-11-01", 40, i === 1 ? 20 : 2, `s${i}`), seconds: 150 }));
+    expect(skillProgress(ih, enough)?.direction).toBe("better");
   });
 
   it("compares the first recordings with the latest ones", () => {
@@ -34,10 +36,10 @@ describe("skillProgress", () => {
 });
 
 describe("progressNeeds", () => {
-  it("counts the recordings and days still missing", async () => {
+  it("counts the recordings and minutes still missing", async () => {
     const { progressNeeds } = await import("../../src/lib/curriculum/skill-progress");
-    expect(progressNeeds(ih, [])).toEqual({ recordings: 4, days: 3 });
-    expect(progressNeeds(ih, [rateObs(ih.id, "2026-11-01", 40, 4), rateObs(ih.id, "2026-11-02", 40, 4)])).toEqual({ recordings: 2, days: 2 });
+    expect(progressNeeds(ih, [])).toEqual({ recordings: 2, minutes: 2 });
+    expect(progressNeeds(ih, [{ ...rateObs(ih.id, "2026-11-01", 40, 4), seconds: 45 }])).toEqual({ recordings: 1, minutes: 2 });
   });
 });
 

@@ -5,6 +5,7 @@ import { keepGoalAction, previewGoalAction, removeGoalAction, setAccentAction, s
 import type { GoalsView } from "@/lib/curriculum/service";
 import { AXIS_LABEL, type Axis } from "@/lib/curriculum/skills";
 import { Artwork } from "./gallery";
+import { PauseIcon, PlayIcon, useSpeech } from "./hear-button";
 
 /**
  * The Goals screen: the user's goals (each with what Talk listens for), a field to add one in their own words with a
@@ -263,14 +264,16 @@ function Accent({ initial }: { initial: GoalsView["accent"] }) {
   return (
     <section>
       <h2 className="text-[17px] font-medium">Keep your accent</h2>
-      <p className="text-[13px] text-muted">An accent is fine. If a sound below is simply how you speak, tap Keep and Talk won&apos;t coach it.</p>
+      <p className="text-[13px] text-muted">
+        Tap ▶ to hear each sound the standard way. If you say it differently and that&apos;s simply your accent, tap Keep: Talk won&apos;t coach it.
+      </p>
       <ul className="mt-1.5 flex flex-col">
         {shown.map((x) => (
           <li key={x.id} className="flex items-center gap-3 border-b border-line py-1.5">
             <HearWords words={x.words} label={x.label} />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-medium">{x.label}</span>
-              {x.words.length > 0 && <span className="block truncate text-[13px] text-muted">as in {x.words.join(", ")}</span>}
+              {x.words.length > 0 && <span className="block truncate text-[13px] text-muted">in {x.words.join(", ")}</span>}
             </span>
             <button
               onClick={() => toggle(x.id)}
@@ -297,24 +300,17 @@ function Accent({ initial }: { initial: GoalsView["accent"] }) {
   );
 }
 
-/** A round play button that says the example words in a clear voice, so the sound is heard, not read. */
+/** A round play button: hear the sound said the standard way, in a few words. */
 function HearWords({ words, label }: { words: string[]; label: string }) {
-  const [playing, setPlaying] = useState(false);
+  const { playing, toggle } = useSpeech(words.join(", "));
   if (!words.length) return <span className="w-9 shrink-0" aria-hidden />;
   return (
     <button
-      onClick={() => {
-        const a = new Audio(`/api/speech?text=${encodeURIComponent(words.join(", "))}`);
-        setPlaying(true);
-        a.onended = a.onerror = () => setPlaying(false);
-        void a.play().catch(() => setPlaying(false));
-      }}
-      aria-label={`Hear ${label}: ${words.join(", ")}`}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-line hover:bg-tint"
+      onClick={toggle}
+      aria-label={`${playing ? "Stop" : "Hear"} the standard ${label}: ${words.join(", ")}`}
+      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${playing ? "border-ink bg-ink text-white" : "border-line hover:bg-tint"}`}
     >
-      <svg width="11" height="11" viewBox="0 0 16 16" className={`translate-x-px fill-current ${playing ? "opacity-40" : ""}`} aria-hidden>
-        <path d="M3 1.5v13l11-6.5z" />
-      </svg>
+      {playing ? <PauseIcon /> : <PlayIcon />}
     </button>
   );
 }

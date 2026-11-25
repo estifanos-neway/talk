@@ -17,8 +17,20 @@ const PRIOR_STRENGTH = 5;
 const MAX_SHARE_PER_RECORDING = 0.3;
 /** Width of the confidence range: 90%. */
 const Z = 1.645;
-const MIN_RECORDINGS = 3;
-const MIN_DAYS = 2;
+/**
+ * Minutes of real speech (across any number of recordings, on any days) before Talk calls anything an issue. A couple
+ * of short recordings is enough; the confidence range and each skill's minimum evidence do the rest.
+ */
+export const MIN_MINUTES = 3;
+/** A recording whose length isn't known counts as one minute. */
+const DEFAULT_SECONDS = 60;
+
+/** Minutes of real speech in these observations: each recording counted once. */
+export function speechMinutes(obs: Observation[]): number {
+  const bySession = new Map<string, number>();
+  for (const o of obs) if (o.source !== "chapter") bySession.set(o.sessionId, o.seconds ?? DEFAULT_SECONDS);
+  return [...bySession.values()].reduce((n, s) => n + s, 0) / 60;
+}
 
 export type SkillStatus =
   | "unmeasured" // no analyser covers it yet
@@ -257,9 +269,8 @@ function statusOverTime(
     const e = estimateWith(s, seen, at, HALF_LIFE_DAYS);
     const seenReal = real(seen);
     const recordings = new Set(seenReal.map((o) => o.sessionId)).size;
-    const days = new Set(seenReal.map((o) => o.at.slice(0, 10))).size;
     const evidence = s.kind === "rate" ? seenReal.reduce((n, o) => n + (o.opportunities ?? 0), 0) : recordings;
-    const enough = recordings >= MIN_RECORDINGS && days >= MIN_DAYS && evidence >= s.minEvidence;
+    const enough = speechMinutes(seenReal) >= MIN_MINUTES && evidence >= s.minEvidence;
     const clearlyBad = s.kind === "rate" ? e.low > s.flagAt : e.high < s.flagAt;
     // Fine = under the lower line, and clearly under the flag line. (Requiring the whole range under the lower line
     // would take months of evidence for rare mistakes like grammar slips.)
@@ -295,12 +306,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const round = (v: number) => Math.round(v * 10000) / 10000;
 
 /**
- * How far the user is from the first issues: Talk needs 3 recordings on 2 different days before it calls anything an
- * issue. Counts real recordings only (chapter tries don't count).
+ * How far the user is from the first issues: Talk needs MIN_MINUTES of real speech, from any number of recordings on
+ * any days. Chapter tries don't count.
  */
-export function issueReadiness(observations: Observation[]): { recordings: number; days: number; moreRecordings: number; moreDays: number } {
+export function issueReadiness(observations: Observation[]): { recordings: number; minutes: number; moreMinutes: number } {
   const own = real(observations);
-  const recordings = new Set(own.map((o) => o.sessionId)).size;
-  const days = new Set(own.map((o) => o.at.slice(0, 10))).size;
-  return { recordings, days, moreRecordings: Math.max(0, MIN_RECORDINGS - recordings), moreDays: Math.max(0, MIN_DAYS - days) };
+  const minutes = speechMinutes(own);
+  return { recordings: new Set(own.map((o) => o.sessionId)).size, minutes, moreMinutes: Math.max(0, Math.ceil(MIN_MINUTES - minutes)) };
 }

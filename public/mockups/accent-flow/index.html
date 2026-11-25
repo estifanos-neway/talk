@@ -32,33 +32,45 @@ header { height: 72px; display: flex; align-items: center; justify-content: spac
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 7px; font-weight: 500; }
 .arrow { align-self: center; color: #b9b6ae; font-size: 13px; text-align: center; width: 40px; }
 .list > div { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.alist a { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.alist .w { flex: 1; min-width: 0; }
+.alist b { display: block; font-weight: 500; font-size: 16px; }
+.alist .said { display: block; font-size: 13px; color: var(--muted); }
+.alist .state { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.alist .state.new { color: var(--olive); font-weight: 600; }
+.alist .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--olive); flex: none; }
+.alist .dot.off { background: transparent; }
+.chev { color: var(--muted); flex: none; }
 svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
 <body>
 <h1 class="page">Your accent: the list, the check, and back.</h1>
-<p class="lead">How people get to the listening check (4B) and what the accent list looks like. The list only shows sounds Talk actually heard differently in your recordings, each with your own word. Unchecked sounds lead into the check; checked ones show your choice and can be changed with one tap.</p>
+<p class="lead">One list in Goals, the same before and after you choose: each sound with one of your words, its state as plain text and a chevron. Undecided sounds are marked with an olive dot and "Not decided". Going through them all uses the check (2, 3); any single sound opens its own listening screen (5).</p>
 
 <div class="row">
   <div>
-    <p class="label">1. In Goals: one row invites the check<span>Replaces today's long list. It says how many sounds are waiting and how long it takes.</span></p>
+    <p class="label">1. In Goals, before choosing<span>The same list as after: every sound with one of your words. Undecided ones carry an olive dot and say "Not decided". One row on top takes you through them all; or tap any sound on its own.</span></p>
     <div class="phone">
       <header><span>‹ Your goals</span><span class="menu"><s></s><s></s></span></header>
       <p class="serif it" style="font-size:44px;margin:4px 0 14px">Your goals.</p>
-      <div style="opacity:.45">
+      <div style="opacity:.45;margin-bottom:20px">
         <p style="margin:0 0 6px" class="serif">Lead better sprint planning meetings</p>
-        <p class="sm muted" style="margin:0 0 18px">Talk listens for clear structure, asking questions…</p>
-        <p style="font-weight:500;margin:0">Focus on</p>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 22px"><span class="chip">Pronunciation</span><span class="chip on">Fluency</span><span class="chip on">Grammar</span><span class="chip">Vocabulary</span></div>
+        <p style="font-weight:500;margin:14px 0 0">Focus on</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0"><span class="chip">Pronunciation</span><span class="chip on">Fluency</span><span class="chip on">Grammar</span></div>
       </div>
       <p style="font-weight:500;margin:0 0 2px">Your accent</p>
-      <p class="sm muted" style="margin:0 0 10px">Talk heard a few sounds differently. Some may simply be your accent.</p>
-      <div style="display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0">
-        <span class="circle" style="width:46px;height:46px;background:var(--olive);color:white;box-shadow:0 0 0 5px var(--olive-soft)"><svg class="play" viewBox="0 0 16 16" style="width:15px;height:15px"><path d="M3 1.5v13l11-6.5z"/></svg></span>
-        <span style="flex:1"><b style="display:block;font-weight:500;font-size:18px">Check 4 sounds</b><span class="sm muted">About a minute: listen, then choose</span></span>
-        <span class="muted">›</span>
+      <p class="sm muted" style="margin:0 0 8px">Sounds Talk heard differently. Listen and decide: coach it, or it's just your accent.</p>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0 12px">
+        <span class="circle" style="width:40px;height:40px;background:var(--olive);color:white;box-shadow:0 0 0 4px var(--olive-soft)"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span>
+        <span style="flex:1"><b style="display:block;font-weight:500">Go through all 4</b><span class="sm muted">About a minute</span></span>
       </div>
-      <p class="sm muted" style="margin:10px 0 0">Kept as your accent: none yet</p>
+      <div class="alist" style="border-top:1px solid var(--line)">
+        <a><span class="dot"></span><span class="w"><b>V and W</b><span class="said">“working”</span></span><span class="state new">Not decided</span><span class="chev">›</span></a>
+        <a><span class="dot"></span><span class="w"><b>TH</b><span class="said">“think”</span></span><span class="state new">Not decided</span><span class="chev">›</span></a>
+        <a><span class="dot"></span><span class="w"><b>Weak vowels</b><span class="said">“product”</span></span><span class="state new">Not decided</span><span class="chev">›</span></a>
+        <a><span class="dot"></span><span class="w"><b>S, Z and SH</b><span class="said">“basics”</span></span><span class="state new">Not decided</span><span class="chev">›</span></a>
+      </div>
     </div>
   </div>
 
@@ -103,23 +115,46 @@ svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-widt
   </div>
 
   <div>
-    <p class="label">4. Back in Goals: the list, changeable<span>Each checked sound shows your word and your choice. Tap a row to listen again and change it. New sounds Talk hears later bring the "Check" row back.</span></p>
+    <p class="label">4. Back in Goals, after choosing<span>The same list: your choice as plain text, a chevron to open the sound again. A sound Talk hears later arrives with the olive dot and "Not decided", and the top row offers just the new ones.</span></p>
     <div class="phone">
       <header><span>‹ Your goals</span><span class="menu"><s></s><s></s></span></header>
       <p class="serif it" style="font-size:44px;margin:4px 0 14px">Your goals.</p>
-      <div style="opacity:.45;margin-bottom:22px">
+      <div style="opacity:.45;margin-bottom:20px">
         <p style="margin:0 0 6px" class="serif">Lead better sprint planning meetings</p>
         <p style="font-weight:500;margin:14px 0 0">Focus on</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0"><span class="chip">Pronunciation</span><span class="chip on">Fluency</span><span class="chip on">Grammar</span></div>
       </div>
       <p style="font-weight:500;margin:0 0 2px">Your accent</p>
-      <p class="sm muted" style="margin:0 0 6px">Tap a sound to listen again or change your choice.</p>
-      <div class="list">
-        <div><span style="flex:1"><b style="font-weight:500">V and W</b><span class="sm muted" style="display:block">“working”</span></span><span class="chip on"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>My accent</span></div>
-        <div><span style="flex:1"><b style="font-weight:500">TH</b><span class="sm muted" style="display:block">“think”</span></span><span class="chip on"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>My accent</span></div>
-        <div><span style="flex:1"><b style="font-weight:500">Weak vowels</b><span class="sm muted" style="display:block">“product”</span></span><span class="chip">Coaching</span></div>
-        <div><span style="flex:1"><b style="font-weight:500">S, Z and SH</b><span class="sm muted" style="display:block">“basics”</span></span><span class="chip">Coaching</span></div>
+      <p class="sm muted" style="margin:0 0 8px">Tap a sound to listen again or change your mind.</p>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0 12px">
+        <span class="circle" style="width:40px;height:40px;background:var(--olive);color:white;box-shadow:0 0 0 4px var(--olive-soft)"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span>
+        <span style="flex:1"><b style="display:block;font-weight:500">1 new sound to check</b><span class="sm muted">A few seconds</span></span>
       </div>
+      <div class="alist" style="border-top:1px solid var(--line)">
+        <a><span class="dot"></span><span class="w"><b>L and R</b><span class="said">“really”</span></span><span class="state new">Not decided</span><span class="chev">›</span></a>
+        <a><span class="dot off"></span><span class="w"><b>V and W</b><span class="said">“working”</span></span><span class="state">My accent</span><span class="chev">›</span></a>
+        <a><span class="dot off"></span><span class="w"><b>TH</b><span class="said">“think”</span></span><span class="state">My accent</span><span class="chev">›</span></a>
+        <a><span class="dot off"></span><span class="w"><b>Weak vowels</b><span class="said">“product”</span></span><span class="state">Coaching</span><span class="chev">›</span></a>
+        <a><span class="dot off"></span><span class="w"><b>S, Z and SH</b><span class="said">“basics”</span></span><span class="state">Coaching</span><span class="chev">›</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">5. One sound, to change your mind<span>Tapping a row opens the same listening screen as the check, showing what you chose last time. Pick again, and the arrow takes you back to the list.</span></p>
+    <div class="phone">
+      <header><span>‹ Your goals</span><span class="menu"><s></s><s></s></span></header>
+      <p class="serif it" style="font-size:38px;margin:12px 0 6px">V and W</p>
+      <p class="muted" style="margin:0">Play yours, then the clear one.</p>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px">
+        <span class="serif" style="font-size:60px">working</span>
+        <div style="display:flex;gap:26px">
+          <div style="text-align:center"><span class="circle" style="width:84px;height:84px;background:var(--ink);color:white"><svg class="play" viewBox="0 0 16 16" style="width:22px;height:22px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm" style="display:block;margin-top:8px">You, on Tuesday</span></div>
+          <div style="text-align:center"><span class="circle" style="width:84px;height:84px;box-shadow:inset 0 0 0 1.5px var(--line)"><svg class="play" viewBox="0 0 16 16" style="width:22px;height:22px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm" style="display:block;margin-top:8px">Clear</span></div>
+        </div>
+        <p class="muted sm" style="margin:0;text-align:center;max-width:30ch">You chose: it's your accent. Talk isn't coaching it.</p>
+      </div>
+      <div style="display:flex;gap:10px"><span class="btn" style="flex:1;background:var(--tint)">Coach me on it</span><span class="btn" style="flex:1;background:var(--ink);color:white;gap:8px"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>It's my accent</span></div>
     </div>
   </div>
 </div>

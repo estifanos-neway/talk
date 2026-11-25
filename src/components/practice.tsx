@@ -21,7 +21,8 @@ const PROMPTS = [
 export function Practice({ initialTopic }: { initialTopic?: string }) {
   const [index, setIndex] = useState(0);
   const [own, setOwn] = useState(initialTopic ?? "");
-  const [mode, setMode] = useState<"prompt" | "own">(initialTopic ? "own" : "prompt");
+  // A question handed over from another page ("Practise this answer", a practice made for an issue) is shown whole.
+  const [mode, setMode] = useState<"prompt" | "given" | "own">(initialTopic ? "given" : "prompt");
   const topic = mode === "prompt" ? PROMPTS[index] : own.trim() || null;
 
   return (
@@ -33,7 +34,15 @@ export function Practice({ initialTopic }: { initialTopic?: string }) {
         </h1>
 
         <div>
-          {mode === "prompt" ? (
+          {mode === "given" ? (
+            <>
+              <p className="text-[14px] text-muted">Answer this, out loud</p>
+              <p className="serif mt-1 text-[26px] leading-[1.2] tracking-[-0.02em] lg:text-[34px]">{own}</p>
+              <button onClick={() => setMode("own")} className="mt-4 py-1 text-[15px] text-muted underline underline-offset-[5px]">
+                Change it
+              </button>
+            </>
+          ) : mode === "prompt" ? (
             <>
               <p className="text-[14px] text-muted">Talk about</p>
               <p className="serif mt-1 text-[26px] leading-[1.2] tracking-[-0.02em] lg:text-[34px]">{PROMPTS[index]}</p>

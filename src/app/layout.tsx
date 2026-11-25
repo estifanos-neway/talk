@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Nav />
         </Suspense>
         {/* Phones and tablets: one centred column. Desktop (lg): each page lays out its own wider composition. */}
-        <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col px-6 pb-8 sm:px-8 lg:max-w-[1240px] lg:px-12">{children}</main>
+        <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col px-6 pb-3 sm:px-8 lg:max-w-[1240px] lg:px-12 lg:pb-8">{children}</main>
       </body>
     </html>
   );

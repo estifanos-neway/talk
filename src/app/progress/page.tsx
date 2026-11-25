@@ -111,17 +111,28 @@ function StartsHere({ needs }: { needs: { recordings: number; days: number } }) 
     <div className="mt-4">
       <div className="flex flex-col gap-3 rounded-[12px] bg-tint p-4">
         <p className="serif text-[24px] italic">Your chart grows here.</p>
-        <div className="flex gap-1.5" aria-label={`${done} of ${MIN_TO_COMPARE} recordings`}>
-          {Array.from({ length: MIN_TO_COMPARE }, (_, i) => (
-            <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-olive" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-[30ch] text-[14px] text-muted">Keep going: {needsLine(needs)} and each skill fills in, then and now.</p>
-          <Link href="/practice" className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-[15px] font-medium text-white hover:bg-[#41413e]">
+        {/* Filled steps only mean done: recordings and days are counted apart. */}
+        <Steps label="Recordings" done={done} of={MIN_TO_COMPARE} />
+        <Steps label="Days" done={Math.max(0, 3 - needs.days)} of={3} />
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 text-[14px] text-muted">Keep going: {needsLine(needs)}.</p>
+          <Link href="/practice" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-medium text-white hover:bg-[#41413e]">
             Talk for two minutes
           </Link>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function Steps({ label, done, of }: { label: string; done: number; of: number }) {
+  return (
+    <div className="flex items-center gap-3" aria-label={`${label}: ${done} of ${of}`}>
+      <span className="w-[84px] shrink-0 text-[13px] text-muted">{label}</span>
+      <div className="flex flex-1 gap-1.5" aria-hidden>
+        {Array.from({ length: of }, (_, i) => (
+          <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-olive" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
+        ))}
       </div>
     </div>
   );

@@ -17,6 +17,37 @@ export function NextStep({ href, action, detail }: { href: string; action: strin
   );
 }
 
+/**
+ * The first of Today's rows: what to practise next. Same shape as the rows under it, led by an olive play circle
+ * (olive marks "now"), with a thin bar under the text for how far into it you are.
+ */
+export function FirstStep({ href, action, detail, progress }: { href: string; action: string; detail?: string; progress?: number | null }) {
+  return (
+    <Link href={href} className="group flex items-center gap-3.5 border-y border-line py-3.5">
+      <span
+        className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_5px_var(--olive-soft)] transition-transform group-hover:scale-105"
+        aria-hidden
+      >
+        <svg width="15" height="15" viewBox="0 0 16 16" className="translate-x-px fill-current">
+          <path d="M3 1.5v13l11-6.5z" />
+        </svg>
+      </span>
+      <span className="min-w-0 flex-1 pl-1">
+        <span className="block text-[19px] font-medium leading-tight group-hover:underline group-hover:underline-offset-4">{action}</span>
+        {detail && <span className="block truncate text-[13px] text-muted">{detail}</span>}
+        {progress != null && (
+          <span className="mt-1.5 block h-[3px] rounded-full bg-tint-strong" aria-label={`${Math.round(progress * 100)}% done`}>
+            <span className="block h-[3px] rounded-full bg-olive" style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }} />
+          </span>
+        )}
+      </span>
+      <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
+        <path d="m1.5 1.5 5 5-5 5" />
+      </svg>
+    </Link>
+  );
+}
+
 /** A compact, tappable row: an icon, a title, a quiet detail and a chevron. */
 export function RowLink({ href, icon, title, detail }: { href: string; icon: React.ReactNode; title: string; detail: string }) {
   return (

@@ -51,3 +51,13 @@ describe("soundWords", () => {
     expect(soundWords({ skill: lr, examples: [{ text: "Really", sessionId: "s", at: "" }, { text: "two words", sessionId: "s", at: "" }] })).toEqual(["really", "light", "right"]);
   });
 });
+
+describe("skillSeries", () => {
+  it("gives one point per recording, oldest first, higher is better", async () => {
+    const { skillSeries, fineFrom } = await import("../../src/lib/curriculum/skill-progress");
+    const pts = skillSeries(ih, [rateObs(ih.id, "2026-11-03", 40, 2), rateObs(ih.id, "2026-11-01", 40, 20)]);
+    expect(pts.map((p) => p.at.slice(0, 10))).toEqual(["2026-11-01", "2026-11-03"]);
+    expect(pts[1].value).toBeGreaterThan(pts[0].value);
+    expect(pts[1].value).toBeGreaterThan(fineFrom(ih));
+  });
+});

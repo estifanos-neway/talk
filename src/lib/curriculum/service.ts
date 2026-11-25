@@ -23,7 +23,8 @@ import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgre
 import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
 import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
-import { skillProgress, type SkillProgress } from "./skill-progress";
+import { soundWords } from "./sound-words";
+import { progressNeeds, skillProgress, type SkillProgress } from "./skill-progress";
 export type { MomentGroup } from "./moment-groups";
 import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
@@ -534,7 +535,7 @@ export interface GoalsView {
   goals: { id: string; text: string; by: "you" | "talk"; skills: { id: string; label: string; weight: 1 | 2 | 3 }[]; situations: string[] }[];
   focus: Axis[];
   /** Sounds the user can mark as "just my accent": the ones that came up in their recordings, and any already marked. */
-  accent: { id: string; label: string; on: boolean }[];
+  accent: { id: string; label: string; on: boolean; words: string[] }[];
   canAdd: boolean;
 }
 
@@ -551,7 +552,7 @@ export async function getGoalsView(): Promise<GoalsView> {
     .filter(({ s, on }) => on || s.errors > 0)
     .sort((a, b) => Number(b.on) - Number(a.on) || b.s.priority - a.s.priority || rate(b.s) - rate(a.s))
     .slice(0, 6)
-    .map(({ s, on }) => ({ id: s.skill.id, label: s.skill.label, on }));
+    .map(({ s, on }) => ({ id: s.skill.id, label: s.skill.label, on, words: soundWords(s) }));
   return {
     goals: preferences.goals.map((g) => ({
       id: g.id,
@@ -686,7 +687,16 @@ export interface ProgressView {
   chaptersFinished: number;
   mastered: string[];
   /** Then and now for the skills on the path (and mastered ones), when there's enough to compare. */
-  skills: { id: string; label: string; kind: "rate" | "score"; flagAt: number; progress: SkillProgress | null; mastered: boolean }[];
+  skills: {
+    id: string;
+    label: string;
+    kind: "rate" | "score";
+    flagAt: number;
+    progress: SkillProgress | null;
+    mastered: boolean;
+    /** Until it can be compared: how many more recordings, and days, it needs. */
+    needs: { recordings: number; days: number };
+  }[];
 }
 
 export async function getProgressView(): Promise<ProgressView> {
@@ -697,7 +707,7 @@ export async function getProgressView(): Promise<ProgressView> {
   const skills = ids
     .map((id) => SKILLS_BY_ID.get(id))
     .filter((s): s is Skill => Boolean(s))
-    .map((s) => ({ id: s.id, label: s.label, kind: s.kind, flagAt: s.flagAt, progress: skillProgress(s, observations), mastered: graduated.has(s.id) }))
+    .map((s) => ({ id: s.id, label: s.label, kind: s.kind, flagAt: s.flagAt, progress: skillProgress(s, observations), mastered: graduated.has(s.id), needs: progressNeeds(s, observations) }))
     // Ones with something to show first, the clearest gains on top.
     .sort((a, b) => rank(b.progress) - rank(a.progress));
   return {

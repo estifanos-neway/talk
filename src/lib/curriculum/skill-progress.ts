@@ -46,3 +46,13 @@ export function skillProgress(skill: Skill, observations: Observation[]): SkillP
   const direction = gain > margin ? "better" : gain < -margin ? "worse" : "steady";
   return { then, now, direction, thenAt: first[0].at, nowAt: last.at(-1)!.at, recordings: sessions };
 }
+
+/** What's still missing before a skill can be compared: more recordings, and more days between the first and last. */
+export function progressNeeds(skill: Skill, observations: Observation[]): { recordings: number; days: number } {
+  const own = observations
+    .filter((o) => o.skill === skill.id && o.source !== "chapter" && (skill.kind === "rate" ? (o.opportunities ?? 0) > 0 : o.score !== null))
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const sessions = new Set(own.map((o) => o.sessionId)).size;
+  const span = own.length ? (new Date(own.at(-1)!.at).getTime() - new Date(own[0].at).getTime()) / DAY_MS : 0;
+  return { recordings: Math.max(0, MIN_TO_COMPARE - sessions), days: Math.max(0, Math.ceil(MIN_SPAN_DAYS - span)) };
+}

@@ -32,3 +32,20 @@ describe("skillProgress", () => {
     expect(skillProgress(s, obs)!.direction).toBe("steady");
   });
 });
+
+describe("progressNeeds", () => {
+  it("counts the recordings and days still missing", async () => {
+    const { progressNeeds } = await import("../../src/lib/curriculum/skill-progress");
+    expect(progressNeeds(ih, [])).toEqual({ recordings: 4, days: 3 });
+    expect(progressNeeds(ih, [rateObs(ih.id, "2026-11-01", 40, 4), rateObs(ih.id, "2026-11-02", 40, 4)])).toEqual({ recordings: 2, days: 2 });
+  });
+});
+
+describe("soundWords", () => {
+  it("prefers the user's own words, then the description's examples", async () => {
+    const { soundWords } = await import("../../src/lib/curriculum/sound-words");
+    const lr = skill("pron.cons.l_r");
+    expect(soundWords({ skill: lr, examples: [] })).toEqual(["light", "right"]);
+    expect(soundWords({ skill: lr, examples: [{ text: "Really", sessionId: "s", at: "" }, { text: "two words", sessionId: "s", at: "" }] })).toEqual(["really", "light", "right"]);
+  });
+});

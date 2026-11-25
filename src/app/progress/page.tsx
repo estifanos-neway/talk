@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Artwork, PrimaryLink } from "@/components/gallery";
+import Link from "next/link";
+import { Artwork } from "@/components/gallery";
 import { getProgressView, type ProgressView } from "@/lib/curriculum/service";
 import { MIN_TO_COMPARE } from "@/lib/curriculum/skill-progress";
 
@@ -40,31 +41,22 @@ async function Progress() {
       </div>
 
       <div className="flex min-h-0 flex-col gap-4 lg:pt-4">
-        {compared.length > 0 ? (
-          <>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-[17px] font-medium">Then and now</h2>
-              <Legend />
-            </div>
-            <ul className="flex flex-col">
-              {compared.map((s) => (
-                <SkillRow key={s.id} skill={s} />
-              ))}
-            </ul>
-          </>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p className="max-w-[36ch] text-[17px] text-muted">
-              {view.recordings < MIN_TO_COMPARE
-                ? `After ${MIN_TO_COMPARE} recordings over a few days, you'll see each skill on your path, then and now.`
-                : "Keep recording over the next few days and each skill on your path will show then and now."}
-            </p>
-            <div>
-              <PrimaryLink href="/practice">Talk for two minutes</PrimaryLink>
-            </div>
-          </div>
-        )}
-        {early.length > 0 && <p className="text-[13px] text-muted">Too early to compare: {early.map((s) => s.label).join(", ")}</p>}
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[17px] font-medium">Then and now</h2>
+          <Legend />
+        </div>
+        <div>
+          <ul className="flex flex-col">
+            {compared.map((s) => (
+              <SkillRow key={s.id} skill={s} />
+            ))}
+            {/* Skills that can't be compared yet keep their place on the chart, drawn as empty outlines. */}
+            {(early.length || compared.length ? early : GHOSTS).map((s, i) => (
+              <SoonRow key={s.id} label={s.label} needs={s.needs} index={i} showNeeds={compared.length > 0} />
+            ))}
+          </ul>
+          {compared.length === 0 && <StartsHere needs={soonest(early)} />}
+        </div>
         <details className="group text-[13px] text-muted">
           <summary className="flex cursor-pointer list-none items-center gap-1 py-1 underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
             Where&apos;s this from?
@@ -77,6 +69,59 @@ async function Progress() {
             change shows only when it&apos;s bigger than a normal day&apos;s ups and downs.
           </p>
         </details>
+      </div>
+    </div>
+  );
+}
+
+/** Stand-in rows when there's no path yet, so the chart still shows its shape. */
+const GHOSTS = [1, 2, 3].map((i) => ({ id: `ghost-${i}`, label: "", needs: { recordings: MIN_TO_COMPARE, days: 3 } }));
+
+/** The skill closest to having a chart: what it still needs. */
+function soonest(skills: { needs: { recordings: number; days: number } }[]) {
+  return skills.map((s) => s.needs).sort((a, b) => a.recordings + a.days - (b.recordings + b.days))[0] ?? { recordings: MIN_TO_COMPARE, days: 3 };
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} more ${n === 1 ? one : many}`;
+const needsLine = (n: { recordings: number; days: number }) =>
+  n.recordings && n.days ? `${plural(n.recordings, "recording")} over ${plural(n.days, "day")}` : n.recordings ? plural(n.recordings, "recording") : n.days ? `a recording on ${plural(n.days, "day")}` : "your next recording";
+
+/** An empty row on the chart: the skill's name, two outlined bars waiting to fill, and what it still needs. */
+function SoonRow({ label, needs, index, showNeeds }: { label: string; needs: { recordings: number; days: number }; index: number; showNeeds: boolean }) {
+  // Varied lengths, so the empty chart still reads as a chart.
+  const widths = [[46, 64], [58, 72], [38, 55], [62, 70], [50, 60]][index % 5];
+  return (
+    <li className="border-b border-line py-2.5" aria-label={label ? `${label}: not enough recordings yet` : undefined}>
+      <div className="flex items-baseline justify-between gap-3">
+        {label ? <span className="truncate text-[16px] font-medium text-muted">{label}</span> : <span className="h-3 w-32 rounded-full bg-tint" aria-hidden />}
+        <span className="shrink-0 text-[13px] text-muted">{showNeeds ? needsLine(needs) : "Soon"}</span>
+      </div>
+      <div className="mt-2 flex flex-col gap-1" aria-hidden>
+        <span className="block h-[7px] rounded-full border-[1.5px] border-dashed border-[#bdbab2]" style={{ width: `${widths[0]}%` }} />
+        <span className="block h-[7px] rounded-full border-[1.5px] border-dashed border-[#bdbab2]" style={{ width: `${widths[1]}%` }} />
+      </div>
+    </li>
+  );
+}
+
+/** Over the empty chart: it fills in as you go, and how far there is to go. */
+function StartsHere({ needs }: { needs: { recordings: number; days: number } }) {
+  const done = Math.max(0, MIN_TO_COMPARE - needs.recordings);
+  return (
+    <div className="mt-4">
+      <div className="flex flex-col gap-3 rounded-[12px] bg-tint p-4">
+        <p className="serif text-[24px] italic">Your chart grows here.</p>
+        <div className="flex gap-1.5" aria-label={`${done} of ${MIN_TO_COMPARE} recordings`}>
+          {Array.from({ length: MIN_TO_COMPARE }, (_, i) => (
+            <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-olive" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-[30ch] text-[14px] text-muted">Keep going: {needsLine(needs)} and each skill fills in, then and now.</p>
+          <Link href="/practice" className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-[15px] font-medium text-white hover:bg-[#41413e]">
+            Talk for two minutes
+          </Link>
+        </div>
       </div>
     </div>
   );

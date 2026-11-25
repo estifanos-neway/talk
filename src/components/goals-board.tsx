@@ -12,7 +12,7 @@ import { Artwork } from "./gallery";
  */
 export function GoalsBoard({ view }: { view: GoalsView }) {
   return (
-    <div className="screen flex flex-col gap-6 pt-1 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
+    <div className="screen flex flex-col gap-5 pt-1 lg:grid lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
       <div className="flex flex-col gap-5">
         <div>
           <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">Your goals.</h1>
@@ -246,26 +246,76 @@ function Focus({ initial }: { initial: Axis[] }) {
   );
 }
 
+/**
+ * Sounds the user would rather keep as they are. Each row: hear the sound in a few words (their own words first), and
+ * one button that says what Talk will do: coach it, or leave it alone.
+ */
 function Accent({ initial }: { initial: GoalsView["accent"] }) {
   const [items, setItems] = useState(initial);
+  const [all, setAll] = useState(false);
   const [, start] = useTransition();
   const toggle = (id: string) => {
     const on = !items.find((x) => x.id === id)?.on;
     setItems(items.map((x) => (x.id === id ? { ...x, on } : x)));
     start(() => setAccentAction(id, on));
   };
+  const shown = all ? items : items.slice(0, 3);
   return (
     <section>
-      <h2 className="text-[17px] font-medium">Just my accent</h2>
-      <p className="text-[13px] text-muted">Sounds from your recordings. Mark the ones you&apos;re happy with and Talk won&apos;t push them.</p>
-      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Sounds that are just my accent">
-        {items.map((x) => (
-          <Chip key={x.id} on={x.on} onClick={() => toggle(x.id)}>
-            {x.label}
-          </Chip>
+      <h2 className="text-[17px] font-medium">Keep your accent</h2>
+      <p className="text-[13px] text-muted">An accent is fine. If a sound below is simply how you speak, tap Keep and Talk won&apos;t coach it.</p>
+      <ul className="mt-1.5 flex flex-col">
+        {shown.map((x) => (
+          <li key={x.id} className="flex items-center gap-3 border-b border-line py-1.5">
+            <HearWords words={x.words} label={x.label} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium">{x.label}</span>
+              {x.words.length > 0 && <span className="block truncate text-[13px] text-muted">as in {x.words.join(", ")}</span>}
+            </span>
+            <button
+              onClick={() => toggle(x.id)}
+              aria-pressed={x.on}
+              aria-label={`${x.label}: ${x.on ? "kept as your accent, tap to coach it again" : "coached, tap to keep it as your accent"}`}
+              className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] transition-colors ${x.on ? "bg-ink text-white" : "bg-tint hover:bg-tint-strong"}`}
+            >
+              {x.on && (
+                <svg width="12" height="12" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[2.6]" aria-hidden>
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+              )}
+              {x.on ? "Kept" : "Keep"}
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
+      {items.length > 3 && (
+        <button onClick={() => setAll(!all)} className="mt-1 py-1.5 text-[14px] text-muted underline underline-offset-4 hover:text-ink">
+          {all ? "Fewer" : `${items.length - 3} more sounds`}
+        </button>
+      )}
     </section>
+  );
+}
+
+/** A round play button that says the example words in a clear voice, so the sound is heard, not read. */
+function HearWords({ words, label }: { words: string[]; label: string }) {
+  const [playing, setPlaying] = useState(false);
+  if (!words.length) return <span className="w-9 shrink-0" aria-hidden />;
+  return (
+    <button
+      onClick={() => {
+        const a = new Audio(`/api/speech?text=${encodeURIComponent(words.join(", "))}`);
+        setPlaying(true);
+        a.onended = a.onerror = () => setPlaying(false);
+        void a.play().catch(() => setPlaying(false));
+      }}
+      aria-label={`Hear ${label}: ${words.join(", ")}`}
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-line hover:bg-tint"
+    >
+      <svg width="11" height="11" viewBox="0 0 16 16" className={`translate-x-px fill-current ${playing ? "opacity-40" : ""}`} aria-hidden>
+        <path d="M3 1.5v13l11-6.5z" />
+      </svg>
+    </button>
   );
 }
 

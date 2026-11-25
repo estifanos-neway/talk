@@ -42,7 +42,7 @@ async function Progress() {
 
       <div className="flex min-h-0 flex-col gap-4 lg:pt-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[17px] font-medium">Then and now</h2>
+          <h2 className="text-[17px] font-medium">Over time</h2>
           <Legend />
         </div>
         <div>
@@ -65,7 +65,7 @@ async function Progress() {
             </svg>
           </summary>
           <p className="mt-0.5 max-w-[60ch]">
-            Then is your first few recordings with that skill, now is your latest few. Longer bars are better. Only real recordings count, not chapter practice, and a
+            Each dot is one recording, oldest on the left; higher is better, and the shaded band is where it counts as fine. Only real recordings count, not chapter practice. &ldquo;Better&rdquo; or &ldquo;Slipping&rdquo; compares your first few recordings with your latest few, and a
             change shows only when it&apos;s bigger than a normal day&apos;s ups and downs.
           </p>
         </details>
@@ -103,10 +103,16 @@ function SoonRow({ label, needs, index, showNeeds }: { label: string; needs: Nee
         {label ? <span className="truncate text-[16px] font-medium text-muted">{label}</span> : <span className="h-3 w-32 rounded-full bg-tint" aria-hidden />}
         <span className="shrink-0 text-[13px] text-muted">{showNeeds ? needsLine(needs) : "Soon"}</span>
       </div>
-      <div className="mt-2 flex flex-col gap-1" aria-hidden>
-        <span className="block h-[7px] rounded-full border-[1.5px] border-dashed border-[#bdbab2]" style={{ width: `${widths[0]}%` }} />
-        <span className="block h-[7px] rounded-full border-[1.5px] border-dashed border-[#bdbab2]" style={{ width: `${widths[1]}%` }} />
-      </div>
+      <svg viewBox="0 0 340 40" className="mt-1.5 block h-10 w-full" preserveAspectRatio="none" aria-hidden>
+        <polyline
+          points={`8,${widths[0] / 2.5} 120,${widths[1] / 2.5} 230,${(widths[0] + 8) / 2.5} 332,${(widths[1] - 6) / 2.5}`}
+          fill="none"
+          stroke="#bdbab2"
+          strokeWidth="2"
+          strokeDasharray="5 5"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
     </li>
   );
 }
@@ -152,31 +158,42 @@ function Steps({ label, done, of }: { label: string; done: number; of: number })
   );
 }
 
-/** How well, 0-1, so a longer bar is always better: slips are scaled against a clearly-a-problem level. */
-function quality(kind: "rate" | "score", flagAt: number, v: number) {
-  return kind === "rate" ? Math.max(0.04, 1 - Math.min(1, v / (flagAt * 2.5))) : Math.max(0.04, v / 100);
-}
-
 const VERDICT = {
-  better: { text: "Better", className: "text-olive" },
-  steady: { text: "About the same", className: "text-muted" },
-  worse: { text: "Slipping", className: "text-bad" },
+  better: { text: "Better", className: "text-olive", stroke: "var(--olive)" },
+  steady: { text: "About the same", className: "text-muted", stroke: "var(--rule)" },
+  worse: { text: "Slipping", className: "text-bad", stroke: "var(--bad)" },
 } as const;
 
+const W = 340;
+const H = 64;
+const y = (v: number) => 6 + (1 - v) * (H - 12);
+
+/** A skill over time: one dot per recording, the line through them, and the "fine" band shaded behind. */
 function SkillRow({ skill }: { skill: ProgressView["skills"][number] }) {
-  const p = skill.progress!;
-  const v = VERDICT[p.direction];
-  const then = quality(skill.kind, skill.flagAt, p.then);
-  const now = quality(skill.kind, skill.flagAt, p.now);
+  const v = VERDICT[skill.progress!.direction];
+  // The latest 16 recordings: enough to see the trend, few enough to read.
+  const pts = skill.series.slice(-16);
+  const x = (i: number) => (pts.length === 1 ? W / 2 : 8 + (i * (W - 16)) / (pts.length - 1));
+  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   return (
     <li className="border-b border-line py-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="truncate text-[16px] font-medium">{skill.label}</span>
         <span className={`shrink-0 text-[14px] font-medium ${v.className}`}>{v.text}</span>
       </div>
-      <div className="mt-2 flex flex-col gap-1" role="img" aria-label={`${skill.label}: ${v.text.toLowerCase()}`}>
-        <span className="block h-[7px] rounded-full bg-tint-strong" style={{ width: `${then * 100}%` }} />
-        <span className="block h-[7px] rounded-full bg-ink" style={{ width: `${now * 100}%` }} />
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-1.5 block h-16 w-full" preserveAspectRatio="none" role="img" aria-label={`${skill.label}: ${v.text.toLowerCase()} over ${pts.length} recordings`}>
+        <rect x="0" y="0" width={W} height={y(skill.fine)} fill="var(--olive-soft)" />
+        <polyline points={line} fill="none" stroke={v.stroke} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      {/* Dots drawn as HTML so they stay round however wide the line is stretched. */}
+      <div className="relative -mt-16 h-16" aria-hidden>
+        {pts.map((p, i) => (
+          <span
+            key={i}
+            className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(p.value) / H) * 100}%`, background: v.stroke, ...(i === pts.length - 1 ? { width: 12, height: 12 } : pts.length > 10 ? { width: 7, height: 7 } : {}) }}
+          />
+        ))}
       </div>
     </li>
   );
@@ -184,15 +201,9 @@ function SkillRow({ skill }: { skill: ProgressView["skills"][number] }) {
 
 function Legend() {
   return (
-    <span className="flex items-center gap-3 text-[12px] text-muted" aria-hidden>
-      <span className="flex items-center gap-1.5">
-        <span className="h-[7px] w-4 rounded-full bg-tint-strong" />
-        Then
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="h-[7px] w-4 rounded-full bg-ink" />
-        Now
-      </span>
+    <span className="flex items-center gap-1.5 text-[12px] text-muted" aria-hidden>
+      <span className="h-2.5 w-4 rounded-[2px] bg-olive-soft" />
+      Fine
     </span>
   );
 }

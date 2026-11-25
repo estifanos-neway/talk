@@ -208,7 +208,7 @@ function LessonsView({ sessionId, coach, statuses }: { sessionId: string; coach:
                 }`}
                 aria-label={done ? "Done" : `${l.priority} priority`}
               >
-                {done ? "✓" : i + 1}
+                {done ? <svg width="16" height="16" viewBox="0 0 24 24" className="inline-block fill-none stroke-current stroke-[2.8]" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg> : i + 1}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[17px] font-medium leading-snug">{l.title}</span>

@@ -53,3 +53,29 @@ export function progressNeeds(skill: Skill, observations: Observation[]): { reco
   const sessions = new Set(own.map((o) => o.sessionId)).size;
   return { recordings: Math.max(0, MIN_TO_COMPARE - sessions), minutes: Math.max(0, Math.ceil(MIN_COMPARE_MINUTES - speechMinutes(own))) };
 }
+
+/** How well, 0-1, so higher is always better: slips are scaled against a clearly-a-problem level; scores out of 100. */
+export function quality(skill: Pick<Skill, "kind" | "flagAt">, value: number): number {
+  return skill.kind === "rate" ? Math.max(0, 1 - Math.min(1, value / (skill.flagAt * 2.5))) : Math.max(0, Math.min(1, value / 100));
+}
+
+/** Where "fine" starts on the same 0-1 scale. */
+export const fineFrom = (skill: Pick<Skill, "kind" | "flagAt" | "clearAt">) => quality(skill, skill.clearAt);
+
+/** One point per real recording, oldest first: how well the skill went in it (0-1). */
+export function skillSeries(skill: Skill, observations: Observation[]): { at: string; value: number }[] {
+  const bySession = new Map<string, Observation[]>();
+  for (const o of observations)
+    if (o.skill === skill.id && o.source !== "chapter" && (skill.kind === "rate" ? (o.opportunities ?? 0) > 0 : o.score !== null))
+      bySession.set(o.sessionId, [...(bySession.get(o.sessionId) ?? []), o]);
+  return [...bySession.values()]
+    .map((xs) => {
+      const at = xs[0].at;
+      if (skill.kind === "rate") {
+        const opp = xs.reduce((n, o) => n + (o.opportunities ?? 0), 0);
+        return { at, value: quality(skill, opp ? xs.reduce((n, o) => n + (o.errors ?? 0), 0) / opp : 0) };
+      }
+      return { at, value: quality(skill, xs.reduce((n, o) => n + (o.score ?? 0), 0) / xs.length) };
+    })
+    .sort((a, b) => a.at.localeCompare(b.at));
+}

@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { setAccentAction } from "@/app/goals/actions";
 import type { IssuesView, IssueView } from "@/lib/curriculum/service";
-import { PlayPill } from "./chapter-player";
 import { MIN_MINUTES } from "@/lib/curriculum/model";
 import { Artwork, PrimaryLink } from "./gallery";
 
@@ -44,8 +43,8 @@ export function IssuesBoard({ view }: { view: IssuesView }) {
         {title}
         <p className="text-[14px] text-muted">
           {view.issues.every((i) => i.early)
-            ? `What stands out so far, from ${view.recordings} recording${view.recordings === 1 ? "" : "s"}. Early signs: they firm up as you record more.`
-            : `The things that most get in the way, from ${view.recordings} recording${view.recordings === 1 ? "" : "s"}.`}
+            ? `Early signs from ${view.recordings} recording${view.recordings === 1 ? "" : "s"}. Tap one to work on it.`
+            : `From ${view.recordings} recording${view.recordings === 1 ? "" : "s"}. Tap one to work on it.`}
         </p>
       </div>
       <ol className="flex flex-col lg:grid lg:grid-cols-3 lg:gap-6">
@@ -66,81 +65,42 @@ function emptyLine(view: IssuesView) {
   return "Nothing stands out right now. Keep recording and Talk will tell you if something does.";
 }
 
+/** One issue as one row: tap anywhere to work on it (its chapter, or a short practice made for it). */
 function Issue({ issue, rank }: { issue: IssueView; rank: number }) {
-  const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [pending, start] = useTransition();
-  const [first, ...more] = issue.examples;
-  if (hidden) return null;
+  // A one-letter "example" (some sound measures) says nothing: show how often it came up instead.
+  const first = issue.examples.find((e) => e.said.trim().length > 2);
+  const better = first?.better && first.better.split(/\s+/).length <= 12 ? first.better : null;
+  const quote = issue.axis !== "fluency";
   return (
-    <li className={`border-b border-line py-3.5 transition-opacity lg:rounded-[12px] lg:border-0 lg:bg-tint lg:p-6 ${pending ? "opacity-40" : ""}`}>
-      <div className="grid grid-cols-[22px_1fr] gap-x-3">
-        <span className="serif pt-0.5 text-[22px] text-muted" aria-hidden>
+    <li className="border-b border-line lg:rounded-[12px] lg:border-0 lg:bg-tint">
+      <Link href={issue.href} className="group grid grid-cols-[24px_1fr_auto] items-center gap-x-3 py-4 lg:p-6">
+        <span className="serif self-start pt-0.5 text-[26px] text-muted" aria-hidden>
           {rank}
         </span>
-        <div className="min-w-0">
-          <button onClick={() => setOpen(!open)} aria-expanded={open} className="block w-full text-left">
-            <span className="serif block text-[24px] leading-tight lg:text-[30px]">
-              {issue.label}
-              {issue.early && <span className="ml-2 align-middle font-sans text-[12px] tracking-normal text-muted not-italic">early sign</span>}
-            </span>
-            <span className="block text-[13px] text-muted">{issue.why}</span>
-          </button>
-          {first ? <Example ex={first} quote={issue.axis !== "fluency"} /> : <p className="mt-1.5 text-[14px]">{issue.seen}</p>}
-          {open && (
-            <div className="step-in">
-              {more.map((ex, i) => (
-                <Example key={i} ex={ex} quote={issue.axis !== "fluency"} />
-              ))}
-              <p className="mt-2 text-[13px] text-muted">{issue.seen}</p>
-            </div>
-          )}
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px]">
-            {issue.chapter && (
-              <Link href={issue.chapter.href} className="flex items-center gap-1.5 py-1 font-medium underline underline-offset-[5px] hover:text-olive">
-                {issue.chapter.done ? "Practise again" : "Practise it"}
-                <svg width="7" height="11" viewBox="0 0 8 13" className="fill-none stroke-current stroke-[1.6]" aria-hidden>
-                  <path d="m1.5 1.5 5 5-5 5" />
-                </svg>
-              </Link>
+        <span className="min-w-0">
+          <span className="serif block text-[24px] leading-tight [word-spacing:0.08em] lg:text-[30px]">
+            {issue.label}
+            {issue.early && <span className="ml-2 align-middle font-sans text-[12px] tracking-normal text-muted not-italic">early sign</span>}
+          </span>
+          <span className="mt-0.5 line-clamp-2 block text-[14px] text-muted">
+            {first ? (
+              <>
+                {quote ? `“${first.said}”` : first.said}
+                {better && <span className="text-olive"> → {better}</span>}
+              </>
+            ) : (
+              issue.seen
             )}
-            {issue.accent && (
-              <button
-                onClick={() =>
-                  start(async () => {
-                    await setAccentAction(issue.skill, true);
-                    setHidden(true);
-                  })
-                }
-                className="py-1 text-muted underline underline-offset-[5px] hover:text-ink"
-              >
-                That&apos;s just my accent
-              </button>
-            )}
-            {!open && more.length > 0 && (
-              <button onClick={() => setOpen(true)} className="py-1 text-muted hover:text-ink">
-                +{more.length} more
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+          </span>
+          <span className="mt-1.5 block text-[14px] font-medium group-hover:underline group-hover:underline-offset-4">{issue.action}</span>
+        </span>
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-ink text-white transition-transform group-hover:scale-105" aria-hidden>
+          <svg width="13" height="13" viewBox="0 0 16 16" className="translate-x-px fill-current">
+            <path d="M3 1.5v13l11-6.5z" />
+          </svg>
+        </span>
+      </Link>
     </li>
-  );
-}
-
-function Example({ ex, quote }: { ex: IssueView["examples"][number]; quote: boolean }) {
-  // Short fixes read at a glance; long coaching notes belong in the chapter, not here.
-  const better = ex.better && ex.better.split(/\s+/).length <= 12 ? ex.better : null;
-  return (
-    <div className="mt-2 flex items-center gap-3">
-      <p className="line-clamp-3 min-w-0 flex-1 text-[15px] leading-snug">
-        {quote ? `“${ex.said}”` : ex.said}
-        {better && <span className="text-olive"> → {better}</span>}
-        {ex.detail && !better && !ex.better && <span className="text-muted"> · {ex.detail}</span>}
-      </p>
-      {ex.clip && <PlayPill clip={ex.clip} label="You" />}
-    </div>
   );
 }
 

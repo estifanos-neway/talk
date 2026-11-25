@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Round 4 options</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --olive-soft:#e6e7dc; --bad:#9c3d2e; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e0; color: var(--ink); font: 16px/1.45 var(--sans); padding: 28px; }
+h1.page { font: italic 450 48px/1.05 var(--serif); letter-spacing: -0.04em; margin: 0 0 6px; }
+.lead { margin: 0 0 8px; color: var(--muted); max-width: 900px; }
+nav.toc { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+nav.toc a { background: var(--paper); border-radius: 999px; padding: 6px 14px; color: var(--ink); text-decoration: none; font-size: 14px; }
+section.topic { margin: 44px 0 0; }
+section.topic > h2 { font: italic 450 34px/1.1 var(--serif); letter-spacing: -0.03em; margin: 0 0 4px; }
+section.topic > p { margin: 0 0 18px; color: var(--muted); max-width: 900px; }
+.row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.label { font-size: 15px; font-weight: 600; margin: 0 0 10px; max-width: 390px; }
+.label span { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 24px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); position: relative; }
+.win { width: 480px; height: 640px; background: var(--paper); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); }
+.win .bar { height: 28px; background: #e4e2db; display: flex; align-items: center; gap: 7px; padding: 0 10px; flex: none; }
+.win .bar i { width: 11px; height: 11px; border-radius: 50%; background: #cfccc4; }
+.win .body { padding: 0 28px 24px; flex: 1; display: flex; flex-direction: column; }
+header.h { height: 72px; display: flex; align-items: center; justify-content: space-between; flex: none; }
+header.h .t { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 500; }
+.word { font-size: 31px; font-weight: 700; letter-spacing: -0.065em; }
+.menu { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); }
+.menu s + s { width: 16px; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.04em; line-height: 1.04; }
+.it { font-style: italic; }
+.muted { color: var(--muted); }
+.sm { font-size: 13px; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--tint); flex: none; }
+.ic.ink { background: var(--ink); color: white; }
+.ic.olive { background: var(--olive); color: white; }
+.play { width: 12px; height: 12px; fill: currentColor; transform: translateX(1px); }
+.chev { margin-left: auto; color: var(--muted); flex: none; }
+.rows a { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.rows .txt b { display: block; font-weight: 500; font-size: 16px; }
+.rows .txt span { display: block; color: var(--muted); font-size: 13px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 7px; background: var(--ink); color: white; font-weight: 500; border: 0; font-family: inherit; font-size: 16px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 8px 14px; font-size: 14px; background: var(--tint); }
+.pill.ink { background: var(--ink); color: white; }
+.pill.line { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.field { background: var(--tint); border-radius: 7px; padding: 12px 14px; color: var(--muted); }
+.art { background: url(/art/sky-and-fields.png) 40% 55% / cover; }
+.note { margin-top: 10px; max-width: 390px; font-size: 13px; color: var(--muted); }
+.note b { color: var(--ink); font-weight: 600; }
+
+/* Today scale (compact) */
+.middle { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 76px; gap: 16px; margin: 14px 0; }
+.scale { display: grid; grid-template-columns: 92px 24px 1fr; grid-template-rows: repeat(6, 1fr); align-items: center; position: relative; }
+.scale::before { content: ""; position: absolute; left: 104px; top: 8%; bottom: 8%; width: 1px; background: var(--rule); }
+.band { font: italic 450 18px var(--serif); letter-spacing: -0.03em; }
+.tick { width: 22px; height: 1px; background: var(--rule); justify-self: center; position: relative; z-index: 1; }
+.tick.on { width: 13px; height: 13px; border-radius: 50%; background: var(--olive); }
+.lvl { font-size: 18px; padding-left: 14px; }
+.lvl.on { color: var(--olive); font-weight: 600; font-size: 24px; white-space: nowrap; }
+.lvl.on em { font-style: normal; font-size: 12px; font-weight: 400; margin-left: 6px; }
+.title { font: italic 450 54px/1.02 var(--serif); letter-spacing: -0.045em; margin: 6px 0 0; }
+.title small { display: block; font: 400 26px/1.1 var(--sans); letter-spacing: -0.035em; color: var(--muted); font-style: normal; }
+
+/* Progress charts */
+.axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.db { position: relative; height: 26px; }
+.db .track { position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--tint2); border-radius: 2px; }
+.db .seg { position: absolute; top: 11px; height: 4px; border-radius: 4px; }
+.db .dot { position: absolute; top: 6px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%); }
+.db .then { background: var(--paper); box-shadow: inset 0 0 0 2px var(--rule); }
+.db .now { background: var(--olive); }
+.db .now.down { background: var(--bad); }
+.skill { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.skill .top { display: flex; justify-content: space-between; align-items: baseline; }
+.skill b { font-weight: 500; }
+.chg { font-size: 13px; font-weight: 600; }
+.up { color: var(--olive); } .dn { color: var(--bad); }
+</style>
+</head>
+<body>
+<h1 class="page">Six screens, a few ways each.</h1>
+<p class="lead">Options for what you asked: pick one per section (or mix), and I'll build it. Real data from your account where it exists.</p>
+<nav class="toc"><a href="#today">1. Today: first row</a><a href="#issues">2. Holding you back</a><a href="#progress">3. Progress</a><a href="#accent">4. Your accent</a><a href="#signin">5. Sign in</a><a href="#desktop">6. Desktop connect</a></nav>
+
+<template id="scale">
+  <div class="scale">
+    <span class="band">Advanced</span><span class="tick"></span><span class="lvl">C2</span>
+    <span></span><span class="tick"></span><span class="lvl">C1</span>
+    <span class="band">Independent</span><span class="tick"></span><span class="lvl">B2</span>
+    <span></span><span class="tick on"></span><span class="lvl on">B1<em>You are here</em></span>
+    <span></span><span class="tick"></span><span class="lvl">A2</span>
+    <span class="band">Starting</span><span class="tick"></span><span class="lvl">A1</span>
+  </div>
+</template>
+<template id="todayTop">
+  <header class="h"><span class="word">talk</span><span class="menu"><s></s><s></s></span></header>
+  <p class="title">Independent<small>speaker</small></p>
+  <div class="middle"><div data-scale></div><div class="art" style="border-radius:2px"></div></div>
+</template>
+<template id="rest2">
+  <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><span class="txt"><b>What's holding you back</b><span>Clear structure, Fewer long hesitations</span></span><span class="chev">›</span></a>
+  <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><span class="txt"><b>Your recordings</b><span>1 new since your last visit</span></span><span class="chev">›</span></a>
+</template>
+
+<!-- 1. TODAY ------------------------------------------------------------------------------------>
+<section class="topic" id="today">
+  <h2>1. Today: three rows, the first one leads.</h2>
+  <p>All three keep the calm list you liked. They differ in how the first row stands out.</p>
+  <div class="row">
+    <div>
+      <p class="label">1A. A soft card<span>The first row sits on a light tint card with a larger dark play circle. The other two are plain rows.</span></p>
+      <div class="phone"><div data-today></div>
+        <div class="rows">
+          <a style="background:var(--tint); border-radius:14px; padding:14px 14px; border:0; margin-bottom:4px"><span class="ic ink" style="width:46px;height:46px"><svg class="play" viewBox="0 0 16 16" style="width:15px;height:15px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="txt"><b style="font-size:18px">Practise next</b><span>Quick fixes · 8 moments · about 4 min</span></span><span class="chev">›</span></a>
+          <div data-rest></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="label">1B. Olive marks "now"<span>Same row shape; the first row's circle is olive (our colour for "current") with a pulse ring, and its title is larger.</span></p>
+      <div class="phone"><div data-today></div>
+        <div class="rows" style="border-top:1px solid var(--line)">
+          <a style="padding:14px 0"><span class="ic olive" style="width:46px;height:46px; box-shadow:0 0 0 5px var(--olive-soft)"><svg class="play" viewBox="0 0 16 16" style="width:15px;height:15px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="txt"><b style="font-size:19px">Practise next</b><span>Quick fixes · 8 moments</span></span><span class="chev">›</span></a>
+          <div data-rest></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="label">1C. The painting leads<span>The first row's icon is a round crop of the painting with a play mark on it; a thin progress line shows how far into the chapter you are.</span></p>
+      <div class="phone"><div data-today></div>
+        <div class="rows" style="border-top:1px solid var(--line)">
+          <a style="padding:14px 0"><span style="position:relative; width:50px; height:50px; border-radius:50%; flex:none; display:grid; place-items:center" class="art"><span style="display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--paper)"><svg class="play" viewBox="0 0 16 16" style="width:10px;height:10px"><path d="M3 1.5v13l11-6.5z"/></svg></span></span><span class="txt" style="flex:1"><b style="font-size:18px">Practise next</b><span>Quick fixes · 3 of 8 done</span><span style="display:block;height:3px;border-radius:2px;background:var(--tint2);margin-top:6px"><span style="display:block;height:3px;width:37%;border-radius:2px;background:var(--ink)"></span></span></span><span class="chev">›</span></a>
+          <div data-rest></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. HOLDING YOU BACK ----------------------------------------------------------------------->
+<section class="topic" id="issues">
+  <h2>2. Holding you back: every item goes somewhere.</h2>
+  <p>Each issue gets one clear way to work on it: its chapter if it has one, otherwise a short practice made for it (a 2-minute talk set up for that skill). Nothing on the page is a dead end.</p>
+  <div class="row">
+    <div>
+      <p class="label">2A. Each issue is a card with its fix<span>The whole card is tappable. Inside: your own words (and voice when there's a clip), and a dark "Work on it" row saying exactly what you'll do.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Holding you back</span><span class="menu"><s></s><s></s></span></header>
+        <p class="serif it" style="font-size:42px;margin:4px 0 6px">What's holding you back.</p>
+        <p class="muted sm" style="margin:0 0 14px">Early signs from 5 recordings. They firm up as you record more.</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:var(--tint);border-radius:14px;padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="serif" style="font-size:26px">Clear structure</span><span class="sm muted">3 of 5 recordings</span></div>
+            <p class="sm muted" style="margin:4px 0 10px">Your answers wander before the point.</p>
+            <p style="margin:0 0 12px;font-size:15px">“So basically the onboarding project is going good…”</p>
+            <a class="rows" style="display:flex;align-items:center;gap:12px;background:var(--ink);color:white;border-radius:10px;padding:10px 12px"><span class="ic" style="background:var(--paper);color:var(--ink);width:34px;height:34px"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span style="flex:1"><b style="display:block;font-weight:500">Work on it: Answer first, then explain</b><span style="font-size:13px;color:#cfccc4">6 short steps · about 5 min</span></span></a>
+          </div>
+          <div style="background:var(--tint);border-radius:14px;padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="serif" style="font-size:26px">Long hesitations</span><span class="sm muted">3 of 5 recordings</span></div>
+            <p class="sm muted" style="margin:4px 0 10px">Pauses of 2+ seconds in the middle of a thought.</p>
+            <a style="display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:10px;padding:10px 12px"><span class="ic ink" style="width:34px;height:34px"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span style="flex:1"><b style="display:block;font-weight:500">Practise again: Keep going through the gaps</b><span class="sm muted">You finished it once · 4 steps</span></span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="label">2B. A list of next moves<span>Each issue is one big row: name, what you said, and on the right the step count. Tap anywhere on it to start. Quieter, fits more.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Holding you back</span><span class="menu"><s></s><s></s></span></header>
+        <p class="serif it" style="font-size:42px;margin:4px 0 6px">What's holding you back.</p>
+        <p class="muted sm" style="margin:0 0 10px">Tap one to work on it.</p>
+        <div class="rows">
+          <a style="padding:16px 0"><span class="serif" style="font-size:30px;color:var(--muted);width:24px">1</span><span class="txt" style="flex:1"><b class="serif" style="font-size:24px;font-weight:450;letter-spacing:-.03em">Clear structure</b><span>“So basically the onboarding project is going good…”</span><span style="color:var(--ink);margin-top:6px;font-weight:500">Answer first, then explain · 6 steps</span></span><span class="ic ink"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span></a>
+          <a style="padding:16px 0"><span class="serif" style="font-size:30px;color:var(--muted);width:24px">2</span><span class="txt" style="flex:1"><b class="serif" style="font-size:24px;font-weight:450;letter-spacing:-.03em">Long hesitations</b><span>3 long pauses in your last recording</span><span style="color:var(--ink);margin-top:6px;font-weight:500">Keep going through the gaps · 4 steps</span></span><span class="ic ink"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span></a>
+          <a style="padding:16px 0"><span class="serif" style="font-size:30px;color:var(--muted);width:24px">3</span><span class="txt" style="flex:1"><b class="serif" style="font-size:24px;font-weight:450;letter-spacing:-.03em">Word forms</b><span>“make the steps more shorter”</span><span style="color:var(--ink);margin-top:6px;font-weight:500">2-minute practice made for it</span></span><span class="ic ink"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span></a>
+        </div>
+      </div>
+      <p class="note"><b>Needs:</b> issues without a chapter get a short practice made for that skill (the 2-minute recorder with a prompt and cues aimed at it). Small build.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PROGRESS ------------------------------------------------------------------------------>
+<section class="topic" id="progress">
+  <h2>3. Progress: show the movement, not two bars.</h2>
+  <p>Each option answers "am I getting better?" at a glance. Olive means better, red means slipping; no black bars.</p>
+  <div class="row">
+    <div>
+      <p class="label">3A. From here to there<span>Each skill is a track from "needs work" to "strong". A hollow dot is where you started, the filled dot is now, and the line between shows how far you moved.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Your progress</span><span class="menu"><s></s><s></s></span></header>
+        <p class="serif it" style="font-size:46px;margin:4px 0 14px">Your progress.</p>
+        <div style="display:flex;gap:18px;margin-bottom:18px"><div><span class="serif" style="font-size:40px">5</span><span class="sm muted" style="display:block">recordings</span></div><div><span class="serif" style="font-size:40px">3</span><span class="sm muted" style="display:block">chapters done</span></div><div><span class="serif" style="font-size:40px">2</span><span class="sm muted" style="display:block">getting better</span></div></div>
+        <div class="axis"><span>needs work</span><span>strong</span></div>
+        <div class="skill"><div class="top"><b>Long hesitations</b><span class="chg up">Better</span></div><div class="db"><span class="track"></span><span class="seg" style="left:12%;width:58%;background:var(--olive)"></span><span class="dot then" style="left:12%"></span><span class="dot now" style="left:70%"></span></div></div>
+        <div class="skill"><div class="top"><b>Precise words</b><span class="chg up">Better</span></div><div class="db"><span class="track"></span><span class="seg" style="left:20%;width:68%;background:var(--olive)"></span><span class="dot then" style="left:20%"></span><span class="dot now" style="left:88%"></span></div></div>
+        <div class="skill"><div class="top"><b>Word forms</b><span class="chg dn">Slipping</span></div><div class="db"><span class="track"></span><span class="seg" style="left:34%;width:28%;background:var(--bad)"></span><span class="dot now down" style="left:34%"></span><span class="dot then" style="left:62%"></span></div></div>
+        <p class="sm muted" style="margin-top:12px">Hollow: your first recordings. Filled: your latest.</p>
+      </div>
+    </div>
+    <div>
+      <p class="label">3B. A line for each skill<span>Every recording is a point; the line shows the trend and the shaded band is "fine". You see ups and downs, not just two moments.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Your progress</span><span class="menu"><s></s><s></s></span></header>
+        <p class="serif it" style="font-size:46px;margin:4px 0 14px">Your progress.</p>
+        <div class="skill"><div class="top"><b>Long hesitations</b><span class="chg up">Better</span></div>
+          <svg viewBox="0 0 340 70" width="100%" height="70"><rect x="0" y="0" width="340" height="24" fill="#e6e7dc"/><polyline points="10,62 90,50 170,44 250,26 330,18" fill="none" stroke="#626744" stroke-width="2.5"/><g fill="#626744"><circle cx="10" cy="62" r="4"/><circle cx="90" cy="50" r="4"/><circle cx="170" cy="44" r="4"/><circle cx="250" cy="26" r="4"/><circle cx="330" cy="18" r="5"/></g><text x="336" y="12" font-size="10" text-anchor="end" fill="#74716c">fine</text></svg></div>
+        <div class="skill"><div class="top"><b>Precise words</b><span class="chg up">Better</span></div>
+          <svg viewBox="0 0 340 70" width="100%" height="70"><rect x="0" y="0" width="340" height="24" fill="#e6e7dc"/><polyline points="10,58 90,60 170,40 250,30 330,14" fill="none" stroke="#626744" stroke-width="2.5"/><g fill="#626744"><circle cx="10" cy="58" r="4"/><circle cx="90" cy="60" r="4"/><circle cx="170" cy="40" r="4"/><circle cx="250" cy="30" r="4"/><circle cx="330" cy="14" r="5"/></g></svg></div>
+        <div class="skill"><div class="top"><b>Word forms</b><span class="chg dn">Slipping</span></div>
+          <svg viewBox="0 0 340 70" width="100%" height="70"><rect x="0" y="0" width="340" height="24" fill="#e6e7dc"/><polyline points="10,22 90,30 170,26 250,44 330,52" fill="none" stroke="#9c3d2e" stroke-width="2.5"/><g fill="#9c3d2e"><circle cx="10" cy="22" r="4"/><circle cx="90" cy="30" r="4"/><circle cx="170" cy="26" r="4"/><circle cx="250" cy="44" r="4"/><circle cx="330" cy="52" r="5"/></g></svg></div>
+        <p class="sm muted" style="margin-top:12px">Each dot is one recording, oldest on the left.</p>
+      </div>
+    </div>
+    <div>
+      <p class="label">3C. One big picture, then the details<span>A single headline line (your clarity across all recordings) with a big "+12" for the change; skills below as small up/down chips you can tap.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Your progress</span><span class="menu"><s></s><s></s></span></header>
+        <p class="serif it" style="font-size:46px;margin:4px 0 10px">Your progress.</p>
+        <div style="display:flex;align-items:baseline;gap:10px"><span class="serif" style="font-size:64px;color:var(--olive)">+12</span><span class="muted">clearer since your first recording</span></div>
+        <svg viewBox="0 0 340 150" width="100%" height="150" style="margin:6px 0 4px"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#626744" stop-opacity=".25"/><stop offset="1" stop-color="#626744" stop-opacity="0"/></linearGradient></defs><path d="M10 120 L90 104 L170 96 L250 70 L330 52 L330 150 L10 150 Z" fill="url(#g)"/><polyline points="10,120 90,104 170,96 250,70 330,52" fill="none" stroke="#626744" stroke-width="3"/><g fill="#fbfaf6" stroke="#626744" stroke-width="2.5"><circle cx="10" cy="120" r="5"/><circle cx="90" cy="104" r="5"/><circle cx="170" cy="96" r="5"/><circle cx="250" cy="70" r="5"/></g><circle cx="330" cy="52" r="7" fill="#626744"/></svg>
+        <div class="axis" style="margin-bottom:16px"><span>Nov 19</span><span>today</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <span class="pill"><svg class="i up" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Long hesitations</span>
+          <span class="pill"><svg class="i up" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Precise words</span>
+          <span class="pill"><svg class="i dn" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Word forms</span>
+        </div>
+      </div>
+      <p class="note"><b>Needs:</b> an overall clarity score per recording (we have the parts; this would combine them). 3A and 3B use what we already measure.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. ACCENT --------------------------------------------------------------------------------->
+<section class="topic" id="accent">
+  <h2>4. Your accent: hear yours next to the clear version.</h2>
+  <p>Start from words you actually said where Talk heard a different sound. You play your own word, then the clear version, and decide: coach me, or that's just my accent.</p>
+  <div class="row">
+    <div>
+      <p class="label">4A. Compare, then choose (in Goals)<span>Each sound shows one of your words. Two buttons: "You" plays your recording of it, "Clear" plays the standard. Then two answers.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Your goals</span><span class="menu"><s></s><s></s></span></header>
+        <p style="font-size:17px;font-weight:500;margin:6px 0 2px">Your accent</p>
+        <p class="sm muted" style="margin:0 0 12px">Sounds where Talk heard something different. Listen to both, then choose.</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="background:var(--tint);border-radius:14px;padding:14px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="serif" style="font-size:30px">“working”</span><span class="sm muted">V and W · heard 6 times</span></div>
+            <div style="display:flex;gap:8px;margin:10px 0 12px"><span class="pill ink" style="flex:1;justify-content:center"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>You</span><span class="pill line" style="flex:1;justify-content:center;background:var(--paper)"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>Clear</span></div>
+            <div style="display:flex;gap:8px"><span class="pill" style="flex:1;justify-content:center;background:var(--paper)">Coach me</span><span class="pill" style="flex:1;justify-content:center;background:var(--paper)">That's my accent</span></div>
+          </div>
+          <div style="background:var(--tint);border-radius:14px;padding:14px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="serif" style="font-size:30px">“product”</span><span class="sm muted">Weak vowels · heard 4 times</span></div>
+            <div style="display:flex;gap:8px;margin:10px 0 12px"><span class="pill ink" style="flex:1;justify-content:center"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>You</span><span class="pill line" style="flex:1;justify-content:center;background:var(--paper)"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>Clear</span></div>
+            <div style="display:flex;gap:8px"><span class="pill ink" style="flex:1;justify-content:center"><svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Coaching it</span><span class="pill" style="flex:1;justify-content:center;background:var(--paper)">That's my accent</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="label">4B. A one-minute listening check<span>One word at a time, full screen, like a chapter step: your word, the clear word, one question. Reached from Goals ("Check your accent, 1 min") and from a sound issue.</span></p>
+      <div class="phone">
+        <header class="h"><span class="t">‹ Your accent</span><span class="menu"><s></s><s></s></span></header>
+        <div style="display:flex;gap:5px;margin:4px 0 22px"><i style="flex:1;height:7px;border-radius:4px;background:var(--ink)"></i><i style="flex:1;height:10px;border-radius:5px;background:var(--olive)"></i><i style="flex:1;height:7px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--line)"></i><i style="flex:1;height:7px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--line)"></i></div>
+        <p class="serif it" style="font-size:38px;margin:0 0 6px">Same word, two ways.</p>
+        <p class="muted" style="margin:0">Play yours, then the clear one.</p>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px">
+          <span class="serif" style="font-size:60px">working</span>
+          <div style="display:flex;gap:26px">
+            <div style="text-align:center"><span style="display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--ink);color:white"><svg class="play" viewBox="0 0 16 16" style="width:22px;height:22px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm" style="display:block;margin-top:8px">You, on Tuesday</span></div>
+            <div style="text-align:center"><span style="display:grid;place-items:center;width:84px;height:84px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)"><svg class="play" viewBox="0 0 16 16" style="width:22px;height:22px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm" style="display:block;margin-top:8px">Clear</span></div>
+          </div>
+          <p class="muted sm" style="margin:0;text-align:center;max-width:28ch">Talk heard “wor-” closer to “vor-”. Is that just your accent?</p>
+        </div>
+        <div style="display:flex;gap:10px"><span class="btn" style="flex:1;background:var(--tint);color:var(--ink)">Coach me on it</span><span class="btn" style="flex:1">It's my accent</span></div>
+      </div>
+      <p class="note"><b>Needs:</b> saving a one-second clip of each unclear word when a recording is analysed (today only longer moments are kept). New recordings only; until then "You" shows only when a clip exists.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. SIGN IN -------------------------------------------------------------------------------->
+<section class="topic" id="signin">
+  <h2>5. Sign in: as smooth as the rest.</h2>
+  <p>Three directions. Phone shown; desktop follows the same idea, wider.</p>
+  <div class="row">
+    <div>
+      <p class="label">5A. Like Welcome<span>Same layout as the first-visit page you already have: big serif line, short form, the slim painting column on the right. Feels part of the app.</span></p>
+      <div class="phone">
+        <header class="h"><span class="word">talk</span></header>
+        <div style="flex:1;display:grid;grid-template-columns:1fr 84px;gap:22px">
+          <div style="display:flex;flex-direction:column;justify-content:space-between;padding:10px 0 4px">
+            <p class="serif it" style="font-size:56px;margin:0">Good to see you.</p>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <span class="sm muted">Email</span><span class="field">&nbsp;</span>
+              <span class="sm muted">Password</span><span class="field">&nbsp;</span>
+              <span class="btn" style="margin-top:6px">Sign in</span>
+              <span class="sm muted">New here? <u style="color:var(--ink)">Make an account</u></span>
+            </div>
+          </div>
+          <div class="art" style="border-radius:2px"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="label">5B. The painting is the page<span>Full-bleed painting; the form floats on a warm-white card near the bottom, where thumbs are. Most "gallery".</span></p>
+      <div class="phone art" style="padding:0;background-position:40% 40%">
+        <div style="padding:0 24px"><header class="h"><span class="word">talk</span></header></div>
+        <div style="flex:1"></div>
+        <div style="margin:0 14px 14px;background:rgba(251,250,246,.96);border-radius:20px;padding:22px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px -20px rgba(0,0,0,.5)">
+          <p class="serif it" style="font-size:40px;margin:0 0 6px">Welcome back.</p>
+          <span class="field">Email</span><span class="field">Password</span>
+          <span class="btn" style="margin-top:4px">Sign in</span>
+          <span class="sm muted">New here? <u style="color:var(--ink)">Make an account</u></span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="label">5C. One thing at a time<span>Email first, then password on the next screen, like the chapter steps. Big serif question, one field, the round arrow you know.</span></p>
+      <div class="phone">
+        <header class="h"><span class="word">talk</span></header>
+        <div class="art" style="height:150px;border-radius:2px;margin:4px 0 26px"></div>
+        <p class="serif it" style="font-size:44px;margin:0 0 8px">What's your email?</p>
+        <p class="muted" style="margin:0 0 18px">We'll ask for your password next.</p>
+        <span class="field" style="font-size:18px;padding:16px">you@example.com</span>
+        <div style="flex:1"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="sm muted">New here? <u style="color:var(--ink)">Make an account</u></span><span style="display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--ink);color:white"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. DESKTOP -------------------------------------------------------------------------------->
+<section class="topic" id="desktop">
+  <h2>6. Desktop: connecting should take one tap.</h2>
+  <p>"Open Talk" is now clickable in the current window (live). Three other directions, simplest last.</p>
+  <div class="row">
+    <div>
+      <p class="label">6A. Steps as a vertical list<span>Each step is a row with its own action: an Open button, then a big Paste button that reads the key from your clipboard. No typing.</span></p>
+      <div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="art" style="height:96px;flex:none"></div><div class="body">
+        <p class="serif it" style="font-size:34px;margin:20px 0 16px">Connect Talk.</p>
+        <div class="rows">
+          <a><span class="ic ink" style="font-weight:600">1</span><span class="txt" style="flex:1"><b>Open Talk's Connect page</b><span>Sign in if asked</span></span><span class="pill line">Open</span></a>
+          <a><span class="ic" style="font-weight:600">2</span><span class="txt" style="flex:1"><b>Copy your key there</b><span>It starts with talk_</span></span></a>
+          <a><span class="ic" style="font-weight:600">3</span><span class="txt" style="flex:1"><b>Paste it here</b><span>We read it from your clipboard</span></span><span class="pill ink">Paste</span></a>
+        </div>
+        <p class="sm muted" style="margin-top:auto">Different server?</p>
+      </div></div>
+    </div>
+    <div>
+      <p class="label">6B. One button, one field<span>A single dark "Get my key" opens Talk; when you come back, the key field is already filled from the clipboard and Connect is ready.</span></p>
+      <div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="art" style="height:180px;flex:none"></div><div class="body">
+        <p class="serif it" style="font-size:36px;margin:22px 0 6px">Let calls come to you.</p>
+        <p class="muted" style="margin:0 0 20px">Talk listens in the background once it's connected.</p>
+        <span class="btn" style="width:100%"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>Get my key from Talk</span>
+        <div style="display:flex;gap:8px;margin-top:12px"><span class="field" style="flex:1">Your key appears here</span><span class="btn" style="background:var(--tint);color:var(--ink)">Connect</span></div>
+      </div></div>
+    </div>
+    <div>
+      <p class="label">6C. Pair with a code (no key at all)<span>The app shows a short code; you open Talk on your phone or browser and type it on the Connect page. Like pairing a TV. Simplest for people.</span></p>
+      <div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="art" style="height:120px;flex:none"></div><div class="body">
+        <p class="serif it" style="font-size:36px;margin:22px 0 6px">Pair this computer.</p>
+        <p class="muted" style="margin:0 0 22px">On Talk's Connect page, enter this code.</p>
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:22px">
+          <span class="serif" style="font-size:44px;background:var(--tint);border-radius:10px;width:54px;text-align:center;padding:6px 0">K</span><span class="serif" style="font-size:44px;background:var(--tint);border-radius:10px;width:54px;text-align:center;padding:6px 0">7</span><span class="serif" style="font-size:44px;background:var(--tint);border-radius:10px;width:54px;text-align:center;padding:6px 0">M</span><span style="width:10px"></span><span class="serif" style="font-size:44px;background:var(--tint);border-radius:10px;width:54px;text-align:center;padding:6px 0">2</span><span class="serif" style="font-size:44px;background:var(--tint);border-radius:10px;width:54px;text-align:center;padding:6px 0">Q</span><span class="serif" style="font-size:44px;background:var(--tint);border-radius:10px;width:54px;text-align:center;padding:6px 0">9</span>
+        </div>
+        <span class="btn" style="width:100%">Open the Connect page</span>
+        <p class="sm muted" style="text-align:center;margin-top:12px">Waiting for you… the code changes every 10 minutes.</p>
+      </div></div>
+      <p class="note"><b>Needs:</b> a small pairing step on the server (the app asks for a code, the Connect page confirms it, the app receives its key). Medium build; best experience.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const t = (id) => document.getElementById(id).content;
+  document.querySelectorAll("[data-today]").forEach((el) => el.replaceWith(t("todayTop").cloneNode(true)));
+  document.querySelectorAll("[data-scale]").forEach((el) => el.replaceWith(t("scale").cloneNode(true)));
+  document.querySelectorAll("[data-rest]").forEach((el) => el.replaceWith(t("rest2").cloneNode(true)));
+</script>
+</body>
+</html>

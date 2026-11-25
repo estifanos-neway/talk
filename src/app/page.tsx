@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Artwork, PrimaryLink, SecondaryLink } from "@/components/gallery";
 import { LevelScale } from "@/components/level-scale";
-import { Icons, NextStep, RowLink } from "@/components/next-step";
+import { FirstStep, Icons, RowLink } from "@/components/next-step";
 import { getAppState, getLessonStatuses, listDrills, listSessions } from "@/lib/db";
 import { levelFor, type LevelCode } from "@/lib/levels";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
@@ -31,11 +31,20 @@ async function Today() {
   const [path, issues] = await Promise.all([getPathView(), issuesSummary()]);
   const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
   // Always the path first: its current stop is at the front, ready to tap.
+  const quickDone = path.progress ? path.progress.done : 0;
   const practise = current
-    ? { href: "/path", detail: current.moments ? `${current.title} · ${current.moments.count} moment${current.moments.count === 1 ? "" : "s"}` : current.title }
+    ? {
+        href: current.href,
+        detail: current.done ? `${current.title} · ${current.done} of ${current.total} steps` : `${current.title} · ${current.total} short steps`,
+        progress: current.done / Math.max(1, current.total),
+      }
     : path.quick
-      ? { href: "/path", detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"}` }
-      : { href: "/practice", detail: "Talk for two minutes about anything" };
+      ? {
+          href: path.quick.href,
+          detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"} to go`,
+          progress: path.progress ? quickDone / Math.max(1, quickDone + path.progress.toGo) : null,
+        }
+      : { href: "/practice", detail: "Talk for two minutes about anything", progress: null };
   const seen = getAppState(RECORDINGS_SEEN_KEY);
   const done = sessions.filter((s) => s.status === "done");
   const fresh = seen ? done.filter((s) => s.createdAt > seen).length : 0;
@@ -50,8 +59,8 @@ async function Today() {
   );
 
   const actions = (
-    <div className="flex flex-col gap-1">
-      <NextStep href={practise.href} action="Practise next" detail={practise.detail} />
+    <div className="flex flex-col">
+      <FirstStep href={practise.href} action="Practise next" detail={practise.detail} progress={practise.progress} />
       <RowLink href="/issues" icon={Icons.knot} title="What's holding you back" detail={issues} />
       {pending ? (
         <RowLink

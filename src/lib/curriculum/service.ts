@@ -24,7 +24,7 @@ import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
 import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
 import { soundWords } from "./sound-words";
-import { progressNeeds, skillProgress, type SkillProgress } from "./skill-progress";
+import { fineFrom, progressNeeds, skillProgress, skillSeries, type SkillProgress } from "./skill-progress";
 export type { MomentGroup } from "./moment-groups";
 import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
@@ -594,6 +594,15 @@ const WHY: Record<Axis, string> = {
   structure: "A clear shape lets people follow and remember you.",
 };
 
+/** A short spoken task that brings out each area, for issues without a chapter yet. */
+const PRACTICE_PROMPT: Record<Axis, string> = {
+  pronunciation: "Describe your favourite place in your city and why people should visit it.",
+  fluency: "Tell the story of your last week at work, from Monday to today, without stopping.",
+  grammar: "Explain what changed in your work this month, and what you will do differently next month.",
+  vocabulary: "Explain a tool or idea from your work to someone who has never heard of it.",
+  structure: "Someone asks: what are you working on, and why does it matter? Give your main point first.",
+};
+
 export interface IssueView {
   skill: string;
   label: string;
@@ -605,6 +614,9 @@ export interface IssueView {
   /** Pronunciation sounds can be marked "just my accent". */
   accent: boolean;
   chapter: { href: string; title: string; done: boolean } | null;
+  /** Where tapping it goes, and what that is: its chapter, or a short practice set up for this skill. */
+  href: string;
+  action: string;
   /** An early sign: leaning towards an issue, not certain yet. Shown so a couple of recordings already say something. */
   early: boolean;
 }
@@ -641,6 +653,8 @@ export async function getIssuesView(): Promise<IssuesView> {
         examples: await Promise.all(own.slice(0, 3).map((e) => issueExample(s, e))),
         accent: Boolean(s.skill.phonemes?.length),
         chapter: c ? { href: chapterHref(c.id), title: titleOf(c), done: c.state === "done" } : null,
+        href: c ? chapterHref(c.id) : `/practice?topic=${encodeURIComponent(PRACTICE_PROMPT[s.skill.axis])}`,
+        action: c ? `${c.state === "done" ? "Again: " : ""}${titleOf(c)} · ${c.steps.length} steps` : "A 2-minute practice for it",
         early: s.status !== "issue",
       };
     }),
@@ -708,6 +722,9 @@ export interface ProgressView {
     mastered: boolean;
     /** Until it can be compared: how many more recordings, and minutes of speech, it needs. */
     needs: { recordings: number; minutes: number };
+    /** One point per recording (0-1, higher is better), and where "fine" starts on that scale. */
+    series: { at: string; value: number }[];
+    fine: number;
   }[];
 }
 
@@ -719,7 +736,7 @@ export async function getProgressView(): Promise<ProgressView> {
   const skills = ids
     .map((id) => SKILLS_BY_ID.get(id))
     .filter((s): s is Skill => Boolean(s))
-    .map((s) => ({ id: s.id, label: s.label, kind: s.kind, flagAt: s.flagAt, progress: skillProgress(s, observations), mastered: graduated.has(s.id), needs: progressNeeds(s, observations) }))
+    .map((s) => ({ id: s.id, label: s.label, kind: s.kind, flagAt: s.flagAt, progress: skillProgress(s, observations), mastered: graduated.has(s.id), needs: progressNeeds(s, observations), series: skillSeries(s, observations), fine: fineFrom(s) }))
     // Ones with something to show first, the clearest gains on top.
     .sort((a, b) => rank(b.progress) - rank(a.progress));
   return {

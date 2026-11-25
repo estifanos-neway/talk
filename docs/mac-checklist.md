@@ -17,10 +17,9 @@ npm start
 
 ## 2. Connect
 
-1. The Settings window opens on first start. Paste the **server address** and **key** from the web app's
-   **Desktop app** page.
-   - The address is `https://talk.estifanos.dev`.
-2. Click **Test connection**: it should say "Connected."
+1. The Talk window opens on first start. Click **Open the Connect page**, copy your key there, paste it and click
+   **Connect** (the server is talk.estifanos.dev unless you click "Different server?").
+2. It should switch to "Talk, quietly." with a **Connected** card and three switches.
 
 ## 3. Check each of these
 

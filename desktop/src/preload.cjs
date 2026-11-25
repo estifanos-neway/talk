@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("talk", {
   getSettings: () => ipcRenderer.invoke("settings:get"),
   saveSettings: (values) => ipcRenderer.invoke("settings:save", values),
   testConnection: (values) => ipcRenderer.invoke("settings:test", values),
+  openExternal: (url) => ipcRenderer.invoke("app:open", url),
   onSettingsChanged: (fn) => ipcRenderer.on("settings:changed", (_e, s) => fn(s)),
   listAudioInputs: async () => {
     const devices = await navigator.mediaDevices.enumerateDevices();

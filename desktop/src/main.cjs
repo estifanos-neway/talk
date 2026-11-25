@@ -352,9 +352,9 @@ async function watchSession({ id, url, topic, quiet }) {
 function openSettings() {
   if (settingsWin) return settingsWin.focus();
   settingsWin = new BrowserWindow({
-    width: 520,
-    height: 880,
-    title: "Talk settings",
+    width: 480,
+    height: 660,
+    title: "Talk",
     resizable: false,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
   });
@@ -369,6 +369,10 @@ function openSettings() {
 }
 
 ipcMain.handle("settings:get", () => settings.all());
+// The Talk window's "Open the Connect page": web addresses only.
+ipcMain.handle("app:open", (_e, url) => {
+  if (/^https?:\/\//.test(String(url))) shell.openExternal(String(url));
+});
 ipcMain.handle("settings:save", (_e, values) => {
   const saved = settings.update(values);
   refreshTray();

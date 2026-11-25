@@ -1,15 +1,23 @@
 import type { ReactNode } from "react";
 import { Artwork } from "./gallery";
 
-/** Sign-in and sign-up: a serif title and a short form on the left, the painting on the right (a slim strip on phones). */
+/**
+ * Sign-in and sign-up: one centred column. The painting sits on top like a framed print, then the serif title and the
+ * short form, so the page balances on phones and desktops alike.
+ */
 export function AuthShell({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <section className="screen grid grid-cols-[1fr_72px] items-stretch gap-6 pt-2 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-[72px] lg:pt-4">
-      <div className="flex flex-col justify-center gap-7">
-        <h1 className="serif text-[clamp(44px,12vw,60px)] italic lg:text-[84px]">{title}</h1>
+    <section className="screen flex flex-col items-center justify-center pt-2 pb-6 lg:pt-0">
+      <div className="flex w-full max-w-[420px] flex-col gap-6 lg:gap-7">
+        <Artwork
+          className="aspect-[16/9] w-full border-[8px] border-white shadow-[0_1px_0_var(--line),0_18px_40px_-22px_rgba(0,0,0,0.45)] lg:aspect-[3/2]"
+          sizes="420px"
+          priority
+          position="50% 62%"
+        />
+        <h1 className="serif text-[clamp(40px,11vw,52px)] italic lg:text-[60px]">{title}</h1>
         {children}
       </div>
-      <Artwork className="h-full min-h-[300px]" sizes="(min-width: 1024px) 700px, 72px" priority position="35% 50%" />
     </section>
   );
 }

@@ -1,0 +1,62 @@
+# Talk for iPhone and Android
+
+One set of screens: the app is a native shell (Capacitor 8) around the live web app at https://talk.estifanos.dev,
+so every web change ships to the phone apps at once, with no store update. The shell adds what a browser tab can't:
+an app icon and splash, microphone permission, and a home-screen app that stays signed in.
+
+| | |
+| --- | --- |
+| App id | `app.talk.mobile` (change in `capacitor.config.json` before the first store upload; it can't change after) |
+| Loads | `server.url` in `capacitor.config.json` (the live site). `www/offline.html` shows when there's no connection |
+| Microphone | Android: `RECORD_AUDIO` in `android/app/src/main/AndroidManifest.xml`; iOS: `NSMicrophoneUsageDescription` in `ios/App/App/Info.plist`. The page asks with `getUserMedia`; the system prompt appears the first time |
+| Icon and splash | Made from the web app's painting and wordmark (`scripts/make-art.mjs` → `assets/`), then every size by `@capacitor/assets` |
+| Safe areas | The web app pads for the status bar and home indicator (`env(safe-area-inset-*)` in `src/app/globals.css`) |
+
+## What was done on the server, and what needs a computer with the toolchains
+
+- Done here: the project, both native platforms generated (`android/`, `ios/`), icons and splash in every size,
+  permissions, `npx cap sync`. Not built: the server has no Java or Android SDK, and iOS builds need a Mac.
+- Nothing has been submitted to any store and no paid accounts were used.
+
+## Build for Android (any Mac, Windows or Linux computer)
+
+1. Install [Android Studio](https://developer.android.com/studio) (it brings Java 21 and the SDK).
+2. ```bash
+   cd mobile
+   npm install
+   npx cap sync android
+   npx cap open android        # opens Android Studio
+   ```
+3. Plug in a phone with USB debugging on (or start an emulator) and press **Run**.
+   For a file to share: **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
+
+Command line instead of Android Studio (with `ANDROID_HOME` set): `cd android && ./gradlew assembleDebug`
+→ `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Build for iPhone (needs a Mac with Xcode 16+)
+
+```bash
+cd mobile
+npm install
+npx cap sync ios
+npx cap open ios              # opens Xcode
+```
+
+In Xcode: select the **App** target → **Signing & Capabilities** → choose your Apple ID team (a free Apple ID can
+run it on your own phone for 7 days; TestFlight and the App Store need the paid developer program). Pick your
+iPhone and press **Run**.
+
+## After changing the icon, splash or config
+
+```bash
+npm run assets   # remakes assets/ from the painting, then every iOS and Android size
+npx cap sync     # copies config and www/ into both platforms
+```
+
+## Things to check on a real phone
+
+1. Sign in, then close and reopen the app: still signed in.
+2. Practise: the microphone prompt appears once; recording and scoring work.
+3. The header sits below the status bar and nothing hides behind the home indicator.
+4. Airplane mode, then open the app: the "No connection" page shows, and **Try again** works once back online.
+5. Play a clip of your own voice: sound comes out of the speaker (not the earpiece).

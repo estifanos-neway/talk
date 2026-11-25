@@ -8,17 +8,18 @@ Easiest, from source on your Mac:
 
 ```bash
 git clone https://github.com/estifanos-neway/talk.git && cd talk && git checkout phase-1-web-practice
-cd desktop && npm install && npm start
+cd desktop && npm install
+npm run build:mac-helper   # builds the small helper dictation uses (needs Xcode command line tools: xcode-select --install)
+npm start
 ```
 
 (Or enable the build workflow, see desktop/README.md, and download **Talk-mac** from GitHub Actions.)
 
 ## 2. Connect
 
-1. The Settings window opens on first start. Paste the **server address** and **key** from the web app's
-   **Desktop app** page.
-   - The address is `https://talk.estifanos.dev`.
-2. Click **Test connection**: it should say "Connected."
+1. The Talk window opens on first start. Click **Open the Connect page**, copy your key there, paste it and click
+   **Connect** (the server is talk.estifanos.dev unless you click "Different server?").
+2. It should switch to "Talk, quietly." with a **Connected** card and three switches.
 
 ## 3. Check each of these
 
@@ -36,5 +37,23 @@ If step 5 shows only your own lines, macOS didn't give the app system audio. The
 2. In Audio MIDI Setup, create a **Multi-Output Device** with your speakers/headphones and BlackHole, and use it as
    the output.
 3. In Talk's Settings, set **Call audio** to "BlackHole 2ch".
+
+## 4. Always-on dictation (new, 2026-11-25)
+
+Needs macOS 14.2 or later, and the helper from step 1 (`desktop/native/bin/mic-users`).
+
+| # | Check | Expected |
+|---|---|---|
+| 6 | Run `./native/bin/mic-users` in Terminal while nothing uses the mic | Prints nothing |
+| 7 | Start dictation in Notes (Edit > Start Dictation) or a voice memo, run it again | Prints a line like `{"pid":…,"bundleId":"com.apple.Notes","name":"Notes"}`. Talk itself must not appear while it isn't recording |
+| 8 | With Talk running, dictate into Notes for 30+ seconds | Within ~10 s the menu shows "Listening to your dictation in Notes" and the icon gets the red dot; the first time, a notification says Talk is learning from your dictation |
+| 9 | Stop dictating | The red dot goes away within ~10 s, and macOS's orange mic dot goes away too (Talk only holds the mic while you dictate) |
+| 10 | Menu > **Never listen in Notes** while it's listening | It stops; Notes appears under "Never listen in" in Settings |
+| 11 | Menu > **Pause dictation for an hour** | The menu shows "Dictation paused until …"; dictating doesn't start it |
+| 12 | Join a Meet call while dictation is on | Only the call is recorded (no "Listening to your dictation" during the call) |
+| 13 | After 20 quiet minutes (or at the top of the hour) | A recording called "Dictation in Notes, 14:00" appears in the web app, with no notification |
+
+If step 7 prints Talk's own name while Talk is listening, or nothing at all while Notes dictates, tell Claude: the
+helper reads Core Audio's per-process input state (`kAudioProcessPropertyIsRunningInput`), which is new in 14.2.
 
 Tell Claude which checks failed, and what `~/Library/Application Support/talk-desktop/talk.log` says.

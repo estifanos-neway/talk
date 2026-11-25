@@ -10,7 +10,7 @@ import type { ConversationTurn, SessionRecord, SessionReport, SkillName } from "
 
 export default function DetailsPage({ params }: PageProps<"/sessions/[id]/details">) {
   return (
-    <Suspense fallback={<p className="py-20 text-center text-ink-soft">Loading…</p>}>
+    <Suspense fallback={<p className="py-20 text-center text-muted">Loading…</p>}>
       <SessionContent params={params} />
     </Suspense>
   );
@@ -49,17 +49,17 @@ function Report({ session, report, statuses }: { session: SessionRecord; report:
 
   return (
     <>
-      <section className="flex flex-col gap-6 rounded-[2.5rem] bg-paper/70 p-6 sm:p-8">
+      <section className="flex flex-col gap-6 rounded-[12px] bg-tint p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div>
-            <p className="font-display text-xl font-semibold leading-snug sm:text-2xl">{coach.summary}</p>
-            <p className="mt-4 text-ink-soft">
-              Estimated level <span className="font-display text-lg font-bold text-ink">{coach.estimatedLevel}</span>
+            <p className="font-serif text-[20px] leading-[1.4] tracking-[-0.01em] sm:text-[22px]">{coach.summary}</p>
+            <p className="mt-4 text-muted">
+              Estimated level <span className="serif text-[22px] text-ink">{coach.estimatedLevel}</span>
             </p>
           </div>
           {coach.strengths.length > 0 && (
             <div>
-              <p className="font-display text-lg font-bold">What went well</p>
+              <p className="text-[17px] font-medium">What went well</p>
               <ul className="mt-2 flex flex-col gap-2">
                 {coach.strengths.map((s, i) => (
                   <li key={i} className="flex gap-2 text-[15px]">
@@ -124,31 +124,31 @@ function ConversationView({ turns, coach }: { turns: ConversationTurn[]; coach: 
       <ol className="flex flex-col gap-3">
         {turns.map((t, i) => (
           <li key={i} className={`flex flex-col ${t.speaker === "me" ? "items-end" : "items-start"}`}>
-            <span className="mb-1 px-2 text-xs text-ink-soft">
+            <span className="mb-1 px-2 text-xs text-muted">
               {t.speaker === "me" ? "You" : "Others"}, {Math.floor(t.startMs / 60000)}:{String(Math.floor((t.startMs % 60000) / 1000)).padStart(2, "0")}
             </span>
             <p
-              className={`max-w-[85%] rounded-3xl px-4 py-2.5 text-[15px] sm:max-w-[70%] ${
-                t.speaker === "me" ? "rounded-br-md bg-ultra text-paper" : "rounded-bl-md bg-paper"
+              className={`max-w-[85%] rounded-[16px] px-4 py-2.5 text-[15px] sm:max-w-[70%] ${
+                t.speaker === "me" ? "rounded-br-[4px] bg-ink text-white" : "rounded-bl-[4px] bg-tint"
               }`}
             >
               {t.text}
             </p>
             {byTurn.get(i)?.map((m, j) => (
-              <div key={j} className="mt-2 w-full max-w-[85%] rounded-3xl border-2 border-dashed border-line bg-sky/60 p-4 sm:max-w-[70%]">
+              <div key={j} className="mt-2 w-full max-w-[85%] rounded-[12px] border border-dashed border-line p-4 sm:max-w-[70%]">
                 <VerdictChip verdict={m.verdict} />
                 <p className="mt-2 text-[15px]">{m.feedback}</p>
                 {m.verdict !== "answered well" && (
                   <Link
                     href={`/practice?topic=${encodeURIComponent(m.context)}`}
-                    className="mt-2 inline-block rounded-full bg-paper px-4 py-1.5 text-sm font-semibold text-ultra shadow-[0_2px_0_var(--line)] hover:bg-ultra-soft"
+                    className="mt-2 inline-block rounded-full bg-paper px-4 py-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline"
                   >
                     Practise this answer
                   </Link>
                 )}
                 {m.strongerAnswer && (
-                  <details className="group mt-2 rounded-2xl bg-marigold-soft px-4 py-2.5">
-                    <summary className="cursor-pointer list-none font-semibold">
+                  <details className="group mt-2 rounded-[9px] bg-olive-soft px-4 py-2.5">
+                    <summary className="cursor-pointer list-none font-medium">
                       <span className="group-open:hidden">Show a stronger answer</span>
                       <span className="hidden group-open:inline">A stronger answer</span>
                     </summary>
@@ -184,11 +184,11 @@ function MonologueView({ report }: { report: SessionReport }) {
       )}
       <div>
         <SectionTitle>A stronger way to say it</SectionTitle>
-        <p className="max-w-2xl rounded-3xl bg-marigold-soft p-5 text-lg leading-relaxed">{coach.betterVersion}</p>
+        <p className="max-w-2xl rounded-[12px] bg-olive-soft p-5 text-lg leading-relaxed">{coach.betterVersion}</p>
       </div>
       <div>
         <SectionTitle>What you said</SectionTitle>
-        <p className="max-w-2xl rounded-3xl rounded-br-md bg-ultra p-5 leading-relaxed text-paper">{report.pronunciation.transcript}</p>
+        <p className="max-w-2xl rounded-[12px] bg-ink p-5 leading-relaxed text-paper">{report.pronunciation.transcript}</p>
       </div>
     </div>
   );
@@ -201,20 +201,20 @@ function LessonsView({ sessionId, coach, statuses }: { sessionId: string; coach:
         const done = statuses.get(`${sessionId}:${i}`) === "done";
         return (
           <li key={i}>
-            <Link href={`/lessons/${sessionId}/${i}`} className="flex items-center gap-4 rounded-3xl bg-paper p-5 hover:bg-ultra-soft">
+            <Link href={`/lessons/${sessionId}/${i}`} className="flex items-center gap-4 rounded-[12px] bg-tint p-5 hover:bg-tint-strong">
               <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display font-bold ${
-                  done ? "bg-mint text-paper" : l.priority === "high" ? "bg-rose-soft text-rose" : "bg-sky-deep text-ink"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-medium ${
+                  done ? "bg-mint text-paper" : l.priority === "high" ? "bg-rose-soft text-rose" : "bg-tint-strong text-ink"
                 }`}
                 aria-label={done ? "Done" : `${l.priority} priority`}
               >
                 {done ? "✓" : i + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-lg font-bold leading-snug">{l.title}</span>
-                <span className="block text-[15px] text-ink-soft">{l.why}</span>
+                <span className="block text-[17px] font-medium leading-snug">{l.title}</span>
+                <span className="block text-[15px] text-muted">{l.why}</span>
               </span>
-              <span className="hidden shrink-0 rounded-full bg-ultra px-4 py-2 text-[15px] font-semibold text-paper sm:block">
+              <span className="hidden shrink-0 rounded-full bg-ink px-4 py-2 text-[15px] font-medium text-white sm:block">
                 {done ? "Review" : "Start"}
               </span>
             </Link>
@@ -233,18 +233,18 @@ function LanguageView({ coach }: { coach: CoachFeedback }) {
         {coach.grammarIssues.length ? (
           <ul className="flex flex-col gap-3">
             {coach.grammarIssues.map((g, i) => (
-              <li key={i} className="rounded-3xl bg-paper p-5">
-                <p className="text-sm font-semibold text-ink-soft">{g.category}</p>
+              <li key={i} className="rounded-[12px] bg-tint p-5">
+                <p className="text-sm font-medium text-muted">{g.category}</p>
                 <p className="mt-2 text-lg">
                   <del className="decoration-rose decoration-2">{g.original}</del>
                 </p>
-                <p className="text-lg font-semibold text-mint">{g.corrected}</p>
-                <p className="mt-2 text-[15px] text-ink-soft">{g.explanation}</p>
+                <p className="text-lg font-medium text-mint">{g.corrected}</p>
+                <p className="mt-2 text-[15px] text-muted">{g.explanation}</p>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-ink-soft">No grammar mistakes worth fixing in this recording.</p>
+          <p className="text-muted">No grammar mistakes worth fixing in this recording.</p>
         )}
       </section>
       <section>
@@ -255,7 +255,7 @@ function LanguageView({ coach }: { coach: CoachFeedback }) {
             {coach.overusedWords.map((w, i) => (
               <span key={w}>
                 {i > 0 && (i === coach.overusedWords.length - 1 ? " and " : ", ")}
-                <span className="rounded-md bg-amber-soft px-1.5 font-semibold">{w}</span>
+                <span className="rounded-md bg-amber-soft px-1.5 font-medium">{w}</span>
               </span>
             ))}
             .
@@ -263,12 +263,12 @@ function LanguageView({ coach }: { coach: CoachFeedback }) {
         )}
         <ul className="grid gap-3">
           {coach.vocabularySuggestions.map((v, i) => (
-            <li key={i} className="rounded-3xl bg-paper p-5">
+            <li key={i} className="rounded-[12px] bg-tint p-5">
               <p className="text-lg">
-                <span className="text-ink-soft line-through decoration-1">{v.original}</span>{" "}
-                <span className="font-semibold">{v.better}</span>
+                <span className="text-muted line-through decoration-1">{v.original}</span>{" "}
+                <span className="font-medium">{v.better}</span>
               </p>
-              <p className="mt-1 text-[15px] text-ink-soft">{v.why}</p>
+              <p className="mt-1 text-[15px] text-muted">{v.why}</p>
             </li>
           ))}
         </ul>
@@ -276,7 +276,7 @@ function LanguageView({ coach }: { coach: CoachFeedback }) {
       <section className="max-w-2xl">
         <SectionTitle>Clarity</SectionTitle>
         <p className="text-lg">{coach.clarityFeedback}</p>
-        <p className="mt-4 rounded-3xl bg-marigold-soft p-5 leading-relaxed">{coach.betterVersion}</p>
+        <p className="mt-4 rounded-[12px] bg-olive-soft p-5 leading-relaxed">{coach.betterVersion}</p>
       </section>
     </div>
   );
@@ -289,7 +289,7 @@ function PronunciationView({ report }: { report: SessionReport }) {
     <div className="flex flex-col gap-10">
       <section>
         <SectionTitle>How clearly each word came across</SectionTitle>
-        <p className="max-w-3xl rounded-3xl bg-paper p-5 text-lg leading-loose">
+        <p className="max-w-3xl rounded-[12px] bg-tint p-5 text-lg leading-loose">
           {pronunciation.words.map((w, i) => {
             const weak = w.accuracy < 80 || w.errorType === "Mispronunciation";
             return (
@@ -304,7 +304,7 @@ function PronunciationView({ report }: { report: SessionReport }) {
             );
           })}
         </p>
-        <p className="mt-2 text-sm text-ink-soft">Highlighted words were hard to understand. Hover a word to see its score.</p>
+        <p className="mt-2 text-sm text-muted">Highlighted words were hard to understand. Hover a word to see its score.</p>
       </section>
 
       {pronunciation.weakPhonemes.length > 0 && (
@@ -315,11 +315,11 @@ function PronunciationView({ report }: { report: SessionReport }) {
               <Link
                 key={p.phoneme}
                 href={`/practice/sound/${encodeURIComponent(p.phoneme)}`}
-                className="flex items-center gap-3 rounded-full bg-paper py-2 pl-4 pr-2 hover:bg-ultra-soft"
+                className="flex items-center gap-3 rounded-full bg-tint py-2 pl-4 pr-2 hover:bg-tint-strong"
               >
-                <span className="font-display text-xl font-bold">/{p.phoneme}/</span>
-                {p.exampleWords.length > 0 && <span className="text-[15px] text-ink-soft">{p.exampleWords.slice(0, 3).join(", ")}</span>}
-                <span className={`rounded-full bg-sky px-2.5 py-0.5 font-display font-bold ${scoreClass(p.averageAccuracy)}`}>{p.averageAccuracy}</span>
+                <span className="serif text-[22px]">/{p.phoneme}/</span>
+                {p.exampleWords.length > 0 && <span className="text-[15px] text-muted">{p.exampleWords.slice(0, 3).join(", ")}</span>}
+                <span className={`rounded-full bg-paper px-2.5 py-0.5 font-medium ${scoreClass(p.averageAccuracy)}`}>{p.averageAccuracy}</span>
               </Link>
             ))}
           </div>
@@ -328,24 +328,24 @@ function PronunciationView({ report }: { report: SessionReport }) {
 
       <section>
         <SectionTitle>Pace and flow</SectionTitle>
-        <div className="max-w-xl rounded-3xl bg-paper p-5">
+        <div className="max-w-xl rounded-[12px] bg-tint p-5">
           <PaceGauge wpm={pace} />
           <dl className="mt-5 grid grid-cols-3 gap-4">
             <div>
-              <dd className="font-display text-3xl font-extrabold tabular-nums">{fluency.fillerCount}</dd>
-              <dt className="text-sm text-ink-soft">filler words ({fluency.fillersPerMinute}/min)</dt>
+              <dd className="serif text-[34px] tabular-nums">{fluency.fillerCount}</dd>
+              <dt className="text-sm text-muted">filler words ({fluency.fillersPerMinute}/min)</dt>
             </div>
             <div>
-              <dd className="font-display text-3xl font-extrabold tabular-nums">{fluency.longPauseCount}</dd>
-              <dt className="text-sm text-ink-soft">long hesitations</dt>
+              <dd className="serif text-[34px] tabular-nums">{fluency.longPauseCount}</dd>
+              <dt className="text-sm text-muted">long hesitations</dt>
             </div>
             <div>
-              <dd className="font-display text-3xl font-extrabold tabular-nums">{Math.round(fluency.lexicalDiversity * 100)}%</dd>
-              <dt className="text-sm text-ink-soft">word variety</dt>
+              <dd className="serif text-[34px] tabular-nums">{Math.round(fluency.lexicalDiversity * 100)}%</dd>
+              <dt className="text-sm text-muted">word variety</dt>
             </div>
           </dl>
           {fluency.fillers.length > 0 && (
-            <p className="mt-4 text-[15px] text-ink-soft">
+            <p className="mt-4 text-[15px] text-muted">
               Most used:{" "}
               {fluency.fillers.slice(0, 4).map((f, i) => (
                 <span key={f.word}>
@@ -356,7 +356,15 @@ function PronunciationView({ report }: { report: SessionReport }) {
           )}
         </div>
       </section>
-      <p className="text-sm text-ink-soft">Analysed with Azure Speech and {report.model.replace(/^\w+\//, "")}.</p>
+      <details className="group text-[13px] text-muted">
+        <summary className="flex cursor-pointer list-none items-center gap-1 py-1 underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+          Where&apos;s this from?
+          <svg width="10" height="10" viewBox="0 0 12 12" className="fill-none stroke-current stroke-[1.6] transition-transform group-open:rotate-180" aria-hidden>
+            <path d="m2 4 4 4 4-4" />
+          </svg>
+        </summary>
+        <p className="mt-0.5">Analysed with Azure Speech and {report.model.replace(/^\w+\//, "")}.</p>
+      </details>
     </div>
   );
 }
@@ -370,13 +378,13 @@ function PaceGauge({ wpm }: { wpm: number }) {
   return (
     <div>
       <p>
-        <span className="font-display text-3xl font-extrabold tabular-nums">{wpm}</span> words a minute, {verdict}
+        <span className="serif text-[34px] tabular-nums">{wpm}</span> words a minute, {verdict}
       </p>
-      <div className="relative mt-3 h-3 rounded-full bg-sky-deep">
+      <div className="relative mt-3 h-3 rounded-full bg-tint-strong">
         <div className="absolute inset-y-0 rounded-full bg-mint-soft" style={{ left: pos(120), width: `calc(${pos(170)} - ${pos(120)})` }} />
         <div className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: pos(wpm) }} />
       </div>
-      <div className="mt-1 flex justify-between text-xs text-ink-soft">
+      <div className="mt-1 flex justify-between text-xs text-muted">
         <span>slow</span>
         <span>comfortable</span>
         <span>fast</span>

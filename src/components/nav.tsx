@@ -10,6 +10,7 @@ const DESTINATIONS = [
   { href: "/", label: "Today", note: "Your level and next step" },
   { href: "/sessions", label: "Recordings", note: "Meetings, uploads and practice" },
   { href: "/lessons", label: "Learning", note: "Your lessons" },
+  { href: "/progress", label: "Progress", note: "Then and now, from your recordings" },
 ];
 const SECONDARY = [
   { href: "/path", label: "Your path" },
@@ -39,6 +40,7 @@ export function sectionFor(pathname: string | null): string {
   if (pathname.startsWith("/lessons")) return "Learning";
   if (pathname.startsWith("/practice")) return "Practice";
   if (pathname.startsWith("/connect")) return "Connect";
+  if (pathname.startsWith("/progress")) return "Progress";
   return "Talk";
 }
 
@@ -76,7 +78,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
       <dialog
         ref={dialog}
         aria-labelledby="index-title"
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-ink backdrop:bg-paper"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 pt-[env(safe-area-inset-top)] text-ink backdrop:bg-paper"
       >
         <div className="mx-auto max-w-[640px] lg:max-w-[1240px] lg:px-12 px-6 pb-8 sm:px-8">
           <div className="flex h-[72px] items-center justify-between lg:h-[88px]">

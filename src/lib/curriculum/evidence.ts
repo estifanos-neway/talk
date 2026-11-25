@@ -38,6 +38,8 @@ export interface Observation {
   score: number | null;
   /** How much to trust this recording's evidence, 0-1 (short or read-aloud recordings count less). */
   weight: number;
+  /** Length of the recording it came from, in seconds, when known (to count minutes of speech). */
+  seconds?: number;
   examples: EvidenceExample[];
 }
 

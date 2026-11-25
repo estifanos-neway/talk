@@ -91,7 +91,7 @@ async function Lab() {
           </Link>
         </div>
         <p className="max-w-[60ch] text-[16px] text-muted">
-          The skill model and path, built from {model.recordings} recording{model.recordings === 1 ? "" : "s"}. An issue needs at least 3 recordings on 2 different days.
+          The skill model and path, built from {model.recordings} recording{model.recordings === 1 ? "" : "s"}. An issue needs at least 3 minutes of speech, from any number of recordings.
         </p>
       </header>
 
@@ -99,7 +99,7 @@ async function Lab() {
         <h2 className="serif text-[32px]">Top issues</h2>
         <p className="max-w-[70ch] text-[15px] text-muted">
           The three things that most get in the way of people understanding you, across all your recordings, each with examples of what you actually said. Something only counts once
-          it shows up in at least 3 recordings on 2 different days, so one bad day doesn&apos;t make it an issue.
+          there are at least 3 minutes of speech and the evidence is clearly over the line.
         </p>
         {model.topIssues.length === 0 && <p className="text-muted">None yet. Talk needs a few more recordings before it calls anything an issue.</p>}
         <ol className="grid gap-3 lg:grid-cols-3">

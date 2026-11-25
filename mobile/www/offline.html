@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Talk</title>
+    <style>
+      @font-face { font-family: Figtree; src: url(figtree.woff2) format("woff2"); }
+      :root { --paper: #fbfaf6; --ink: #292929; --muted: #74716c; }
+      html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 17px/1.5 Figtree, system-ui, sans-serif; }
+      main { min-height: 100%; box-sizing: border-box; padding: max(24px, env(safe-area-inset-top)) 24px 32px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+      h1 { margin: 0; font: italic 450 52px/1.04 "New York", "Iowan Old Style", Georgia, serif; letter-spacing: -0.045em; }
+      p { margin: 0; color: var(--muted); max-width: 30ch; }
+      button { align-self: flex-start; min-height: 48px; padding: 11px 22px; border: 0; border-radius: 7px; background: var(--ink); color: white; font: 500 17px Figtree, system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>No connection.</h1>
+      <p>Talk needs the internet to listen and coach. Check your connection, then try again.</p>
+      <button onclick="location.href = 'https://talk.estifanos.dev/'">Try again</button>
+    </main>
+  </body>
+</html>

@@ -8,11 +8,15 @@ contextBridge.exposeInMainWorld("talk", {
   recordingFinished: (data) => ipcRenderer.send("recorder:finished", data),
   recordingFailed: (message) => ipcRenderer.send("recorder:failed", message),
   log: (message) => ipcRenderer.send("recorder:log", message),
+  dictationFinished: (data) => ipcRenderer.send("dictation:finished", data),
+  dictationFailed: (message) => ipcRenderer.send("dictation:failed", message),
 
   // Settings window
   getSettings: () => ipcRenderer.invoke("settings:get"),
   saveSettings: (values) => ipcRenderer.invoke("settings:save", values),
   testConnection: (values) => ipcRenderer.invoke("settings:test", values),
+  openExternal: (url) => ipcRenderer.invoke("app:open", url),
+  onSettingsChanged: (fn) => ipcRenderer.on("settings:changed", (_e, s) => fn(s)),
   listAudioInputs: async () => {
     const devices = await navigator.mediaDevices.enumerateDevices();
     return devices.filter((d) => d.kind === "audioinput").map((d) => d.label).filter(Boolean);

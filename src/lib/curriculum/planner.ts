@@ -15,7 +15,8 @@ import { changedPart } from "./text";
  * - Each plan keeps a one-line reason for what changed.
  */
 
-export const REPLAN_AFTER = 3;
+/** Every new recording refreshes the path: feedback should never wait for a batch of recordings. */
+export const REPLAN_AFTER = 1;
 /** Chapters visible ahead: the current one, the next, and a few coming up. */
 const CHAPTERS_AHEAD = 4;
 /** A new issue must outrank the planned next chapter by this factor to replace it. */

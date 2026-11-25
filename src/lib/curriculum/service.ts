@@ -23,6 +23,8 @@ import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgre
 import type { Measure } from "./judge";
 import { playerSteps, type PlayerStep } from "./player";
 import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
+import { soundWords } from "./sound-words";
+import { progressNeeds, skillProgress, type SkillProgress } from "./skill-progress";
 export type { MomentGroup } from "./moment-groups";
 import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
@@ -533,7 +535,7 @@ export interface GoalsView {
   goals: { id: string; text: string; by: "you" | "talk"; skills: { id: string; label: string; weight: 1 | 2 | 3 }[]; situations: string[] }[];
   focus: Axis[];
   /** Sounds the user can mark as "just my accent": the ones that came up in their recordings, and any already marked. */
-  accent: { id: string; label: string; on: boolean }[];
+  accent: { id: string; label: string; on: boolean; words: string[] }[];
   canAdd: boolean;
 }
 
@@ -550,7 +552,7 @@ export async function getGoalsView(): Promise<GoalsView> {
     .filter(({ s, on }) => on || s.errors > 0)
     .sort((a, b) => Number(b.on) - Number(a.on) || b.s.priority - a.s.priority || rate(b.s) - rate(a.s))
     .slice(0, 6)
-    .map(({ s, on }) => ({ id: s.skill.id, label: s.skill.label, on }));
+    .map(({ s, on }) => ({ id: s.skill.id, label: s.skill.label, on, words: soundWords(s) }));
   return {
     goals: preferences.goals.map((g) => ({
       id: g.id,
@@ -603,24 +605,28 @@ export interface IssueView {
   /** Pronunciation sounds can be marked "just my accent". */
   accent: boolean;
   chapter: { href: string; title: string; done: boolean } | null;
+  /** An early sign: leaning towards an issue, not certain yet. Shown so a couple of recordings already say something. */
+  early: boolean;
 }
 
 export interface IssuesView {
   issues: IssueView[];
-  /** Too few recordings to call anything an issue yet: how many more, on how many more days. */
-  needs: { moreRecordings: number; moreDays: number } | null;
+  /** Too little speech to say anything yet: how many more minutes. */
+  needs: { moreMinutes: number } | null;
   /** Things leaning towards an issue, not certain yet. */
   watching: string[];
   /** Sounds marked as "just my accent", left out here. */
   accentOk: { id: string; label: string }[];
   recordings: number;
+  /** Minutes of real speech so far. */
+  minutes: number;
 }
 
 export async function getIssuesView(): Promise<IssuesView> {
   const [{ model, plan, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
   const ready = issueReadiness(observations);
   const marked = (s: SkillState) => isAccentOk(s.skill, preferences.accentOk);
-  const top = pickTopIssues(model.states.filter((s) => !marked(s)));
+  const top = topWithEarlySigns(model.states.filter((s) => !marked(s)));
   const chapters = (plan?.chapters ?? []).filter((c) => c.state !== "set_aside");
   const issues = await Promise.all(
     top.map(async (s): Promise<IssueView> => {
@@ -635,16 +641,25 @@ export async function getIssuesView(): Promise<IssuesView> {
         examples: await Promise.all(own.slice(0, 3).map((e) => issueExample(s, e))),
         accent: Boolean(s.skill.phonemes?.length),
         chapter: c ? { href: chapterHref(c.id), title: titleOf(c), done: c.state === "done" } : null,
+        early: s.status !== "issue",
       };
     }),
   );
   return {
     issues,
-    needs: ready.moreRecordings || ready.moreDays ? { moreRecordings: ready.moreRecordings, moreDays: ready.moreDays } : null,
-    watching: model.states.filter((s) => s.status === "watch" && !marked(s)).map((s) => s.skill.label),
+    needs: ready.moreMinutes ? { moreMinutes: ready.moreMinutes } : null,
+    watching: model.states.filter((s) => s.status === "watch" && !marked(s) && !top.includes(s)).map((s) => s.skill.label),
     accentOk: model.states.filter((s) => s.skill.phonemes?.length && marked(s)).map((s) => ({ id: s.skill.id, label: s.skill.label })),
     recordings: ready.recordings,
+    minutes: ready.minutes,
   };
+}
+
+/** The top issues, topped up with early signs (leaning towards an issue) when there are fewer than three. */
+function topWithEarlySigns(states: SkillState[], count = 3): SkillState[] {
+  const top = pickTopIssues(states, count);
+  const early = states.filter((s) => s.status === "watch").sort((a, b) => b.priority - a.priority);
+  return [...top, ...early].slice(0, count);
 }
 
 /** One example of an issue in the user's own words, with their voice when a saved clip covers it. */
@@ -669,10 +684,51 @@ async function issueExample(s: SkillState, e: SkillState["examples"][number]): P
 /** A one-line summary of the top issues, for Today's row: their names, or what Talk still needs. */
 export async function issuesSummary(): Promise<string> {
   const [{ model, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
-  const top = pickTopIssues(model.states.filter((s) => !isAccentOk(s.skill, preferences.accentOk)));
+  const top = topWithEarlySigns(model.states.filter((s) => !isAccentOk(s.skill, preferences.accentOk)));
   if (top.length) return top.map((s) => s.skill.label).join(", ");
   const r = issueReadiness(observations);
-  if (r.moreRecordings) return `${r.moreRecordings} more recording${r.moreRecordings === 1 ? "" : "s"} to find out`;
-  if (r.moreDays) return "One more day of recordings to find out";
+  if (r.moreMinutes) return `${r.moreMinutes} more minute${r.moreMinutes === 1 ? "" : "s"} of speech to find out`;
   return "Nothing stands out right now";
 }
+
+// --- Progress: proof you're improving -------------------------------------------------------------------
+
+export interface ProgressView {
+  recordings: number;
+  minutes: number;
+  chaptersFinished: number;
+  mastered: string[];
+  /** Then and now for the skills on the path (and mastered ones), when there's enough to compare. */
+  skills: {
+    id: string;
+    label: string;
+    kind: "rate" | "score";
+    flagAt: number;
+    progress: SkillProgress | null;
+    mastered: boolean;
+    /** Until it can be compared: how many more recordings, and minutes of speech, it needs. */
+    needs: { recordings: number; minutes: number };
+  }[];
+}
+
+export async function getProgressView(): Promise<ProgressView> {
+  const [{ plan, progress }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+  const ready = issueReadiness(observations);
+  const graduated = new Set(plan?.graduated ?? []);
+  const ids = [...new Set([...(plan?.chapters ?? []).filter((c) => c.state !== "set_aside").map((c) => c.skill), ...graduated])];
+  const skills = ids
+    .map((id) => SKILLS_BY_ID.get(id))
+    .filter((s): s is Skill => Boolean(s))
+    .map((s) => ({ id: s.id, label: s.label, kind: s.kind, flagAt: s.flagAt, progress: skillProgress(s, observations), mastered: graduated.has(s.id), needs: progressNeeds(s, observations) }))
+    // Ones with something to show first, the clearest gains on top.
+    .sort((a, b) => rank(b.progress) - rank(a.progress));
+  return {
+    recordings: ready.recordings,
+    minutes: ready.minutes,
+    chaptersFinished: Object.values(progress).filter((p) => p.checkpointPassed || p.checkpointKept).length,
+    mastered: [...graduated].map((id) => SKILLS_BY_ID.get(id)?.label ?? id),
+    skills,
+  };
+}
+
+const rank = (p: SkillProgress | null) => (!p ? 0 : p.direction === "better" ? 3 : p.direction === "steady" ? 2 : 1);

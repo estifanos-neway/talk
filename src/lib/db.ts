@@ -375,7 +375,7 @@ export function ensureObservations() {
 export async function listObservations(): Promise<Observation[]> {
   await connection();
   ensureObservations();
-  const rows = getDb().prepare("SELECT * FROM observations ORDER BY at ASC").all() as {
+  const rows = getDb().prepare("SELECT o.*, s.duration_sec AS duration_sec FROM observations o LEFT JOIN sessions s ON s.id = o.session_id ORDER BY o.at ASC").all() as {
     session_id: string;
     skill: string;
     at: string;
@@ -385,6 +385,7 @@ export async function listObservations(): Promise<Observation[]> {
     score: number | null;
     weight: number;
     examples: string;
+    duration_sec: number | null;
   }[];
   const fromRecordings: Observation[] = rows.map((r) => ({
     sessionId: r.session_id,
@@ -396,6 +397,7 @@ export async function listObservations(): Promise<Observation[]> {
     score: r.score,
     weight: r.weight,
     examples: JSON.parse(r.examples),
+    ...(r.duration_sec ? { seconds: r.duration_sec } : {}),
   }));
   // Kept chapter tries: one "chapter" source per chapter, so a chapter never counts as a recording.
   const kept = listKeptChapterAttempts();

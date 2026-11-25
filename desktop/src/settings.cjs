@@ -19,6 +19,14 @@ const DEFAULTS = {
   callAudioDeviceLabel: "",
   /** Calls shorter than this aren't uploaded (accidental joins). */
   minCallSeconds: 60,
+  /** Always-on dictation: listen while another app uses the mic (not during calls). */
+  dictation: true,
+  /** Apps dictation never listens in, by name (e.g. "Slack"). */
+  dictationOptOut: [],
+  /** Paused until this time (ms since 1970); 0 when not paused. */
+  dictationPausedUntil: 0,
+  /** The one-time "Talk is learning from your dictation" notice was shown. */
+  dictationNoticeShown: false,
 };
 
 class Settings {
@@ -35,6 +43,7 @@ class Settings {
     if (process.env.TALK_API_TOKEN) this.values.token = process.env.TALK_API_TOKEN;
     if (process.env.TALK_CALL_AUDIO_DEVICE) this.values.callAudioDeviceLabel = process.env.TALK_CALL_AUDIO_DEVICE;
     if (process.env.TALK_MIN_CALL_SECONDS) this.values.minCallSeconds = Number(process.env.TALK_MIN_CALL_SECONDS);
+    if (process.env.TALK_DICTATION === "0") this.values.dictation = false;
   }
 
   get(key) {

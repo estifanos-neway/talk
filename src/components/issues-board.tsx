@@ -5,6 +5,7 @@ import Link from "next/link";
 import { setAccentAction } from "@/app/goals/actions";
 import type { IssuesView, IssueView } from "@/lib/curriculum/service";
 import { PlayPill } from "./chapter-player";
+import { MIN_MINUTES } from "@/lib/curriculum/model";
 import { Artwork, PrimaryLink } from "./gallery";
 
 /**
@@ -21,9 +22,9 @@ export function IssuesBoard({ view }: { view: IssuesView }) {
           {title}
           <p className="max-w-[34ch] text-[18px] text-muted">{emptyLine(view)}</p>
           {view.needs && (
-            <div className="flex gap-2" aria-label={`${view.recordings} of 3 recordings`}>
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={`h-2 w-10 rounded-full ${i < view.recordings ? "bg-ink" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
+            <div className="flex gap-2" aria-label={`${Math.floor(view.minutes)} of ${MIN_MINUTES} minutes`}>
+              {Array.from({ length: MIN_MINUTES }, (_, i) => (
+                <span key={i} className={`h-2 w-10 rounded-full ${i < Math.floor(view.minutes) ? "bg-ink" : "shadow-[inset_0_0_0_1.5px_var(--line)]"}`} />
               ))}
             </div>
           )}
@@ -42,7 +43,9 @@ export function IssuesBoard({ view }: { view: IssuesView }) {
       <div className="flex flex-col gap-1.5">
         {title}
         <p className="text-[14px] text-muted">
-          The three things that most get in the way, from {view.recordings} recordings.
+          {view.issues.every((i) => i.early)
+            ? `What stands out so far, from ${view.recordings} recording${view.recordings === 1 ? "" : "s"}. Early signs: they firm up as you record more.`
+            : `The things that most get in the way, from ${view.recordings} recording${view.recordings === 1 ? "" : "s"}.`}
         </p>
       </div>
       <ol className="flex flex-col lg:grid lg:grid-cols-3 lg:gap-6">
@@ -57,13 +60,8 @@ export function IssuesBoard({ view }: { view: IssuesView }) {
 
 function emptyLine(view: IssuesView) {
   if (view.needs) {
-    const r = view.needs.moreRecordings;
-    const d = view.needs.moreDays;
-    const recs = r ? `${r} more recording${r === 1 ? "" : "s"}` : "";
-    const days = d ? `${d === 1 ? "one more day" : `${d} more days`}` : "";
-    if (recs && days) return `Talk needs ${recs}, on at least ${days}, before it can say.`;
-    if (recs) return `Talk needs ${recs} before it can say.`;
-    return `Talk needs a recording on ${days} before it can say, so one bad day doesn't count.`;
+    const m = view.needs.moreMinutes;
+    return `Talk needs ${m} more minute${m === 1 ? "" : "s"} of you speaking, from a recording or two, before it can say.`;
   }
   return "Nothing stands out right now. Keep recording and Talk will tell you if something does.";
 }
@@ -82,10 +80,13 @@ function Issue({ issue, rank }: { issue: IssueView; rank: number }) {
         </span>
         <div className="min-w-0">
           <button onClick={() => setOpen(!open)} aria-expanded={open} className="block w-full text-left">
-            <span className="serif block text-[24px] leading-tight lg:text-[30px]">{issue.label}</span>
+            <span className="serif block text-[24px] leading-tight lg:text-[30px]">
+              {issue.label}
+              {issue.early && <span className="ml-2 align-middle font-sans text-[12px] tracking-normal text-muted not-italic">early sign</span>}
+            </span>
             <span className="block text-[13px] text-muted">{issue.why}</span>
           </button>
-          {first && <Example ex={first} quote={issue.axis !== "fluency"} />}
+          {first ? <Example ex={first} quote={issue.axis !== "fluency"} /> : <p className="mt-1.5 text-[14px]">{issue.seen}</p>}
           {open && (
             <div className="step-in">
               {more.map((ex, i) => (

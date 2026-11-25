@@ -1,5 +1,5 @@
 import type { Observation } from "./evidence";
-import type { LearnerModel, SkillState } from "./model";
+import { speechMinutes, type LearnerModel, type SkillState } from "./model";
 import { SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 import { changedPart } from "./text";
 
@@ -21,17 +21,21 @@ export const REPLAN_AFTER = 1;
 const CHAPTERS_AHEAD = 4;
 /** A new issue must outrank the planned next chapter by this factor to replace it. */
 const SWAP_MARGIN = 1.5;
-/** A current chapter untouched this long is set aside, so the path doesn't stall. */
-const ABANDON_AFTER_DAYS = 10;
-/** After a chapter is finished, its skill stays off the path this long while real recordings show if it stuck. */
-const REST_DAYS = 14;
+/*
+ * Timing is counted in minutes of the user's real speech (recordings, not chapter tries), never in calendar days:
+ * someone who records a lot moves fast, someone who records rarely isn't rushed. (Owner decision, 2026-11-25.)
+ */
+/** A current chapter left untouched while the user recorded this much new speech is set aside, so the path doesn't stall. */
+const ABANDON_AFTER_MINUTES = 30;
+/** After a chapter is finished, its skill stays off the path until this much new speech shows whether it stuck. */
+const REST_MINUTES = 10;
 /** When the user moved on with a score below the bar, the skill rests only briefly before coming back. */
-const KEPT_REST_DAYS = 3;
-/** Short reviews after a chapter is finished: days after the chapter, then after each review. */
-const REVIEW_AFTER_DAYS = [3, 7, 21];
-/** Mastered: this many real recordings after the chapter, over at least this many days, (nearly) all clean. */
-const GRADUATE_RECORDINGS = 3;
-const GRADUATE_DAYS = 14;
+const KEPT_REST_MINUTES = 3;
+/** Short reviews after a chapter is finished: minutes of new speech after the chapter, then after each review. */
+const REVIEW_AFTER_MINUTES = [5, 15, 40];
+/** Mastered: this many minutes of clean real speech after the chapter, from at least this many recordings. */
+const GRADUATE_MINUTES = 15;
+const GRADUATE_RECORDINGS = 2;
 
 export type StepKind =
   | "hear" // listen to your own moment, and how it can sound
@@ -137,14 +141,14 @@ export function buildPlan(
   let current: Chapter | null = null;
   if (prevCurrent) {
     const p = progress[prevCurrent.id];
-    const idleDays = p?.lastActivity ? (now.getTime() - new Date(p.lastActivity).getTime()) / 86_400_000 : (now.getTime() - new Date(prevCurrent.createdAt).getTime()) / 86_400_000;
+    const idleMinutes = speechSince(observations, p?.lastActivity ?? prevCurrent.createdAt);
     if (p?.checkpointPassed) {
       kept.push({ ...prevCurrent, state: "done", finishedAt: at, outcome: "passed" });
       reasons.push(`finished ${label(prevCurrent.skill)}`);
     } else if (p?.checkpointKept) {
       kept.push({ ...prevCurrent, state: "done", finishedAt: at, outcome: "kept" });
       reasons.push(`moved on from ${label(prevCurrent.skill)}; it comes back soon`);
-    } else if (idleDays > ABANDON_AFTER_DAYS) {
+    } else if (idleMinutes > ABANDON_AFTER_MINUTES) {
       kept.push({ ...prevCurrent, state: "set_aside" });
       reasons.push(`set ${label(prevCurrent.skill)} aside for now`);
     } else {
@@ -155,7 +159,7 @@ export function buildPlan(
   // Skills just finished rest for a while: the next real recordings show whether the change stuck, and if not they
   // come back as a short review.
   const resting = kept.filter(
-    (c) => c.state === "done" && now.getTime() - new Date(c.finishedAt ?? c.createdAt).getTime() < (c.outcome === "kept" ? KEPT_REST_DAYS : REST_DAYS) * 86_400_000,
+    (c) => c.state === "done" && speechSince(observations, c.finishedAt ?? c.createdAt) < (c.outcome === "kept" ? KEPT_REST_MINUTES : REST_MINUTES),
   );
   const taken = new Set<string>([...(current ? [current.skill] : []), ...resting.map((c) => c.skill)]);
   const ahead: Chapter[] = [];
@@ -199,7 +203,7 @@ export function buildPlan(
     }
     const firstFinish = chapters[0].finishedAt ?? chapters[0].createdAt;
     const after = evidenceAfter(observations, skillId, firstFinish);
-    if (!graduated.has(skillId) && after.recordings >= GRADUATE_RECORDINGS && after.days >= GRADUATE_DAYS && after.bad <= 1 && state?.status !== "watch") {
+    if (!graduated.has(skillId) && after.recordings >= GRADUATE_RECORDINGS && after.minutes >= GRADUATE_MINUTES && after.bad <= 1 && state?.status !== "watch") {
       graduated.add(skillId);
       reasons.push(`you've mastered ${label(skillId)}`);
       continue;
@@ -207,8 +211,7 @@ export function buildPlan(
     if (graduated.has(skillId) || reviewAdded || current?.skill === skillId || ahead.some((c) => c.skill === skillId)) continue;
     const reviews = chapters.length - 1;
     const lastTouch = chapters.at(-1)!.finishedAt ?? chapters.at(-1)!.createdAt;
-    const sinceDays = (now.getTime() - new Date(lastTouch).getTime()) / 86_400_000;
-    if (reviews < REVIEW_AFTER_DAYS.length && sinceDays >= REVIEW_AFTER_DAYS[reviews] && state) {
+    if (reviews < REVIEW_AFTER_MINUTES.length && speechSince(observations, lastTouch) >= REVIEW_AFTER_MINUTES[reviews] && state) {
       ahead.unshift({ ...newChapter(state, "A quick review, so it sticks."), steps: stepsFor(state.skill, true), review: true });
       taken.add(skillId);
       reviewAdded = true;
@@ -250,15 +253,19 @@ function finishedBySkill(history: Chapter[]): Map<string, Chapter[]> {
   return out;
 }
 
-/** Real-speech evidence for a skill since a date: how many recordings, over how many days, and how many were bad. */
-export function evidenceAfter(observations: Observation[], skillId: string, since: string): { recordings: number; days: number; bad: number } {
+/** Minutes of real speech recorded after a moment (each recording counted once). */
+export function speechSince(observations: Observation[], since: string): number {
+  return speechMinutes(observations.filter((o) => o.at > since));
+}
+
+/** Real-speech evidence for a skill since a date: how many recordings, how many minutes of them, and how many were bad. */
+export function evidenceAfter(observations: Observation[], skillId: string, since: string): { recordings: number; minutes: number; bad: number } {
   const skill = SKILLS_BY_ID.get(skillId);
   // Mastery needs real speech: kept chapter tries don't count here.
   const obs = observations.filter((o) => o.skill === skillId && o.source !== "chapter" && o.at > since && (o.opportunities ?? 1) > 0);
-  if (!skill || !obs.length) return { recordings: 0, days: 0, bad: 0 };
-  const times = obs.map((o) => new Date(o.at).getTime());
+  if (!skill || !obs.length) return { recordings: 0, minutes: 0, bad: 0 };
   const bad = obs.filter((o) => (skill.kind === "score" ? (o.score ?? 100) < skill.flagAt : (o.errors ?? 0) / (o.opportunities || 1) > skill.flagAt)).length;
-  return { recordings: new Set(obs.map((o) => o.sessionId)).size, days: (Math.max(...times) - Math.min(...times)) / 86_400_000, bad };
+  return { recordings: new Set(obs.map((o) => o.sessionId)).size, minutes: speechMinutes(obs), bad };
 }
 
 /**

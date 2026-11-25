@@ -39,7 +39,7 @@ async function Review({
   const meta = `${session.topic ?? "Untitled recording"} · ${KIND[session.source]} · ${formatDate(session.createdAt, false)}`;
 
   return (
-    <div className="lg:screen lg:flex lg:flex-col">
+    <div className="screen flex flex-col">
       {session.status === "processing" && (
         <ProcessingStatus id={session.id} meta={meta} />
       )}
@@ -93,7 +93,7 @@ function Moments({
   }
 
   return (
-    <div className="lg:grid lg:flex-1 lg:grid-cols-2 lg:gap-x-20">
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:gap-x-20">
       <div>
         <Title meta={meta} first="A moment worth" second="another listen." />
         <MomentChooser
@@ -119,7 +119,7 @@ function Moments({
           </div>
         )}
       </div>
-      <div className="lg:self-center">
+      <div className="flex flex-1 flex-col lg:flex-none lg:self-center">
         <div className="border-t border-line pt-4 lg:border-0 lg:pt-0">
           <span className="block text-[14px] text-muted">You said</span>
           <p className="serif mt-2 mb-5 max-w-[22em] text-[clamp(24px,6.5vw,30px)] leading-[1.2] lg:text-[44px] tracking-[-0.03em]">
@@ -137,7 +137,8 @@ function Moments({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-6">
+        {/* The actions sit at the bottom of the screen on phones. */}
+        <div className="mt-auto flex flex-wrap items-center gap-6 pt-2 lg:mt-0 lg:pt-0">
           <PrimaryLink href={`/sessions/${session.id}/moments/${moment.index}`}>
             Practise this moment
           </PrimaryLink>

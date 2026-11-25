@@ -78,7 +78,7 @@ export function Practice({ initialTopic }: { initialTopic?: string }) {
         </div>
       </div>
 
-      <div className="flex justify-center pb-4 lg:pb-0">
+      <div className="flex justify-center">
         <Recorder topic={topic} />
       </div>
     </div>

@@ -85,6 +85,11 @@ export interface SessionReport {
   leakageRemoved: number;
   /** Saved clips of the user's own voice, keyed by moment index (recordings analysed since clips were enabled). */
   clips?: Record<number, { startMs: number; endMs: number }>;
+  /**
+   * One-second clips of single words where a sound came out differently, for "your accent" (hear yours next to the
+   * clear version). Saved as <data dir>/clips/<session id>/w<index>.mp3; recordings analysed since 2026-11-25.
+   */
+  wordClips?: { skill: string; word: string; startMs: number; endMs: number }[];
   /** Which AI provider/model produced the coaching, for comparing providers later. */
   model: string;
   /** How much audio was sent to paid speech services (after removing long silences), for cost tracking. */

@@ -48,10 +48,13 @@ describe("planner", () => {
     expect(second.chapters.find((c) => c.state === "current")!.skill).toBe(first.chapters.find((c) => c.state === "next")!.skill);
   });
 
-  it("sets an untouched chapter aside after 10 days", () => {
+  it("sets an untouched chapter aside after 30 minutes of new speech, however many days pass", () => {
     const first = buildPlan(model, null, {}, "first", new Date("2026-11-01T12:00:00Z"));
-    const second = buildPlan(model, first, {}, "recordings", now);
-    expect(states(second)[0]).toBe("int.answered:set_aside");
+    // Weeks pass without recording: the chapter waits.
+    expect(states(buildPlan(model, first, {}, "recordings", now))[0]).toBe("int.answered:current");
+    // Half an hour of new speech without touching it: set aside.
+    const talked = [1, 2, 3].map((i) => ({ ...rateObs("flu.pace", "2026-11-10", 10, 0, `talk-${i}`), seconds: 700 }));
+    expect(states(buildPlan(model, first, {}, "recordings", now, talked))[0]).toBe("int.answered:set_aside");
   });
 
   it("teaches prerequisites first", () => {
@@ -77,16 +80,19 @@ describe("planner", () => {
     const second = buildPlan(model, first, done, "chapter_done", new Date("2026-11-02T12:00:00Z"));
     expect(second.chapters.find((c) => c.skill === current.skill && c.state === "done")).toBeTruthy();
 
-    // Five days later: a quick review of the finished skill comes up next.
+    // Days alone don't bring a review: it needs new speech.
     const fine = buildModel(issues([["gram.tense", 50, 2], ["pron.vowel.ih_iy", 40, 14]]), NO_PREFERENCES, now);
-    const third = buildPlan(fine, second, {}, "recordings", new Date("2026-11-07T12:00:00Z"));
+    expect(buildPlan(fine, second, {}, "recordings", new Date("2026-11-20T12:00:00Z")).chapters.some((c) => c.skill === current.skill && c.state !== "done")).toBe(false);
+    // After 5+ minutes of new speech (and the 10-minute rest): a quick review of the finished skill comes up next.
+    const spoke = [{ ...rateObs("flu.pace", "2026-11-05", 10, 0, "spoke-1"), seconds: 660 }];
+    const third = buildPlan(fine, second, {}, "recordings", new Date("2026-11-07T12:00:00Z"), spoke);
     const review = third.chapters.find((c) => c.skill === current.skill && c.state !== "done")!;
     expect(review.review).toBe(true);
     expect(review.steps.map((s) => s.kind)).toEqual(["hear", "say", "checkpoint"]);
     expect(third.reason).toMatch(/quick review/);
 
-    // Three clean meetings over two weeks after finishing: mastered, no more reviews.
-    const clean = ["2026-11-04", "2026-11-10", "2026-11-19"].map((d, i) => rateObs(current.skill, d, 6, 0, `clean-${i}`));
+    // 15+ minutes of clean speech after finishing, across recordings: mastered, no more reviews.
+    const clean = ["2026-11-04", "2026-11-05"].map((d, i) => ({ ...rateObs(current.skill, d, 6, 0, `clean-${i}`), seconds: 480 }));
     const fourth = buildPlan(fine, second, {}, "recordings", now, clean);
     expect(fourth.graduated).toContain(current.skill);
     expect(fourth.reason).toMatch(/mastered/);

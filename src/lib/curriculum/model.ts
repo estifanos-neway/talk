@@ -49,6 +49,8 @@ export interface Preferences {
   goals: Goal[];
   /** Sounds the user marked "that's just my accent, and that's fine". */
   accentOk: string[];
+  /** Sounds the user listened to and chose to be coached on (decided, unlike sounds not looked at yet). */
+  accentCoach?: string[];
 }
 
 /**

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { keepGoalAction, previewGoalAction, removeGoalAction, setAccentAction, setFocusAction, type GoalPreview } from "@/app/goals/actions";
+import Link from "next/link";
+import { keepGoalAction, previewGoalAction, removeGoalAction, setFocusAction, type GoalPreview } from "@/app/goals/actions";
 import type { GoalsView } from "@/lib/curriculum/service";
 import { AXIS_LABEL, type Axis } from "@/lib/curriculum/skills";
 import { Artwork } from "./gallery";
-import { PauseIcon, PlayIcon, useSpeech } from "./hear-button";
 
 /**
  * The Goals screen: the user's goals (each with what Talk listens for), a field to add one in their own words with a
@@ -32,7 +32,7 @@ export function GoalsBoard({ view }: { view: GoalsView }) {
       <div className="flex flex-col gap-6 lg:justify-start">
         <Artwork className="hidden h-[220px] lg:block" sizes="600px" position="50% 62%" />
         <Focus initial={view.focus} />
-        {view.accent.length > 0 && <Accent initial={view.accent} />}
+        {view.accent.length > 0 && <Accent items={view.accent} />}
       </div>
     </div>
   );
@@ -248,70 +248,54 @@ function Focus({ initial }: { initial: Axis[] }) {
 }
 
 /**
- * Sounds the user would rather keep as they are. Each row: hear the sound in a few words (their own words first), and
- * one button that says what Talk will do: coach it, or leave it alone.
+ * Your accent: one list, the same before and after choosing. Each sound Talk heard differently shows one of the
+ * user's words and their choice as plain text; tapping it opens the listening screen. Undecided sounds carry an olive
+ * dot, and a row on top goes through them all.
  */
-function Accent({ initial }: { initial: GoalsView["accent"] }) {
-  const [items, setItems] = useState(initial);
-  const [all, setAll] = useState(false);
-  const [, start] = useTransition();
-  const toggle = (id: string) => {
-    const on = !items.find((x) => x.id === id)?.on;
-    setItems(items.map((x) => (x.id === id ? { ...x, on } : x)));
-    start(() => setAccentAction(id, on));
-  };
-  const shown = all ? items : items.slice(0, 3);
+function Accent({ items }: { items: GoalsView["accent"] }) {
+  const open = items.filter((x) => x.choice === null).length;
+  const decided = items.length - open;
   return (
     <section>
-      <h2 className="text-[17px] font-medium">Keep your accent</h2>
+      <h2 className="text-[17px] font-medium">Your accent</h2>
       <p className="text-[13px] text-muted">
-        Tap play to hear each sound the standard way. If you say it differently and that&apos;s simply your accent, tap Keep: Talk won&apos;t coach it.
+        {open ? "Sounds Talk heard differently. Listen and decide: coach it, or it's just your accent." : "Tap a sound to listen again or change your mind."}
       </p>
-      <ul className="mt-1.5 flex flex-col">
-        {shown.map((x) => (
-          <li key={x.id} className="flex items-center gap-3 border-b border-line py-1.5">
-            <HearWords words={x.words} label={x.label} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-medium">{x.label}</span>
-              {x.words.length > 0 && <span className="block truncate text-[13px] text-muted">in {x.words.join(", ")}</span>}
+      {open > 0 && (
+        <Link href="/accent" className="group mt-2 flex items-center gap-3 py-2">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_4px_var(--olive-soft)]" aria-hidden>
+            <svg width="12" height="12" viewBox="0 0 16 16" className="translate-x-px fill-current">
+              <path d="M3 1.5v13l11-6.5z" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1 pl-1">
+            <span className="block text-[16px] font-medium group-hover:underline group-hover:underline-offset-4">
+              {decided ? `${open} new sound${open === 1 ? "" : "s"} to check` : `Go through all ${open}`}
             </span>
-            <button
-              onClick={() => toggle(x.id)}
-              aria-pressed={x.on}
-              aria-label={`${x.label}: ${x.on ? "kept as your accent, tap to coach it again" : "coached, tap to keep it as your accent"}`}
-              className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] transition-colors ${x.on ? "bg-ink text-white" : "bg-tint hover:bg-tint-strong"}`}
-            >
-              {x.on && (
-                <svg width="12" height="12" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[2.6]" aria-hidden>
-                  <path d="m5 12.5 4.5 4.5L19 7.5" />
-                </svg>
-              )}
-              {x.on ? "Kept" : "Keep"}
-            </button>
+            <span className="block text-[13px] text-muted">{open > 2 ? "About a minute" : "A few seconds"}</span>
+          </span>
+        </Link>
+      )}
+      <ul className="mt-1.5 border-t border-line">
+        {items.map((x) => (
+          <li key={x.id}>
+            <Link href={`/accent/${encodeURIComponent(x.id)}`} className="group flex items-center gap-3 border-b border-line py-2.5">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${x.choice === null ? "bg-olive" : ""}`} aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">{x.label}</span>
+                {x.word && <span className="block truncate text-[13px] text-muted">“{x.word}”</span>}
+              </span>
+              <span className={`shrink-0 text-[14px] ${x.choice === null ? "font-semibold text-olive" : "text-muted"}`}>
+                {x.choice === null ? "Not decided" : x.choice === "accent" ? "My accent" : "Coaching"}
+              </span>
+              <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
+                <path d="m1.5 1.5 5 5-5 5" />
+              </svg>
+            </Link>
           </li>
         ))}
       </ul>
-      {items.length > 3 && (
-        <button onClick={() => setAll(!all)} className="mt-1 py-1.5 text-[14px] text-muted underline underline-offset-4 hover:text-ink">
-          {all ? "Fewer" : `${items.length - 3} more sounds`}
-        </button>
-      )}
     </section>
-  );
-}
-
-/** A round play button: hear the sound said the standard way, in a few words. */
-function HearWords({ words, label }: { words: string[]; label: string }) {
-  const { playing, toggle } = useSpeech(words.join(", "));
-  if (!words.length) return <span className="w-9 shrink-0" aria-hidden />;
-  return (
-    <button
-      onClick={toggle}
-      aria-label={`${playing ? "Stop" : "Hear"} the standard ${label}: ${words.join(", ")}`}
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors ${playing ? "border-ink bg-ink text-white" : "border-line hover:bg-tint"}`}
-    >
-      {playing ? <PauseIcon /> : <PlayIcon />}
-    </button>
   );
 }
 

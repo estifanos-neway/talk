@@ -47,9 +47,10 @@ describe("kept chapter scores", () => {
     const second = buildPlan(model, first, progress, "chapter_done", now);
     expect(second.chapters.find((c) => c.id === current.id)).toMatchObject({ state: "done", outcome: "kept" });
     expect(second.reason).toMatch(/comes back soon/);
-    // Four days later it's on the path again (a passed chapter would rest for two weeks).
-    const later = new Date(now.getTime() + 4 * 86_400_000);
-    const third = buildPlan(buildModel(recordings, NO_PREFERENCES, later), second, progress, "user", later);
+    // After 3+ minutes of new speech it's on the path again (a passed chapter would rest for 10 minutes of speech).
+    const later = new Date(now.getTime() + 86_400_000);
+    const spoke = [{ ...rateObs("flu.pace", later.toISOString().slice(0, 10), 10, 0, "spoke"), at: later.toISOString(), seconds: 240 }];
+    const third = buildPlan(buildModel(recordings, NO_PREFERENCES, later), second, progress, "user", later, spoke);
     expect(third.chapters.some((c) => c.skill === current.skill && c.state !== "done")).toBe(true);
   });
 

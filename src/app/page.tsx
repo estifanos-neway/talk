@@ -34,13 +34,13 @@ async function Today() {
   const quickDone = path.progress ? path.progress.done : 0;
   const practise = current
     ? {
-        href: current.href,
+        href: "/path",
         detail: current.done ? `${current.title} · ${current.done} of ${current.total} steps` : `${current.title} · ${current.total} short steps`,
         progress: current.done / Math.max(1, current.total),
       }
     : path.quick
       ? {
-          href: path.quick.href,
+          href: "/path",
           detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"} to go`,
           progress: path.progress ? quickDone / Math.max(1, quickDone + path.progress.toGo) : null,
         }

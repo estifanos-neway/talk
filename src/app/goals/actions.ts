@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { keepGoal, previewGoal, removeGoal, setAccentOk, setFocus } from "@/lib/curriculum/service";
+import { keepGoal, previewGoal, removeGoal, setAccentChoice, setAccentOk, setFocus } from "@/lib/curriculum/service";
 import type { Axis } from "@/lib/curriculum/skills";
 import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
 
@@ -57,4 +57,11 @@ export async function setFocusAction(focus: string[]) {
 export async function setAccentAction(skillId: string, on: boolean) {
   setAccentOk(String(skillId), Boolean(on));
   refresh();
+}
+
+/** The accent check: "it's my accent" or "coach me" for one sound. */
+export async function setAccentChoiceAction(skillId: string, choice: "accent" | "coach") {
+  setAccentChoice(String(skillId), choice === "accent" ? "accent" : "coach");
+  refresh();
+  revalidatePath("/accent");
 }

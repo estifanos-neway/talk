@@ -6,7 +6,7 @@ import { transcribeOthers } from "../speech/others";
 import { shortenSilences, toOriginalMs, type KeptSpan } from "../audio/silence";
 import { countHesitations } from "../speech/fillers";
 import { learnVoice } from "../speech/voiceprint";
-import { saveClips } from "../clips";
+import { saveClips, saveWordClips } from "../clips";
 import { momentsFor } from "../moments";
 import type { PronunciationResult, SessionReport, SessionSource, TranscriptSegment } from "../types";
 import { getCoachFeedback } from "./coach";
@@ -111,6 +111,11 @@ async function analyse({ sessionId, source, topic, mic, others }: RecordingInput
       report.clips = await saveClips(sessionId, mic.pcm, pronunciation.words, momentsFor(report));
     } catch (err) {
       console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
+    }
+    try {
+      report.wordClips = await saveWordClips(sessionId, mic.pcm, pronunciation.words);
+    } catch (err) {
+      console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
     }
     completeSession(sessionId, report);
     try {

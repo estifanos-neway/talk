@@ -31,6 +31,7 @@ export function parentOf(pathname: string): string {
   if (p.startsWith("/lessons/")) return "/lessons";
   if (p.startsWith("/practice/sound/")) return "/practice";
   if (p.startsWith("/path/") || p === "/goals") return "/path";
+  if (p.startsWith("/accent")) return "/goals";
   return "/";
 }
 

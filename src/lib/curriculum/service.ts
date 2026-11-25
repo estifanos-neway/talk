@@ -534,8 +534,8 @@ async function sourceOf(clipUrl: string): Promise<{ line: string; topic: string 
 export interface GoalsView {
   goals: { id: string; text: string; by: "you" | "talk"; skills: { id: string; label: string; weight: 1 | 2 | 3 }[]; situations: string[] }[];
   focus: Axis[];
-  /** Sounds the user can mark as "just my accent": the ones that came up in their recordings, and any already marked. */
-  accent: { id: string; label: string; on: boolean; words: string[] }[];
+  /** Sounds Talk heard differently, each with one of the user's words and what they decided (null: not yet). */
+  accent: AccentItem[];
   canAdd: boolean;
 }
 
@@ -545,14 +545,8 @@ export const isAccentOk = (s: Skill, accentOk: string[]) => accentOk.includes(s.
 const rate = (s: SkillState) => (s.opportunities ? s.errors / s.opportunities : 0);
 
 export async function getGoalsView(): Promise<GoalsView> {
-  const { model, preferences } = await getCurriculum();
-  const accent = model.states
-    .filter((s) => s.skill.phonemes?.length && s.skill.measured)
-    .map((s) => ({ s, on: isAccentOk(s.skill, preferences.accentOk) }))
-    .filter(({ s, on }) => on || s.errors > 0)
-    .sort((a, b) => Number(b.on) - Number(a.on) || b.s.priority - a.s.priority || rate(b.s) - rate(a.s))
-    .slice(0, 6)
-    .map(({ s, on }) => ({ id: s.skill.id, label: s.skill.label, on, words: soundWords(s) }));
+  const { preferences } = await getCurriculum();
+  const accent = await getAccentItems();
   return {
     goals: preferences.goals.map((g) => ({
       id: g.id,
@@ -576,11 +570,67 @@ export function setFocus(focus: Axis[]) {
 
 /** Marks or unmarks a sound as "just my accent". Clears older per-sound marks for it too. */
 export function setAccentOk(skillId: string, on: boolean) {
+  setAccentChoice(skillId, on ? "accent" : null);
+}
+
+// --- Your accent: sounds Talk heard differently, and what the user decided about each -------------------
+
+export type AccentChoice = "accent" | "coach";
+
+export interface AccentItem {
+  id: string;
+  label: string;
+  /** One of the user's own words with this sound, and their voice saying it when a word clip was saved. */
+  word: string | null;
+  clip: string | null;
+  /** When the clip was recorded, e.g. "Tuesday". */
+  when: string | null;
+  choice: AccentChoice | null;
+}
+
+/** Records the user's choice for a sound ("it's my accent" or "coach me"), or clears it. Re-weights the path. */
+export function setAccentChoice(skillId: string, choice: AccentChoice | null) {
   const s = SKILLS_BY_ID.get(skillId);
   if (!s?.phonemes?.length) return;
   const prefs = getPreferences();
-  const rest = prefs.accentOk.filter((x) => x !== s.id && !s.phonemes!.includes(x));
-  setPreferences({ ...prefs, accentOk: on ? [...rest, s.id] : rest });
+  const accentOk = prefs.accentOk.filter((x) => x !== s.id && !s.phonemes!.includes(x));
+  const accentCoach = (prefs.accentCoach ?? []).filter((x) => x !== s.id);
+  setPreferences({ ...prefs, accentOk: choice === "accent" ? [...accentOk, s.id] : accentOk, accentCoach: choice === "coach" ? [...accentCoach, s.id] : accentCoach });
+}
+
+const dayName = (iso: string) => {
+  const at = new Date(iso);
+  const days = (Date.now() - at.getTime()) / 86_400_000;
+  return days < 1 && at.getDate() === new Date().getDate() ? "today" : days < 6 ? at.toLocaleDateString("en-US", { weekday: "long" }) : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
+
+/**
+ * The accent list: every sound Talk heard differently in the user's recordings (and any they already decided on),
+ * undecided ones first. Each comes with the newest saved clip of the user saying a word with that sound.
+ */
+export async function getAccentItems(): Promise<AccentItem[]> {
+  const { model, preferences } = await getCurriculum();
+  const sessions = (await listSessions(60)).filter((x) => x.status === "done" && x.report?.wordClips?.length);
+  const choiceOf = (s: SkillState): AccentChoice | null =>
+    isAccentOk(s.skill, preferences.accentOk) ? "accent" : (preferences.accentCoach ?? []).includes(s.skill.id) ? "coach" : null;
+  return model.states
+    .filter((s) => s.skill.phonemes?.length && s.skill.measured)
+    .map((s) => ({ s, choice: choiceOf(s) }))
+    .filter(({ s, choice }) => choice || s.errors > 0)
+    .sort((a, b) => Number(a.choice !== null) - Number(b.choice !== null) || b.s.priority - a.s.priority || rate(b.s) - rate(a.s))
+    .slice(0, 8)
+    .map(({ s, choice }) => {
+      let clip: { word: string; url: string; at: string } | null = null;
+      for (const session of sessions) {
+        const i = session.report!.wordClips!.findIndex((w) => w.skill === s.skill.id);
+        if (i >= 0) {
+          clip = { word: session.report!.wordClips![i].word, url: `/api/sessions/${session.id}/word-clips/${i}`, at: session.createdAt };
+          break;
+        }
+      }
+      const word = clip?.word ?? soundWords(s)[0] ?? null;
+      return { id: s.skill.id, label: s.skill.label, word, clip: clip?.url ?? null, when: clip ? dayName(clip.at) : null, choice };
+    });
 }
 
 // --- What's holding you back (the top issues) ------------------------------------------------------------
@@ -638,6 +688,7 @@ export async function getIssuesView(): Promise<IssuesView> {
   const [{ model, plan, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
   const ready = issueReadiness(observations);
   const marked = (s: SkillState) => isAccentOk(s.skill, preferences.accentOk);
+  const undecidedSound = (s: SkillState) => Boolean(s.skill.phonemes?.length) && !marked(s) && !(preferences.accentCoach ?? []).includes(s.skill.id);
   const top = topWithEarlySigns(model.states.filter((s) => !marked(s)));
   const chapters = (plan?.chapters ?? []).filter((c) => c.state !== "set_aside");
   const issues = await Promise.all(
@@ -653,8 +704,13 @@ export async function getIssuesView(): Promise<IssuesView> {
         examples: await Promise.all(own.slice(0, 3).map((e) => issueExample(s, e))),
         accent: Boolean(s.skill.phonemes?.length),
         chapter: c ? { href: chapterHref(c.id), title: titleOf(c), done: c.state === "done" } : null,
-        href: c ? chapterHref(c.id) : `/practice?topic=${encodeURIComponent(PRACTICE_PROMPT[s.skill.axis])}`,
-        action: c ? `${c.state === "done" ? "Again: " : ""}${titleOf(c)} · ${c.steps.length} steps` : "A 2-minute practice for it",
+        // A sound nobody has decided about yet may just be an accent: check that first, then coach it.
+        href: undecidedSound(s) ? `/accent/${encodeURIComponent(s.skill.id)}` : c ? chapterHref(c.id) : `/practice?topic=${encodeURIComponent(PRACTICE_PROMPT[s.skill.axis])}`,
+        action: undecidedSound(s)
+          ? "Is it just your accent? Check it in a few seconds"
+          : c
+            ? `${c.state === "done" ? "Again: " : ""}${titleOf(c)} · ${c.steps.length} steps`
+            : "A 2-minute practice for it",
         early: s.status !== "issue",
       };
     }),

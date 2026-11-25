@@ -7,6 +7,11 @@ import { useEffect, useRef, useState } from "react";
  * when it ends. The audio element is kept, so the end is always heard (a dropped element never reports it).
  */
 export function useSpeech(text: string) {
+  return useClipAudio(`/api/speech?text=${encodeURIComponent(text)}`);
+}
+
+/** The same for any audio address (e.g. a clip of the user's own voice). */
+export function useClipAudio(url: string) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   useEffect(
@@ -14,7 +19,7 @@ export function useSpeech(text: string) {
       audio.current?.pause();
       audio.current = null;
     },
-    [text],
+    [url],
   );
   const toggle = () => {
     if (playing && audio.current) {
@@ -22,15 +27,15 @@ export function useSpeech(text: string) {
       setPlaying(false);
       return;
     }
-    audio.current ??= speech(text, () => setPlaying(false));
+    audio.current ??= load(url, () => setPlaying(false));
     setPlaying(true);
     void restart(audio.current).catch(() => setPlaying(false));
   };
   return { playing, toggle };
 }
 
-function speech(text: string, onStop: () => void) {
-  const a = new Audio(`/api/speech?text=${encodeURIComponent(text)}`);
+function load(url: string, onStop: () => void) {
+  const a = new Audio(url);
   for (const e of ["ended", "error", "pause"]) a.addEventListener(e, onStop);
   return a;
 }

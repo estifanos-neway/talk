@@ -63,7 +63,7 @@ export function UploadFlow() {
   const pct = Math.round((progress ?? 0) * 100);
 
   return (
-    <div className="flex max-w-[550px] flex-col gap-6">
+    <div className="flex max-w-[550px] flex-1 flex-col gap-6 lg:flex-none">
       <input ref={input} type="file" accept="audio/*,video/*" className="sr-only" id="recording-file" onChange={(e) => choose(e.target.files?.[0])} />
       <label
         htmlFor="recording-file"
@@ -77,7 +77,7 @@ export function UploadFlow() {
           setDragging(false);
           choose(e.dataTransfer.files?.[0]);
         }}
-        className={`flex cursor-pointer flex-col items-center gap-3 rounded-[9px] px-6 py-10 text-center transition-colors ${dragging ? "bg-tint-strong" : "bg-tint hover:bg-tint-strong"} ${uploading ? "pointer-events-none opacity-60" : ""}`}
+        className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-3 rounded-[9px] px-6 py-10 text-center lg:flex-none transition-colors ${dragging ? "bg-tint-strong" : "bg-tint hover:bg-tint-strong"} ${uploading ? "pointer-events-none opacity-60" : ""}`}
       >
         <svg width="22" height="22" viewBox="0 0 24 24" className="fill-none stroke-ink stroke-[1.6]" aria-hidden>
           <path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />

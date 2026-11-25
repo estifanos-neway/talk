@@ -6,6 +6,8 @@ import type { Moment } from "./moments";
 import { dataPath } from "./paths";
 import { REQUIRED_SAMPLE_RATE } from "./speech/wav";
 import type { AssessedWord } from "./types";
+import { soundTallies } from "./curriculum/evidence";
+import { SKILLS_BY_ID } from "./curriculum/skills";
 
 /**
  * Short clips of the user's own voice around each moment, so practice can replay what they actually said.
@@ -62,6 +64,41 @@ export async function saveClips(sessionId: string, pcm: Buffer, words: AssessedW
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await encodeMp3(pcm.subarray(start, end), file);
     saved[m.index] = range;
+  }
+  return saved;
+}
+
+export const wordClipFile = (sessionId: string, index: number) => path.join(dataPath("clips", sessionId.replace(/[^a-z0-9-]/gi, "")), `w${index}.mp3`);
+
+/** Words per sound group to keep a clip of, and how much air around each word. */
+const WORDS_PER_SOUND = 2;
+const WORD_PAD_MS = 180;
+const WORD_MAX_MS = 1600;
+
+/**
+ * Saves a short clip of single words where a sound came out differently (the clearest examples of each sound group),
+ * so the accent check can play the user's own word next to the clear version.
+ */
+export async function saveWordClips(sessionId: string, pcm: Buffer, words: AssessedWord[]): Promise<NonNullable<import("./types").SessionReport["wordClips"]>> {
+  const saved: NonNullable<import("./types").SessionReport["wordClips"]> = [];
+  for (const t of soundTallies(words)) {
+    if (!t.bad || !SKILLS_BY_ID.get(t.skill)?.phonemes?.length) continue;
+    const seen = new Set<string>();
+    for (const ex of t.examples) {
+      if (seen.size >= WORDS_PER_SOUND) break;
+      const word = ex.text.toLowerCase();
+      if (ex.startMs === undefined || ex.endMs === undefined || seen.has(word) || word.length < 2) continue;
+      seen.add(word);
+      const startMs = Math.max(0, ex.startMs - WORD_PAD_MS);
+      const endMs = Math.min(ex.endMs + WORD_PAD_MS, startMs + WORD_MAX_MS);
+      const start = Math.round((startMs / 1000) * REQUIRED_SAMPLE_RATE) * 2;
+      const end = Math.min(pcm.length, Math.round((endMs / 1000) * REQUIRED_SAMPLE_RATE) * 2);
+      if (end - start < REQUIRED_SAMPLE_RATE * 0.4) continue; // too short to hear
+      const file = wordClipFile(sessionId, saved.length);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      await encodeMp3(pcm.subarray(start, end), file);
+      saved.push({ skill: t.skill, word, startMs, endMs });
+    }
   }
   return saved;
 }

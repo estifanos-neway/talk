@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Accent flow</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --olive:#626744; --olive-soft:#e6e7dc; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e0; color: var(--ink); font: 16px/1.45 var(--sans); padding: 28px; }
+h1.page { font: italic 450 44px/1.05 var(--serif); letter-spacing: -0.04em; margin: 0 0 6px; }
+.lead { margin: 0 0 22px; color: var(--muted); max-width: 980px; }
+.row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+.label { font-size: 15px; font-weight: 600; margin: 0 0 10px; max-width: 390px; }
+.label span { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 24px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); }
+header { height: 72px; display: flex; align-items: center; justify-content: space-between; flex: none; font-size: 19px; font-weight: 500; }
+.menu { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); }
+.menu s + s { width: 16px; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.04em; line-height: 1.04; }
+.it { font-style: italic; }
+.muted { color: var(--muted); } .sm { font-size: 13px; }
+.play { width: 12px; height: 12px; fill: currentColor; transform: translateX(1px); }
+.circle { display: grid; place-items: center; border-radius: 50%; flex: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: var(--tint); }
+.chip.on { background: var(--ink); color: white; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 7px; font-weight: 500; }
+.arrow { align-self: center; color: #b9b6ae; font-size: 13px; text-align: center; width: 40px; }
+.list > div { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<h1 class="page">Your accent: the list, the check, and back.</h1>
+<p class="lead">How people get to the listening check (4B) and what the accent list looks like. The list only shows sounds Talk actually heard differently in your recordings, each with your own word. Unchecked sounds lead into the check; checked ones show your choice and can be changed with one tap.</p>
+
+<div class="row">
+  <div>
+    <p class="label">1. In Goals: one row invites the check<span>Replaces today's long list. It says how many sounds are waiting and how long it takes.</span></p>
+    <div class="phone">
+      <header><span>‹ Your goals</span><span class="menu"><s></s><s></s></span></header>
+      <p class="serif it" style="font-size:44px;margin:4px 0 14px">Your goals.</p>
+      <div style="opacity:.45">
+        <p style="margin:0 0 6px" class="serif">Lead better sprint planning meetings</p>
+        <p class="sm muted" style="margin:0 0 18px">Talk listens for clear structure, asking questions…</p>
+        <p style="font-weight:500;margin:0">Focus on</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 22px"><span class="chip">Pronunciation</span><span class="chip on">Fluency</span><span class="chip on">Grammar</span><span class="chip">Vocabulary</span></div>
+      </div>
+      <p style="font-weight:500;margin:0 0 2px">Your accent</p>
+      <p class="sm muted" style="margin:0 0 10px">Talk heard a few sounds differently. Some may simply be your accent.</p>
+      <div style="display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0">
+        <span class="circle" style="width:46px;height:46px;background:var(--olive);color:white;box-shadow:0 0 0 5px var(--olive-soft)"><svg class="play" viewBox="0 0 16 16" style="width:15px;height:15px"><path d="M3 1.5v13l11-6.5z"/></svg></span>
+        <span style="flex:1"><b style="display:block;font-weight:500;font-size:18px">Check 4 sounds</b><span class="sm muted">About a minute: listen, then choose</span></span>
+        <span class="muted">›</span>
+      </div>
+      <p class="sm muted" style="margin:10px 0 0">Kept as your accent: none yet</p>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">2. The check, one word per screen<span>Your word from a real recording next to the clear version. One question, two answers; the next word slides in.</span></p>
+    <div class="phone">
+      <header><span>‹ Your accent</span><span class="menu"><s></s><s></s></span></header>
+      <div style="display:flex;gap:5px;margin:4px 0 22px"><i style="flex:1;height:7px;border-radius:4px;background:var(--ink)"></i><i style="flex:1;height:10px;border-radius:5px;background:var(--olive)"></i><i style="flex:1;height:7px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--line)"></i><i style="flex:1;height:7px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--line)"></i></div>
+      <p class="serif it" style="font-size:38px;margin:0 0 6px">Same word, two ways.</p>
+      <p class="muted" style="margin:0">Play yours, then the clear one.</p>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px">
+        <span class="serif" style="font-size:60px">working</span>
+        <div style="display:flex;gap:26px">
+          <div style="text-align:center"><span class="circle" style="width:84px;height:84px;background:var(--ink);color:white"><svg class="play" viewBox="0 0 16 16" style="width:22px;height:22px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm" style="display:block;margin-top:8px">You, on Tuesday</span></div>
+          <div style="text-align:center"><span class="circle" style="width:84px;height:84px;box-shadow:inset 0 0 0 1.5px var(--line)"><svg class="play" viewBox="0 0 16 16" style="width:22px;height:22px"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm" style="display:block;margin-top:8px">Clear</span></div>
+        </div>
+        <p class="muted sm" style="margin:0;text-align:center;max-width:28ch">Talk heard the “w” closer to a “v”. Is that just your accent?</p>
+      </div>
+      <div style="display:flex;gap:10px"><span class="btn" style="flex:1;background:var(--tint)">Coach me on it</span><span class="btn" style="flex:1;background:var(--ink);color:white">It's my accent</span></div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">3. Done: what you chose<span>A short summary, then back to Goals. Choosing "coach me" puts the sound on your path.</span></p>
+    <div class="phone">
+      <header><span>‹ Your accent</span><span class="menu"><s></s><s></s></span></header>
+      <div style="display:flex;gap:5px;margin:4px 0 22px"><i style="flex:1;height:7px;border-radius:4px;background:var(--ink)"></i><i style="flex:1;height:7px;border-radius:4px;background:var(--ink)"></i><i style="flex:1;height:7px;border-radius:4px;background:var(--ink)"></i><i style="flex:1;height:7px;border-radius:4px;background:var(--ink)"></i></div>
+      <p class="serif it" style="font-size:40px;margin:0 0 18px">All set.</p>
+      <p class="sm muted" style="margin:0 0 4px">Kept as your accent</p>
+      <div class="list" style="margin-bottom:18px">
+        <div><span class="serif" style="font-size:22px;flex:1">V and W</span><span class="sm muted">“working”</span></div>
+        <div><span class="serif" style="font-size:22px;flex:1">TH</span><span class="sm muted">“think”</span></div>
+      </div>
+      <p class="sm muted" style="margin:0 0 4px">Talk will coach</p>
+      <div class="list">
+        <div><span class="serif" style="font-size:22px;flex:1">Weak vowels</span><span class="sm muted">On your path next</span></div>
+        <div><span class="serif" style="font-size:22px;flex:1">S, Z and SH</span><span class="sm muted">Coming up</span></div>
+      </div>
+      <div style="flex:1"></div>
+      <div style="display:flex;justify-content:flex-end"><span class="circle" style="width:60px;height:60px;background:var(--ink);color:white"><svg class="i" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">4. Back in Goals: the list, changeable<span>Each checked sound shows your word and your choice. Tap a row to listen again and change it. New sounds Talk hears later bring the "Check" row back.</span></p>
+    <div class="phone">
+      <header><span>‹ Your goals</span><span class="menu"><s></s><s></s></span></header>
+      <p class="serif it" style="font-size:44px;margin:4px 0 14px">Your goals.</p>
+      <div style="opacity:.45;margin-bottom:22px">
+        <p style="margin:0 0 6px" class="serif">Lead better sprint planning meetings</p>
+        <p style="font-weight:500;margin:14px 0 0">Focus on</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0"><span class="chip">Pronunciation</span><span class="chip on">Fluency</span><span class="chip on">Grammar</span></div>
+      </div>
+      <p style="font-weight:500;margin:0 0 2px">Your accent</p>
+      <p class="sm muted" style="margin:0 0 6px">Tap a sound to listen again or change your choice.</p>
+      <div class="list">
+        <div><span style="flex:1"><b style="font-weight:500">V and W</b><span class="sm muted" style="display:block">“working”</span></span><span class="chip on"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>My accent</span></div>
+        <div><span style="flex:1"><b style="font-weight:500">TH</b><span class="sm muted" style="display:block">“think”</span></span><span class="chip on"><svg class="i" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>My accent</span></div>
+        <div><span style="flex:1"><b style="font-weight:500">Weak vowels</b><span class="sm muted" style="display:block">“product”</span></span><span class="chip">Coaching</span></div>
+        <div><span style="flex:1"><b style="font-weight:500">S, Z and SH</b><span class="sm muted" style="display:block">“basics”</span></span><span class="chip">Coaching</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="lead" style="margin-top:22px">Also reached from Holding you back: a sound issue's row says "Is this your accent? Check it, 1 min" and opens the check on that one sound. Needs one change underneath: saving a one-second clip of each word Talk heard differently when a recording is analysed (new recordings only).</p>
+</body>
+</html>

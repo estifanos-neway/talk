@@ -811,7 +811,13 @@ function Speak({
                   key={c}
                   className={`rounded-full px-[11px] py-[5px] text-[13px] ${shown?.hits.includes(c) ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
                 >
-                  {shown?.hits.includes(c) ? `✓ ${c}` : c}
+                  {shown?.hits.includes(c) ? (
+                    <>
+                      <Check /> {c}
+                    </>
+                  ) : (
+                    c
+                  )}
                 </span>
               ))}
             </div>
@@ -824,16 +830,16 @@ function Speak({
                     !(
                       showCues &&
                       ui.cues.some(
-                        (c) => p.text.toLowerCase() === `✓ ${c.toLowerCase()}`,
+                        (c) => p.text.replace(/^\u2713\s*/, "").toLowerCase() === c.toLowerCase(),
                       )
                     ),
                 )
                 .map((p) => (
                   <span
                     key={p.text}
-                    className={`rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
                   >
-                    {p.text}
+                    <PillText pill={p} />
                   </span>
                 ))}
             </div>
@@ -924,9 +930,9 @@ function Done({ title, finish }: { title: string; finish: Finish }) {
             .map((p) => (
               <span
                 key={p.text}
-                className={`rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
               >
-                {p.text}
+                <PillText pill={p} />
               </span>
             ))}
         </div>
@@ -1017,7 +1023,7 @@ function ChoiceButton({
         }`}
         aria-hidden
       >
-        {state === "right" ? "✓" : state === "wrong" ? "×" : ""}
+        {state === "right" ? <Check size={12} /> : state === "wrong" ? <Cross /> : null}
       </span>
       {text}
     </button>
@@ -1230,5 +1236,33 @@ function Spinner() {
       className="h-6 w-6 animate-spin rounded-full border-2 border-current border-t-transparent"
       aria-label="Working"
     />
+  );
+}
+
+/** A drawn tick (never a text symbol: some phones turn those into emoji). */
+function Check({ size = 11 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className="inline-block shrink-0 fill-none stroke-current stroke-[2.8] align-[-1px]" aria-hidden>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function Cross() {
+  return (
+    <svg width={10} height={10} viewBox="0 0 12 12" className="fill-none stroke-current stroke-[2]" aria-hidden>
+      <path d="m2 2 8 8M10 2l-8 8" />
+    </svg>
+  );
+}
+
+/** A result pill: results saved with a leading tick character show a drawn tick instead. */
+function PillText({ pill }: { pill: { text: string; good: boolean } }) {
+  const text = pill.text.replace(/^\u2713\s*/, "");
+  return (
+    <>
+      {pill.good && <Check />}
+      {text}
+    </>
   );
 }

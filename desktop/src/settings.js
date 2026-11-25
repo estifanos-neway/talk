@@ -120,7 +120,9 @@ $("showServer").addEventListener("click", () => {
   $("serverUrl").focus();
 });
 
-$("openConnect").addEventListener("click", () => window.talk.openExternal(`${serverOf()}/connect`));
+const openConnect = () => window.talk.openExternal(`${serverOf()}/connect`);
+$("openConnect").addEventListener("click", openConnect);
+$("stepOpen").addEventListener("click", openConnect);
 
 $("disconnect").addEventListener("click", () => {
   $("token").value = "";

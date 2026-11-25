@@ -69,7 +69,7 @@ export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
               {r.fresh ? (
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-olive" aria-label="Not practised yet" />
               ) : r.practised ? (
-                <span className="shrink-0 text-[13px] text-muted">✓ Practised</span>
+                <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted"><svg width="12" height="12" viewBox="0 0 24 24" className="inline-block fill-none stroke-current stroke-[2.8]" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>Practised</span>
               ) : (
                 <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
                   <path d="m1.5 1.5 5 5-5 5" />

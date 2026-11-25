@@ -265,7 +265,7 @@ function Accent({ initial }: { initial: GoalsView["accent"] }) {
     <section>
       <h2 className="text-[17px] font-medium">Keep your accent</h2>
       <p className="text-[13px] text-muted">
-        Tap ▶ to hear each sound the standard way. If you say it differently and that&apos;s simply your accent, tap Keep: Talk won&apos;t coach it.
+        Tap play to hear each sound the standard way. If you say it differently and that&apos;s simply your accent, tap Keep: Talk won&apos;t coach it.
       </p>
       <ul className="mt-1.5 flex flex-col">
         {shown.map((x) => (

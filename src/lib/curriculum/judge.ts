@@ -63,7 +63,7 @@ export function judgeRead(
   const weakCount = said.filter((w) => w.errorType === "Omission" || w.errorType === "Mispronunciation" || w.accuracy < WORD_PASS).length;
   const ok = r.scores.pronunciation >= READ_PASS && r.scores.completeness >= 80 && weakFocus.length === 0;
   const pills: AttemptResult["pills"] = [];
-  if (ok) pills.push({ text: "✓ Clear", good: true });
+  if (ok) pills.push({ text: "Clear", good: true });
   if (weakFocus.length) pills.push({ text: `Listen again: ${weakFocus.slice(0, 2).join(", ")}`, good: false });
   else if (weakCount) pills.push({ text: `${weakCount} word${weakCount === 1 ? "" : "s"} to work on`, good: false });
   return {
@@ -93,7 +93,7 @@ export function judgeRubric(
     ok,
     hits,
     pills: [
-      ...(cues.length ? hits.map((h) => ({ text: `✓ ${cap(h)}`, good: true })) : ok ? [{ text: "✓ Sounds right", good: true }] : []),
+      ...(cues.length ? hits.map((h) => ({ text: cap(h), good: true })) : ok ? [{ text: "Sounds right", good: true }] : []),
       { text: `${Math.round(seconds)} s`, good: true },
     ],
     say: ok ? "That's it." : r.tip || "Nearly. Try once more.",
@@ -167,7 +167,7 @@ export function judgeFluency(
       break;
     default:
       ok = r.fluencyScore >= 70;
-      pills.push({ text: ok ? "✓ Smooth" : "A bit choppy", good: ok });
+      pills.push({ text: ok ? "Smooth" : "A bit choppy", good: ok });
       say = ok ? "Smooth runs." : "Try longer runs between pauses.";
       evidence = scored(r.fluencyScore);
       measure = { value: Math.round(r.fluencyScore), target: 70, label: "smoothness", targetLabel: "or more", lower: false };

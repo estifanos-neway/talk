@@ -61,7 +61,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
     if (pathname) recordVisit(pathname + window.location.search);
   }, [pathname]);
 
-  if (pathname === "/login" || pathname === "/signup") {
+  if (pathname === "/login" || pathname === "/signup" || pathname === "/desktop/connect") {
     return (
       <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center px-6 lg:h-[88px] sm:px-8">
         <Wordmark />

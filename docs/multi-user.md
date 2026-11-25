@@ -66,6 +66,19 @@ In multi-user mode nothing falls back to the owner: no signed-in user means an e
 
 At most 5 sign-ups per address per hour.
 
+### Connecting the desktop app: sign in, no key to copy
+
+- The app's first screen has one button, **Sign in with Talk**. It opens `/desktop/connect` in the browser (sign in
+  there if needed), the user taps **Connect**, and the browser is sent back to the app on the same computer
+  (`http://127.0.0.1:<random port>/callback`) with a one-time code. The app checks a random state value, swaps the
+  code for its own key (`POST /api/desktop/exchange`) and shows "You're connected" in the browser tab.
+- Codes last 2 minutes, work once, and are kept only in server memory (hashed). The key never appears in a URL.
+- Fallbacks in the app: **Sign in here instead** (email and password, `POST /api/desktop/signin`, same 5-tries limit
+  as the web) and **Use a key** (the per-account key from the Connect page).
+- In single-user mode the same flows work for the owner and hand the app the server's `TALK_API_TOKEN`.
+- Tested end to end on the test server: browser sign-in, then Connect, gives the app a key that opens the owner's
+  recordings; password sign-in works and a wrong password is refused; cancel works; a made-up code is refused.
+
 ### Desktop app keys
 
 - Each account makes its own keys on the Connect page (Connection details → Make a key). The key is shown once;

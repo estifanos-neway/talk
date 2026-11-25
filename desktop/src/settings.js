@@ -120,9 +120,48 @@ $("showServer").addEventListener("click", () => {
   $("serverUrl").focus();
 });
 
-const openConnect = () => window.talk.openExternal(`${serverOf()}/connect`);
-$("openConnect").addEventListener("click", openConnect);
-$("stepOpen").addEventListener("click", openConnect);
+// Sign in with Talk: the browser does the signing in, the app receives its own key (see main.cjs).
+$("browserSignIn").addEventListener("click", async () => {
+  $("browserSignIn").disabled = true;
+  $("waiting").hidden = false;
+  $("browserHint").hidden = true;
+  setStatus("");
+  const r = await window.talk.signInWithBrowser(serverOf());
+  $("browserSignIn").disabled = false;
+  $("waiting").hidden = true;
+  $("browserHint").hidden = false;
+  if (!r.ok) return r.cancelled ? undefined : setStatus(r.message, true);
+  await save({ serverUrl: serverOf(), token: r.token }, "Connected. Talk is ready.");
+  loadDevices();
+});
+$("cancelWait").addEventListener("click", () => window.talk.cancelSignIn());
+
+// Sign in right here: email (when the server has accounts) and password.
+$("showPassword").addEventListener("click", async () => {
+  $("passwordForm").hidden = false;
+  $("connectForm").hidden = true;
+  const info = await window.talk.serverInfo(serverOf());
+  $("emailBox").hidden = info.ok && !info.accounts;
+  ($("emailBox").hidden ? $("password") : $("email")).focus();
+});
+$("passwordForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("passwordButton").disabled = true;
+  setStatus("Checking…");
+  const r = await window.talk.signInWithPassword(serverOf(), $("email").value.trim(), $("password").value);
+  $("passwordButton").disabled = false;
+  if (!r.ok) return setStatus(r.message, true);
+  setStatus("");
+  $("password").value = "";
+  await save({ serverUrl: serverOf(), token: r.token }, "Connected. Talk is ready.");
+  loadDevices();
+});
+
+$("showKey").addEventListener("click", () => {
+  $("connectForm").hidden = false;
+  $("passwordForm").hidden = true;
+  $("token").focus();
+});
 
 $("disconnect").addEventListener("click", () => {
   $("token").value = "";
@@ -130,7 +169,6 @@ $("disconnect").addEventListener("click", () => {
   $("serverBox").hidden = !$("serverUrl").value;
   $("showServer").hidden = !$("serverBox").hidden;
   show(false);
-  $("token").focus();
 });
 
 // --- Switches and more ---

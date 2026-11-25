@@ -17,9 +17,10 @@ npm start
 
 ## 2. Connect
 
-1. The Talk window opens on first start. Click **Open the Connect page**, copy your key there, paste it and click
-   **Connect** (the server is talk.estifanos.dev unless you click "Different server?").
-2. It should switch to "Talk, quietly." with a **Connected** card and three switches.
+1. The Talk window opens on first start. Click **Sign in with Talk**: your browser opens Talk; sign in if asked and
+   tap **Connect**. The tab should say "You're connected", and the app switches to "Talk, quietly." with three
+   switches. (Needs the server to run the multi-user branch.)
+2. Also try **Sign in here instead** (email and password inside the app).
 
 ## 3. Check each of these
 

@@ -1,0 +1,68 @@
+/* Only scan this app's source for class names. */
+@import "tailwindcss" source(none);
+@source "../";
+
+/* The main site's palette, copied (not imported) so the two apps don't depend on each other. Flat, square UI. */
+:root {
+  --paper: #fbfaf6;
+  --tint: #efeee8;
+  --tint-strong: #e8e6df;
+  --ink: #292929;
+  --muted: #74716c;
+  --line: #dedcd5;
+  --rule: #8b8983;
+  --olive: #626744;
+  --olive-soft: #e6e7dc;
+  --good: #4f6b3a;
+  --good-soft: #e3e9d9;
+  --warn: #9a6a1f;
+  --warn-soft: #f1e6d1;
+  --bad: #9c3d2e;
+  --bad-soft: #f2dcd6;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-olive: var(--olive);
+  --color-olive-soft: var(--olive-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-serif: var(--font-newsreader);
+  --font-sans: var(--font-figtree);
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.serif {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 450;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+
+:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
+}
+
+/* Placeholder height while a page loads. */
+@utility screen {
+  min-height: 100dvh;
+}

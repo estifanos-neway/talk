@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { addGoal, chapterContent, getCurriculum, getPreferences, removeGoal, requestReplan, setPreferences, storedChapterContent } from "@/lib/curriculum/service";
 import type { ChapterContent, ClipRef } from "@/lib/curriculum/content";
@@ -84,12 +83,7 @@ async function Lab() {
   return (
     <div className="flex flex-col gap-12 pt-2 pb-16 lg:pt-4">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="serif text-[clamp(44px,12vw,60px)] italic lg:text-[84px]">What Talk sees.</h1>
-          <Link href="/admin" className="text-[14px] text-muted underline underline-offset-4 hover:text-ink">
-            How Talk is running (spending, use, problems)
-          </Link>
-        </div>
+        <h1 className="serif text-[clamp(44px,12vw,60px)] italic lg:text-[84px]">What Talk sees.</h1>
         <p className="max-w-[60ch] text-[16px] text-muted">
           The skill model and path, built from {model.recordings} recording{model.recordings === 1 ? "" : "s"}. An issue needs at least 3 minutes of speech, from any number of recordings.
         </p>

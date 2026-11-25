@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The desktop app is a separate Electron project with its own conventions (CommonJS).
     "desktop/**",
+    // The admin dashboard is a separate Next.js app with its own config (admin/README.md).
+    "admin/**",
   ]),
 ]);
 

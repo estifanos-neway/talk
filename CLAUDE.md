@@ -38,6 +38,8 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Live at https://talk.estifanos.dev: Caddy (`/etc/caddy/Caddyfile`) proxies to `next start` on 127.0.0.1:3000, run by
   the `talk` systemd service. After code changes: `npx next build && sudo systemctl restart talk`.
 - Sign-in: single password (`TALK_PASSWORD`); the desktop app uses `TALK_API_TOKEN`. Real data is in `~/.talk`.
+- Admin dashboard: a separate app in `admin/` (own package.json, port 3300, own sign-in `TALK_ADMIN_PASSWORD`), meant
+  for its own subdomain. It reads `~/.talk` read-only and shares no code with the site. See `admin/README.md`.
 
 ## Testing on this VPS
 

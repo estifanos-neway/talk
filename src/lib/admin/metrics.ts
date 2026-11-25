@@ -193,6 +193,7 @@ export function peopleStats(accounts: AccountData[], range: DateRange, now: Date
 export interface UsageStats {
   speechMinutes: { recordings: number; practice: number; trend: number[] };
   recordings: { count: number; bySource: Record<string, number>; trendBySource: Record<string, number[]> };
+  trends: { attempts: number[]; drills: number[]; steps: number[]; lessons: number[] };
   perActivePerson: number | null;
   practiceTries: number;
   kept: number;
@@ -259,6 +260,12 @@ export function usageStats(accounts: AccountData[], range: DateRange, activeCoun
   return {
     speechMinutes: { recordings: recMin, practice: pracMin, trend: countPerBucket(range, minuteTimes, minuteWeights) },
     recordings: { count: sessions.length, bySource, trendBySource },
+    trends: {
+      attempts: countPerBucket(range, attempts.map((x) => t(x.at))),
+      drills: countPerBucket(range, drills.map((x) => t(x.at))),
+      steps: countPerBucket(range, steps.map((x) => t(x.at))),
+      lessons: countPerBucket(range, accounts.flatMap((a) => a.lessonsDone.filter((x) => inR(x.at)).map((x) => t(x.at)))),
+    },
     perActivePerson: activeCount ? sessions.length / activeCount : null,
     practiceTries: attempts.length + drills.length,
     kept: attempts.filter((x) => x.kept).length,
@@ -279,6 +286,7 @@ export function usageStats(accounts: AccountData[], range: DateRange, activeCoun
 export interface CostStats {
   total: number;
   trendByService: Record<string, number[]>;
+  callsByService: Record<string, number[]>;
   byService: { key: string; cost: number; calls: number }[];
   byActivity: { key: string; cost: number; calls: number }[];
   byPerson: { id: string; email: string; cost: number }[];
@@ -313,6 +321,8 @@ export function costStats(accounts: AccountData[], range: DateRange, now: Date, 
       es.map((e) => e.cost),
     );
   }
+  const callsByService: Record<string, number[]> = {};
+  for (const svc of Object.keys(trendByService)) callsByService[svc] = countPerBucket(range, events.filter((e) => e.service === svc).map((e) => t(e.at)));
   const perRec = new Map<string, number>();
   for (const e of events) if (e.sessionId) perRec.set(e.sessionId, (perRec.get(e.sessionId) ?? 0) + e.cost);
 
@@ -328,6 +338,7 @@ export function costStats(accounts: AccountData[], range: DateRange, now: Date, 
   return {
     total,
     trendByService,
+    callsByService,
     byService: group(events.map((e) => ({ key: e.service, cost: e.cost }))),
     byActivity: group(events.map((e) => ({ key: e.activity, cost: e.cost }))),
     byPerson: accounts

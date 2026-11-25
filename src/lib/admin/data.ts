@@ -28,6 +28,8 @@ export interface UsageRow {
   purpose: string | null;
   cost: number;
   seconds: number;
+  /** What the call used: seconds of audio, characters, or tokens (input/output/cached). */
+  units: Record<string, number>;
   sessionId: string | null;
 }
 
@@ -179,6 +181,7 @@ export function readAccountData(db: DatabaseSync | null, ref: AccountRef, extra:
     purpose: r.purpose,
     cost: r.cost,
     seconds: Number(json<{ seconds?: number }>(r.units, {}).seconds) || 0,
+    units: json<Record<string, number>>(r.units, {}),
     sessionId: r.session_id,
   }));
 

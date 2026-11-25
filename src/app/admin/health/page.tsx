@@ -1,12 +1,11 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { connection } from "next/server";
-import { ago, bytes, int, NotConnected, Panel, Rows, Shell, SOURCE, Tile, when } from "@/components/admin/ui";
-import { healthStats, isAdmin, loadDashboard, parseRange, rangeQuery, storage, STUCK_AFTER_MIN, timeZone, type Problem } from "@/lib/admin";
+import { Checks, healthSub, type Check } from "@/components/admin/health";
+import { TrendChart } from "@/components/admin/trend-chart";
+import { ago, bytes, int, Panel, Shell, Tile } from "@/components/admin/ui";
+import { adminContext, AZURE_FREE_MINUTES, costStats, healthStats, rangeQuery, serverInfo, storage, STUCK_AFTER_MIN } from "@/lib/admin";
 import { NEEDS } from "@/lib/admin/not-connected";
 
-/** Admin, health: what's working, what's failing, and the server. */
+/** Admin, health overview: a status board of everything that can break, and analysis jobs over time. */
 export default function AdminHealth(props: PageProps<"/admin/health">) {
   return (
     <Suspense fallback={<div className="screen" />}>
@@ -15,114 +14,107 @@ export default function AdminHealth(props: PageProps<"/admin/health">) {
   );
 }
 
+function duration(sec: number) {
+  if (sec < 3600) return `${Math.round(sec / 60)} min`;
+  if (sec < 172_800) return `${Math.round(sec / 3600)} h`;
+  return `${Math.round(sec / 86_400)} days`;
+}
+
 async function Page({ searchParams }: PageProps<"/admin/health">) {
-  await connection(); // per request: the page reads the clock and live data
-  if (!isAdmin()) notFound();
-  const now = new Date();
-  const tz = timeZone();
-  const range = parseRange(await searchParams, now, tz);
-  const { accounts } = await loadDashboard();
+  const { range, now, accounts, labels } = await adminContext(searchParams);
+  const q = rangeQuery(range);
   const h = healthStats(accounts, range, now);
   const s = storage(accounts);
-  const q = rangeQuery(range);
-  const problems = h.failed + h.stuck.length;
+  const srv = await serverInfo();
+  const c = costStats(accounts, range, now, 0, 0);
+  const diskPct = s.diskFree !== null && s.diskTotal ? Math.round((s.diskFree / s.diskTotal) * 100) : null;
+  const missing = srv.config.filter((x) => !x.ok);
+
+  const checks: Check[] = [
+    {
+      name: "Recording analysis",
+      state: h.successRate === null ? "ok" : h.successRate >= 95 ? "ok" : h.successRate >= 80 ? "warn" : "bad",
+      value: h.successRate === null ? "no recordings" : `${h.successRate}% of ${int(h.analysed + h.failed)}`,
+      detail: "Share of recordings in this period that finished analysis. Below 95% needs a look.",
+      href: `/admin/health/jobs?${q}`,
+    },
+    {
+      name: "Stuck jobs",
+      state: h.stuck.length ? "bad" : "ok",
+      value: int(h.stuck.length),
+      detail: `Recordings still processing after ${STUCK_AFTER_MIN} minutes, usually from a restart mid-analysis.`,
+      href: `/admin/health/jobs?${q}&status=processing`,
+    },
+    {
+      name: "Last successful analysis",
+      state: h.lastSuccess && now.getTime() - new Date(h.lastSuccess).getTime() < 3 * 86_400_000 ? "ok" : "warn",
+      value: ago(h.lastSuccess, now),
+      detail: "When a recording last finished analysis, across everyone.",
+    },
+    {
+      name: "Paid services",
+      state: missing.some((m) => m.name.includes("key")) ? "bad" : "ok",
+      value: missing.length ? `${missing.length} setting${missing.length === 1 ? "" : "s"} to check` : "keys set",
+      detail: "Whether the OpenAI and Azure keys and the sign-in password are configured.",
+      href: `/admin/health/server?${q}`,
+    },
+    {
+      name: "Azure free minutes",
+      state: c.month.azureMinutes >= AZURE_FREE_MINUTES ? "bad" : c.month.azureMinutes >= AZURE_FREE_MINUTES * 0.8 ? "warn" : "ok",
+      value: `${int(c.month.azureMinutes)} of ${AZURE_FREE_MINUTES}`,
+      detail: "Speech minutes used this month against the free tier. Past it, Azure bills by the hour.",
+      href: `/admin/cost?${q}`,
+    },
+    {
+      name: "Disk space",
+      state: diskPct === null ? "warn" : diskPct < 10 ? "bad" : diskPct < 20 ? "warn" : "ok",
+      value: s.diskFree === null ? "unknown" : `${bytes(s.diskFree)} free (${diskPct}%)`,
+      detail: "Free space where Talk keeps its data. Audio and caches grow with use.",
+      href: `/admin/health/server?${q}`,
+    },
+    {
+      name: "Desktop apps",
+      state: h.desktopTotal && !h.desktopRecent ? "warn" : "ok",
+      value: `${int(h.desktopRecent)} of ${int(h.desktopTotal)} checked in (24 h)`,
+      detail: "Desktop apps that reached the server in the last day.",
+      href: `/admin/health/desktop?${q}`,
+    },
+    { name: "Server process", state: "ok", value: `up ${duration(srv.processUptimeSec)}`, detail: "Time since the app last started (deploys restart it).", href: `/admin/health/server?${q}` },
+    { name: "Server errors", state: "off", value: "–", detail: NEEDS.serverErrors, needs: NEEDS.serverErrors },
+    { name: "Uptime", state: "off", value: "–", detail: NEEDS.uptime, needs: NEEDS.uptime },
+    { name: "Backups", state: "off", value: "–", detail: NEEDS.backups, needs: NEEDS.backups },
+    { name: "Alerts", state: "off", value: "–", detail: NEEDS.alerts, needs: NEEDS.alerts },
+  ];
+  const bad = checks.filter((x) => x.state === "bad").length;
+  const warn = checks.filter((x) => x.state === "warn").length;
 
   return (
-    <Shell range={range} active="/admin/health" path="/admin/health">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Tile label="Recordings analysed" value={int(h.analysed)} trend={h.trend.ok} range={range} />
-        <Tile
-          label="Success rate"
-          value={h.successRate === null ? "–" : `${h.successRate}%`}
-          tone={h.successRate === null ? undefined : h.successRate < 95 ? "bad" : "good"}
-          note={h.successRate === null ? undefined : h.successRate < 95 ? "below 95%" : "healthy"}
-        />
-        <Tile label="Failed" value={int(h.failed)} tone={h.failed ? "bad" : undefined} trend={h.trend.failed} range={range} />
-        <Tile label="Stuck right now" value={int(h.stuck.length)} tone={h.stuck.length ? "bad" : undefined} note={`over ${STUCK_AFTER_MIN} min`} />
+    <Shell range={range} active="/admin/health" path="/admin/health" sub={healthSub("/admin/health")}>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+        <Tile label="Status" value={bad ? "Problem" : warn ? "Check" : "OK"} tone={bad ? "bad" : warn ? undefined : "good"} note={`${bad} problems, ${warn} to check`} />
+        <Tile label="Analysed" value={int(h.analysed)} />
+        <Tile label="Failed" value={int(h.failed)} tone={h.failed ? "bad" : undefined} href={`/admin/health/errors?${q}`} />
+        <Tile label="Stuck right now" value={int(h.stuck.length)} tone={h.stuck.length ? "bad" : undefined} href={`/admin/health/jobs?${q}&status=processing`} />
         <Tile label="Average analysis time" needs={NEEDS.processingTime} />
         <Tile label="Server errors" needs={NEEDS.serverErrors} />
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-3 lg:gap-10">
-        <Panel
-          title="Working"
-          aside={problems ? `${int(problems)} problem${problems === 1 ? "" : "s"}` : "all clear"}
-          hint="Last successful analysis is across all time. Desktop apps count as checked in if they reached the server in the last 24 hours."
-        >
-          <Rows
-            rows={[
-              { k: "Last successful analysis", v: ago(h.lastSuccess, now) },
-              { k: "Desktop apps checked in (24 h)", v: `${int(h.desktopRecent)} of ${int(h.desktopTotal)}` },
-              { k: "Waiting for 'which voice is yours'", v: int(h.waiting) },
-              { k: "Uptime", v: "", needs: NEEDS.uptime },
-              { k: "Alerts to your phone", v: "", needs: NEEDS.alerts },
-            ]}
-          />
-        </Panel>
+      <Panel title="Status board" aside="right now">
+        <Checks checks={checks} />
+      </Panel>
 
-        <Panel title="Failing" aside="errors grouped by kind" hint="Failed recordings in this period, grouped by the start of their error message. The list below has each one, with who it happened to.">
-          {h.errorGroups.length === 0 ? (
-            <p className="text-[14px] text-muted">No recording failed in this period.</p>
-          ) : (
-            <Rows rows={h.errorGroups.slice(0, 6).map((g) => ({ k: g.message, v: int(g.count) }))} />
-          )}
-          <Rows
-            rows={[
-              { k: "Failed sign-ins", v: "", needs: NEEDS.failedSignIns },
-              { k: "Server errors", v: "", needs: NEEDS.serverErrors },
-            ]}
-          />
-        </Panel>
-
-        <Panel title="Server" hint="Databases are every account's talk.db added up. All data includes audio clips, the cache and the voice model.">
-          <Rows
-            rows={[
-              { k: "Databases", v: bytes(s.databases) },
-              { k: "All data", v: bytes(s.dataDir) },
-              { k: "Disk free", v: s.diskFree === null ? "–" : `${bytes(s.diskFree)} of ${bytes(s.diskTotal ?? 0)}` },
-              { k: "Last backup", v: "", needs: NEEDS.backups },
-            ]}
-          />
-        </Panel>
-      </div>
-
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
-        <Panel title="Stuck right now" aside="any time" hint={`Processing for more than ${STUCK_AFTER_MIN} minutes, usually because the server restarted mid-analysis. They can be retried from the recording's page.`}>
-          <Problems items={h.stuck} tone="warn" now={now} tz={tz} q={q} empty="Nothing is stuck." />
-        </Panel>
-        <Panel title="Failed recordings" aside="in this period">
-          <Problems items={h.failures.slice(0, 12)} tone="bad" now={now} tz={tz} q={q} empty="No recording failed in this period." />
-          {h.failures.length > 12 && <p className="text-[13px] text-muted">And {h.failures.length - 12} more.</p>}
-        </Panel>
-      </div>
-
-      <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-        Analysis time, server errors, uptime and backups fill in once the app records them. <NotConnected needs={NEEDS.serverErrors} />
-      </p>
+      <Panel title="Analysis jobs" aside={`per ${range.step}`} hint="Every recording goes through analysis once. Finished ones succeeded; failed ones show their error under Errors and logs.">
+        <TrendChart
+          labels={labels}
+          series={[
+            { key: "ok", label: "Finished", color: "var(--good)", values: h.trend.ok },
+            { key: "failed", label: "Failed", color: "var(--bad)", values: h.trend.failed },
+          ]}
+          stacked
+          height={200}
+          empty="No recordings in this period"
+        />
+      </Panel>
     </Shell>
-  );
-}
-
-function Problems({ items, tone, now, tz, q, empty }: { items: Problem[]; tone: "bad" | "warn"; now: Date; tz: string; q: string; empty: string }) {
-  if (!items.length) return <p className="text-[14px] text-muted">{empty}</p>;
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {items.map((p) => (
-        <li key={`${p.accountId}:${p.id}`} className={`rounded-[6px] px-3 py-2 text-[14px] ${tone === "bad" ? "bg-bad-soft" : "bg-warn-soft"}`}>
-          <div className="flex justify-between gap-3">
-            <span className="min-w-0 truncate">
-              {p.topic ?? SOURCE[p.source]?.label ?? p.source}
-              <Link href={`/admin/people/${encodeURIComponent(p.accountId)}?${q}`} className="ml-2 text-[13px] text-muted underline underline-offset-2">
-                {p.email}
-              </Link>
-            </span>
-            <span className="shrink-0 text-muted" title={when(p.at, tz)}>
-              {ago(p.at, now)}
-            </span>
-          </div>
-          {p.error && <p className={`mt-0.5 line-clamp-2 text-[13px] ${tone === "bad" ? "text-bad" : "text-warn"}`}>{p.error}</p>}
-        </li>
-      ))}
-    </ul>
   );
 }

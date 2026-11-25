@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Breakdown } from "@/components/admin/charts";
 import { ACTIVITY, ago, int, NotConnected, Panel, Rows, SERVICE, Shell, SOURCE, StatusPill, Tile, usd, when } from "@/components/admin/ui";
-import { bucketIndex, isAdmin, loadDashboard, parseRange, personRow, rangeQuery, timeline, timeZone, type SessionRow, type TimelineItem } from "@/lib/admin";
+import { TrendChart } from "@/components/admin/trend-chart";
+import { adminContext, bucketIndex, personRow, rangeQuery, timeline, timeZone, type SessionRow, type TimelineItem } from "@/lib/admin";
 import { NEEDS } from "@/lib/admin/not-connected";
 
 /** Admin, one person: everything they did in the period, their recordings, path, goals, cost and problems. */
@@ -17,13 +17,9 @@ export default function AdminPerson(props: PageProps<"/admin/people/[id]">) {
 }
 
 async function Page({ params, searchParams }: PageProps<"/admin/people/[id]">) {
-  await connection(); // per request: the page reads the clock and live data
-  if (!isAdmin()) notFound();
   const { id } = await params;
-  const now = new Date();
+  const { range, now, accounts, multiUser, labels } = await adminContext(searchParams);
   const tz = timeZone();
-  const range = parseRange(await searchParams, now, tz);
-  const { accounts, multiUser } = await loadDashboard();
   const a = accounts.find((x) => x.id === decodeURIComponent(id));
   if (!a) notFound();
   const row = personRow(a, range, now);
@@ -37,11 +33,17 @@ async function Page({ params, searchParams }: PageProps<"/admin/people/[id]">) {
   for (const u of usage) byService.set(u.service, (byService.get(u.service) ?? 0) + u.cost);
   const byActivity = new Map<string, number>();
   for (const u of usage) byActivity.set(u.activity, (byActivity.get(u.activity) ?? 0) + u.cost);
-  const daily = range.buckets.map(() => 0);
-  for (const t of [...a.sessions.map((s) => s.at), ...a.attempts.map((x) => x.at), ...a.drills.map((x) => x.at)]) {
-    const i = bucketIndex(range.buckets, new Date(t).getTime());
-    if (i >= 0) daily[i]++;
-  }
+  const per = (times: string[]) => {
+    const out = range.buckets.map(() => 0);
+    for (const t of times) {
+      const i = bucketIndex(range.buckets, new Date(t).getTime());
+      if (i >= 0) out[i]++;
+    }
+    return out;
+  };
+  const recTrend = per(a.sessions.map((s) => s.at));
+  const tryTrend = per([...a.attempts.map((x) => x.at), ...a.drills.map((x) => x.at)]);
+  const stepTrend = per(a.steps.map((x) => x.at));
   const items = timeline(a, range);
   const isOwner = a.role === "owner";
   const path = `/admin/people/${encodeURIComponent(a.id)}`;
@@ -62,8 +64,8 @@ async function Page({ params, searchParams }: PageProps<"/admin/people/[id]">) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Tile label="Things done" value={int(daily.reduce((x, y) => x + y, 0))} trend={daily} range={range} />
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+        <Tile label="Last activity" value={ago(row.lastActivity, now)} />
         <Tile label="Minutes of speech" value={int(row.minutes)} />
         <Tile label="Recordings" value={int(row.recordings)} />
         <Tile label="Practice tries" value={int(row.practice)} />
@@ -71,7 +73,20 @@ async function Page({ params, searchParams }: PageProps<"/admin/people/[id]">) {
         <Tile label="Sign-ins" needs={NEEDS.signIns} />
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-10">
+      <Panel title="What they did" aside={`per ${range.step}`}>
+        <TrendChart
+          labels={labels}
+          series={[
+            { key: "rec", label: "Recordings", color: "var(--ink)", values: recTrend },
+            { key: "tries", label: "Practice tries", color: "var(--olive)", values: tryTrend },
+            { key: "steps", label: "Steps finished", color: "var(--warn)", values: stepTrend },
+          ]}
+          height={200}
+          empty="Nothing in this period"
+        />
+      </Panel>
+
+      <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Recordings" aside="in this period" hint="Score is the average of the recording's skill scores, out of 100. Open a transcript to read what they said.">
           {sessions.length === 0 ? (
             <p className="text-[14px] text-muted">No recordings in this period.</p>
@@ -176,7 +191,7 @@ function RecordingRow({ s, tz, isOwner }: { s: SessionRow; tz: string; isOwner: 
             <span className="block text-[12px] text-muted">{when(s.at, tz)}</span>
           </span>
         </summary>
-        <div className="mt-2 flex flex-col gap-2 rounded-[6px] bg-tint p-3 text-[14px]">
+        <div className="mt-2 flex flex-col gap-2 bg-tint p-3 text-[14px]">
           {s.error && <p className="text-bad">{s.error}</p>}
           {s.summary && <p>{s.summary}</p>}
           {s.transcript ? <p className="max-h-[220px] overflow-y-auto leading-relaxed text-muted">{s.transcript}</p> : !s.error && <p className="text-muted">No transcript.</p>}

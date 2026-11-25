@@ -1,10 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { connection } from "next/server";
-import { Bars, Breakdown } from "@/components/admin/charts";
+import { Breakdown } from "@/components/admin/charts";
+import { TrendChart } from "@/components/admin/trend-chart";
 import { ACTIVITY, ago, int, Panel, Rows, SERVICE, Shell, Tile, usd, usdFine } from "@/components/admin/ui";
-import { AZURE_FREE_MINUTES, costStats, isAdmin, loadDashboard, parseRange, peopleStats, rangeQuery, timeZone, usageStats } from "@/lib/admin";
+import { adminContext, AZURE_FREE_MINUTES, costStats, peopleStats, rangeQuery, usageStats } from "@/lib/admin";
 import { NEEDS } from "@/lib/admin/not-connected";
 
 /** Admin, cost: what Talk spent in the period, split by service, by activity and by person, plus this month's budget. */
@@ -20,11 +19,7 @@ export default function AdminCost(props: PageProps<"/admin/cost">) {
 const TARGET_PER_MINUTE = 0.045;
 
 async function Page({ searchParams }: PageProps<"/admin/cost">) {
-  await connection(); // per request: the page reads the clock and live data
-  if (!isAdmin()) notFound();
-  const now = new Date();
-  const range = parseRange(await searchParams, now, timeZone());
-  const { accounts, multiUser, invites } = await loadDashboard();
+  const { range, now, accounts, multiUser, invites, labels } = await adminContext(searchParams);
   const active = peopleStats(accounts, range, now, multiUser, invites).didSomething.count;
   const u = usageStats(accounts, range, active);
   const c = costStats(accounts, range, now, u.speechMinutes.recordings + u.speechMinutes.practice, active);
@@ -33,15 +28,8 @@ async function Page({ searchParams }: PageProps<"/admin/cost">) {
 
   return (
     <Shell range={range} active="/admin/cost" path="/admin/cost">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Tile
-          label="Spent in this period"
-          value={usd(c.total)}
-          note="estimated"
-          trend={range.buckets.map((_, i) => Object.values(c.trendByService).reduce((n, v) => n + v[i], 0))}
-          range={range}
-          format={usdFine}
-        />
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+        <Tile label="Spent in this period" value={usd(c.total)} note="estimated" />
         <Tile
           label="Per speaking minute"
           value={c.perSpeakingMinute === null ? "–" : usdFine(c.perSpeakingMinute)}
@@ -59,16 +47,17 @@ async function Page({ searchParams }: PageProps<"/admin/cost">) {
         aside={`by ${range.step}, split by service`}
         hint="Every paid call (AI, speech recognition, example voices) is logged with what it used and priced from public price lists, so the real bill should be within about 30%. Answers from the cache are free and not counted."
       >
-        <Bars
-          buckets={range.buckets}
+        <TrendChart
+          labels={labels}
+          unit="usd"
+          stacked
           series={Object.entries(c.trendByService).map(([key, values]) => ({ key, label: SERVICE[key]?.label ?? key, color: SERVICE[key]?.color ?? "var(--rule)", values }))}
-          format={usdFine}
           empty="No paid calls in this period"
-          height={120}
+          height={260}
         />
       </Panel>
 
-      <div className="grid gap-8 lg:grid-cols-3 lg:gap-10">
+      <div className="grid gap-10 lg:grid-cols-3">
         <Panel title="By service">
           <Breakdown
             rows={c.byService.map((s) => ({ key: s.key, label: SERVICE[s.key]?.label ?? s.key, value: s.cost, note: `${int(s.calls)} calls`, color: SERVICE[s.key]?.color }))}
@@ -88,7 +77,7 @@ async function Page({ searchParams }: PageProps<"/admin/cost">) {
         </Panel>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
+      <div className="grid gap-10 lg:grid-cols-2">
         <Panel title="This month's budget" aside={c.month.label} hint="Always the current calendar month, whatever the filter says. The forecast assumes the rest of the month goes like the days so far.">
           <Rows
             rows={[
@@ -104,8 +93,8 @@ async function Page({ searchParams }: PageProps<"/admin/cost">) {
                 {int(c.month.azureMinutes)} of {AZURE_FREE_MINUTES}
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-tint" role="progressbar" aria-valuenow={Math.round(azurePct)} aria-valuemin={0} aria-valuemax={100}>
-              <div className={`h-full rounded-full ${azurePct >= 80 ? "bg-bad" : "bg-olive"}`} style={{ width: `${azurePct}%` }} />
+            <div className="h-2 overflow-hidden bg-tint" role="progressbar" aria-valuenow={Math.round(azurePct)} aria-valuemin={0} aria-valuemax={100}>
+              <div className={`h-full ${azurePct >= 80 ? "bg-bad" : "bg-olive"}`} style={{ width: `${azurePct}%` }} />
             </div>
           </div>
         </Panel>

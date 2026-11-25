@@ -141,9 +141,9 @@ describe("usage, cost and health", () => {
       session(ago(2), "meeting", { status: "processing", score: null }),
     ],
     usage: [
-      { at: ago(3), activity: "analysis", service: "azure-pronunciation", purpose: null, cost: 0.2, seconds: 600, sessionId: "x" },
-      { at: ago(3), activity: "analysis", service: "llm", purpose: null, cost: 0.05, seconds: 0, sessionId: "x" },
-      { at: ago(50 * DAY), activity: "analysis", service: "llm", purpose: null, cost: 5, seconds: 0, sessionId: null },
+      { at: ago(3), activity: "analysis", service: "azure-pronunciation", purpose: null, cost: 0.2, seconds: 600, units: { seconds: 600 }, sessionId: "x" },
+      { at: ago(3), activity: "analysis", service: "llm", purpose: null, cost: 0.05, seconds: 0, units: {}, sessionId: "x" },
+      { at: ago(50 * DAY), activity: "analysis", service: "llm", purpose: null, cost: 5, seconds: 0, units: {}, sessionId: null },
     ],
     steps: [
       { at: ago(4), chapterId: "c", stepIndex: 0 },

@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { ago, int, Shell, STATUS, StatusPill, usd, when } from "@/components/admin/ui";
-import { isAdmin, loadDashboard, parseRange, personRow, rangeQuery, sortPeople, timeZone, type SortKey } from "@/lib/admin";
+import { adminContext, personRow, rangeQuery, sortPeople, timeZone, type SortKey } from "@/lib/admin";
 
 /** Admin, everyone: one row per account, searchable and sortable, each opening a detail page. */
 export default function AdminPeople(props: PageProps<"/admin/people">) {
@@ -24,17 +22,12 @@ const COLUMNS: { key: SortKey; label: string; right?: boolean }[] = [
 ];
 
 async function Page({ searchParams }: PageProps<"/admin/people">) {
-  await connection(); // per request: the page reads the clock and live data
-  if (!isAdmin()) notFound();
-  const now = new Date();
+  const { params, range, now, accounts, multiUser } = await adminContext(searchParams);
   const tz = timeZone();
-  const params = await searchParams;
-  const range = parseRange(params, now, tz);
   const one = (k: string) => (Array.isArray(params[k]) ? params[k][0] : params[k]) ?? "";
   const sort = (one("sort") || "last") as SortKey;
   const q = one("q");
   const status = one("status");
-  const { accounts, multiUser } = await loadDashboard();
   const all = accounts.map((a) => personRow(a, range, now));
   const rows = sortPeople(all, sort, q).filter((r) => !status || r.status === status);
   const base = `/admin/people?${rangeQuery(range)}`;
@@ -58,20 +51,20 @@ async function Page({ searchParams }: PageProps<"/admin/people">) {
               defaultValue={q}
               placeholder="Search by email"
               aria-label="Search by email"
-              className="min-w-[220px] flex-1 rounded-full bg-tint px-4 py-2 text-[15px] sm:max-w-[340px]"
+              className="min-w-[220px] flex-1 border border-line bg-paper px-3 py-2 text-[15px] sm:max-w-[340px]"
             />
-            <button className="rounded-full bg-ink px-4 py-2 text-[14px] font-medium text-white">Search</button>
+            <button className="border border-ink bg-ink px-4 py-2 text-[14px] font-medium text-white">Search</button>
           </form>
           <p className="text-[13px] text-muted">
             {int(rows.length)} of {int(all.length)} {multiUser ? "accounts" : "account (accounts aren't switched on yet)"}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[13px]">
-          <Link href={link({ status: "" })} className={`rounded-full px-3 py-1 ${!status ? "bg-ink text-white" : "bg-tint"}`}>
+        <div className="flex flex-wrap gap-1 text-[13px]">
+          <Link href={link({ status: "" })} className={`border px-3 py-1 ${!status ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
             Everyone
           </Link>
           {Object.entries(STATUS).map(([k, s]) => (
-            <Link key={k} href={link({ status: k })} className={`rounded-full px-3 py-1 ${status === k ? "bg-ink text-white" : "bg-tint"}`}>
+            <Link key={k} href={link({ status: k })} className={`border px-3 py-1 ${status === k ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
               {s.label} ({all.filter((r) => r.status === k).length})
             </Link>
           ))}
@@ -79,7 +72,7 @@ async function Page({ searchParams }: PageProps<"/admin/people">) {
         <p className="text-[13px] text-muted">Minutes, practice and cost count the selected period. Status is as of today: active means something done in the last 7 days.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[14px]">
-            <thead className="text-muted">
+            <thead className="border-b border-ink text-muted">
               <tr>
                 {COLUMNS.map((c) => (
                   <th key={c.key} className={`py-1.5 pr-3 font-normal ${c.right ? "text-right" : ""}`}>

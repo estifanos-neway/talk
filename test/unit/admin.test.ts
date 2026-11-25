@@ -1,113 +1,222 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { adminSnapshot, listUserIds, SOLO_USER } from "../../src/lib/admin/queries";
+import { readAccountData, readAccounts, type AccountData } from "../../src/lib/admin/data";
+import { costStats, errorKind, healthStats, peopleStats, personRow, personStatus, sortPeople, timeline, usageStats } from "../../src/lib/admin/metrics";
+import { bucketIndex, dayStart, localDay, parseRange, rangeQuery } from "../../src/lib/admin/range";
 
-const NOW = new Date("2026-11-24T12:00:00.000Z");
+const TZ = "Africa/Addis_Ababa"; // UTC+3, no daylight saving
+const NOW = new Date("2026-11-25T08:00:00.000Z"); // 11:00 in Addis
 const ago = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
+const DAY = 24;
 
-/** The tables the dashboard reads, as db.ts creates them; `users` adds a user_id column and a users table. */
-function makeDb(users = false) {
-  const db = new DatabaseSync(":memory:");
-  const uid = users ? ", user_id TEXT" : "";
-  db.exec(`
-    CREATE TABLE sessions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, source TEXT NOT NULL, topic TEXT, status TEXT NOT NULL,
-      error TEXT, duration_sec REAL, report TEXT, pending TEXT${uid});
-    CREATE TABLE usage_events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, activity TEXT NOT NULL, service TEXT NOT NULL,
-      purpose TEXT, units TEXT NOT NULL, cost REAL NOT NULL, session_id TEXT${uid});
-    CREATE TABLE drills (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, session_id TEXT, lesson_index INTEGER, text TEXT NOT NULL,
-      score REAL NOT NULL, result TEXT NOT NULL${uid});
-    CREATE TABLE chapter_attempts (id TEXT PRIMARY KEY, chapter_id TEXT NOT NULL, step_index INTEGER NOT NULL, skill TEXT NOT NULL,
-      at TEXT NOT NULL, ok INTEGER NOT NULL, kept INTEGER NOT NULL DEFAULT 0, seconds REAL NOT NULL, opportunities REAL, errors REAL,
-      score REAL, result TEXT NOT NULL, speech TEXT, report TEXT${uid});
-    CREATE TABLE step_progress (chapter_id TEXT NOT NULL, step_index INTEGER NOT NULL, status TEXT NOT NULL, result TEXT, updated_at TEXT NOT NULL${uid});
-    CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  `);
-  if (users) db.exec("CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT)");
-  return db;
-}
-
-function seed(db: DatabaseSync, user?: string) {
-  const u = user ? [user] : [];
-  const col = user ? ", user_id" : "";
-  const q = user ? ", ?" : "";
-  const p = user ?? "x";
-  db.prepare(`INSERT INTO sessions (id, created_at, source, status, duration_sec${col}) VALUES (?, ?, 'meeting', 'done', 600${q})`).run(`${p}-s1`, ago(2), ...u);
-  db.prepare(`INSERT INTO sessions (id, created_at, source, status, error${col}) VALUES (?, ?, 'dictation', 'failed', 'Azure timed out'${q})`).run(`${p}-s2`, ago(5), ...u);
-  db.prepare(`INSERT INTO sessions (id, created_at, source, status${col}) VALUES (?, ?, 'practice', 'processing'${q})`).run(`${p}-s3`, ago(1), ...u);
-  db.prepare(`INSERT INTO sessions (id, created_at, source, status${col}) VALUES (?, ?, 'practice', 'done'${q})`).run(`${p}-old`, ago(24 * 40), ...u);
-  const ev = db.prepare(`INSERT INTO usage_events (at, activity, service, units, cost, session_id${col}) VALUES (?, ?, ?, ?, ?, ?${q})`);
-  ev.run(ago(2), "analysis", "azure-pronunciation", JSON.stringify({ seconds: 600 }), 0.2, `${p}-s1`, ...u);
-  ev.run(ago(2), "analysis", "llm", JSON.stringify({ input: 5000, output: 3000 }), 0.04, `${p}-s1`, ...u);
-  ev.run(ago(30), "exercises", "llm", JSON.stringify({ input: 2000, output: 1000 }), 0.015, null, ...u);
-  ev.run(ago(24 * 45), "analysis", "llm", JSON.stringify({ input: 1, output: 1 }), 9, null, ...u); // outside every window
-  db.prepare(`INSERT INTO chapter_attempts (id, chapter_id, step_index, skill, at, ok, kept, seconds, result${col}) VALUES (?, 'c1', 0, 'grammar', ?, 1, 1, 12, '{}'${q})`).run(
-    `${p}-a1`,
-    ago(3),
-    ...u,
-  );
-  db.prepare(`INSERT INTO drills (id, created_at, text, score, result${col}) VALUES (?, ?, 'hello', 80, '{}'${q})`).run(`${p}-d1`, ago(4), ...u);
-}
-
-describe("admin snapshot, one user", () => {
-  const db = makeDb();
-  seed(db);
-  db.prepare("INSERT INTO app_state (key, value) VALUES ('desktop_last_seen', ?)").run(ago(1));
-  // A recording stuck in processing for an hour.
-  db.prepare("INSERT INTO sessions (id, created_at, source, status) VALUES ('stuck', ?, 'meeting', 'processing')").run(ago(1));
-  const s = adminSnapshot(db, NOW);
-
-  it("treats everything as one user", () => {
-    expect(listUserIds(db)).toEqual([{ id: SOLO_USER, name: "You" }]);
-    expect(s.multiUser).toBe(false);
-    expect(s.users).toHaveLength(1);
-    expect(s.users[0].recordings).toBe(2);
-    expect(s.users[0].spend).toBeCloseTo(9.255);
+describe("date filter", () => {
+  it("uses local days", () => {
+    expect(localDay(new Date("2026-11-24T22:30:00Z"), TZ)).toBe("2026-11-25");
+    expect(dayStart("2026-11-25", TZ).toISOString()).toBe("2026-11-24T21:00:00.000Z");
   });
 
-  it("adds up the tiles over the right windows", () => {
-    expect(s.tiles.recordings7d).toBe(4);
-    expect(s.tiles.practice7d).toBe(2);
-    expect(s.tiles.spendMonth).toBeCloseTo(0.255);
-    expect(s.tiles.problems7d).toBe(1 + 2); // one failed, two stuck (s3 and 'stuck' are both an hour old)
+  it("reads presets", () => {
+    const y = parseRange({ range: "yesterday" }, NOW, TZ);
+    expect([y.fromDay, y.toDay, y.step, y.buckets.length]).toEqual(["2026-11-24", "2026-11-24", "hour", 24]);
+    const w = parseRange({ range: "7d" }, NOW, TZ);
+    expect([w.fromDay, w.toDay, w.step, w.buckets.length]).toEqual(["2026-11-19", "2026-11-25", "day", 7]);
+    const m6 = parseRange({ range: "6m" }, NOW, TZ);
+    expect(m6.fromDay).toBe("2026-05-26");
+    expect(m6.step).toBe("week");
+    expect(parseRange({}, NOW, TZ).key).toBe("30d");
   });
 
-  it("breaks down spend", () => {
-    expect(s.spend.days).toHaveLength(30);
-    expect(s.spend.days.at(-1)!.day).toBe("2026-11-24");
-    expect(s.spend.total30d).toBeCloseTo(0.255);
-    expect(s.spend.byService[0]).toMatchObject({ key: "azure-pronunciation", calls: 1 });
-    expect(s.spend.perRecording).toBeCloseTo(0.24);
-    expect(s.spend.azureMinutesMonth).toBe(10);
-    expect(s.spend.topCalls[0].cost).toBe(0.2);
+  it("reads a custom range and a single day, in either order", () => {
+    const c = parseRange({ range: "custom", from: "2026-11-10", to: "2026-11-01" }, NOW, TZ);
+    expect([c.fromDay, c.toDay, c.buckets.length]).toEqual(["2026-11-01", "2026-11-10", 10]);
+    expect(rangeQuery(c)).toBe("range=custom&from=2026-11-01&to=2026-11-10");
+    const d = parseRange({ range: "day", day: "2026-11-03" }, NOW, TZ);
+    expect([d.key, d.from.toISOString(), d.to.toISOString()]).toEqual(["day", "2026-11-02T21:00:00.000Z", "2026-11-03T21:00:00.000Z"]);
+    expect(parseRange({ range: "day", day: "nonsense" }, NOW, TZ).key).toBe("30d");
   });
 
-  it("reports health", () => {
-    expect(s.health.failed[0]).toMatchObject({ error: "Azure timed out" });
-    expect(s.health.stuck.map((x) => x.id).sort()).toEqual(["stuck", "x-s3"]);
-    expect(s.health.desktopLastSeen).toBe(ago(1));
-    expect(s.activity.minutes7d).toBe(10);
-    expect(s.activity.kept7d).toBe(1);
+  it("finds the step an instant falls in", () => {
+    const w = parseRange({ range: "7d" }, NOW, TZ);
+    expect(bucketIndex(w.buckets, NOW.getTime())).toBe(6);
+    expect(bucketIndex(w.buckets, new Date("2026-11-18T22:00:00Z").getTime())).toBe(0);
+    expect(bucketIndex(w.buckets, new Date("2026-11-18T20:59:00Z").getTime())).toBe(-1);
   });
 });
 
-describe("admin snapshot, many users", () => {
-  const db = makeDb(true);
-  db.exec("INSERT INTO users (id, email) VALUES ('u1', 'a@example.com'), ('u2', 'b@example.com'), ('u3', 'quiet@example.com')");
-  seed(db, "u1");
-  seed(db, "u2");
+function account(id: string, over: Partial<AccountData> = {}): AccountData {
+  return {
+    id,
+    email: `${id}@example.com`,
+    role: "member",
+    joinedAt: null,
+    sessions: [],
+    usage: [],
+    attempts: [],
+    drills: [],
+    steps: [],
+    lessonsDone: [],
+    moments: [],
+    desktopLastSeen: null,
+    desktopKeys: [],
+    goals: [],
+    path: [],
+    dbBytes: 0,
+    ...over,
+  };
+}
 
-  it("lists every user, including ones with no activity", () => {
-    const s = adminSnapshot(db, NOW);
-    expect(s.multiUser).toBe(true);
-    expect(s.users.map((u) => u.name).sort()).toEqual(["a@example.com", "b@example.com", "quiet@example.com"]);
-    expect(s.users.find((u) => u.id === "u3")).toMatchObject({ recordings: 0, spend: 0, lastSeen: null });
-    expect(s.tiles.recordings7d).toBe(6);
+const session = (at: string, source = "meeting", extra: Partial<AccountData["sessions"][number]> = {}) => ({
+  id: `s-${at}-${source}`,
+  at,
+  source,
+  topic: null,
+  status: "done",
+  error: null,
+  durationSec: 600,
+  score: 70,
+  transcript: "hello",
+  summary: null,
+  ...extra,
+});
+
+describe("people stats", () => {
+  const week = parseRange({ range: "7d" }, NOW, TZ);
+  const accounts = [
+    // Joined 3 days ago, recorded and practised.
+    account("new", {
+      joinedAt: ago(3 * DAY),
+      sessions: [session(ago(3 * DAY - 1))],
+      attempts: [{ at: ago(2 * DAY), chapterId: "c", stepIndex: 0, kept: true, seconds: 30, score: null }],
+    }),
+    // Joined long ago, came back today with dictation.
+    account("old", { joinedAt: ago(40 * DAY), sessions: [session(ago(40 * DAY)), session(ago(2), "dictation")] }),
+    // Joined 20 days ago, last seen 16 days ago.
+    account("quiet", { joinedAt: ago(20 * DAY), sessions: [session(ago(16 * DAY))], desktopKeys: [{ label: "Mac", createdAt: ago(20 * DAY), lastUsedAt: ago(16 * DAY) }] }),
+    // Joined yesterday, did nothing.
+    account("idle", { joinedAt: ago(DAY) }),
+  ];
+  const p = peopleStats(accounts, week, NOW, true, [{ createdAt: ago(4 * DAY), usedAt: ago(3 * DAY) }]);
+
+  it("counts people in the period", () => {
+    expect(p.signedUp!.count).toBe(2);
+    expect(p.didSomething.count).toBe(2);
+    expect(p.practised.count).toBe(1);
+    expect(p.recordedMeeting.count).toBe(1);
+    expect(p.dictation.count).toBe(1);
+    expect([p.newPeople, p.returning]).toEqual([1, 1]);
+    expect(p.invites).toEqual({ made: 1, used: 1 });
+    expect(p.desktopSetUp).toBe(1);
   });
 
-  it("filters to one user", () => {
-    const s = adminSnapshot(db, NOW, "u1");
-    expect(s.users).toHaveLength(1);
-    expect(s.tiles.recordings7d).toBe(3);
-    expect(s.spend.total30d).toBeCloseTo(0.255);
+  it("spreads counts over the steps", () => {
+    expect(p.signedUp!.trend.reduce((a, b) => a + b, 0)).toBe(2);
+    expect(p.didSomething.trend).toHaveLength(7);
+  });
+
+  it("finds who went quiet", () => {
+    expect(p.goneQuiet).toEqual({ 7: 1, 14: 1, 30: 0 });
+    expect(p.neverStarted).toBe(1);
+  });
+
+  it("follows new people through the funnel", () => {
+    expect(p.funnel).toEqual({ joined: 2, recorded: 1, practised: 1, cameBack: 0 });
+  });
+
+  it("works for one owner before accounts", () => {
+    const solo = peopleStats([account("owner", { sessions: [session(ago(5))] })], week, NOW, false, []);
+    expect(solo.signedUp).toBeNull();
+    expect(solo.invites).toBeNull();
+    expect(solo.didSomething.count).toBe(1);
+  });
+});
+
+describe("usage, cost and health", () => {
+  const month = parseRange({ range: "30d" }, NOW, TZ);
+  const a = account("a", {
+    sessions: [
+      session(ago(30 * DAY + 1), "meeting", { score: 60 }),
+      session(ago(14 * DAY), "meeting", { score: 70 }),
+      session(ago(3), "practice", { durationSec: 120 }),
+      session(ago(5), "meeting", { status: "failed", error: "Azure Speech refused the audio: 401", score: null }),
+      session(ago(2), "meeting", { status: "processing", score: null }),
+    ],
+    usage: [
+      { at: ago(3), activity: "analysis", service: "azure-pronunciation", purpose: null, cost: 0.2, seconds: 600, sessionId: "x" },
+      { at: ago(3), activity: "analysis", service: "llm", purpose: null, cost: 0.05, seconds: 0, sessionId: "x" },
+      { at: ago(50 * DAY), activity: "analysis", service: "llm", purpose: null, cost: 5, seconds: 0, sessionId: null },
+    ],
+    steps: [
+      { at: ago(4), chapterId: "c", stepIndex: 0 },
+      { at: ago(3), chapterId: "c", stepIndex: 1 },
+    ],
+  });
+
+  it("measures usage and score change", () => {
+    const u = usageStats([a], month, 1);
+    expect(u.recordings.count).toBe(4);
+    expect(u.speechMinutes.recordings).toBeCloseTo((600 + 120 + 600 + 600) / 60);
+    expect(u.stepReach).toEqual([1, 1]);
+    expect(u.scoreChange).toEqual({ people: 1, after2: 10, after4: null });
+    expect(u.heatmap.flat().reduce((x, y) => x + y, 0)).toBe(4);
+  });
+
+  it("splits cost and forecasts the month", () => {
+    const c = costStats([a], month, NOW, 10, 1);
+    expect(c.total).toBeCloseTo(0.25);
+    expect(c.byService.map((s) => s.key)).toEqual(["azure-pronunciation", "llm"]);
+    expect(c.perSpeakingMinute).toBeCloseTo(0.025);
+    expect(c.byPerson[0]).toMatchObject({ id: "a" });
+    expect(c.month.azureMinutes).toBe(10);
+    expect(c.month.forecast).toBeCloseTo((0.25 / 25) * 30);
+  });
+
+  it("reports health", () => {
+    const h = healthStats([a], month, NOW);
+    expect([h.analysed, h.failed, h.successRate]).toEqual([2, 1, 67]);
+    expect(h.stuck).toHaveLength(1);
+    expect(h.errorGroups).toEqual([{ message: "Azure Speech refused the audio", count: 1 }]);
+    expect(errorKind("Timed out after 30000 ms")).toBe("Timed out after N ms");
+  });
+
+  it("lists, sorts and details people", () => {
+    const rows = [personRow(a, month, NOW), personRow(account("b", { joinedAt: ago(DAY) }), month, NOW)];
+    expect(rows[0]).toMatchObject({ status: "active", recordings: 4 });
+    expect(rows[1].status).toBe("never");
+    expect(sortPeople(rows, "cost", "").map((r) => r.id)).toEqual(["a", "b"]);
+    expect(sortPeople(rows, "last", "b@").map((r) => r.id)).toEqual(["b"]);
+    expect(personStatus(NOW.getTime() - 20 * 86_400_000, NOW)).toBe("quiet14");
+    expect(timeline(a, month)[0].kind).toBe("recording");
+  });
+});
+
+describe("reading databases", () => {
+  it("reads one owner, or every account from accounts.db", () => {
+    expect(readAccounts(null, "/data").accounts).toEqual([{ id: "owner", email: "You (owner)", role: "owner", joinedAt: null, dataDir: "/data" }]);
+    const acc = new DatabaseSync(":memory:");
+    acc.exec(`CREATE TABLE users (id TEXT, email TEXT, password_hash TEXT, role TEXT, data_dir TEXT, created_at TEXT);
+      INSERT INTO users VALUES ('u1', 'a@x.com', 'h', 'owner', '.', '2026-11-01T00:00:00Z'), ('u2', 'b@x.com', 'h', 'member', 'users/u2', '2026-11-20T00:00:00Z');
+      CREATE TABLE invites (code TEXT, created_by TEXT, created_at TEXT, used_by TEXT, used_at TEXT);`);
+    const r = readAccounts(acc, "/data");
+    expect(r.multiUser).toBe(true);
+    expect(r.accounts.map((x) => [x.email, x.dataDir])).toEqual([
+      ["a@x.com", "."],
+      ["b@x.com", "users/u2"],
+    ]);
+  });
+
+  it("reads an account's rows and tolerates missing tables", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(`CREATE TABLE sessions (id TEXT, created_at TEXT, source TEXT, topic TEXT, status TEXT, error TEXT, duration_sec REAL, report TEXT);
+      CREATE TABLE app_state (key TEXT, value TEXT);`);
+    db.prepare("INSERT INTO sessions VALUES ('s1', ?, 'meeting', 'Sync', 'done', NULL, 60, ?)").run(
+      ago(1),
+      JSON.stringify({ skills: { grammar: 80, fluency: 60, prosody: null }, pronunciation: { transcript: "hi there" }, coach: { summary: "Good" } }),
+    );
+    db.prepare("INSERT INTO app_state VALUES ('curriculum_preferences', ?)").run(JSON.stringify({ goals: [{ text: "Run standups" }] }));
+    const d = readAccountData(db, { id: "o", email: "o", role: "owner", joinedAt: null, dataDir: "." });
+    expect(d.sessions[0]).toMatchObject({ score: 70, transcript: "hi there", summary: "Good" });
+    expect(d.goals).toEqual(["Run standups"]);
+    expect(d.usage).toEqual([]);
+    expect(readAccountData(null, { id: "o", email: "o", role: "owner", joinedAt: null, dataDir: "." }).sessions).toEqual([]);
   });
 });

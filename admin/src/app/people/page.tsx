@@ -60,11 +60,11 @@ async function Page({ searchParams }: PageProps<"/people">) {
           </p>
         </div>
         <div className="flex flex-wrap gap-1 text-[13px]">
-          <Link href={link({ status: "" })} className={`border px-3 py-1 ${!status ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+          <Link href={link({ status: "" })} className={`border px-3 py-1 ${!status ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
             Everyone
           </Link>
           {Object.entries(STATUS).map(([k, s]) => (
-            <Link key={k} href={link({ status: k })} className={`border px-3 py-1 ${status === k ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+            <Link key={k} href={link({ status: k })} className={`border px-3 py-1 ${status === k ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
               {s.label} ({all.filter((r) => r.status === k).length})
             </Link>
           ))}

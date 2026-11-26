@@ -71,10 +71,6 @@ const TABS = [
  * Every dashboard page: title, the date filter (first, because it applies to every tab) and the section tabs.
  * `sub` adds a second row of tabs (Health's sections).
  */
-/** Which look to draw (a cookie while the owner chooses between options; see the mockups). */
-export type Look = "flat" | "talk" | "gallery" | "warm";
-const LOOKS: Look[] = ["flat", "talk", "gallery", "warm"];
-
 export async function Shell({
   range,
   active,
@@ -91,24 +87,19 @@ export async function Shell({
   const q = rangeQuery(range);
   const site = (process.env.TALK_SITE_URL || "").replace(/\/+$/, "") || null;
   const jar = await cookies();
-  const lookCookie = jar.get("admin_look")?.value as Look | undefined;
-  const look: Look = lookCookie && LOOKS.includes(lookCookie) ? lookCookie : "talk";
   const filterOpen = jar.get("admin_filter")?.value !== "closed";
   const title = TABS.find((t) => t.href === active)?.label ?? "Admin";
   return (
-    <div data-look={look} className="shell flex flex-col gap-6 pt-3 pb-16 lg:pt-5">
-      {look === "gallery" && <div className="gallery-art" aria-hidden="true" />}
+    <div className="shell flex flex-col gap-6 pt-3 pb-16 lg:pt-5">
+      {/* Talk's painting across the top, as in the app. */}
+      <div className="gallery-art" aria-hidden="true" />
       <header className="relative flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-          {look === "flat" ? (
-            <h1 className="serif text-[clamp(34px,9vw,44px)] leading-none">Admin</h1>
-          ) : (
-            <p className="flex items-center gap-3">
-              <span className="text-[31px] leading-none font-bold tracking-[-0.065em]">talk</span>
-              <span className="h-6 w-px bg-rule" aria-hidden="true" />
-              <span className="text-[17px] text-muted">Admin</span>
-            </p>
-          )}
+          <p className="flex items-center gap-3">
+            <span className="text-[31px] leading-none font-bold tracking-[-0.065em]">talk</span>
+            <span className="h-6 w-px bg-rule" aria-hidden="true" />
+            <span className="text-[17px] text-muted">Admin</span>
+          </p>
           <div className="flex items-baseline gap-4 text-[14px] text-muted">
             {site && (
               <a href={`${site}/lab`} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-ink">
@@ -120,7 +111,7 @@ export async function Shell({
             </form>
           </div>
         </div>
-        {look !== "flat" && <h1 className="serif page-title text-[clamp(40px,10vw,64px)] leading-none italic">{title}</h1>}
+        <h1 className="serif page-title text-[clamp(40px,10vw,64px)] leading-none italic">{title}</h1>
         <DateFilter range={range} path={path} open={filterOpen} />
         <nav aria-label="Dashboard sections" className="flex gap-6 overflow-x-auto border-b border-line">
           {TABS.map((t) => (
@@ -141,7 +132,7 @@ export async function Shell({
                 key={t.href}
                 href={`${t.href}?${q}`}
                 aria-current={t.active ? "page" : undefined}
-                className={`shrink-0 border px-3 py-1.5 text-[14px] ${t.active ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}
+                className={`shrink-0 border px-3 py-1.5 text-[14px] ${t.active ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}
               >
                 {t.label}
               </Link>
@@ -156,7 +147,7 @@ export async function Shell({
 
 /** Presets as links, plus a custom range and a single day; works without JavaScript (plain GET forms). */
 function DateFilter({ range, path, open }: { range: DateRange; path: string; open: boolean }) {
-  const chip = (on: boolean) => `chip shrink-0 border px-3 py-1.5 text-[14px] ${on ? "is-on border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink"}`;
+  const chip = (on: boolean) => `chip shrink-0 border px-3 py-1.5 text-[14px] ${on ? "is-on border-olive bg-olive text-white" : "border-line bg-paper hover:border-ink"}`;
   return (
     <FilterBox
       initialOpen={open}

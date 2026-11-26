@@ -55,11 +55,11 @@ async function Page({ searchParams }: PageProps<"/health/calls">) {
         />
       </Panel>
       <div className="flex flex-wrap items-center gap-1 text-[14px]">
-        <Link href={`/health/calls?${q}`} className={`border px-3 py-1 ${!service ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+        <Link href={`/health/calls?${q}`} className={`border px-3 py-1 ${!service ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
           All ({int(all.length)})
         </Link>
         {c.byService.map((s) => (
-          <Link key={s.key} href={`/health/calls?${q}&service=${s.key}`} className={`border px-3 py-1 ${service === s.key ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+          <Link key={s.key} href={`/health/calls?${q}&service=${s.key}`} className={`border px-3 py-1 ${service === s.key ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
             {SERVICE[s.key]?.label ?? s.key} ({int(s.calls)})
           </Link>
         ))}

@@ -41,11 +41,11 @@ async function Page({ searchParams }: PageProps<"/health/jobs">) {
   return (
     <Shell range={range} active="/health" path="/health/jobs" sub={healthSub("/health/jobs")}>
       <div className="flex flex-wrap items-center gap-1 text-[14px]">
-        <Link href={`/health/jobs?${q}`} className={`border px-3 py-1 ${!status ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+        <Link href={`/health/jobs?${q}`} className={`border px-3 py-1 ${!status ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
           All ({int(all.length)})
         </Link>
         {STATUSES.map((st) => (
-          <Link key={st.key} href={`/health/jobs?${q}&status=${st.key}`} className={`border px-3 py-1 ${status === st.key ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+          <Link key={st.key} href={`/health/jobs?${q}&status=${st.key}`} className={`border px-3 py-1 ${status === st.key ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
             {st.label} ({int(all.filter(({ s }) => s.status === st.key).length)})
           </Link>
         ))}

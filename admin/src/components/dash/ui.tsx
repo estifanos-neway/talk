@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { FilterBox } from "./filter-box";
 import type { ReactNode } from "react";
 import { PRESETS, rangeQuery, type DateRange } from "@/lib/dash/range";
 
@@ -69,7 +71,11 @@ const TABS = [
  * Every dashboard page: title, the date filter (first, because it applies to every tab) and the section tabs.
  * `sub` adds a second row of tabs (Health's sections).
  */
-export function Shell({
+/** Which look to draw (a cookie while the owner chooses between options; see the mockups). */
+export type Look = "flat" | "talk" | "gallery" | "warm";
+const LOOKS: Look[] = ["flat", "talk", "gallery", "warm"];
+
+export async function Shell({
   range,
   active,
   path,
@@ -84,11 +90,25 @@ export function Shell({
 }) {
   const q = rangeQuery(range);
   const site = (process.env.TALK_SITE_URL || "").replace(/\/+$/, "") || null;
+  const jar = await cookies();
+  const lookCookie = jar.get("admin_look")?.value as Look | undefined;
+  const look: Look = lookCookie && LOOKS.includes(lookCookie) ? lookCookie : "talk";
+  const filterOpen = jar.get("admin_filter")?.value !== "closed";
+  const title = TABS.find((t) => t.href === active)?.label ?? "Admin";
   return (
-    <div className="flex flex-col gap-6 pt-4 pb-16 lg:pt-6">
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-          <h1 className="serif text-[clamp(34px,9vw,44px)] leading-none">Admin</h1>
+    <div data-look={look} className="shell flex flex-col gap-6 pt-3 pb-16 lg:pt-5">
+      {look === "gallery" && <div className="gallery-art" aria-hidden="true" />}
+      <header className="relative flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+          {look === "flat" ? (
+            <h1 className="serif text-[clamp(34px,9vw,44px)] leading-none">Admin</h1>
+          ) : (
+            <p className="flex items-center gap-3">
+              <span className="text-[31px] leading-none font-bold tracking-[-0.065em]">talk</span>
+              <span className="h-6 w-px bg-rule" aria-hidden="true" />
+              <span className="text-[17px] text-muted">Admin</span>
+            </p>
+          )}
           <div className="flex items-baseline gap-4 text-[14px] text-muted">
             {site && (
               <a href={`${site}/lab`} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-ink">
@@ -100,7 +120,8 @@ export function Shell({
             </form>
           </div>
         </div>
-        <DateFilter range={range} path={path} />
+        {look !== "flat" && <h1 className="serif page-title text-[clamp(40px,10vw,64px)] leading-none italic">{title}</h1>}
+        <DateFilter range={range} path={path} open={filterOpen} />
         <nav aria-label="Dashboard sections" className="flex gap-6 overflow-x-auto border-b border-line">
           {TABS.map((t) => (
             <Link
@@ -134,16 +155,18 @@ export function Shell({
 }
 
 /** Presets as links, plus a custom range and a single day; works without JavaScript (plain GET forms). */
-function DateFilter({ range, path }: { range: DateRange; path: string }) {
-  const chip = (on: boolean) => `shrink-0 border px-3 py-1.5 text-[14px] ${on ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink"}`;
+function DateFilter({ range, path, open }: { range: DateRange; path: string; open: boolean }) {
+  const chip = (on: boolean) => `chip shrink-0 border px-3 py-1.5 text-[14px] ${on ? "is-on border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink"}`;
   return (
-    <section aria-label="Date filter" className="flex flex-col gap-3 bg-tint p-3 sm:p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-[15px]">
+    <FilterBox
+      initialOpen={open}
+      summary={
+        <p>
           Showing <b className="font-medium">{range.label}</b>
+          <span className="ml-2 hidden text-[13px] text-muted sm:inline">Times in {range.timeZone.replace("_", " ")}</span>
         </p>
-        <p className="text-[13px] text-muted">Times in {range.timeZone.replace("_", " ")}. Everything below counts this period only.</p>
-      </div>
+      }
+    >
       <div className="flex flex-wrap items-center gap-1">
         {PRESETS.map((p) => (
           <Link key={p.key} href={`${path}?range=${p.key}`} className={chip(range.key === p.key)} aria-current={range.key === p.key ? "true" : undefined}>
@@ -173,7 +196,8 @@ function DateFilter({ range, path }: { range: DateRange; path: string }) {
           <button className={chip(range.key === "day")}>Show day</button>
         </form>
       </div>
-    </section>
+      <p className="text-[13px] text-muted">Everything below counts this period only.</p>
+    </FilterBox>
   );
 }
 
@@ -223,7 +247,7 @@ export function Tile({
       )}
     </>
   );
-  const cls = `flex min-w-0 flex-col gap-2 border-t-2 px-1 pt-3 pb-1 ${off ? "border-line" : tone === "bad" ? "border-bad" : "border-ink"}`;
+  const cls = `tile flex min-w-0 flex-col gap-2 border-t-2 px-1 pt-3 pb-1 ${off ? "border-line" : tone === "bad" ? "border-bad" : "border-ink"}`;
   return href ? (
     <Link href={href} className={`${cls} hover:bg-tint`}>
       {body}
@@ -251,8 +275,8 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`flex min-w-0 flex-col gap-4 ${className}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-ink pb-2">
+    <section className={`panel flex min-w-0 flex-col gap-4 ${className}`}>
+      <div className="panel-head flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-ink pb-2">
         <h2 className="text-[17px] font-medium">{title}</h2>
         {needs ? <NotConnected needs={needs} /> : aside ? <span className="text-[13px] text-muted">{aside}</span> : null}
       </div>

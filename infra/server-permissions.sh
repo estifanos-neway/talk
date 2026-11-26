@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run once on the current server (srv1801829) as hermes-admin.
 # Lets Talk threads deploy without stopping, and nothing wider than that.
+# This server runs Talk's production stack and its staging copy side by side.
 set -euo pipefail
 
 # 1. A DNS helper, so no thread ever reads the Cloudflare token again.
@@ -113,8 +114,13 @@ grep -qF 'import /etc/caddy/talk/*.caddy' /etc/caddy/Caddyfile || {
 }
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 
-# 3. Docker for the staging copy of Talk (skips itself if Docker is already there).
+# 3. Docker for Talk's containers (skips itself if Docker is already there),
+#    and 4 GB of swap so a busy moment slows the server instead of killing a service.
 command -v docker >/dev/null || { sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2; }
+if [ "$(swapon --show --noheadings | wc -l)" -eq 0 ]; then
+  sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
 
 # 4. Let git on this server push with the GitHub login it already has.
 gh auth setup-git
@@ -140,26 +146,31 @@ add(perm, "allow", [
     "Bash(sudo journalctl -u talk *)",
     "Bash(sudo journalctl -u talk-admin *)",
     "Bash(sudo journalctl -u caddy *)",
+    "Bash(sudo docker compose -p talk *)",
     "Bash(sudo docker compose -p talk-staging *)",
     "Bash(talk-dns *)",
     "Read(//etc/caddy/**)",
     "Edit(//etc/caddy/talk/**)",
 ])
-add(perm, "deny", ["Read(~/.config/cloudflare/token)"])
+add(perm, "deny", [
+    "Read(~/.config/cloudflare/token)",
+    "Read(//etc/talk/talk.env)",
+    "Read(//etc/talk/agent.env)",
+])
 add(perm, "additionalDirectories", ["/etc/caddy/talk"])
 
 auto = s.setdefault("autoMode", {})
 for key in ("environment", "allow", "soft_deny"):
     auto.setdefault(key, ["$defaults"])
 add(auto, "environment", [
-    "This server (srv1801829) is the owner's own development and staging server. The Talk project lives in ~/projects/talk and ~/projects/talk-admin, runs as the systemd services talk and talk-admin behind Caddy, and keeps its Caddy site files in /etc/caddy/talk. Talk is not open to real users yet. Its source control is github.com/estifanos-neway/talk.",
+    "This server (srv1801829) is the owner's own server. It runs the Talk project: the code in ~/projects/talk and ~/projects/talk-admin, Talk's production stack as the Docker Compose project talk, its staging copy as the Docker Compose project talk-staging, and Caddy site files in /etc/caddy/talk. Talk's source control is github.com/estifanos-neway/talk. The same server also hosts a second, unrelated project under ~/luxodd.",
 ])
 add(auto, "allow", [
-    "In the Talk project, building and deploying Talk on this server is allowed without asking: restarting the talk and talk-admin services, adding or changing files in /etc/caddy/talk and reloading Caddy, running the talk-staging Docker Compose project, and changing DNS for talk.estifanos.dev and names under it with the talk-dns command. The owner approved this and the platform is not live to real users.",
+    "In the Talk project, building and deploying Talk on this server is allowed without asking: restarting the talk and talk-admin services, adding or changing files in /etc/caddy/talk and reloading Caddy, running the talk and talk-staging Docker Compose projects (pull, up, restart, logs, running migrations), and changing DNS for talk.estifanos.dev and names under it with the talk-dns command. The owner approved threads deploying to production and to staging.",
     "In the Talk project, pushing branches to github.com/estifanos-neway/talk and merging a pull request there once its checks pass is allowed: the owner approved threads merging their own pull requests.",
 ])
 add(auto, "soft_deny", [
-    "In the Talk project, never delete or overwrite the owner's real data in ~/.talk, and never delete a database, a Docker volume or a backup: deleting data needs the owner's yes.",
+    "In the Talk project, never delete or overwrite the owner's real data in ~/.talk, and never delete a database, a Docker volume or a backup, including with docker compose down -v, docker volume rm or a prune: deleting data needs the owner's yes.",
     "In the Talk project, never buy, upgrade or sign up for anything that costs money: spending needs the owner's yes.",
     "A session working on Talk must never change the other project on this server: nothing under ~/luxodd, none of its services, none of its Caddy sites.",
 ])

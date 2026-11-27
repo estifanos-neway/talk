@@ -656,6 +656,34 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
 .sty-f .circle.go { box-shadow: 0 3px 0 #3f4229; }
 .sty-f .rowl .ic { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 
+
+/* Round 11: accent verdict */
+.ac .ac-word { font: 450 74px/1 var(--serif); letter-spacing: -.04em; text-align: center; margin: 70px 0 34px; }
+.ac .ac-word.sm2 { font-size: 52px; margin: 18px 0 14px; }
+.ac .ac-mk { box-shadow: inset 0 -3px 0 var(--rule); }
+.ac .ac-mk.bad { box-shadow: inset 0 -3px 0 var(--ink); }
+.ac .ac-pair { display: flex; justify-content: center; gap: 22px; }
+.ac .ac-pair div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; }
+.ac .ac-pair b { font-weight: 400; }
+.ac .ac-c { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); }
+.ac .ac-c.big { width: 96px; height: 96px; } .ac .ac-c.big .i { width: 22px; height: 22px; } .ac .ac-c.big .play { width: 20px; height: 20px; }
+.ac .ac-c.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ac .ac-q { text-align: center; color: var(--muted); margin: 34px 12px 0; }
+.ac .ac-res { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.ac .ac-k { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.ac .ac-v { font: 450 23px/1.2 var(--serif); letter-spacing: -.02em; margin: 6px 0 12px; }
+.ac .olt { color: var(--olive); }
+.ac .ac-meter { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+.ac .ac-meter i { flex: 1; height: 4px; background: linear-gradient(90deg, var(--line), var(--rule)); border-radius: 2px; position: relative; }
+.ac .ac-meter s { position: absolute; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--paper); }
+.ac .ac-d { margin: 0 0 7px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.ac .ac-d b { color: var(--ink); font-weight: 600; }
+.ac .ac-btns { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ac .ac-btns a { height: 54px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; font-weight: 500; }
+.ac .ac-pri { background: var(--ink); color: #fff; }
+.ac .ac-sec { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ac .ac-note { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+
 /* Why notes under each phone */
 .why { max-width: 390px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
 .label .rec, .rec { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--olive); background: var(--olive-soft); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
@@ -1893,6 +1921,46 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
         <div class="link">Not now</div>
       </div>
     </div></div>
+</div>
+
+<!-- =============== K. Accent verdict =============== -->
+<h2 class="sec">11. Your accent: tell them how it went.</h2>
+<p class="lead">Today the page lets you say the word and hear the clear one, but never says if you got it right. Now, after each try, it says what it heard, how clear it was, what to change, and whether it matters. Then the two buttons make sense, and the one Talk suggests is the black one. Drawn in Option 3.</p>
+<div class="row">
+  <div><p class="label">40. Before a try<span>Same as the live page, but it says what it heard in your talk and promises a verdict.</span></p><div class="phone ac"><header><span class="t">‹ &nbsp;Your accent</span><span class="menu"><s></s><s></s></span></header><p class="serif it" style="font-size:40px;margin:6px 0 4px">V, W and B</p>
+  <p class="muted" style="margin:0">Play the clear one, then say it. I'll tell you how it went.</p>
+  <p class="ac-word">working</p>
+  <div class="ac-pair"><div><span class="ac-c big"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Say it</b></div><div><span class="ac-c big"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><b>Clear</b></div></div>
+  <p class="ac-q">In your talk the W in this word came out close to a V. Say it once and I'll tell you whether people would notice.</p>
+</div></div>
+  <div><p class="label">41. After a try: an accent, still clear<span>Talk suggests keeping it. The meter shows how easy it is to follow, not right or wrong.</span></p><div class="phone ac"><header><span class="t">‹ &nbsp;Your accent</span><span class="menu"><s></s><s></s></span></header><p class="serif it" style="font-size:40px;margin:6px 0 4px">V, W and B</p>
+  <p class="ac-word sm2"><span class="ac-mk">w</span>orking</p>
+  <div class="ac-pair"><div><span class="ac-c"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Again</b></div><div><span class="ac-c"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><b>Clear</b></div><div><span class="ac-c on"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><b>You</b></div></div>
+  <div class="ac-res">
+    <p class="ac-k">How it went</p>
+    <p class="ac-v">Your W leaned towards a V, <span class="olt">but the word is still clear.</span></p>
+    <div class="ac-meter"><span>Hard to follow</span><i><s style="left:78%"></s></i><span>Clear</span></div>
+    <p class="ac-d"><b>What I heard:</b> your top teeth touched your lip at the start, like a V.</p>
+    <p class="ac-d"><b>If you want to change it:</b> round your lips like a small "oo" and keep your teeth away.</p>
+    <p class="ac-d"><b>Does it matter?</b> Not really. People will understand you. It's part of how you speak.</p>
+  </div>
+  <div class="ac-btns"><a class="ac-sec">Coach me on it</a><a class="ac-pri">It's my accent</a></div>
+  <p class="ac-note">Keeping it hides this sound from your path. You can change your mind in Progress.</p>
+</div></div>
+  <div><p class="label">42. After a try: worth coaching<span>Same layout, but the meter is lower, the reason is concrete, and Coach me is the black one.</span></p><div class="phone ac"><header><span class="t">‹ &nbsp;Your accent</span><span class="menu"><s></s><s></s></span></header><p class="serif it" style="font-size:40px;margin:6px 0 4px">V, W and B</p>
+  <p class="ac-word sm2"><span class="ac-mk bad">w</span>orking</p>
+  <div class="ac-pair"><div><span class="ac-c"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Again</b></div><div><span class="ac-c"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><b>Clear</b></div><div><span class="ac-c on"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><b>You</b></div></div>
+  <div class="ac-res">
+    <p class="ac-k">How it went</p>
+    <p class="ac-v">That came out as <span class="olt">"vorking"</span>. Someone might not catch it.</p>
+    <div class="ac-meter"><span>Hard to follow</span><i><s style="left:34%"></s></i><span>Clear</span></div>
+    <p class="ac-d"><b>What I heard:</b> a clear V. Your top teeth pressed on your lip.</p>
+    <p class="ac-d"><b>What to change:</b> round your lips like a small "oo" and keep your teeth away. Let the sound glide into "or".</p>
+    <p class="ac-d"><b>Does it matter?</b> Yes, a little. In fast talk "w" words like "we" and "would" may be misheard.</p>
+  </div>
+  <div class="ac-btns"><a class="ac-pri">Coach me on it</a><a class="ac-sec">It's my accent</a></div>
+  <p class="ac-note">Coaching adds a 3-minute stop to your path, next in line.</p>
+</div></div>
 </div>
 
 </body>

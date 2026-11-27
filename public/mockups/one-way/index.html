@@ -319,6 +319,37 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 .ladder li.was .w, .ladder li.was .c { color: var(--rule); }
 .sounds { max-width: 1214px; background: var(--paper); border-radius: 16px; padding: 16px 20px; margin-top: 22px; font-size: 14px; line-height: 1.6; }
 
+
+/* Round 5: painted circle on every stop */
+.tok, .tok.next { background: url("/art/sky-and-fields.png") 40% 60% / 420% auto; }
+.tok.next { opacity: .78; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line); }
+.path li:nth-child(6n+1) .tok { background-position: 20% 70%; }
+.path li:nth-child(6n+2) .tok { background-position: 70% 30%; }
+.path li:nth-child(6n+3) .tok { background-position: 45% 88%; }
+.path li:nth-child(6n+4) .tok { background-position: 85% 55%; }
+.path li:nth-child(6n+5) .tok { background-position: 10% 35%; }
+.path li:nth-child(6n+6) .tok { background-position: 60% 92%; }
+.tok.gray { filter: none; opacity: 1; }
+/* Round 5: Progress */
+.bigwin { display: flex; align-items: baseline; gap: 12px; margin-top: 10px; }
+.bigwin b { font-family: var(--serif); font-style: italic; font-weight: 450; font-size: 210px; line-height: .8; letter-spacing: -.05em; color: var(--olive); }
+.bigwin span { font-family: var(--serif); font-size: 52px; letter-spacing: -.03em; }
+.strip { display: flex; align-items: center; margin: 26px 0 0; }
+.strip span { width: 70px; height: 70px; border-radius: 50%; margin-right: -12px; background: url("/art/sky-and-fields.png") 50% 50% / 420% auto; box-shadow: 0 0 0 3px var(--paper); }
+.strip em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--olive); margin-left: 20px; }
+.tiles { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tiles div { background: var(--tint); border-radius: 18px; padding: 18px 16px 14px; display: flex; flex-direction: column; }
+.tiles b { font-family: var(--serif); font-weight: 450; font-size: 56px; line-height: 1; letter-spacing: -.04em; }
+.tiles b i { font-style: normal; font-size: 28px; color: var(--muted); }
+.tiles b.lv { font-style: italic; font-size: 44px; line-height: 1.27; color: var(--olive); }
+.tiles span { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.stack { flex: 1; display: flex; flex-direction: column; justify-content: space-around; }
+.stack div { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.stack div:last-child { border: 0; }
+.stack b { font-family: var(--serif); font-weight: 450; font-size: 104px; line-height: .95; letter-spacing: -.05em; }
+.stack div:first-child b { color: var(--olive); font-style: italic; }
+.stack span { font-size: 22px; color: var(--muted); }
+
 /* Why notes under each phone */
 .why { max-width: 390px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
 .label .rec, .rec { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--olive); background: var(--olive-soft); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
@@ -558,10 +589,10 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 
 <!-- =============== C. Minutes =============== -->
 <h2 class="sec">3. Minutes on each stop, titles on one line.</h2>
-<p class="lead">Every stop title now stays on one line: titles are written to fit, and the current stop's title is a little smaller. The minutes move off the right edge. Three places they can go instead; same rule in each: minutes left on the current stop, minutes ahead on the rest, nothing on finished stops.</p>
+<p class="lead">Every stop title now stays on one line: titles are written to fit, and the current stop's title is a little smaller. The minutes move off the right edge. You chose A: the minutes lead the small line under each title. Minutes left on the current stop, minutes ahead on the rest, nothing on finished stops. Every stop now also has its own painted circle.</p>
 <div class="row">
   <div>
-    <p class="label">A. First in the line under the title <span class="rec">Recommended</span><span>"2 min · 3 slips from this week". The number leads the line, so it is easy to scan down, and the row keeps its full width for the title.</span></p>
+    <p class="label">A. First in the line under the title <span class="rec">Chosen</span><span>"2 min · 3 slips from this week". The number leads the line, so it is easy to scan down, and the row keeps its full width for the title.</span></p>
     <div class="phone" style="height:560px">
       <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
       <ul class="path">
@@ -571,34 +602,7 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
         <li class="stop "><span class="tok next"></span><span><span class="tt">Review: the precise word</span><br><span class="ln"><b>2 min</b> · a short check</span></span></li>
       </ul>
     </div>
-    <p class="why">No new element on the row, and the title gets all the room. Used in screen 2 and the trial.</p>
-  </div>
-  <div>
-    <p class="label">B. Inside the circle<span>Stops ahead are empty circles today, so the minutes fill them. The current stop carries a small tag on its picture.</span></p>
-    <div class="phone" style="height:560px">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
-      <ul class="path">
-        <li class="stop cur"><span class="tok big"><span class="badge">3 min</span></span><span><span class="tt">Pick the right word form</span><br><span class="ln">Step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
-        <li class="stop"><span class="tok next mm"><span>2<i>min</i></span></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips from this week</span></span></li>
-        <li class="stop"><span class="tok next mm"><span>6<i>min</i></span></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your stand-up</span></span></li>
-        <li class="stop"><span class="tok next mm"><span>2<i>min</i></span></span><span><span class="tt">Review: the precise word</span><br><span class="ln">A short check</span></span></li>
-      </ul>
-    </div>
-    <p class="why">Most compact and quite playful. The circles stop being plain markers, which may read as a score at first glance.</p>
-  </div>
-  <div>
-    <p class="label">C. One total for the part<span>A single "about 13 min to go" for the part you are in, and minutes only on the current stop. Fewest numbers on screen.</span></p>
-    <div class="phone" style="height:560px">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
-      <div class="partsum"><span>This part</span><b>about 13 min to go</b></div>
-      <ul class="path">
-        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln now"><b>3 min left</b> · step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
-        <li class="stop "><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips from this week</span></span></li>
-        <li class="stop "><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your stand-up</span></span></li>
-        <li class="stop "><span class="tok next"></span><span><span class="tt">Review: the precise word</span><br><span class="ln">A short check</span></span></li>
-      </ul>
-    </div>
-    <p class="why">Calmest, but you can't tell which stop is the quick one when you have only a few minutes.</p>
+    <p class="why">Used on every path screen in this mockup.</p>
   </div>
 </div>
 
@@ -647,47 +651,41 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 </div>
 
 <!-- =============== E. Progress =============== -->
-<h2 class="sec">5. Progress: a celebration of how you're getting better.</h2>
-<p class="lead">Not a detail page. One big message about how much better they sound, the wins they've collected, and the climb toward the next level. Only good news; anything not better yet waits quietly on the path. Two ways to do it.</p>
+<h2 class="sec">5. Progress: big numbers, little text.</h2>
+<p class="lead">Readable in one second. Every number on the page can only go up or be a gain; a number that would fall is simply not shown. Two layouts.</p>
 <div class="row">
   <div>
-    <p class="label">13. A. Your highlights <span class="rec">Recommended</span><span>The painting fills the top with one big line about how they sound now. Below, their wins as round medals they can tap to hear, then the climb to the next level.</span></p>
+    <p class="label">13. A. One big number, then tiles <span class="rec">Recommended</span><span>Wins lead, huge, with their painted circles. Four tiles below, one number and two words each.</span></p>
     <div class="phone">
-      <div class="hero">
-        <header style="color:#fff"><span class="t">‹ &nbsp;Progress</span><span class="menu w"><s></s><s></s></span></header>
-        <span class="kick">Two weeks of Talk</span>
-        <p class="serif it big">You sound clearer.</p>
-        <span class="heroline"><b>88%</b> of your sentences come out clean, up from 62%</span>
+      <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
+      <div class="bigwin">
+        <b>12</b>
+        <span>wins</span>
       </div>
-      <div class="rowhead"><b>12 wins</b><span>tap one to hear then and now</span></div>
-      <div class="medals">
-        <div class="medal"><span class="m" style="background-position:20% 70%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>three computers</span></div>
-        <div class="medal"><span class="m" style="background-position:70% 30%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>a company that makes</span></div>
-        <div class="medal"><span class="m" style="background-position:45% 85%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>website</span></div><div class="medal"><span class="m" style="background-position:85% 60%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>trade-off</span></div><div class="medal"><span class="m" style="background-position:10% 35%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>“th” in think</span></div><div class="medal"><span class="m" style="background-position:60% 90%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>we started, then</span></div>
+      <div class="strip"><span style="background-position:20% 70%"></span><span style="background-position:70% 30%"></span><span style="background-position:45% 85%"></span><span style="background-position:85% 60%"></span><span style="background-position:10% 35%"></span><em>+7</em></div>
+      <div class="tiles">
+        <div><b>54</b><span>minutes spoken</span></div>
+        <div><b>5<i>/7</i></b><span>goal days</span></div>
+        <div><b>+26<i>%</i></b><span>clearer</span></div>
+        <div><b class="lv">Steady</b><span>your level</span></div>
       </div>
-      <div class="climb">
-        <div class="cl"><span class="serif it">Steady</span><span class="serif it to">Capable</span></div>
-        <div class="track"><i style="width:64%"></i><b style="left:64%"></b></div>
-        <p class="sm muted" style="margin:6px 0 0">Climbing toward Capable · 54 minutes spoken</p>
-      </div>
+      <div class="btnw">Keep going</div>
     </div>
-    <p class="why">The headline only ever shows a gain. If nothing went up this week, it celebrates minutes spoken and the newest win instead.</p>
+    <p class="why">"+26% clearer" only appears when it went up. Tap the wins to hear each one then and now.</p>
   </div>
 
   <div>
-    <p class="label">14. B. Your wins, as a wall<span>A big count and a wall of medals, one for each thing you now say clearly. Fewer words, more like a collection you want to fill.</span></p>
+    <p class="label">14. B. One number per line<span>Four huge numbers stacked, each with one word. Simplest of all; the circles stay on the path.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
-      <p class="serif it" style="font-size:96px;line-height:.9;margin:8px 0 0">12</p>
-      <p class="serif" style="font-size:28px;margin:4px 0 18px">things you now say clearly</p>
-      <div class="wall">
-        <span style="background-position:10% 20%"></span><span style="background-position:30% 60%"></span><span style="background-position:55% 40%"></span><span style="background-position:80% 70%"></span><span style="background-position:20% 90%"></span><span style="background-position:65% 15%"></span><span style="background-position:40% 75%"></span><span style="background-position:90% 45%"></span><span style="background-position:5% 55%"></span><span style="background-position:50% 95%"></span><span style="background-position:75% 85%"></span><span style="background-position:35% 30%"></span>
-        <span class="empty"></span><span class="empty"></span><span class="empty"></span>
+      <div class="stack">
+        <div><b>12</b><span>wins</span></div>
+        <div><b>54</b><span>minutes</span></div>
+        <div><b>+26%</b><span>clearer</span></div>
+        <div><b>5</b><span>days this week</span></div>
       </div>
-      <p class="sm muted" style="margin:14px 0 0">The next one comes from <b style="color:var(--ink);font-weight:500">Quick fixes</b>, about 2 min.</p>
-      <div style="margin-top:auto"><div class="btnw">Continue</div></div>
     </div>
-    <p class="why">Collections pull people back to fill the gaps. Each medal opens a small card with the before and after.</p>
+    <p class="why">Strongest at a glance, but nothing to tap or hear.</p>
   </div>
 </div>
 

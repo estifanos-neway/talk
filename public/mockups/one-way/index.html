@@ -253,6 +253,72 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 .keep { margin-top: auto; background: var(--tint); border-radius: 16px; padding: 16px; }
 .btnw.long { font-size: 15px; text-align: center; padding: 0 14px; }
 
+
+/* Round 4 */
+.stop > span:nth-child(2) { min-width: 0; }
+.stop .tt { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.stop.cur .tt { font-size: 22px; }
+.stop { grid-template-columns: 64px 1fr; }
+.ln b { color: var(--ink); font-weight: 600; }
+.ln.now, .ln.now b { color: var(--olive); }
+.tok.mm { display: grid; place-items: center; }
+.tok.mm span { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1; text-align: center; }
+.tok.mm i { display: block; font-style: normal; font-size: 10px; font-weight: 400; color: var(--muted); }
+.tok .badge { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); background: var(--olive); color: #fff; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 7px; white-space: nowrap; box-shadow: 0 0 0 2px var(--paper); }
+.partsum { display: flex; justify-content: space-between; align-items: baseline; background: var(--tint); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; font-size: 14px; }
+.partsum span { color: var(--muted); }
+.partsum b { font-weight: 600; color: var(--olive); }
+.hero { margin: 0 -24px; height: 380px; padding: 0 24px 22px; display: flex; flex-direction: column; color: #fff; background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,0) 30%, rgba(0,0,0,.35)), url("/art/sky-and-fields.png") 40% 45% / cover; }
+.hero header { margin-bottom: auto; }
+.menu.w s { background: #fff; }
+.kick { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.hero .big { font-size: 58px; margin: 4px 0 8px; color: #fff; }
+.heroline { font-size: 15px; }
+.heroline b { font-family: var(--serif); font-size: 26px; font-weight: 500; margin-right: 4px; }
+.rowhead { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 0 12px; }
+.rowhead b { font-family: var(--serif); font-size: 28px; font-weight: 450; letter-spacing: -.02em; }
+.rowhead span { font-size: 13px; color: var(--muted); }
+.medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-family: var(--serif); font-size: 15px; line-height: 1.15; }
+.medal .m { width: 84px; height: 84px; border-radius: 50%; position: relative; background: url("/art/sky-and-fields.png") 50% 50% / 420% auto; box-shadow: 0 0 0 4px var(--paper), 0 0 0 6px var(--olive); }
+.medal .tick { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--olive); display: grid; place-items: center; box-shadow: 0 0 0 3px var(--paper); }
+.medal .tick svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.climb { margin-top: auto; }
+.climb .cl { display: flex; justify-content: space-between; font-size: 20px; }
+.climb .cl .to { color: var(--muted); }
+.track { position: relative; height: 10px; border-radius: 5px; background: var(--tint2); margin-top: 8px; }
+.track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--olive); }
+.track b { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--olive); transform: translate(-50%, -50%); box-shadow: 0 0 0 4px var(--paper); }
+.wall { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.wall span { aspect-ratio: 1; border-radius: 50%; background: url("/art/sky-and-fields.png") 50% 50% / 520% auto; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--olive); }
+.wall span.empty { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.opt { grid-template-columns: 1fr auto 28px; padding: 20px 18px; }
+.opt .m { font-size: 30px; }
+.opt .n { color: var(--muted); }
+.opt .ck { width: 26px; height: 26px; border-radius: 50%; background: var(--olive); display: grid; place-items: center; }
+.opt .ck svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background: var(--olive-soft); border-radius: 999px; padding: 6px 14px; }
+.welcome { padding: 0; background: url("/art/sky-and-fields.png") 40% 50% / cover; }
+.wtop { padding: 30px 24px 0; color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,.2); }
+.wcard { margin: auto 12px 12px; background: var(--paper); border-radius: 22px; padding: 24px 20px 20px; }
+.btno { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 500; font-size: 17px; margin-top: 10px; }
+.gdots { display: flex; gap: 6px; }
+.gdots i { flex: 1; height: 6px; border-radius: 3px; background: var(--tint2); }
+.gdots i.d { background: var(--olive); }
+.gdots i.c { background: var(--olive); opacity: .45; }
+.mic.big { width: 104px; height: 104px; background: var(--olive); box-shadow: 0 0 0 12px var(--olive-soft); }
+.mic.big svg { width: 38px; height: 38px; }
+.mic.good svg { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; width: 44px; height: 44px; }
+.swap { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 15px; color: var(--olive); font-weight: 500; }
+.swap svg { width: 18px; height: 18px; }
+.dim { position: absolute; inset: 0; background: rgba(41,41,41,.32); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 24px 24px 0 0; padding: 24px 24px 22px; }
+.levelup { padding: 0; background: url("/art/sky-and-fields.png") 40% 40% / cover; }
+.lvwrap { padding: 70px 24px 0; flex: 1; text-shadow: 0 1px 16px rgba(0,0,0,.25); }
+.lvcard { margin: 12px; background: var(--paper); border-radius: 22px; padding: 18px 20px 20px; }
+.ladder li.was .w, .ladder li.was .c { color: var(--rule); }
+.sounds { max-width: 1214px; background: var(--paper); border-radius: 16px; padding: 16px 20px; margin-top: 22px; font-size: 14px; line-height: 1.6; }
+
 /* Why notes under each phone */
 .why { max-width: 390px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
 .label .rec, .rec { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--olive); background: var(--olive-soft); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
@@ -298,17 +364,17 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 
   <!-- 2 Path -->
   <div>
-    <p class="label">2. Your path: where you are<span>Finished stops fold away behind you. The current stop is large, with its step bar and minutes left. Every stop ahead says how long it takes. Quick fixes and reviews are ordinary stops.</span></p>
+    <p class="label">2. Your path: where you are<span>Finished stops fold away behind you. The current stop is large, with its step bar and minutes left. Every stop ahead says how long it takes, first in the line under its title, so titles stay on one line. Quick fixes and reviews are ordinary stops.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
       <div style="display:flex;align-items:baseline;justify-content:space-between"><p class="serif it" style="font-size:44px;margin:0 0 10px">Your path.</p><span class="sm"><b>48 min</b> <span class="muted">spoken</span></span></div>
       <div class="chips"><span class="chip on">Precise words, correct grammar · 3 to go</span><span class="chip">Everything else</span></div>
       <ul class="path" style="margin-top:8px">
-        <li class="stop done"><span class="tok gray"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">3 finished</span><br><span class="ln">Tap to open them again</span></span><span></span></li>
-        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln">Step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span><span class="min now">3 min left</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips from your last 2 recordings</span></span><span class="min">about 2 min</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your Tuesday stand-up</span></span><span class="min">about 6 min</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">Review: Find the precise word</span><br><span class="ln">A short check, after 20 more minutes of speech</span></span><span class="min">about 2 min</span></li>
+        <li class="stop done"><span class="tok gray"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">3 finished</span><br><span class="ln">Tap to open them again</span></span></li>
+        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln now"><b>3 min left</b> · step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
+        <li class="stop"><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln"><b>2 min</b> · 3 slips from this week</span></span></li>
+        <li class="stop"><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln"><b>6 min</b> · from your stand-up</span></span></li>
+        <li class="stop"><span class="tok next"></span><span><span class="tt">Review: the precise word</span><br><span class="ln"><b>2 min</b> · after 20 more minutes of talk</span></span></li>
       </ul>
       <div class="grow"><p class="serif" style="font-size:22px">Grow your path.</p><p class="sm muted">Talk builds new stops from how you speak.</p><div class="acts"><span><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg>Talk</span><span><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg>Upload</span><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg>Meetings</span></div></div>
     </div>
@@ -491,44 +557,48 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 </div>
 
 <!-- =============== C. Minutes =============== -->
-<h2 class="sec">3. Minutes on each stop: three ways.</h2>
-<p class="lead">Your idea, three placements. Same rule in each: minutes left on the current stop, "about N min" on stops ahead, nothing on finished stops. Rounded, from speaking time.</p>
+<h2 class="sec">3. Minutes on each stop, titles on one line.</h2>
+<p class="lead">Every stop title now stays on one line: titles are written to fit, and the current stop's title is a little smaller. The minutes move off the right edge. Three places they can go instead; same rule in each: minutes left on the current stop, minutes ahead on the rest, nothing on finished stops.</p>
 <div class="row">
   <div>
-    <p class="label">A. Right-aligned, quiet <span class="rec">Chosen</span><span>Minutes sit at the right edge like a duration in a playlist. Easy to scan down, never competes with the title. Used in screen 2.</span></p>
-    <div class="phone" style="height:520px">
+    <p class="label">A. First in the line under the title <span class="rec">Recommended</span><span>"2 min · 3 slips from this week". The number leads the line, so it is easy to scan down, and the row keeps its full width for the title.</span></p>
+    <div class="phone" style="height:560px">
       <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
       <ul class="path">
-        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln">Step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span><span class="min now">3 min left</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips from your last 2 recordings</span></span><span class="min">about 2 min</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your Tuesday stand-up</span></span><span class="min">about 6 min</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">Review: Find the precise word</span><br><span class="ln">A short check</span></span><span class="min">about 2 min</span></li>
+        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln now"><b>3 min left</b> · step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln"><b>2 min</b> · 3 slips from this week</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln"><b>6 min</b> · from your stand-up</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">Review: the precise word</span><br><span class="ln"><b>2 min</b> · a short check</span></span></li>
       </ul>
     </div>
+    <p class="why">No new element on the row, and the title gets all the room. Used in screen 2 and the trial.</p>
   </div>
   <div>
-    <p class="label">B. In the line under the title<span>Minutes join the description, like "6 steps · about 6 min". Quietest, but the number is harder to spot when scanning.</span></p>
-    <div class="phone" style="height:520px">
+    <p class="label">B. Inside the circle<span>Stops ahead are empty circles today, so the minutes fill them. The current stop carries a small tag on its picture.</span></p>
+    <div class="phone" style="height:560px">
       <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
       <ul class="path">
-        <li class="stop cur" style="grid-template-columns:64px 1fr"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln" style="color:var(--olive);font-weight:600">Step 3 of 6 · 3 min left</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
-        <li class="stop" style="grid-template-columns:64px 1fr"><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips · about 2 min</span></span></li>
-        <li class="stop" style="grid-template-columns:64px 1fr"><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your Tuesday stand-up · about 6 min</span></span></li>
-        <li class="stop" style="grid-template-columns:64px 1fr"><span class="tok next"></span><span><span class="tt">Review: Find the precise word</span><br><span class="ln">A short check · about 2 min</span></span></li>
+        <li class="stop cur"><span class="tok big"><span class="badge">3 min</span></span><span><span class="tt">Pick the right word form</span><br><span class="ln">Step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
+        <li class="stop"><span class="tok next mm"><span>2<i>min</i></span></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips from this week</span></span></li>
+        <li class="stop"><span class="tok next mm"><span>6<i>min</i></span></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your stand-up</span></span></li>
+        <li class="stop"><span class="tok next mm"><span>2<i>min</i></span></span><span><span class="tt">Review: the precise word</span><br><span class="ln">A short check</span></span></li>
       </ul>
     </div>
+    <p class="why">Most compact and quite playful. The circles stop being plain markers, which may read as a score at first glance.</p>
   </div>
   <div>
-    <p class="label">C. A small clock pill<span>A rounded tag with a clock beside the title. Most visible, but adds a new element to every row.</span></p>
-    <div class="phone" style="height:520px">
+    <p class="label">C. One total for the part<span>A single "about 13 min to go" for the part you are in, and minutes only on the current stop. Fewest numbers on screen.</span></p>
+    <div class="phone" style="height:560px">
       <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
+      <div class="partsum"><span>This part</span><b>about 13 min to go</b></div>
       <ul class="path">
-        <li class="stop cur" style="grid-template-columns:64px 1fr"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="pill now"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>3 min left</span> <span class="ln">Step 3 of 6</span></span></li>
-        <li class="stop" style="grid-template-columns:64px 1fr"><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="pill"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>2 min</span> <span class="ln">3 slips</span></span></li>
-        <li class="stop" style="grid-template-columns:64px 1fr"><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="pill"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>6 min</span> <span class="ln">From your stand-up</span></span></li>
-        <li class="stop" style="grid-template-columns:64px 1fr"><span class="tok next"></span><span><span class="tt">Review: Find the precise word</span><br><span class="pill"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>2 min</span> <span class="ln">A short check</span></span></li>
+        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Pick the right word form</span><br><span class="ln now"><b>3 min left</b> · step 3 of 6</span><span class="minibar"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">Quick fixes</span><br><span class="ln">3 slips from this week</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">Pause at the end of a thought</span><br><span class="ln">From your stand-up</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">Review: the precise word</span><br><span class="ln">A short check</span></span></li>
       </ul>
     </div>
+    <p class="why">Calmest, but you can't tell which stop is the quick one when you have only a few minutes.</p>
   </div>
 </div>
 
@@ -577,59 +647,47 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 </div>
 
 <!-- =============== E. Progress =============== -->
-<h2 class="sec">5. Progress: only what got better.</h2>
-<p class="lead">No chart and no low scores. Progress is a collection of wins in your own voice: each thing you fixed, with how it sounded then and how it sounds now. Anything not better yet stays on your path as a stop, never as a number here. Before the first win, the page points to the stop that will bring it.</p>
+<h2 class="sec">5. Progress: a celebration of how you're getting better.</h2>
+<p class="lead">Not a detail page. One big message about how much better they sound, the wins they've collected, and the climb toward the next level. Only good news; anything not better yet waits quietly on the path. Two ways to do it.</p>
 <div class="row">
   <div>
-    <p class="label">13. Progress: what you've fixed<span>Totals that only go up sit small at the top. The page is a list of things you used to say and now say clearly, each playable then and now. Below, the skills that are getting better, shown only when they are.</span></p>
+    <p class="label">13. A. Your highlights <span class="rec">Recommended</span><span>The painting fills the top with one big line about how they sound now. Below, their wins as round medals they can tap to hear, then the climb to the next level.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
-      <div class="tots"><div><b>54</b><span>min spoken</span></div><div><b>4</b><span>stops finished</span></div><div><b>4</b><span>goal days this week</span></div></div>
-      <p class="serif it" style="font-size:40px;margin:18px 0 2px">You've fixed 3 things.</p>
-      <p class="sm muted" style="margin:0 0 6px">Said clearly in your recordings since.</p>
-      <div class="win">
-        <span class="then">“three <s>computer</s>”</span>
-        <span class="now">“three computers”</span>
-        <span class="meta"><span class="pp"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>then</span><span class="pp o"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>now</span><span class="sm muted" style="margin-left:auto">4 of 4 since</span></span>
+      <div class="hero">
+        <header style="color:#fff"><span class="t">‹ &nbsp;Progress</span><span class="menu w"><s></s><s></s></span></header>
+        <span class="kick">Two weeks of Talk</span>
+        <p class="serif it big">You sound clearer.</p>
+        <span class="heroline"><b>88%</b> of your sentences come out clean, up from 62%</span>
       </div>
-      <div class="win">
-        <span class="then">“a company <s>who make</s>”</span>
-        <span class="now">“a company that makes”</span>
-        <span class="meta"><span class="pp"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>then</span><span class="pp o"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>now</span><span class="sm muted" style="margin-left:auto">3 of 3 since</span></span>
+      <div class="rowhead"><b>12 wins</b><span>tap one to hear then and now</span></div>
+      <div class="medals">
+        <div class="medal"><span class="m" style="background-position:20% 70%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>three computers</span></div>
+        <div class="medal"><span class="m" style="background-position:70% 30%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>a company that makes</span></div>
+        <div class="medal"><span class="m" style="background-position:45% 85%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>website</span></div><div class="medal"><span class="m" style="background-position:85% 60%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>trade-off</span></div><div class="medal"><span class="m" style="background-position:10% 35%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>“th” in think</span></div><div class="medal"><span class="m" style="background-position:60% 90%"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span>we started, then</span></div>
       </div>
-      <div class="win">
-        <span class="then">“<s>v</s>ebsite”</span>
-        <span class="now">“website”, a clear “w”</span>
-        <span class="meta"><span class="pp"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>then</span><span class="pp o"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>now</span><span class="sm muted" style="margin-left:auto">5 of 6 since</span></span>
+      <div class="climb">
+        <div class="cl"><span class="serif it">Steady</span><span class="serif it to">Capable</span></div>
+        <div class="track"><i style="width:64%"></i><b style="left:64%"></b></div>
+        <p class="sm muted" style="margin:6px 0 0">Climbing toward Capable · 54 minutes spoken</p>
       </div>
-      <p class="sm" style="font-weight:600;margin:16px 0 0">Getting better</p>
-      <div class="gain"><span class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span><b>Fewer pauses mid-thought</b><br><span class="sm muted">About half as many as in your first week</span></span></div>
-      <div class="gain"><span class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span><b>2 new words you now use</b><br><span class="sm muted">“streamline” and “trade-off”</span></span></div>
     </div>
-    <p class="why">Hearing your own before and after is the proof no score can give. Setbacks weigh two to three times more than gains, so this page never shows one: a slip that came back simply returns to your path as a review stop.</p>
+    <p class="why">The headline only ever shows a gain. If nothing went up this week, it celebrates minutes spoken and the newest win instead.</p>
   </div>
 
   <div>
-    <p class="label">14. Progress, before the first win<span>In the first days there may be nothing fixed yet. The page never looks empty or low: it shows the minutes you have already put in and the stop that will bring the first win.</span></p>
+    <p class="label">14. B. Your wins, as a wall<span>A big count and a wall of medals, one for each thing you now say clearly. Fewer words, more like a collection you want to fill.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
-      <div class="tots"><div><b>6</b><span>min spoken</span></div><div><b>1</b><span>stop finished</span></div><div><b>1</b><span>goal day this week</span></div></div>
-      <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
-        <p class="serif it" style="font-size:44px;margin:0 0 8px">Your first win is close.</p>
-        <p class="muted" style="margin:0 0 18px">Once you say something clearly that used to trip you up, it shows here, with how it sounded then and now.</p>
-        <div class="win" style="opacity:.55">
-          <span class="then">“a company <s>who make</s>”</span>
-          <span class="now">“a company that makes”</span>
-          <span class="meta"><span class="sm muted">Finish this stop and say it in a recording</span></span>
-        </div>
+      <p class="serif it" style="font-size:96px;line-height:.9;margin:8px 0 0">12</p>
+      <p class="serif" style="font-size:28px;margin:4px 0 18px">things you now say clearly</p>
+      <div class="wall">
+        <span style="background-position:10% 20%"></span><span style="background-position:30% 60%"></span><span style="background-position:55% 40%"></span><span style="background-position:80% 70%"></span><span style="background-position:20% 90%"></span><span style="background-position:65% 15%"></span><span style="background-position:40% 75%"></span><span style="background-position:90% 45%"></span><span style="background-position:5% 55%"></span><span style="background-position:50% 95%"></span><span style="background-position:75% 85%"></span><span style="background-position:35% 30%"></span>
+        <span class="empty"></span><span class="empty"></span><span class="empty"></span>
       </div>
-      <div>
-        <span class="sm muted">Brings your first win</span>
-        <div class="upnext" style="margin-top:6px"><span class="tok" style="width:44px;height:44px;box-shadow:none"></span><span style="flex:1"><b style="display:block;font-weight:500">One company, one verb</b><span class="sm muted">about 2 min</span></span></div>
-        <div class="btnw">Continue</div>
-      </div>
+      <p class="sm muted" style="margin:14px 0 0">The next one comes from <b style="color:var(--ink);font-weight:500">Quick fixes</b>, about 2 min.</p>
+      <div style="margin-top:auto"><div class="btnw">Continue</div></div>
     </div>
-    <p class="why">The first win usually comes within two recordings, so this state lasts a day or two at most, in line with never making learners wait days.</p>
+    <p class="why">Collections pull people back to fill the gaps. Each medal opens a small card with the before and after.</p>
   </div>
 </div>
 
@@ -638,22 +696,21 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 <p class="lead">Learners pick a daily goal from four, with 10 minutes already chosen. Ten minutes with two rest days is 50 minutes a week, which sits between the amounts that produced speaking gains in independent studies (about 30 and 75 minutes a week). Lessons and talks you record count; meetings feed your path but don't fill the goal, or it would fill itself. Two rest days a week are built in, because a goal with slack is kept far more often than a strict one.</p>
 <div class="row">
   <div>
-    <p class="label">15. Pick a daily goal, 10 already chosen<span>Shown once, right after creating an account, and changeable any time from the menu. Each option says what it adds up to in a week, so the choice means something.</span></p>
+    <p class="label">15. Pick a daily goal, 10 already chosen<span>Shown once, right after creating an account. Four big choices and one button.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Your daily goal</span><span class="menu"><s></s><s></s></span></header>
-      <h1 class="serif st">How much a day?</h1>
-      <p class="hint">You can change it any time.</p>
-      <div style="margin-top:22px">
-        <div class="opt"><span class="m">5 min</span><span class="n">Casual</span><span class="wk">25 min a week</span></div>
-        <div class="opt on"><span class="m">10 min</span><span class="n">Regular <span class="rec">Recommended</span></span><span class="wk">50 min a week</span></div>
-        <div class="opt"><span class="m">15 min</span><span class="n">Serious</span><span class="wk">75 min a week</span></div>
-        <div class="opt"><span class="m">20 min</span><span class="n">Intense</span><span class="wk">100 min a week</span></div>
+      <header><span class="t">‹ &nbsp;Daily goal</span><span class="menu"><s></s><s></s></span></header>
+      <h1 class="serif st" style="margin-top:28px">How much a day?</h1>
+      <div style="margin-top:26px">
+        <div class="opt"><span class="m">5 min</span><span class="n">Casual</span></div>
+        <div class="opt on"><span class="m">10 min</span><span class="n">Regular</span><span class="ck"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+        <div class="opt"><span class="m">15 min</span><span class="n">Serious</span></div>
+        <div class="opt"><span class="m">20 min</span><span class="n">Intense</span></div>
       </div>
-      <div class="expect"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg><span>Ten minutes is about one stop and a quick fix. Two rest days a week are built in, whichever you pick.</span></div>
       <div style="margin-top:auto"><div class="btnw">Continue</div></div>
     </div>
-    <p class="why">A preselected default is what most people keep, so the research-backed 10 minutes does the work while the choice gives a sense of control. If fewer than half of new learners meet it, the default drops to 5.</p>
+    <p class="why">The weekly totals and the explanation are gone; ten is simply already ticked. Changeable later from the menu.</p>
   </div>
+
   <div>
     <p class="label">16. Goal reached, at the end of a lesson<span>The ending gains one moment: the ring closes. Calm, drawn, no confetti. Then the next stop, as before, for anyone who wants more.</span></p>
     <div class="phone">
@@ -718,136 +775,181 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 </div>
 
 <!-- =============== G. Try first =============== -->
-<h2 class="sec">7. Try it before signing up.</h2>
-<p class="lead">Not the front door: it sits on the sign-in page, right under signing in and creating an account. From there it is simply Talk: you talk for a minute, Talk shows one thing worth fixing straight away, you fix it in the usual lesson player, and your path appears with the rest of what it heard. Nothing says "trial". The only difference from an account is a quiet card on the path offering to keep it, and a limit you only meet if you go a long way.</p>
+<h2 class="sec">7. Starting without an account.</h2>
+<p class="lead">The first screen asks one thing: new here, or already have an account. "I'm new here" goes straight into a real lesson with no sign-up. Every screen after that has one line to read and one thing to do, and "Create account" stays in the top corner the whole way. At the end of the first lesson: create an account or skip for now.</p>
 <div class="row">
   <div>
-    <p class="label">19. Sign in, sign up, or just start<span>Signing in and creating an account come first. Starting without one is a clear olive card just below, not a hidden link.</span></p>
-    <div class="phone signin">
-      <div class="card">
-        <span style="font-size:30px;font-weight:700;letter-spacing:-.065em">talk</span>
-        <p class="serif it" style="font-size:36px;margin:10px 0 14px">Welcome back.</p>
-        <div class="field" style="margin:0">Email</div>
-        <div class="btnw">Continue</div>
-        <p class="sm" style="text-align:center;margin:12px 0 0">New here? <span style="text-decoration:underline;text-underline-offset:4px;font-weight:500">Create an account</span></p>
-        <div class="or">or</div>
-        <div class="trycard"><span class="circle go"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span style="flex:1"><b style="display:block;font-weight:600">Start with a one-minute talk</b><span class="sm" style="color:var(--olive)">Talk finds one thing to fix, you fix it, and your path begins. About 4 min.</span></span></div>
+    <p class="label">19. New here, or welcome back<span>The first thing anyone sees. Two equal choices over the painting.</span></p>
+    <div class="phone welcome">
+      <div class="wtop"><span style="font-size:34px;font-weight:700;letter-spacing:-.065em">talk</span></div>
+      <div class="wcard">
+        <p class="serif it" style="font-size:42px;margin:0 0 6px">Speak a little clearer.</p>
+        <p class="muted" style="margin:0 0 20px">In your own voice, a few minutes a day.</p>
+        <div class="btnw">I'm new here</div>
+        <div class="btno">I already have an account</div>
       </div>
+    </div>
+    <p class="why">"I already have an account" opens the sign-in card. "I'm new here" starts learning straight away.</p>
+  </div>
+
+  <div>
+    <p class="label">20. Say a few sentences<span>Four dots show the whole journey. One line, one topic, one big button.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <div class="gdots"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i></div>
+      <h1 class="serif st" style="font-size:44px;margin-top:40px">Tell me about your work.</h1>
+      <span class="swap"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3.5M14 9.5c1-1.5 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Another topic</span>
+      <div class="foot" style="justify-content:center;flex-direction:column;gap:14px"><span class="circle mic big"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span><span class="sm muted">Tap and talk for about a minute</span></div>
     </div>
   </div>
 
   <div>
-    <p class="label">20. Talk for a minute<span>The same recording screen as everywhere in Talk, with a topic to start from.</span></p>
+    <p class="label">21. Hear this?<span>Their own voice, one marked word. Nothing else.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Your first talk</span><span class="menu"><s></s><s></s></span></header>
-      <h1 class="serif st">Talk for a minute.</h1>
-      <p class="hint">Anything works. Here's a start:</p>
-      <div class="topics" style="margin-top:16px">
-        <a class="on"><span class="dot"></span>Describe what you do at work</a>
-        <a><span class="dot"></span>Explain a decision you made recently</a>
-        <a><span class="dot"></span>Your own topic</a>
-      </div>
-      <div class="expect"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg><span>Talk listens to how you speak, not what you say. Right after, it plays back one moment worth fixing.</span></div>
-      <div class="foot" style="justify-content:center"><span class="circle mic"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
+      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <div class="gdots"><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i></div>
+      <h1 class="serif st" style="font-size:44px;margin-top:40px">Hear this?</h1>
+      <p class="said" style="font-size:32px;margin-top:22px">“a company <span class="mark">who make</span> software”</p>
+      <div class="clip" style="margin-top:22px"><span class="circle pb"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="wave"></span></div>
+      <div class="foot"><span></span><span class="circle next"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
     </div>
   </div>
 
   <div>
-    <p class="label">21. One thing worth fixing, right away<span>Seconds after the minute ends, the lesson player opens on the clearest slip, played back in their own voice. A short stop: hear it, get the fix, say it.</span></p>
+    <p class="label">22. Say it like this<span>The fix, big, and the button to say it. Talk listens and answers straight away.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;One company, one verb</span><span class="menu"><s></s><s></s></span></header>
-      <div class="prog"><i class="c"></i><i></i><i></i></div>
-      <div class="stepof"><span><b>Hear yourself</b> · step 1 of 3</span><span>about 2 min</span></div>
-      <h1 class="serif st">One thing worth fixing.</h1>
-      <p class="hint">From the minute you just talked.</p>
-      <div style="margin-top:26px">
-        <span class="sm muted">You said</span>
-        <p class="said">“I work for a company <span class="mark">who make</span> software for banks.”</p>
-        <div class="clip"><span class="circle pb"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="wave"></span><span class="sm">0:03</span></div>
-      </div>
-      <div class="expect"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg><span>Listen to the marked words. Next you'll see the fix and say it yourself.</span></div>
-      <div class="foot"><span class="sm muted">Talk heard 2 more things for later</span><span class="circle next"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <div class="gdots"><i class="d"></i><i class="d"></i><i class="c"></i><i class=""></i></div>
+      <h1 class="serif st" style="font-size:44px;margin-top:40px">Say it like this.</h1>
+      <p class="said" style="font-size:32px;margin-top:22px">“a company <span class="fix">that makes</span> software”</p>
+      <div class="clip" style="margin-top:22px"><span class="circle pb o"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm muted">Clear voice</span></div>
+      <div class="foot" style="justify-content:center"><span class="circle mic big"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
     </div>
   </div>
 
   <div>
-    <p class="label">22. Fix it<span>The same fix-and-retry step as every lesson: what you said, how to say it, your try beside the clear voice.</span></p>
+    <p class="label">23. Nailed it<span>The first win, celebrated: a burst, a chime and one specific line. See section 8 for the reward options.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;One company, one verb</span><span class="menu"><s></s><s></s></span></header>
-      <div class="prog"><i class="d"></i><i class="c"></i><i></i></div>
-      <div class="stepof"><span><b>Get the fix</b> · step 2 of 3</span><span>1 min left</span></div>
-      <h1 class="serif st">A company is one thing.</h1>
-      <p class="hint">So it takes “that” and a verb with “s”.</p>
-      <div style="margin-top:22px">
-        <span class="sm muted">You said</span>
-        <p class="said">“a company <span class="mark">who make</span> software”</p>
-        <span class="sm muted" style="display:block;margin-top:14px">Say it like this</span>
-        <p class="said">“a company <span class="fix">that makes</span> software”</p>
+      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <div class="gdots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
+      <div class="cel">
+        <svg class="burst" width="170" height="170" viewBox="0 0 100 100"><g stroke="var(--olive)" stroke-width="3" stroke-linecap="round" opacity=".55"><line x1="79.0" y1="50.0" x2="96.0" y2="50.0"/><line x1="76.0" y1="65.0" x2="84.6" y2="70.0"/><line x1="64.5" y1="75.1" x2="73.0" y2="89.8"/><line x1="50.0" y1="80.0" x2="50.0" y2="90.0"/><line x1="35.5" y1="75.1" x2="27.0" y2="89.8"/><line x1="24.0" y1="65.0" x2="15.4" y2="70.0"/><line x1="21.0" y1="50.0" x2="4.0" y2="50.0"/><line x1="24.0" y1="35.0" x2="15.4" y2="30.0"/><line x1="35.5" y1="24.9" x2="27.0" y2="10.2"/><line x1="50.0" y1="20.0" x2="50.0" y2="10.0"/><line x1="64.5" y1="24.9" x2="73.0" y2="10.2"/><line x1="76.0" y1="35.0" x2="84.6" y2="30.0"/></g><circle cx="50" cy="50" r="22" fill="var(--olive)"/><path d="m40 50.5 7 7 13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p class="serif it" style="font-size:52px;margin:6px 0 0">Nailed it.</p>
+        <p class="muted" style="margin:0">“that makes”, clear both times.</p>
       </div>
-      <div class="cmp">
-        <div><b>Your try</b><div class="clip" style="margin:0"><span class="circle pb" style="width:40px;height:40px"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="wave"></span></div></div>
-        <div><b>Clear voice</b><div class="clip" style="margin:0"><span class="circle pb o" style="width:40px;height:40px"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="wave"></span></div></div>
-      </div>
-      <div class="expect"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg><span>Talk listens for “that makes” with a clear “s”.</span></div>
-      <div class="foot" style="justify-content:center"><span class="circle mic"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
+      <div class="btnw">See what's next</div>
     </div>
   </div>
 
   <div>
-    <p class="label">23. Fixed, and your path begins<span>The usual ending: what improved. Then the rest of what Talk heard in their minute appears, one by one, each becoming a stop.</span></p>
+    <p class="label">24. Your path, and keep it?<span>The path appears with the first stop done and two more from their minute. A sheet asks once: create an account, or skip for now.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;One company, one verb</span><span class="menu"><s></s><s></s></span></header>
-      <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i></div>
-      <h1 class="serif st" style="font-size:44px">Fixed.</h1>
-      <p class="hint">“a company that makes software”</p>
-      <div class="improve"><div class="n was"><b>0/1</b><span>your minute</span></div><div class="to">→</div><div class="n"><b>2/2</b><span>just now</span></div></div>
-      <p class="sm" style="font-weight:600;margin:22px 0 0">Talk also heard, for your path</p>
-      <div style="border-top:1px solid var(--line);margin-top:8px">
-        <div class="found"><span class="ck"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><q>so... we, we started</q><br><span class="to">becomes <b>Keep going through the gaps</b> · 5 min</span></span></div>
-        <div class="found" style="border:0"><span class="ck"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><q>website</q> <span class="sm muted">the “w” sounded like “v”</span><br><span class="to">becomes <b>The “w” in we, would</b> · 4 min</span></span></div>
-      </div>
-      <div style="margin-top:auto"><div class="btnw">See your path</div></div>
-    </div>
-    <p class="why">The win comes first, inside the first three minutes. The path that follows is built from their own words, which is what makes Talk different.</p>
-  </div>
-
-  <div>
-    <p class="label">24. Your path, theirs to use<span>The real path screen. The first stop is done; the next ones open and play like any other. A quiet card at the bottom offers to keep it. It never blocks the path.</span></p>
-    <div class="phone">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
-      <div style="display:flex;align-items:baseline;justify-content:space-between"><p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p><span class="sm"><b>3 min</b> <span class="muted">spoken</span></span></div>
+      <header><span class="t">‹ &nbsp;Your path</span><span class="cta">Create account</span></header>
+      <p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p>
       <ul class="path">
-        <li class="stop done"><span class="tok"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span><br><span class="ln">Finished · tap to open again</span></span><span></span></li>
-        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Keep going through the gaps</span><br><span class="q">“so... we, we started”</span></span><span class="min now">about 5 min</span></li>
-        <li class="stop"><span class="tok next"></span><span><span class="tt">The “w” in we, would</span><br><span class="q">“website”</span></span><span class="min">about 4 min</span></li>
+        <li class="stop done"><span class="tok "><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span><br><span class="ln">Done</span></span></li>
+        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Keep going through gaps</span><br><span class="ln now"><b>5 min</b> · from your minute</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">The “w” in we, would</span><br><span class="ln"><b>4 min</b> · “website”</span></span></li>
       </ul>
-      <div class="keep">
-        <p class="serif" style="font-size:22px;margin:0">Keep building your path.</p>
-        <p class="sm muted" style="margin:4px 0 0">Your talk, this path and your minutes come with you.</p>
-        <div class="btnw long">Create an account and keep building your path</div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <p class="serif" style="font-size:28px;margin:0">Keep your path?</p>
+        <p class="sm muted" style="margin:4px 0 0">It's built from your voice.</p>
+        <div class="btnw">Create an account</div>
+        <div class="link">Skip for now</div>
       </div>
     </div>
-    <p class="why">People sign up more readily once they have something to keep. The button names what they get, and there is no email box here: it opens the normal sign-up (Google or email).</p>
   </div>
 
   <div>
-    <p class="label">25. When the free practice runs out<span>Only shown once the internal limit is reached, including when they come back or start over on the same device. Humble, no numbers, and their path is waiting behind it.</span></p>
+    <p class="label">25. After "Skip for now"<span>The path works as normal. "Create account" stays in the corner.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="menu"><s></s><s></s></span></header>
-      <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
-        <ul class="path" style="opacity:.5;margin-bottom:26px">
-          <li class="stop done"><span class="tok"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span></span><span></span></li>
-          <li class="stop done"><span class="tok"><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">Keep going through the gaps</span></span><span></span></li>
-          <li class="stop"><span class="tok next"></span><span><span class="tt">The “w” in we, would</span></span><span class="min">about 4 min</span></li>
-        </ul>
-        <p class="serif it" style="font-size:40px;margin:0 0 10px">You've come a long way already.</p>
-        <p class="muted" style="margin:0">To keep going, please create an account. It's free, takes a moment, and everything you've done so far comes with you.</p>
+      <header><span class="t">‹ &nbsp;Your path</span><span class="cta">Create account</span></header>
+      <p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p>
+      <ul class="path">
+        <li class="stop done"><span class="tok "><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span><br><span class="ln">Done</span></span></li>
+        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Keep going through gaps</span><br><span class="ln now"><b>5 min</b> · from your minute</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">The “w” in we, would</span><br><span class="ln"><b>4 min</b> · “website”</span></span></li>
+      </ul>
+      <div style="margin-top:auto"><div class="btnw">Continue</div></div>
+    </div>
+    <p class="why">Skipping never costs them their place: the path stays on this device until the free practice runs out.</p>
+  </div>
+
+  <div>
+    <p class="label">26. When the free practice runs out<span>Only when the hidden limit is reached, including on a return visit or a restart. Short and humble.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Your path</span><span class="cta">Create account</span></header>
+      <div class="cel">
+        <span class="tok big" style="width:96px;height:96px"></span>
+        <p class="serif it" style="font-size:40px;margin:10px 0 0">You've come a long way.</p>
+        <p class="muted" style="margin:0">Create an account to keep going. Everything so far comes with you.</p>
       </div>
-      <div class="btnw long">Create an account and keep building your path</div>
+      <div class="btnw">Create an account</div>
       <div class="link">I already have an account</div>
     </div>
-    <p class="why">Behind the scenes, not on screen: without an account Talk analyses at most 5 minutes of speech, counted per device and per network together, so clearing the browser or reopening the app doesn't reset it. A daily cap on all guest analysis protects against cost attacks. Guest audio is deleted after a day.</p>
+    <p class="why">Behind the scenes: at most 5 minutes of speech analysed without an account, counted per device and per network together, plus a daily cap on all guest analysis. Guest audio is deleted after a day.</p>
   </div>
+</div>
+
+<!-- =============== H. Rewards =============== -->
+<h2 class="sec">8. Cheering them on: three sizes of reward.</h2>
+<p class="lead">Rewards scale with what happened, so they keep meaning something. Each one is a picture, a short sound and, on phones, a light tap. Sounds follow the phone's silent switch and can be turned off in the menu. Praise always names the specific thing they did well, never just "Great job". Everything is drawn in Talk's olive and painting, no emoji.</p>
+<div class="row">
+  <div>
+    <p class="label">27. Small: a good try<span>Inside a lesson, when a try is clear. The mic turns olive with a tick, a soft single "tok", a light tap. Over in half a second.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Pick the right word form</span><span class="menu"><s></s><s></s></span></header>
+      <div class="prog"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i></div>
+      <div class="stepof"><span><b>Say it</b> · step 3 of 6</span><span>3 min left</span></div>
+      <h1 class="serif st">Say it in a sentence.</h1>
+      <p class="said" style="margin-top:22px">“We have three <span class="fix">computers</span> that talk to each other.”</p>
+      <div class="cel" style="gap:16px"><span class="circle mic big good"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><p class="serif it" style="font-size:30px;margin:0;color:var(--olive)">Clear “s”.</p></div>
+      <div class="foot"><span class="sm muted">2 of 3 said clearly</span><span class="circle next"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">28. Medium: a lesson finished<span>The ending opens with a burst around the stop's picture, a rising two-note chime, and the line that names the win. On the path, the stop's circle fills with the painting.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Pick the right word form</span><span class="menu"><s></s><s></s></span></header>
+      <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
+      <div class="cel">
+        <svg class="burst" width="200" height="200" viewBox="0 0 100 100"><g stroke="var(--olive)" stroke-width="3" stroke-linecap="round" opacity=".55"><line x1="79.0" y1="50.0" x2="96.0" y2="50.0"/><line x1="76.0" y1="65.0" x2="84.6" y2="70.0"/><line x1="64.5" y1="75.1" x2="73.0" y2="89.8"/><line x1="50.0" y1="80.0" x2="50.0" y2="90.0"/><line x1="35.5" y1="75.1" x2="27.0" y2="89.8"/><line x1="24.0" y1="65.0" x2="15.4" y2="70.0"/><line x1="21.0" y1="50.0" x2="4.0" y2="50.0"/><line x1="24.0" y1="35.0" x2="15.4" y2="30.0"/><line x1="35.5" y1="24.9" x2="27.0" y2="10.2"/><line x1="50.0" y1="20.0" x2="50.0" y2="10.0"/><line x1="64.5" y1="24.9" x2="73.0" y2="10.2"/><line x1="76.0" y1="35.0" x2="84.6" y2="30.0"/></g><defs><pattern id="pt" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="/art/sky-and-fields.png" width="2" height="1" x="-.6" preserveAspectRatio="xMidYMid slice"/></pattern></defs><circle cx="50" cy="50" r="22" fill="url(#pt)"/></svg>
+        <p class="serif it" style="font-size:48px;margin:4px 0 0">Plurals, sorted.</p>
+        <div class="improve" style="justify-content:center;margin:6px 0 0"><div class="n was"><b>1/4</b><span>Tuesday</span></div><div class="to">→</div><div class="n"><b>4/4</b><span>just now</span></div></div>
+      </div>
+      <div class="upnext"><span class="tok" style="width:44px;height:44px;box-shadow:none"></span><span style="flex:1"><b style="display:block;font-weight:500">Quick fixes</b><span class="sm muted">2 min</span></span></div>
+      <div class="btnw">Continue</div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">29. Big: a new level<span>Rare and full-screen: the ladder's dot climbs a rung while the painting brightens behind it, with a three-note chime. Also used, smaller, when the daily goal is met.</span></p>
+    <div class="phone levelup">
+      <div class="lvwrap">
+        <span class="kick" style="color:#fff">New level</span>
+        <p class="serif it" style="font-size:70px;line-height:.95;margin:6px 0 0;color:#fff">Capable<span style="display:block;font:400 32px/1.2 var(--sans);letter-spacing:-.035em;font-style:normal;opacity:.9">speaker</span></p>
+      </div>
+      <div class="lvcard">
+        <ol class="ladder" style="height:250px">
+          <li><span class="w">Fluent</span><span class="c">C2</span></li>
+          <li><span class="w">Confident</span><span class="c">C1</span></li>
+          <li class="on"><span class="w">Capable</span><span class="c"><b>B2</b><span>New</span></span></li>
+          <li class="was"><span class="w">Steady</span><span class="c">B1</span></li>
+          <li><span class="w">Developing</span><span class="c">A2</span></li>
+          <li><span class="w">Starting</span><span class="c">A1</span></li>
+        </ol>
+        <div class="btnw">Keep going</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="sounds">
+  <p style="font-weight:600;margin:0 0 6px">Sound options</p>
+  <p style="margin:0"><b>1. Soft marimba</b> <span class="rec">Recommended</span> wooden, warm notes: one note for a good try, two rising for a lesson, three for a level. Calm enough to hear many times a day.<br>
+  <b>2. Glass bell</b> brighter and more festive, closer to games; can feel loud in an office.<br>
+  <b>3. Picture and tap only</b> no sound by default, sound as an option in the menu. Safest in meetings, least cheerful.</p>
 </div>
 </body>
 </html>

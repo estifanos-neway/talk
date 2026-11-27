@@ -443,8 +443,21 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
 .topics a.more svg { width: 18px; height: 18px; }
 .topics a { padding: 11px 14px; }
 .next.ol { background: var(--olive); }
-.plans .pro-b { background: linear-gradient(180deg, rgba(25,22,8,.45), rgba(25,22,8,.72)), url("/art/sky-and-fields.png") 45% 60% / 300% auto !important; }
+.plans .pro-b { background: linear-gradient(180deg, rgba(25,22,8,.05) 20%, rgba(25,22,8,.5)), url("/art/sky-and-fields.png") 45% 60% / 300% auto !important; }
 .tipflat { margin-top: auto; }
+
+
+/* Round 9: black and white option */
+.bw .btnw.ol { background: var(--ink); }
+.bw .btno.ol { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+.bw .guestbox { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.bw .tip { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.bw .tip .ic { background: var(--tint); color: var(--olive); }
+.bw .needs { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.bw .xbtn { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.phone:not(.bw) .olt { color: inherit; }
+.bw .olt { color: var(--olive); font-weight: 500; }
+.topics a.any { font-weight: 600; }
 
 /* Why notes under each phone */
 .why { max-width: 390px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
@@ -833,7 +846,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
 
 <!-- =============== G. Try first =============== -->
 <h2 class="sec">7. Onboarding: use Talk first, sign up when it pays off.</h2>
-<p class="lead">The plan is in the doc "Using Talk before signing up". One question first. Then a few gentle "Getting to know you" screens: why they're here, a relaxed warm-up talk on any topic, one fix, and only at the end their level, judged from everything they said including their fixes. "Here's where you are, and here's the path we made for you." After that it is normal Talk.</p>
+<p class="lead">The plan is in the doc "Using Talk before signing up". One question first. Then a few gentle "Getting to know you" screens: why they're here, a relaxed warm-up talk on any topic, one fix, and only at the end their level, judged from everything they said including their fixes. "Here's where you are. Your path is ready." After that it is normal Talk.</p>
 <div class="row">
   <div>
     <p class="label">18. New here?<span>Just the two buttons over the painting.</span></p>
@@ -870,10 +883,10 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
     <div class="phone">
       <header><span class="t">‹ &nbsp;Getting to know you</span><span class="hr"><span class="signin-l">Sign in</span></span></header>
       <div class="gdots"><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
-      <p class="kick" style="color:var(--olive);margin:26px 0 0">A short warm-up</p>
+      <p class="kick" style="color:var(--olive);margin:26px 0 0">Let's warm up</p>
       <h1 class="serif st" style="font-size:40px;margin-top:8px">Talk about anything you like.</h1>
-      <p class="hint" style="font-size:16px">No right or wrong answers. Talk like you would with a friend.</p>
-      <div class="topics" style="margin-top:14px"><a class="on"><span class="dot"></span>A meal you love</a><a><span class="dot"></span>A place you would like to visit</a><a><span class="dot"></span>How you spend your weekends</a><a><span class="dot"></span>Your work or studies</a><a class="more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3.5M14 9.5c1-1.5 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Other topics</a></div>
+      <p class="hint" style="font-size:16px">No right or wrong answers. Just talk to me like you would to a friend.</p>
+      <div class="topics" style="margin-top:14px"><a class="on any"><span class="dot"></span>Anything you like</a><a><span class="dot"></span>A meal you love</a><a><span class="dot"></span>A place you would like to visit</a><a><span class="dot"></span>How you spend your weekends</a><a class="more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3.5M14 9.5c1-1.5 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Other topics</a></div>
       <div class="foot" style="justify-content:center"><span class="circle mic big"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
     </div>
   </div>
@@ -883,10 +896,10 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
     <div class="phone">
       <header><span class="t">‹ &nbsp;Getting to know you</span><span class="hr"><span class="signin-l">Sign in</span></span></header>
       <div class="gdots"><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
-      <p class="kick" style="color:var(--olive);margin:26px 0 0">Thanks, that helps</p>
-      <h1 class="serif st" style="font-size:40px;margin-top:8px">Could you talk a little more?</h1>
-      <p class="hint" style="font-size:16px">One more minute, on this or something new.</p>
-      <div class="topics" style="margin-top:14px"><a class="on"><span class="dot"></span>Keep going on the same topic</a><a><span class="dot"></span>A film or show you enjoyed</a><a><span class="dot"></span>Someone who taught you something</a><a><span class="dot"></span>Your morning routine</a><a class="more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3.5M14 9.5c1-1.5 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Other topics</a></div>
+      <p class="kick" style="color:var(--olive);margin:26px 0 0">Thank you</p>
+      <h1 class="serif st" style="font-size:40px;margin-top:8px">Let's hear you one last time.</h1>
+      <p class="hint" style="font-size:16px">Sorry to ask again. I just need a little more to get it right. Same topic or a new one, as you like.</p>
+      <div class="topics" style="margin-top:14px"><a class="on"><span class="dot"></span>Keep going on the same topic</a><a class="any"><span class="dot"></span>Anything you like</a><a><span class="dot"></span>A film or show you enjoyed</a><a><span class="dot"></span>Your morning routine</a><a class="more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3.5M14 9.5c1-1.5 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Other topics</a></div>
       <div class="foot" style="justify-content:center"><span class="circle mic big"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
     </div>
     <p class="why">If the minute had no slip worth fixing, Talk says "That was clear" and offers a harder topic instead.</p>
@@ -897,7 +910,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
     <div class="phone">
       <header><span class="t">‹ &nbsp;Getting to know you</span><span class="hr"><span class="signin-l">Sign in</span></span></header>
       <div class="gdots"><i class="d"></i><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
-      <h1 class="serif st" style="font-size:44px;margin-top:40px">Hear this?</h1>
+      <h1 class="serif st" style="font-size:44px;margin-top:40px">Listen to this bit.</h1>
       <p class="said" style="font-size:32px;margin-top:22px">“a company <span class="mark">who make</span> software”</p>
       <div class="clip" style="margin-top:22px"><span class="circle pb"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="wave"></span></div>
       <div class="foot"><span></span><span class="circle next ol"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
@@ -909,7 +922,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
     <div class="phone">
       <header><span class="t">‹ &nbsp;Getting to know you</span><span class="hr"><span class="signin-l">Sign in</span></span></header>
       <div class="gdots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i><i class=""></i></div>
-      <h1 class="serif st" style="font-size:44px;margin-top:40px">Say it like this.</h1>
+      <h1 class="serif st" style="font-size:44px;margin-top:40px">Now try it like this.</h1>
       <p class="said" style="font-size:32px;margin-top:22px">“a company <span class="fix">that makes</span> software”</p>
       <div class="clip" style="margin-top:22px"><span class="circle pb o"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="sm muted">Clear voice</span></div>
       <div class="foot" style="justify-content:center"><span class="circle mic big"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
@@ -931,7 +944,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
   </div>
 
   <div>
-    <p class="label">25. Here's where you are<span>The last step: their level on the Today ladder, from everything they said, then straight to their path.</span></p>
+    <p class="label">25. Here's where you are<span>The last step: their level on the Today ladder, from everything they said, then "Let's see your path".</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Getting to know you</span><span class="hr"><span class="signin-l">Sign in</span></span></header>
       <div class="gdots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
@@ -941,8 +954,8 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
         <div style="display:flex;flex-direction:column;justify-content:center"><ol class="ladder live "><li><span class="w">Advanced</span><span class="c">C2</span></li><li><span class="w"></span><span class="c">C1</span></li><li><span class="w">Independent</span><span class="c">B2</span></li><li class="on"><span class="w"></span><span class="c"><b>B1</b><span>You, today</span></span></li><li><span class="w"></span><span class="c">A2</span></li><li><span class="w">Starting</span><span class="c">A1</span></li></ol></div>
         <div class="art" style="border-radius:2px"></div>
       </div>
-      <p class="sm muted" style="margin:0">From everything you said today, fixes included. It gets sharper each time you talk.</p>
-      <div class="btnw ol">See the path we made for you</div>
+      <p class="sm muted" style="margin:0">From everything you told me today, fixes included. Your path is ready, made from how you talk.</p>
+      <div class="btnw ol">Let's see your path</div>
     </div>
     <p class="why">Talk estimates a level from every recording; here it combines the warm-up and the fix tries, so the first level rests on two kinds of speech.</p>
   </div>
@@ -969,7 +982,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
         <div class="link">Not now</div>
       </div>
     </div></div>
-  <div><p class="label">27. B. Painted Pro <span class="rec">Recommended</span><span>Pro wears the painting under a darker veil, so the white words read clearly. "Most popular" ribbon.</span></p><div class="phone">
+  <div><p class="label">27. B. Painted Pro <span class="rec">Recommended</span><span>Pro wears the painting, softly darkened at the bottom where the words sit. "Most popular" ribbon.</span></p><div class="phone">
       <header><span class="t">‹ &nbsp;Your path</span><span class="hr"><span class="signin-l">Sign in</span></span></header>
       <p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p>
       <ul class="path">
@@ -1048,7 +1061,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
   <div><p class="label">31. Recordings<span>Talks and meeting uploads work without an account. Only recording meetings, through the desktop app, shows the small lock.</span></p><div class="phone">
       <header><span class="t">‹ &nbsp;Recordings</span><span class="hr"><span class="signin-l">Sign in</span><span class="menu"><s></s><s></s></span></span></header>
       <p class="serif it" style="font-size:44px;margin:0 0 12px">Recordings.</p>
-      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · 3 stops on your path</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · <span class="olt">3 stops on your path</span></span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       <div class="recrow"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span style="flex:1"><b>Upload a meeting</b><br><span class="sm muted">A recording of a call you were in</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       <div class="recrow lockd"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span><span style="flex:1"><b>Record your meetings</b><br><span class="sm muted">With the desktop app</span></span><span class="needs"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Account</span></div>
       <div style="margin-top:auto"><div class="btnw ol" style="gap:10px"><svg class="i" style="width:20px;height:20px" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg>Talk about something</div></div>
@@ -1181,7 +1194,7 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
 </div>
 <!-- =============== I. Harmony =============== -->
 <h2 class="sec">9. One calm style: an example.</h2>
-<p class="lead">Today is flat and classic: hairline rules, rows with a round icon and a chevron, one olive play button. Some newer pieces float instead: tinted rounded cards with filled buttons. Below, three of them redrawn in Today's flat style, before and after, so you can decide before anything else changes. The rule would be: actions are rows between hairlines, the main one gets the olive circle, and filled buttons stay only at the bottom of a step (Continue, Create an account).</p>
+<p class="lead">Today is flat and classic: hairline rules, rows with a round icon and a chevron, one olive play button. Some newer pieces float instead: tinted rounded cards with filled buttons. Below, three of them redrawn in Today's flat style, before and after, so you can decide before anything else changes. Option 3 keeps the shapes but drops colour from every big surface: buttons and cards in black and white, olive in one small place per screen. The rule would be: actions are rows between hairlines, the main one gets the olive circle, and filled buttons stay only at the bottom of a step (Continue, Create an account).</p>
 <div class="row">
   <div><p class="label">Menu without an account, now<span>A tinted rounded box with two filled buttons.</span></p><div class="phone">
       <header><span class="wm">talk</span><span style="font-size:28px;line-height:1">×</span></header>
@@ -1214,12 +1227,29 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
         <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 19c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg></span><span class="w"><b>Sign in</b><span class="sm muted">If you already have an account</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       </div>
     </div></div>
+  <div><p class="label">Menu without an account, black and white <span class="rec">Option 3</span><span>Same box shape, no tint. Black button, outlined second button. Olive stays only on "Your path", the place you are.</span></p><div class="phone bw">
+      <header><span class="wm">talk</span><span style="font-size:28px;line-height:1">×</span></header>
+      <p class="serif it" style="font-size:52px;margin:2px 0 14px">Your space.</p>
+      <div class="idx">
+        <a><b>Today</b><span>Your level and what's next</span></a>
+        <a class="cur"><b>Your path</b><span>Every stop, in order</span></a>
+        <a><b>Recordings</b><span>Your talks and meetings</span></a>
+        <a><b>Progress</b><span>Your climb and minutes</span></a>
+      </div>
+      <div class="guestbox">
+        <p style="margin:0;font-weight:600">You're using Talk without an account</p>
+        <p class="sm muted" style="margin:2px 0 12px">Everything you do is kept for 7 days on this device.</p>
+        <div style="display:flex;gap:10px"><span class="btnw ol" style="flex:1;margin:0;height:44px;font-size:15px">Create account</span><span class="btno ol" style="flex:1;margin:0;height:44px;font-size:15px">Sign in</span></div>
+      </div>
+      <div style="display:flex;gap:22px;margin-top:16px;font-size:15px"><span style="text-decoration:underline;text-underline-offset:5px">Daily goal</span><span style="text-decoration:underline;text-underline-offset:5px">Sound</span></div>
+    </div></div>
+
 </div>
 <div class="row" style="margin-top:22px">
   <div><p class="label">Recordings, now<span>A big filled button and pill tags.</span></p><div class="phone">
       <header><span class="t">‹ &nbsp;Recordings</span><span class="hr"><span class="signin-l">Sign in</span><span class="menu"><s></s><s></s></span></span></header>
       <p class="serif it" style="font-size:44px;margin:0 0 12px">Recordings.</p>
-      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · 3 stops on your path</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · <span class="olt">3 stops on your path</span></span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       <div class="recrow"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span style="flex:1"><b>Upload a meeting</b><br><span class="sm muted">A recording of a call you were in</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       <div class="recrow lockd"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span><span style="flex:1"><b>Record your meetings</b><br><span class="sm muted">With the desktop app</span></span><span class="needs"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Account</span></div>
       <div style="margin-top:auto"><div class="btnw ol" style="gap:10px"><svg class="i" style="width:20px;height:20px" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg>Talk about something</div></div>
@@ -1227,13 +1257,22 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
   <div><p class="label">Recordings, flat <span class="rec">Example</span><span>Talk, upload and record as rows, exactly like Today's Continue and its quieter rows.</span></p><div class="phone">
       <header><span class="t">‹ &nbsp;Recordings</span><span class="hr"><span class="signin-l">Sign in</span><span class="menu"><s></s><s></s></span></span></header>
       <p class="serif it" style="font-size:44px;margin:0 0 12px">Recordings.</p>
-      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · 3 stops on your path</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · <span class="olt">3 stops on your path</span></span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       <div style="margin-top:auto">
         <div class="first"><span class="circle go"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span><span class="w"><b>Talk about something</b><span class="sm muted">A minute on any topic</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
         <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span class="w"><b>Upload a meeting</b><span class="sm muted">A recording of a call you were in</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
         <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span><span class="w"><b>Record your meetings</b><span class="sm muted">With the desktop app · needs an account</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       </div>
     </div></div>
+  <div><p class="label">Recordings, black and white <span class="rec">Option 3</span><span>A black button and outlined tags. Olive appears once: the "3 stops on your path" line.</span></p><div class="phone bw">
+      <header><span class="t">‹ &nbsp;Recordings</span><span class="hr"><span class="signin-l">Sign in</span><span class="menu"><s></s><s></s></span></span></header>
+      <p class="serif it" style="font-size:44px;margin:0 0 12px">Recordings.</p>
+      <div class="recrow"><span class="tok" style="width:46px;height:46px;box-shadow:none"></span><span style="flex:1"><b>Your first talk</b><br><span class="sm muted">Today · 1 min · <span class="olt">3 stops on your path</span></span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="recrow"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span style="flex:1"><b>Upload a meeting</b><br><span class="sm muted">A recording of a call you were in</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="recrow lockd"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span><span style="flex:1"><b>Record your meetings</b><br><span class="sm muted">With the desktop app</span></span><span class="needs"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Account</span></div>
+      <div style="margin-top:auto"><div class="btnw ol" style="gap:10px"><svg class="i" style="width:20px;height:20px" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg>Talk about something</div></div>
+    </div></div>
+
 </div>
 <div class="row" style="margin-top:22px">
   <div><p class="label">Meetings tip, now<span>A tinted floating card with a close button and a filled button.</span></p>
@@ -1266,6 +1305,22 @@ h3.sub { font: italic 450 26px/1.1 var(--serif); letter-spacing: -.02em; margin:
         <div class="first"><span class="circle go"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v4h14v-4"/></svg></span><span class="w"><b>Your meetings can be lessons</b><span class="sm muted">Upload one, Talk adds stops from your voice</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       </div>
     </div></div>
+  <div><p class="label">Meetings tip, black and white <span class="rec">Option 3</span><span>An outlined card, a black button. Olive only in the small icon.</span></p><div class="phone bw">
+      <header><span class="t">‹ &nbsp;Your path</span><span class="hr"><span class="signin-l">Sign in</span><span class="menu"><s></s><s></s></span></span></header>
+      <p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p>
+      <ul class="path">
+        <li class="stop done"><span class="tok "><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span><br><span class="ln">Done</span></span></li>
+        <li class="stop cur"><span class="tok big"></span><span><span class="tt">Keep going through gaps</span><br><span class="ln now"><b>5 min</b> · from your first talk</span></span></li>
+        <li class="stop "><span class="tok next"></span><span><span class="tt">The “w” in we, would</span><br><span class="ln"><b>4 min</b> · “website”</span></span></li>
+      </ul>
+      <div class="tip">
+        <span class="xbtn"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+        <span class="circle ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span>
+        <span><b>Your meetings can be lessons too</b><br><span class="sm muted">Upload one and Talk adds stops from your voice only.</span></span>
+        <div class="btnw ol" style="grid-column:1/-1;margin-top:12px;height:46px;font-size:15px">Upload a meeting</div>
+      </div>
+    </div></div>
+
 </div>
 
 </body>

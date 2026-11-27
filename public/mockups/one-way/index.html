@@ -350,6 +350,37 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 .stack div:first-child b { color: var(--olive); font-style: italic; }
 .stack span { font-size: 22px; color: var(--muted); }
 
+
+/* Round 6: tokens as on the live site */
+.tok, .tok.next { background: url("/art/sky-and-fields.png") 50% 72% / 220% auto; opacity: 1; }
+.path li:nth-child(n) .tok { background-position: 50% 72%; }
+.stop.done .tok, .tok.gray { filter: brightness(1.1) contrast(.75) grayscale(1); opacity: 1; }
+.stop.done .tok .tick, .tok.gray .tick { background: var(--rule); }
+.tok.next { box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line); }
+.ladder.live .w { color: var(--ink); }
+.ladder.live li.on .w { color: var(--ink); }
+.ladder.live li.on .c span { white-space: nowrap; }
+
+.minis { display: flex; gap: 8px; flex-wrap: wrap; }
+.minis span { background: var(--tint); border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--muted); }
+.minis b { color: var(--ink); font-weight: 600; }
+header .signin-l { font-size: 15px; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.xbtn { position: absolute; right: 16px; top: 16px; width: 32px; height: 32px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; }
+.xbtn svg { width: 16px; height: 16px; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plans div { border-radius: 14px; padding: 12px; background: var(--tint); display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.plans div.on { background: var(--paper); box-shadow: inset 0 0 0 2px var(--olive); }
+.plans b { font-size: 15px; color: var(--ink); font-weight: 600; }
+.plans .pr { font-family: var(--serif); font-size: 26px; color: var(--ink); margin: 2px 0 4px; }
+.plans .pr i { font-style: normal; font-size: 13px; color: var(--muted); }
+.tip { position: relative; margin-top: auto; background: var(--olive-soft); border-radius: 16px; padding: 16px 52px 16px 16px; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; font-size: 15px; }
+.tip b { font-weight: 600; }
+.tip .ic { width: 44px; height: 44px; background: var(--paper); color: var(--olive); }
+.tip .ic svg { width: 22px; height: 22px; }
+.tip .btnw { margin-right: -36px; }
+.btng { display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 500; font-size: 17px; margin-top: 12px; }
+.btng .g { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+
 /* Why notes under each phone */
 .why { max-width: 390px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
 .label .rec, .rec { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--olive); background: var(--olive-soft); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
@@ -366,19 +397,12 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 <div class="row">
   <!-- 1 Today -->
   <div>
-    <p class="label">1. Today: the ladder, then one button<span>The ladder you liked stays, with a word for every level (Steady speaker is B1). "Continue" names the stop, the step and the minutes left. The other two rows are quieter: why the path looks the way it does, and your recordings.</span></p>
+    <p class="label">1. Today: the ladder, then one button<span>The ladder as it is on the live site: three band words and the six levels. "Continue" names the stop, the step and the minutes left. The other two rows are quieter: why the path looks the way it does, and your recordings.</span></p>
     <div class="phone">
       <header><span class="wm">talk</span><span class="menu"><s></s><s></s></span></header>
-      <h1 class="serif it" style="font-size:62px;margin:8px 0 0">Steady<span style="display:block;font:400 31px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker</span></h1>
+      <h1 class="serif it" style="font-size:62px;margin:8px 0 0">Independent<span style="display:block;font:400 31px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker</span></h1>
       <div style="flex:1;display:grid;grid-template-columns:1fr 76px;gap:16px;margin:18px 0">
-        <div style="display:flex;flex-direction:column;justify-content:center"><ol class="ladder">
-          <li><span class="w">Fluent</span><span class="c">C2</span></li>
-          <li><span class="w">Confident</span><span class="c">C1</span></li>
-          <li><span class="w">Capable</span><span class="c">B2</span></li>
-          <li class="on"><span class="w">Steady</span><span class="c"><b>B1</b><span>You are here</span></span></li>
-          <li><span class="w">Developing</span><span class="c">A2</span></li>
-          <li><span class="w">Starting</span><span class="c">A1</span></li>
-        </ol></div>
+        <div style="display:flex;flex-direction:column;justify-content:center"><ol class="ladder live"><li><span class="w">Advanced</span><span class="c">C2</span></li><li><span class="w"></span><span class="c">C1</span></li><li><span class="w">Independent</span><span class="c">B2</span></li><li class="on"><span class="w"></span><span class="c"><b>B1</b><span>You are here</span></span></li><li><span class="w"></span><span class="c">A2</span></li><li><span class="w">Starting</span><span class="c">A1</span></li></ol></div>
         <div class="art" style="border-radius:2px"></div>
       </div>
       <div class="goal"><svg width="30" height="30" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--tint2)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--olive)" stroke-width="4" stroke-linecap="round" stroke-dasharray="60.3 100.5" transform="rotate(-90 20 20)"/></svg><span><b>6 of 10 min</b> <span class="muted">today</span></span></div>
@@ -391,6 +415,28 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
       <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><span class="w"><b>Your recordings</b><span class="sm muted">1 new since your last visit</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
     </div>
     <p class="why">Resuming is instant: one tap goes straight back to step 3. The small ring above it is today's goal.</p>
+  </div>
+
+  <!-- 1b Today with score -->
+  <div>
+    <p class="label">1b. The same ladder with a 1 to 100 score<span>The levels become numbers. The band words stay. Your exact score sits on the ladder, so it moves after most lessons, not only when you change level.</span></p>
+    <div class="phone">
+      <header><span class="wm">talk</span><span class="menu"><s></s><s></s></span></header>
+      <h1 class="serif it" style="font-size:62px;margin:8px 0 0">Independent<span style="display:block;font:400 31px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker</span></h1>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 76px;gap:16px;margin:18px 0">
+        <div style="display:flex;flex-direction:column;justify-content:center"><ol class="ladder live"><li><span class="w">Advanced</span><span class="c">85</span></li><li><span class="w"></span><span class="c">76</span></li><li><span class="w">Independent</span><span class="c">59</span></li><li class="on"><span class="w"></span><span class="c"><b>51</b><span>of 100 · you are here</span></span></li><li><span class="w"></span><span class="c">30</span></li><li><span class="w">Starting</span><span class="c">10</span></li></ol></div>
+        <div class="art" style="border-radius:2px"></div>
+      </div>
+      <div class="goal"><svg width="30" height="30" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--tint2)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--olive)" stroke-width="4" stroke-linecap="round" stroke-dasharray="60.3 100.5" transform="rotate(-90 20 20)"/></svg><span><b>6 of 10 min</b> <span class="muted">today</span></span></div>
+      <div class="first">
+        <span class="circle go"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span>
+        <span class="w"><b>Continue</b><span class="sm muted">Word forms · step 3 of 6 · 3 min left</span><span class="bar"><i style="width:40%"></i></span></span>
+        <svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg>
+      </div>
+      <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><span class="w"><b>What's holding you back</b><span class="sm muted">Word forms, then pauses</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><span class="w"><b>Your recordings</b><span class="sm muted">1 new since your last visit</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+    </div>
+    <p class="why">Pearson's Global Scale of English does the same: a 10 to 90 score mapped onto these six levels. Ours runs to 100; each rung starts where that level starts.</p>
   </div>
 
   <!-- 2 Path -->
@@ -651,41 +697,26 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 </div>
 
 <!-- =============== E. Progress =============== -->
-<h2 class="sec">5. Progress: big numbers, little text.</h2>
-<p class="lead">Readable in one second. Every number on the page can only go up or be a gain; a number that would fall is simply not shown. Two layouts.</p>
+<h2 class="sec">5. Progress: one climb.</h2>
+<p class="lead">One thing to look at, the way the path is one thing to follow: your place on the same ladder as Today, how far you have climbed since you started, and where you are now. Minutes, stops and goal days stay, small, at the top. The score shown only ever rises: it is your best steady level, so a weaker day never pulls it down.</p>
 <div class="row">
   <div>
-    <p class="label">13. A. One big number, then tiles <span class="rec">Recommended</span><span>Wins lead, huge, with their painted circles. Four tiles below, one number and two words each.</span></p>
+    <p class="label">13. Your climb<span>The ladder from Today, drawn tall. An olive line from where you started to where you are. One big number. Nothing else to read.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
-      <div class="bigwin">
-        <b>12</b>
-        <span>wins</span>
-      </div>
-      <div class="strip"><span style="background-position:20% 70%"></span><span style="background-position:70% 30%"></span><span style="background-position:45% 85%"></span><span style="background-position:85% 60%"></span><span style="background-position:10% 35%"></span><em>+7</em></div>
-      <div class="tiles">
-        <div><b>54</b><span>minutes spoken</span></div>
-        <div><b>5<i>/7</i></b><span>goal days</span></div>
-        <div><b>+26<i>%</i></b><span>clearer</span></div>
-        <div><b class="lv">Steady</b><span>your level</span></div>
-      </div>
-      <div class="btnw">Keep going</div>
+      <div class="minis"><span><b>54</b> min spoken</span><span><b>4</b> stops</span><span><b>5</b> goal days</span></div>
+      <p class="serif it" style="font-size:46px;margin:18px 0 0">Independent<span style="display:block;font:400 26px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker · <b style="color:var(--olive);font-weight:600">+13</b> since you started</span></p>
+      <div style="flex:1;display:flex;align-items:center;margin-top:10px"><svg viewBox="0 0 342 470" width="342" height="470" style="display:block;overflow:visible">
+        <line x1="125" x2="125" y1="32.0" y2="452.0" stroke="var(--rule)"/>
+        <line x1="118" x2="132" y1="102.0" y2="102.0" stroke="var(--rule)"/><text x="146" y="106.0" font-size="13" fill="var(--muted)">85</text><line x1="118" x2="132" y1="144.0" y2="144.0" stroke="var(--rule)"/><text x="146" y="148.0" font-size="13" fill="var(--muted)">76</text><line x1="118" x2="132" y1="223.3" y2="223.3" stroke="var(--rule)"/><text x="146" y="227.3" font-size="13" fill="var(--muted)">59</text><line x1="118" x2="132" y1="298.0" y2="298.0" stroke="var(--rule)"/><text x="146" y="302.0" font-size="13" fill="var(--muted)">43</text><line x1="118" x2="132" y1="358.7" y2="358.7" stroke="var(--rule)"/><text x="146" y="362.7" font-size="13" fill="var(--muted)">30</text><line x1="118" x2="132" y1="452.0" y2="452.0" stroke="var(--rule)"/><text x="146" y="456.0" font-size="13" fill="var(--muted)">10</text><text x="0" y="107.0" font-size="18" font-style="italic" font-family="var(--serif)" fill="var(--ink)">Advanced</text><text x="0" y="228.3" font-size="18" font-style="italic" font-family="var(--serif)" fill="var(--ink)">Independent</text><text x="0" y="457.0" font-size="18" font-style="italic" font-family="var(--serif)" fill="var(--ink)">Starting</text>
+        <line x1="125" x2="125" y1="321.3" y2="260.7" stroke="var(--olive)" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="125" cy="321.3" r="7" fill="var(--paper)" stroke="var(--olive)" stroke-width="2.5"/>
+        <text x="146" y="343.3" font-size="12" fill="var(--olive)">you started at 38</text>
+        <circle cx="125" cy="260.7" r="12" fill="var(--olive)" stroke="var(--paper)" stroke-width="4"/>
+        <text x="182" y="280.7" font-size="64" font-family="var(--serif)" font-weight="500" fill="var(--olive)" letter-spacing="-2">51</text>
+      </svg></div>
     </div>
-    <p class="why">"+26% clearer" only appears when it went up. Tap the wins to hear each one then and now.</p>
-  </div>
-
-  <div>
-    <p class="label">14. B. One number per line<span>Four huge numbers stacked, each with one word. Simplest of all; the circles stay on the path.</span></p>
-    <div class="phone">
-      <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
-      <div class="stack">
-        <div><b>12</b><span>wins</span></div>
-        <div><b>54</b><span>minutes</span></div>
-        <div><b>+26%</b><span>clearer</span></div>
-        <div><b>5</b><span>days this week</span></div>
-      </div>
-    </div>
-    <p class="why">Strongest at a glance, but nothing to tap or hear.</p>
+    <p class="why">Uses the 1 to 100 score from screen 1b. With plain levels instead, the line runs from the rung you started on to the rung you are on now.</p>
   </div>
 </div>
 
@@ -694,7 +725,7 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 <p class="lead">Learners pick a daily goal from four, with 10 minutes already chosen. Ten minutes with two rest days is 50 minutes a week, which sits between the amounts that produced speaking gains in independent studies (about 30 and 75 minutes a week). Lessons and talks you record count; meetings feed your path but don't fill the goal, or it would fill itself. Two rest days a week are built in, because a goal with slack is kept far more often than a strict one.</p>
 <div class="row">
   <div>
-    <p class="label">15. Pick a daily goal, 10 already chosen<span>Shown once, right after creating an account. Four big choices and one button.</span></p>
+    <p class="label">14. Pick a daily goal, 10 already chosen<span>Shown once, right after creating an account. Four big choices and one button.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Daily goal</span><span class="menu"><s></s><s></s></span></header>
       <h1 class="serif st" style="margin-top:28px">How much a day?</h1>
@@ -710,7 +741,7 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
   </div>
 
   <div>
-    <p class="label">16. Goal reached, at the end of a lesson<span>The ending gains one moment: the ring closes. Calm, drawn, no confetti. Then the next stop, as before, for anyone who wants more.</span></p>
+    <p class="label">15. Goal reached, at the end of a lesson<span>The ending gains one moment: the ring closes. Calm, drawn, no confetti. Then the next stop, as before, for anyone who wants more.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Pick the right word form</span><span class="menu"><s></s><s></s></span></header>
       <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
@@ -731,7 +762,7 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
   </div>
 
   <div>
-    <p class="label">17. Notifications: one reminder, one celebration<span>At most one reminder a day, at the time you usually practise, naming the stop and its minutes. A short note when the goal is met through a recorded talk.</span></p>
+    <p class="label">16. Notifications: one reminder, one celebration<span>At most one reminder a day, at the time you usually practise, naming the stop and its minutes. A short note when the goal is met through a recorded talk.</span></p>
     <div class="phone lock">
       <div class="time">7:42</div>
       <div class="date">Friday 27 November</div>
@@ -744,19 +775,12 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
   </div>
 
   <div>
-    <p class="label">18. A missed day uses a rest day<span>Nothing breaks and nothing turns red. Today opens with a quiet line and the same Continue button.</span></p>
+    <p class="label">17. A missed day uses a rest day<span>Nothing breaks and nothing turns red. Today opens with a quiet line and the same Continue button.</span></p>
     <div class="phone">
       <header><span class="wm">talk</span><span class="menu"><s></s><s></s></span></header>
-      <h1 class="serif it" style="font-size:62px;margin:8px 0 0">Steady<span style="display:block;font:400 31px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker</span></h1>
+      <h1 class="serif it" style="font-size:62px;margin:8px 0 0">Independent<span style="display:block;font:400 31px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker</span></h1>
       <div style="flex:1;display:grid;grid-template-columns:1fr 76px;gap:16px;margin:18px 0">
-        <div style="display:flex;flex-direction:column;justify-content:center"><ol class="ladder">
-          <li><span class="w">Fluent</span><span class="c">C2</span></li>
-          <li><span class="w">Confident</span><span class="c">C1</span></li>
-          <li><span class="w">Capable</span><span class="c">B2</span></li>
-          <li class="on"><span class="w">Steady</span><span class="c"><b>B1</b><span>You are here</span></span></li>
-          <li><span class="w">Developing</span><span class="c">A2</span></li>
-          <li><span class="w">Starting</span><span class="c">A1</span></li>
-        </ol></div>
+        <div style="display:flex;flex-direction:column;justify-content:center"><ol class="ladder live"><li><span class="w">Advanced</span><span class="c">C2</span></li><li><span class="w"></span><span class="c">C1</span></li><li><span class="w">Independent</span><span class="c">B2</span></li><li class="on"><span class="w"></span><span class="c"><b>B1</b><span>You are here</span></span></li><li><span class="w"></span><span class="c">A2</span></li><li><span class="w">Starting</span><span class="c">A1</span></li></ol></div>
         <div class="art" style="border-radius:2px"></div>
       </div>
       <div class="goal"><svg width="30" height="30" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--tint2)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--olive)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 100.5" stroke-opacity="0" transform="rotate(-90 20 20)"/></svg><span><b>0 of 10 min</b> <span class="muted">today · yesterday was a rest day</span></span></div>
@@ -773,27 +797,24 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
 </div>
 
 <!-- =============== G. Try first =============== -->
-<h2 class="sec">7. Starting without an account.</h2>
-<p class="lead">The first screen asks one thing: new here, or already have an account. "I'm new here" goes straight into a real lesson with no sign-up. Every screen after that has one line to read and one thing to do, and "Create account" stays in the top corner the whole way. At the end of the first lesson: create an account or skip for now.</p>
+<h2 class="sec">7. Onboarding: use Talk first, sign up when it pays off.</h2>
+<p class="lead">The plan is in the doc "Using Talk before signing up". One question first. New people go straight into a real lesson and then use Talk normally, with no sign-up screen on the way. A small "Sign in" stays in the corner. Invites to create an account are closable cards that show Free and Pro, and come after wins. Only two things require an account: meetings, and reaching the hidden guest limit.</p>
 <div class="row">
   <div>
-    <p class="label">19. New here, or welcome back<span>The first thing anyone sees. Two equal choices over the painting.</span></p>
+    <p class="label">18. New here?<span>The first screen. The painting, the wordmark, two buttons. Nothing to read.</span></p>
     <div class="phone welcome">
       <div class="wtop"><span style="font-size:34px;font-weight:700;letter-spacing:-.065em">talk</span></div>
       <div class="wcard">
-        <p class="serif it" style="font-size:42px;margin:0 0 6px">Speak a little clearer.</p>
-        <p class="muted" style="margin:0 0 20px">In your own voice, a few minutes a day.</p>
-        <div class="btnw">I'm new here</div>
-        <div class="btno">I already have an account</div>
+        <div class="btnw" style="margin-top:0">I'm new here</div>
+        <div class="btno">I have an account</div>
       </div>
     </div>
-    <p class="why">"I already have an account" opens the sign-in card. "I'm new here" starts learning straight away.</p>
   </div>
 
   <div>
-    <p class="label">20. Say a few sentences<span>Four dots show the whole journey. One line, one topic, one big button.</span></p>
+    <p class="label">19. Talk for a minute<span>Straight into Talk. One topic, one big button. "Sign in" sits quietly in the corner from here on.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;</span><span class="signin-l">Sign in</span></header>
       <div class="gdots"><i class="c"></i><i class=""></i><i class=""></i><i class=""></i></div>
       <h1 class="serif st" style="font-size:44px;margin-top:40px">Tell me about your work.</h1>
       <span class="swap"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3.5M14 9.5c1-1.5 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Another topic</span>
@@ -802,9 +823,9 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
   </div>
 
   <div>
-    <p class="label">21. Hear this?<span>Their own voice, one marked word. Nothing else.</span></p>
+    <p class="label">20. Graded: one thing to fix<span>Their own voice, the slip marked.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;</span><span class="signin-l">Sign in</span></header>
       <div class="gdots"><i class="d"></i><i class="c"></i><i class=""></i><i class=""></i></div>
       <h1 class="serif st" style="font-size:44px;margin-top:40px">Hear this?</h1>
       <p class="said" style="font-size:32px;margin-top:22px">“a company <span class="mark">who make</span> software”</p>
@@ -814,9 +835,9 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
   </div>
 
   <div>
-    <p class="label">22. Say it like this<span>The fix, big, and the button to say it. Talk listens and answers straight away.</span></p>
+    <p class="label">21. Fix it<span>The fix, big, and the button to say it.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;</span><span class="signin-l">Sign in</span></header>
       <div class="gdots"><i class="d"></i><i class="d"></i><i class="c"></i><i class=""></i></div>
       <h1 class="serif st" style="font-size:44px;margin-top:40px">Say it like this.</h1>
       <p class="said" style="font-size:32px;margin-top:22px">“a company <span class="fix">that makes</span> software”</p>
@@ -826,23 +847,23 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
   </div>
 
   <div>
-    <p class="label">23. Nailed it<span>The first win, celebrated: a burst, a chime and one specific line. See section 8 for the reward options.</span></p>
+    <p class="label">22. Nailed it<span>The first win, with the reward from section 8.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;</span><span class="signin-l">Sign in</span></header>
       <div class="gdots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i></div>
       <div class="cel">
         <svg class="burst" width="170" height="170" viewBox="0 0 100 100"><g stroke="var(--olive)" stroke-width="3" stroke-linecap="round" opacity=".55"><line x1="79.0" y1="50.0" x2="96.0" y2="50.0"/><line x1="76.0" y1="65.0" x2="84.6" y2="70.0"/><line x1="64.5" y1="75.1" x2="73.0" y2="89.8"/><line x1="50.0" y1="80.0" x2="50.0" y2="90.0"/><line x1="35.5" y1="75.1" x2="27.0" y2="89.8"/><line x1="24.0" y1="65.0" x2="15.4" y2="70.0"/><line x1="21.0" y1="50.0" x2="4.0" y2="50.0"/><line x1="24.0" y1="35.0" x2="15.4" y2="30.0"/><line x1="35.5" y1="24.9" x2="27.0" y2="10.2"/><line x1="50.0" y1="20.0" x2="50.0" y2="10.0"/><line x1="64.5" y1="24.9" x2="73.0" y2="10.2"/><line x1="76.0" y1="35.0" x2="84.6" y2="30.0"/></g><circle cx="50" cy="50" r="22" fill="var(--olive)"/><path d="m40 50.5 7 7 13-14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <p class="serif it" style="font-size:52px;margin:6px 0 0">Nailed it.</p>
         <p class="muted" style="margin:0">“that makes”, clear both times.</p>
       </div>
-      <div class="btnw">See what's next</div>
+      <div class="btnw">See your path</div>
     </div>
   </div>
 
   <div>
-    <p class="label">24. Your path, and keep it?<span>The path appears with the first stop done and two more from their minute. A sheet asks once: create an account, or skip for now.</span></p>
+    <p class="label">23. Your path, with the first invite<span>A closable card over the path: keep your path, and what Free and Pro include. Closing it leaves them on the path, free to carry on.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;Your path</span><span class="signin-l">Sign in</span></header>
       <p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p>
       <ul class="path">
         <li class="stop done"><span class="tok "><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span><br><span class="ln">Done</span></span></li>
@@ -851,42 +872,67 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
       </ul>
       <div class="dim"></div>
       <div class="sheet">
-        <p class="serif" style="font-size:28px;margin:0">Keep your path?</p>
-        <p class="sm muted" style="margin:4px 0 0">It's built from your voice.</p>
+        <span class="xbtn"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+        <p class="serif" style="font-size:28px;margin:0">Keep your path.</p>
+        <p class="sm muted" style="margin:4px 0 14px">Create a free account. Upgrade any time.</p>
+        <div class="plans">
+          <div class="on"><b>Free</b><span class="pr">$0</span><span>All of Talk, meetings too</span><span>60 min your first month, then 15 a month</span></div>
+          <div><b>Pro</b><span class="pr">$9.99<i>/mo</i></span><span>Everything in Free</span><span>150 min a month</span></div>
+        </div>
         <div class="btnw">Create an account</div>
-        <div class="link">Skip for now</div>
+        <div class="link">Not now</div>
       </div>
     </div>
+    <p class="why">Shown after the first fix and the first finished stop, then at most once a day after a win. Never in the middle of a lesson.</p>
   </div>
 
   <div>
-    <p class="label">25. After "Skip for now"<span>The path works as normal. "Create account" stays in the corner.</span></p>
+    <p class="label">24. Using Talk as a guest, with a meetings tip<span>Today, the path and lessons work as normal. Now and then a closable tip says meetings can be lessons too.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;Your path</span><span class="signin-l">Sign in</span></header>
       <p class="serif it" style="font-size:44px;margin:0 0 6px">Your path.</p>
       <ul class="path">
         <li class="stop done"><span class="tok "><span class="tick"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span><span><span class="tt">One company, one verb</span><br><span class="ln">Done</span></span></li>
         <li class="stop cur"><span class="tok big"></span><span><span class="tt">Keep going through gaps</span><br><span class="ln now"><b>5 min</b> · from your minute</span></span></li>
         <li class="stop "><span class="tok next"></span><span><span class="tt">The “w” in we, would</span><br><span class="ln"><b>4 min</b> · “website”</span></span></li>
       </ul>
-      <div style="margin-top:auto"><div class="btnw">Continue</div></div>
+      <div class="tip">
+        <span class="xbtn"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+        <span class="circle ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span>
+        <span><b>Your meetings can be lessons too</b><br><span class="sm muted">Talk listens only to your voice and adds stops from it.</span></span>
+        <div class="btnw" style="grid-column:1/-1;margin-top:12px;height:46px;font-size:15px">Connect a meeting</div>
+      </div>
     </div>
-    <p class="why">Skipping never costs them their place: the path stays on this device until the free practice runs out.</p>
   </div>
 
   <div>
-    <p class="label">26. When the free practice runs out<span>Only when the hidden limit is reached, including on a return visit or a restart. Short and humble.</span></p>
+    <p class="label">25. Connecting a meeting needs an account<span>The one feature that asks first, and says why. Their path comes with them.</span></p>
     <div class="phone">
-      <header><span class="t">‹ &nbsp;Your path</span><span class="cta">Create account</span></header>
+      <header><span class="t">‹ &nbsp;Meetings</span><span class="signin-l">Sign in</span></header>
+      <div class="cel" style="gap:14px">
+        <span class="circle" style="width:96px;height:96px;background:var(--olive-soft);color:var(--olive)"><svg class="i" viewBox="0 0 24 24" style="width:40px;height:40px"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></span>
+        <p class="serif it" style="font-size:40px;margin:0">Meetings need an account.</p>
+        <p class="muted" style="margin:0">Meeting audio is private, so it's kept under your own account. Your path and minutes come with you.</p>
+      </div>
+      <div class="btng"><span class="g">G</span>Continue with Google</div>
+      <div class="btno">Continue with email</div>
+      <div class="link">Not now</div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">26. When the guest limit is reached<span>Only when the hidden limit is reached, including on a return visit or a restart. Short and kind.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Your path</span><span class="signin-l">Sign in</span></header>
       <div class="cel">
         <span class="tok big" style="width:96px;height:96px"></span>
         <p class="serif it" style="font-size:40px;margin:10px 0 0">You've come a long way.</p>
-        <p class="muted" style="margin:0">Create an account to keep going. Everything so far comes with you.</p>
+        <p class="muted" style="margin:0">Create a free account to keep going. Everything so far comes with you.</p>
       </div>
-      <div class="btnw">Create an account</div>
-      <div class="link">I already have an account</div>
+      <div class="btng"><span class="g">G</span>Continue with Google</div>
+      <div class="btno">Continue with email</div>
     </div>
-    <p class="why">Behind the scenes: at most 5 minutes of speech analysed without an account, counted per device and per network together, plus a daily cap on all guest analysis. Guest audio is deleted after a day.</p>
+    <p class="why">Behind the scenes: 5 minutes of analysed speech per guest, counted per device and per network, a bot check when a guest starts, and a daily cap on all guest analysis.</p>
   </div>
 </div>
 
@@ -927,17 +973,10 @@ header .cta { font-size: 14px; font-weight: 600; color: var(--olive); background
     <div class="phone levelup">
       <div class="lvwrap">
         <span class="kick" style="color:#fff">New level</span>
-        <p class="serif it" style="font-size:70px;line-height:.95;margin:6px 0 0;color:#fff">Capable<span style="display:block;font:400 32px/1.2 var(--sans);letter-spacing:-.035em;font-style:normal;opacity:.9">speaker</span></p>
+        <p class="serif it" style="font-size:70px;line-height:.95;margin:6px 0 0;color:#fff">B2<span style="display:block;font:400 32px/1.2 var(--sans);letter-spacing:-.035em;font-style:normal;opacity:.9">a new level</span></p>
       </div>
       <div class="lvcard">
-        <ol class="ladder" style="height:250px">
-          <li><span class="w">Fluent</span><span class="c">C2</span></li>
-          <li><span class="w">Confident</span><span class="c">C1</span></li>
-          <li class="on"><span class="w">Capable</span><span class="c"><b>B2</b><span>New</span></span></li>
-          <li class="was"><span class="w">Steady</span><span class="c">B1</span></li>
-          <li><span class="w">Developing</span><span class="c">A2</span></li>
-          <li><span class="w">Starting</span><span class="c">A1</span></li>
-        </ol>
+        <ol class="ladder live" style="height:250px"><li><span class="w">Advanced</span><span class="c">C2</span></li><li><span class="w"></span><span class="c">C1</span></li><li class="on"><span class="w">Independent</span><span class="c"><b>B2</b><span>New</span></span></li><li class="was"><span class="w"></span><span class="c">B1</span></li><li><span class="w"></span><span class="c">A2</span></li><li><span class="w">Starting</span><span class="c">A1</span></li></ol>
         <div class="btnw">Keep going</div>
       </div>
     </div>

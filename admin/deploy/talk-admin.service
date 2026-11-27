@@ -1,0 +1,26 @@
+# Talk admin dashboard: a separate service from the site (talk.service).
+# Copy to /etc/systemd/system/talk-admin.service, adjust User and paths, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now talk-admin
+[Unit]
+Description=Talk admin dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=talk
+WorkingDirectory=/home/talk/talk/admin
+# Keep the admin password and other settings in their own file, readable only by this user (chmod 600):
+#   TALK_ADMIN_PASSWORD=...
+#   TALK_DATA_DIR=/home/talk/.talk
+#   TALK_SITE_URL=https://talk.estifanos.dev
+#   TALK_SITE_ENV_FILE=/home/talk/talk/.env.local
+EnvironmentFile=/home/talk/talk/admin/.env.production.local
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npx next start -H 127.0.0.1 -p 3300
+Restart=on-failure
+# The dashboard only reads Talk's data.
+ProtectSystem=full
+ReadOnlyPaths=/home/talk/.talk
+
+[Install]
+WantedBy=multi-user.target

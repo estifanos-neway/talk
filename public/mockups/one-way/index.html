@@ -163,6 +163,30 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
 .trend b { flex: 1; font-weight: 500; }
 .trend svg { width: 90px; height: 26px; }
 
+
+/* Daily goal */
+.goal { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 14px; }
+.goal b { font-weight: 600; }
+.daysrow { display: flex; justify-content: space-between; margin-top: 12px; }
+.daysrow div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.d { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); font-size: 11px; color: var(--muted); }
+.d.met { background: var(--olive); box-shadow: none; }
+.d.met svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.d.rest { background: var(--tint2); box-shadow: none; color: var(--ink); }
+.d.today { box-shadow: inset 0 0 0 2px var(--olive); color: var(--olive); font-weight: 600; }
+.lock { background: linear-gradient(180deg,#5b6a7a 0%,#a39a7c 55%,#c7a45a 100%); color: #fff; padding: 0 16px 24px; }
+.lock .time { font-size: 76px; font-weight: 300; text-align: center; letter-spacing: -2px; margin-top: 60px; line-height: 1; }
+.lock .date { text-align: center; font-size: 17px; opacity: .9; margin-bottom: 30px; }
+.notif { background: rgba(251,250,246,.86); color: var(--ink); border-radius: 18px; padding: 12px 14px; margin-top: 10px; display: flex; gap: 12px; }
+.notif .ap { width: 38px; height: 38px; border-radius: 9px; background: var(--paper); display: grid; place-items: center; font-weight: 700; letter-spacing: -.06em; font-size: 15px; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+.notif b { font-weight: 600; font-size: 14px; }
+.notif .when { float: right; font-size: 12px; color: var(--muted); }
+.notif p { margin: 2px 0 0; font-size: 14px; line-height: 1.35; }
+.cel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+.save { background: var(--tint); border-radius: 16px; padding: 16px; }
+.field { background: var(--paper); border-radius: 10px; height: 48px; display: flex; align-items: center; padding: 0 14px; color: var(--muted); font-size: 15px; box-shadow: inset 0 0 0 1px var(--line); margin-top: 8px; }
+.trybar { background: var(--olive-soft); color: var(--olive); font-size: 13px; border-radius: 999px; padding: 4px 12px; display: inline-flex; font-weight: 600; }
+
 /* Why notes under each phone */
 .why { max-width: 390px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
 .label .rec, .rec { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--olive); background: var(--olive-soft); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
@@ -187,6 +211,7 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
         <div class="scale" style="justify-content:center"><span>Fluent</span><span>Confident</span><span class="on">Steady</span><span>Developing</span><span>Starting</span></div>
         <div class="art" style="border-radius:2px"></div>
       </div>
+      <div class="goal"><svg width="30" height="30" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--tint2)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--olive)" stroke-width="4" stroke-linecap="round" stroke-dasharray="60.3 100.5" transform="rotate(-90 20 20)"/></svg><span><b>6 of 10 min</b> <span class="muted">today</span></span></div>
       <div class="first">
         <span class="circle go"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span>
         <span class="w"><b>Continue</b><span class="sm muted">Word forms · step 3 of 6 · 3 min left</span><span class="bar"><i style="width:40%"></i></span></span>
@@ -195,7 +220,7 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
       <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><span class="w"><b>What's holding you back</b><span class="sm muted">Word forms, then pauses</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
       <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><span class="w"><b>Your recordings</b><span class="sm muted">1 new since your last visit</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
     </div>
-    <p class="why">Resuming is instant: one tap goes straight back to step 3, not to a list.</p>
+    <p class="why">Resuming is instant: one tap goes straight back to step 3. The small ring above it is today's goal.</p>
   </div>
 
   <!-- 2 Path -->
@@ -478,22 +503,163 @@ h1.st { font-size: 38px; font-style: italic; margin: 20px 0 6px; }
   </div>
 
   <div>
-    <p class="label">13. Progress: totals that only go up<span>Minutes spoken and stops finished lead. A weekly target with slack: a quiet day is never a failure. Skills are shown as trends below.</span></p>
+    <p class="label">13. Progress: totals that only go up<span>Minutes spoken and stops finished lead. A daily goal with two rest days a week, so one quiet day is never a failure. Skills are shown as trends below.</span></p>
     <div class="phone">
       <header><span class="t">‹ &nbsp;Progress</span><span class="menu"><s></s><s></s></span></header>
       <div class="big2"><div><b>54</b><span class="sm muted">minutes spoken</span></div><div><b>4</b><span class="sm muted">stops finished</span></div></div>
       <div class="week">
-        <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-weight:500">This week</b><span class="sm"><b>18</b> <span class="muted">of 30 min</span></span></div>
-        <div class="days"><i style="height:60%"></i><i class="z"></i><i style="height:100%"></i><i style="height:40%"></i><i class="z"></i><i class="z"></i><i class="z"></i></div>
-        <div class="lbl"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
-        <p class="sm muted" style="margin:8px 0 0">12 more minutes, any days you like.</p>
-      </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-weight:500">Daily goal, 10 min</b><span class="sm"><b>4</b> <span class="muted">days this week</span></span></div>
+        <div class="daysrow">
+          <div><span class="d met"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>M</div><div><span class="d rest">R</span>T</div><div><span class="d met"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>W</div><div><span class="d met"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>T</div><div><span class="d met"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>F</div><div><span class="d today">6</span>S</div><div><span class="d"></span>S</div>
+        </div>
+        <p class="sm muted" style="margin:10px 0 0">1 rest day left this week. A rest day never breaks anything.</div>
       <p style="font-weight:500;margin:20px 0 2px">How your skills are moving</p>
       <div class="trend"><b>Grammar</b><svg viewBox="0 0 90 26"><path d="M2 20 L20 18 L38 19 L56 12 L74 9 L88 6" fill="none" stroke="var(--olive)" stroke-width="2"/></svg></div>
       <div class="trend"><b>Pace and pauses</b><svg viewBox="0 0 90 26"><path d="M2 12 L20 14 L38 11 L56 13 L74 10 L88 11" fill="none" stroke="var(--olive)" stroke-width="2"/></svg></div>
       <div class="trend"><b>Sounds</b><svg viewBox="0 0 90 26"><path d="M2 18 L20 16 L38 17 L56 15 L74 12 L88 12" fill="none" stroke="var(--olive)" stroke-width="2"/></svg></div>
     </div>
-    <p class="why">Setbacks weigh two to three times more than gains, so the headline numbers never drop. No day streak.</p>
+    <p class="why">Setbacks weigh two to three times more than gains, so the headline numbers never drop. Days met are counted per week, so there is no streak to lose.</p>
+  </div>
+</div>
+
+<!-- =============== E. Daily goal =============== -->
+<h2 class="sec">5. A daily goal: 10 minutes.</h2>
+<p class="lead">One goal we set for everyone: 10 minutes of practice a day, about one stop and a quick fix. Lessons and talks you record count; meetings feed your path but don't fill the goal, or it would fill itself. Two rest days a week are built in, because a goal with slack is kept far more often than a strict one.</p>
+<div class="row">
+  <div>
+    <p class="label">14. Goal reached, at the end of a lesson<span>The ending gains one moment: the ring closes. Calm, drawn, no confetti. Then the next stop, as before, for anyone who wants more.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Pick the right word form</span><span class="menu"><s></s><s></s></span></header>
+      <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
+      <div class="cel">
+        <svg width="132" height="132" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--tint2)" stroke-width="3.2"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--olive)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="100.5 100.5" transform="rotate(-90 20 20)"/><path d="m13.5 20.5 4.5 4.5 8.5-9" fill="none" stroke="var(--olive)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p class="serif it" style="font-size:44px;margin:6px 0 0">Today's goal, done.</p>
+        <p class="muted" style="margin:0">10 minutes of practice. That's 5 days this week.</p>
+        <div class="tally" style="width:100%;margin-top:18px"><div><b>4/4</b><span class="sm muted">plurals said clearly</span></div><div><b>58 min</b><span class="sm muted">spoken in total</span></div></div>
+      </div>
+      <div>
+        <span class="sm muted">Want more? Next on your path</span>
+        <div class="upnext" style="margin-top:6px"><span class="tok" style="width:44px;height:44px;box-shadow:none"></span><span style="flex:1"><b style="display:block;font-weight:500">Quick fixes</b><span class="sm muted">3 slips · about 2 min</span></span></div>
+        <div class="btnw">Continue</div>
+        <div class="link">Done for today</div>
+      </div>
+    </div>
+    <p class="why">"Done for today" is a real stopping point. A clear finish line makes tomorrow's start easier than an endless list.</p>
+  </div>
+
+  <div>
+    <p class="label">15. Notifications: one reminder, one celebration<span>At most one reminder a day, at the time you usually practise, naming the stop and its minutes. A short note when the goal is met through a recorded talk.</span></p>
+    <div class="phone lock">
+      <div class="time">7:42</div>
+      <div class="date">Friday 27 November</div>
+      <div class="notif"><span class="ap">talk</span><span style="flex:1"><span class="when">now</span><b>4 minutes to today's goal</b><p>Pause at the end of a thought is next. About 4 min.</p></span></div>
+      <div class="notif" style="opacity:.75"><span class="ap">talk</span><span style="flex:1"><span class="when">Yesterday</span><b>Today's goal, done</b><p>10 minutes, and your plurals were clear 4 out of 4.</p></span></div>
+      <div style="flex:1"></div>
+      <p style="font-size:13px;text-align:center;opacity:.9;margin:0">Never more than one reminder a day. None on a rest day.</p>
+    </div>
+    <p class="why">Reminders give small lifts and wear out when repeated, so the wording changes and names your actual next stop.</p>
+  </div>
+
+  <div>
+    <p class="label">16. A missed day uses a rest day<span>Nothing breaks and nothing turns red. Today opens with a quiet line and the same Continue button.</span></p>
+    <div class="phone">
+      <header><span class="wm">talk</span><span class="menu"><s></s><s></s></span></header>
+      <h1 class="serif it" style="font-size:62px;margin:8px 0 0">Steady<span style="display:block;font:400 31px/1.2 var(--sans);letter-spacing:-.035em;color:var(--muted);font-style:normal">speaker</span></h1>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 76px;gap:16px;margin:18px 0">
+        <div class="scale" style="justify-content:center"><span>Fluent</span><span>Confident</span><span class="on">Steady</span><span>Developing</span><span>Starting</span></div>
+        <div class="art" style="border-radius:2px"></div>
+      </div>
+      <div class="goal"><svg width="30" height="30" viewBox="0 0 40 40" style="flex:none"><circle cx="20" cy="20" r="16" fill="none" stroke="var(--tint2)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--olive)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 100.5" stroke-opacity="0" transform="rotate(-90 20 20)"/></svg><span><b>0 of 10 min</b> <span class="muted">today · yesterday was a rest day</span></span></div>
+      <div class="first">
+        <span class="circle go"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span>
+        <span class="w"><b>Continue</b><span class="sm muted">Pause at the end of a thought · about 6 min</span><span class="bar"><i style="width:4%"></i></span></span>
+        <svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg>
+      </div>
+      <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><span class="w"><b>What's holding you back</b><span class="sm muted">Pauses, then word forms</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+      <div class="rowl"><span class="circle ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><span class="w"><b>Your recordings</b><span class="sm muted">12 recordings Talk learns from</span></span><svg class="chev" viewBox="0 0 8 13"><path d="m1.5 1.5 5 5-5 5"/></svg></div>
+    </div>
+    <p class="why">After a missed goal people often give up on it entirely. A rest day keeps them in.</p>
+  </div>
+</div>
+
+<!-- =============== F. Try first =============== -->
+<h2 class="sec">6. Try it before signing up.</h2>
+<p class="lead">A new visitor talks for one minute, sees what Talk heard in their own voice, and does their first short lesson, all without an account. Signing up comes at the end, to keep what they've made. Letting people try a lesson first raised Duolingo's daily users by about 20%.</p>
+<div class="row">
+  <div>
+    <p class="label">17. The front door<span>One button. No form, no goals questionnaire first: the first value comes before any setup.</span></p>
+    <div class="phone">
+      <header><span class="wm">talk</span><span class="sm" style="text-decoration:underline;text-underline-offset:5px">Sign in</span></header>
+      <div style="flex:1;display:grid;grid-template-columns:1fr 96px;gap:20px">
+        <div style="display:flex;flex-direction:column;justify-content:space-between;padding-top:8px">
+          <p class="serif it" style="font-size:58px;margin:0">Find your clearer voice.</p>
+          <div>
+            <p class="muted" style="margin:0 0 18px">Talk for a minute. See what to fix, in your own voice.</p>
+            <div class="btnw" style="margin:0">Try it now</div>
+            <p class="sm muted" style="margin:10px 0 0">No account needed. About 3 minutes.</p>
+          </div>
+        </div>
+        <div class="art" style="border-radius:2px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">18. Talk for one minute<span>The same recording screen as everywhere else, with a topic to start from. A small tag says you're trying it.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Try Talk</span><span class="trybar">No account yet</span></header>
+      <div class="prog"><i class="c"></i><i></i><i></i></div>
+      <div class="stepof"><span><b>Talk</b> · 1 of 3</span><span>about 3 min in all</span></div>
+      <h1 class="serif st">Talk for a minute.</h1>
+      <p class="hint">Anything works. Here's a start:</p>
+      <div class="topics" style="margin-top:16px">
+        <a class="on"><span class="dot"></span>Describe what you do at work</a>
+        <a><span class="dot"></span>Explain a decision you made recently</a>
+        <a><span class="dot"></span>Your own topic</a>
+      </div>
+      <div class="expect"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg><span>Talk listens to how you speak, not what you say. Your recording is deleted after a day unless you sign up.</span></div>
+      <div class="foot" style="justify-content:center"><span class="circle mic"><svg class="i" viewBox="0 0 24 24"><rect x="9.5" y="4" width="5" height="10" rx="2.5"/><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3"/></svg></span></div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">19. What Talk heard<span>One moment from their minute, in their voice, and the first stop it made. The button opens the same lesson player.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Try Talk</span><span class="trybar">No account yet</span></header>
+      <div class="prog"><i class="d"></i><i class="c"></i><i></i></div>
+      <div class="stepof"><span><b>See</b> · 2 of 3</span><span>2 min left</span></div>
+      <h1 class="serif st">One thing worth fixing.</h1>
+      <p class="hint">From the minute you just talked.</p>
+      <div style="margin-top:22px">
+        <span class="sm muted">You said</span>
+        <p class="said">“I am working in a company who <span class="mark">make</span> software for banks.”</p>
+        <div class="clip"><span class="circle pb"><svg class="play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></span><span class="wave"></span><span class="sm">0:05</span></div>
+      </div>
+      <div style="margin-top:auto">
+        <span class="sm muted">Your first stop</span>
+        <div class="upnext" style="margin-top:6px"><span class="tok" style="width:44px;height:44px;box-shadow:none"></span><span style="flex:1"><b style="display:block;font-weight:500">One company, one verb</b><span class="sm muted">4 short steps · about 2 min</span></span></div>
+        <div class="btnw">Fix it now</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">20. Keep it: sign up at the end<span>After the first lesson, the ending offers to save everything: the recording, the stop, the minutes. Skipping is allowed; it's simply gone tomorrow.</span></p>
+    <div class="phone">
+      <header><span class="t">‹ &nbsp;Try Talk</span><span class="trybar">No account yet</span></header>
+      <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i></div>
+      <h1 class="serif st" style="font-size:42px">Fixed. 2 of 2.</h1>
+      <p class="hint">“a company that makes software”, said clearly.</p>
+      <div class="tally"><div><b>3 min</b><span class="sm muted">practised</span></div><div><b>1</b><span class="sm muted">stop finished</span></div></div>
+      <div style="margin-top:auto" class="save">
+        <p class="serif" style="font-size:24px;margin:0">Keep your path.</p>
+        <p class="sm muted" style="margin:4px 0 6px">Your recording and progress move into your account. Your next stop is ready.</p>
+        <div class="field">Email</div>
+        <div class="btnw">Save and continue</div>
+        <div class="link" style="margin-top:12px">Not now</div>
+      </div>
+    </div>
+    <p class="why">People sign up more readily once they have something to lose, and the endowed progress carries into the account.</p>
   </div>
 </div>
 </body>

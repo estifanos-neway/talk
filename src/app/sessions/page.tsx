@@ -8,7 +8,8 @@ import { momentLedger } from "@/lib/curriculum/service";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { waitingUploadIds } from "@/lib/pending-audio";
 import type { SessionRecord } from "@/lib/types";
-import { currentUserId } from "@/lib/current-user";
+import { currentAccount, currentUserId } from "@/lib/current-user";
+import { AccountBadge } from "@/components/account-badge";
 
 export default function SessionsPage() {
   return (
@@ -52,7 +53,8 @@ function dayGroup(iso: string, now: Date): string {
 
 async function Library() {
   const userId = await currentUserId();
-  const sessions = await listSessions(userId, 500);
+  const [sessions, account] = await Promise.all([listSessions(userId, 500), currentAccount()]);
+  const guest = Boolean(account?.isGuest);
   // Visiting the library counts as having seen what's new (for "3 new since your last visit" on Today).
   await setAppState(userId, RECORDINGS_SEEN_KEY, new Date().toISOString());
   const [ledger, waiting] = await Promise.all([momentLedger(userId), waitingUploadIds(userId)]);
@@ -66,7 +68,7 @@ async function Library() {
       <div className="max-w-md">
         <p className="text-[23px] font-medium tracking-[-0.025em]">Nothing here yet.</p>
         <p className="mt-1 mb-6 text-muted">Talk about anything for a minute, or add a meeting. Talk finds the moments worth another listen and adds them to your path.</p>
-        <AddActions />
+        <AddActions guest={guest} />
       </div>
     );
   }
@@ -89,18 +91,19 @@ async function Library() {
     <>
       <RecordingsList rows={rows} />
       <div className="mt-6">
-        <AddActions />
+        <AddActions guest={guest} />
       </div>
     </>
   );
 }
 
 /** The ways to add a recording: two quiet rows, and talking now as the one black button at the bottom. */
-function AddActions() {
+function AddActions({ guest }: { guest: boolean }) {
   return (
     <div className="flex flex-col">
       <RowLink href="/sessions/new" icon={Icons.upload} title="Upload a meeting" detail="A recording of a call you were in" />
-      <RowLink href="/connect" icon={Icons.computer} title="Record your meetings" detail="With the desktop app" />
+      {/* Uploading works without an account; recording meetings needs one, because the desktop app signs in to it. */}
+      <RowLink href="/connect" icon={Icons.computer} title="Record your meetings" detail="With the desktop app" badge={guest ? <AccountBadge /> : undefined} />
       <Link href="/practice" className="mt-5 flex min-h-[52px] items-center justify-center gap-2.5 rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
         <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>
           <rect x="9" y="3" width="6" height="11" rx="3" />

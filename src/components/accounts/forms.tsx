@@ -237,7 +237,7 @@ export function ResendLink({ email }: { email: string }) {
   );
 }
 
-function GoogleButton({ next, label = "Continue with Google" }: { next: string; label?: string }) {
+export function GoogleButton({ next, label = "Continue with Google" }: { next: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <button

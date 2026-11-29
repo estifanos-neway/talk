@@ -28,7 +28,7 @@ async function Page({ searchParams }: PageProps<"/cost">) {
 
   return (
     <Shell range={range} active="/cost" path="/cost">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4 xl:grid-cols-7">
         <Tile label="Spent in this period" value={usd(c.total)} note="estimated" />
         <Tile
           label="Per speaking minute"
@@ -39,6 +39,7 @@ async function Page({ searchParams }: PageProps<"/cost">) {
         <Tile label="Per active person" value={c.perActivePerson === null ? "–" : usd(c.perActivePerson)} />
         <Tile label="Per analysed recording" value={c.perRecording === null ? "–" : usdFine(c.perRecording)} />
         <Tile label={`${c.month.label} so far`} value={usd(c.month.spent)} note={`on track for ${usd(c.month.forecast)}`} />
+        <Tile label="Guests (no account)" value={usd(c.guests.cost)} note={`${int(c.guests.people)} guest${c.guests.people === 1 ? "" : "s"} this period`} />
         <Tile label="Revenue and margin" needs={NEEDS.revenue} />
       </div>
 

@@ -172,6 +172,8 @@ describe("usage, cost and health", () => {
     expect(c.byPerson[0]).toMatchObject({ id: "a" });
     expect(c.month.azureMinutes).toBe(10);
     expect(c.month.forecast).toBeCloseTo((0.25 / 25) * 30);
+    expect(c.guests).toEqual({ cost: 0, people: 0 });
+    expect(costStats([{ ...a, role: "guest" }], month, NOW, 10, 1).guests).toMatchObject({ people: 1 });
   });
 
   it("reports health", () => {

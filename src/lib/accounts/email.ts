@@ -32,16 +32,35 @@ export async function sendEmail(email: Email): Promise<void> {
     console.info(`[email] to ${email.to}: ${email.subject}${email.link ? `\n[email] ${email.link.url}` : ""}`);
     return;
   }
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM(), to: [email.to], subject: email.subject, text: textWithLink(email), html: html(email), ...(email.headers ? { headers: email.headers } : {}) }),
-  });
-  if (!res.ok) {
+  const body = JSON.stringify({ from: FROM(), to: [email.to], subject: email.subject, text: textWithLink(email), html: html(email), ...(email.headers ? { headers: email.headers } : {}) });
+  // Resend allows a few requests a second; a burst of sign-ups gets 429. Wait as it asks and try again, so the email
+  // check isn't silently lost (found in the TAL-19 load test). Server errors get the same few retries.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body,
+    });
+    if (res.ok) return;
+    const retryable = res.status === 429 || res.status >= 500;
+    if (retryable && attempt < RETRIES) {
+      await sleep(retryDelayMs(res.headers.get("retry-after"), attempt));
+      continue;
+    }
     // Never log the address or the link: the status says enough to find the problem.
-    console.error(`[email] Resend refused an email: HTTP ${res.status}`);
+    console.error(`[email] Resend refused an email: HTTP ${res.status}${attempt ? ` after ${attempt + 1} tries` : ""}`);
     throw new Error("The email could not be sent. Try again in a minute.");
   }
+}
+
+const RETRIES = 5;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** How long to wait before trying again: Resend's Retry-After (seconds) when it gives one, else a growing pause with jitter. */
+export function retryDelayMs(retryAfter: string | null, attempt: number): number {
+  const s = Number(retryAfter);
+  if (retryAfter && Number.isFinite(s) && s >= 0) return Math.min(s * 1000, 10_000) + Math.floor(Math.random() * 250);
+  return Math.min(500 * 2 ** attempt, 8_000) + Math.floor(Math.random() * 250);
 }
 
 function textWithLink(e: Email) {

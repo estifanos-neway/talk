@@ -18,6 +18,7 @@ export const RULES = {
   speech: { max: 300, windowSec: 3600 },
   lessons: { max: 60, windowSec: 3600 },
   exchange: { max: 10, windowSec: 600 },
+  billing: { max: 30, windowSec: 3600 },
   api: { max: 600, windowSec: 600 },
 } as const;
 

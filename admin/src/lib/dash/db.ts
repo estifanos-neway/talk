@@ -54,7 +54,9 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
   if (!has("user")) return raw;
   const hasAnon = (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'is_anonymous'`).length > 0;
 
-  const [users, sessions, usage, attempts, drills, steps, lessons, moments, appState, plans, keys, jobs, signIns, devices, bytes] = await Promise.all([
+  const hasBillingStatus = has("billing_plan") && (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'billing_plan' and column_name = 'status'`).length > 0;
+
+  const [users, sessions, usage, attempts, drills, steps, lessons, moments, appState, plans, keys, jobs, signIns, devices, bytes, billing, payments] = await Promise.all([
     sql<{ id: string; email: string; created_at: Date; is_anonymous: boolean; email_verified: boolean }[]>`
       select id, email, created_at, email_verified, ${hasAnon ? sql`is_anonymous` : sql`false`} as is_anonymous
       from "user" order by created_at`,
@@ -97,6 +99,12 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
         .map(([t, c]) => `select ${c} as user_id, sum(pg_column_size(x.*))::bigint as bytes from "${t}" x group by ${c}`)
         .join(" union all ") || "select null::text as user_id, 0::bigint as bytes where false",
     ),
+    has("billing_plan")
+      ? hasBillingStatus
+        ? sql`select user_id, plan, period_end, status, cancel_at_period_end from billing_plan`
+        : sql`select user_id, plan, period_end, null as status, false as cancel_at_period_end from billing_plan`
+      : [],
+    has("payments") ? sql`select user_id, at, kind, status, amount, refunded, currency, livemode from payments order by at` : [],
   ]);
 
   raw.users = users.map((u) => ({ id: u.id, email: u.email, createdAt: isoNN(u.created_at), isAnonymous: !!u.is_anonymous, emailVerified: !!u.email_verified }));
@@ -154,6 +162,17 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
   raw.devices = devices.map((r) => ({ userId: r.user_id, userAgent: r.user_agent, ip: r.ip_address, firstAt: isoNN(r.first_at), lastAt: isoNN(r.last_at), active: !!r.active }));
   const totals = new Map<string, number>();
   for (const r of bytes) if (r.user_id) totals.set(r.user_id, (totals.get(r.user_id) ?? 0) + Number(r.bytes));
+  raw.billing = billing.map((r) => ({ userId: r.user_id, plan: r.plan, proUntil: r.plan === "pro" ? iso(r.period_end) : null, status: r.status ?? null, cancelAtPeriodEnd: !!r.cancel_at_period_end }));
+  raw.payments = payments.map((r) => ({
+    userId: r.user_id,
+    at: isoNN(r.at),
+    kind: r.kind,
+    status: r.status,
+    amount: Number(r.amount) || 0,
+    refunded: Number(r.refunded) || 0,
+    currency: r.currency,
+    livemode: !!r.livemode,
+  }));
   raw.bytes = [...totals].map(([userId, b]) => ({ userId, bytes: b }));
   return raw;
 }

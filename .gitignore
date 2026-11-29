@@ -50,4 +50,5 @@ next-env.d.ts
 
 /test/results/
 /.next-test/
+/.next-e2e/
 /dist

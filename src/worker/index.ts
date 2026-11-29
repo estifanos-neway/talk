@@ -7,6 +7,7 @@
  * `node dist/worker.mjs --run-job <userId> <jobId>` runs one try and reports how it ended.
  */
 import { PgBoss } from "pg-boss";
+import { billingEnabled, ensureStripeSetup } from "@/lib/billing/stripe";
 import { closeDb } from "@/lib/db";
 import { bossOptions } from "@/lib/jobs/boss";
 import { cleanUp } from "@/lib/jobs/cleanup";
@@ -40,6 +41,7 @@ async function main() {
     const r = await cleanUp();
     if (Object.values(r).some(Boolean)) console.log("Clean-up:", JSON.stringify(r));
   });
+  if (billingEnabled() && process.env.TALK_STRIPE_AUTO_SETUP !== "0") void stripeSetup();
   console.log(`Worker ready: ${Object.values(QUEUES).map((q) => `${q.name} x${q.concurrency()}`).join(", ")}.`);
 
   let stopping = false;
@@ -61,8 +63,25 @@ async function main() {
   process.on("SIGINT", () => void stop("SIGINT"));
 }
 
+/**
+ * Makes sure Stripe has Talk's prices, portal setup and webhook endpoint (src/lib/billing/stripe.ts). Runs when the
+ * worker starts, so putting a new STRIPE_SECRET_KEY on the server (test or live) is the whole setup. Never fatal.
+ */
+async function stripeSetup(): Promise<boolean> {
+  try {
+    for (const line of await ensureStripeSetup()) console.log(`[billing] ${line}`);
+    return true;
+  } catch (err) {
+    console.error("[billing] Stripe setup failed:", (err as Error).message);
+    return false;
+  }
+}
+
 if (process.argv[2] === "--run-job") {
   void child(process.argv[3], process.argv[4]);
+} else if (process.argv[2] === "--stripe-setup") {
+  // `node dist/worker.mjs --stripe-setup`: the same setup by hand, printing what it found or made (no keys).
+  void stripeSetup().then((ok) => closeDb().finally(() => process.exit(ok ? 0 : 1)));
 } else {
   main().catch((err) => {
     console.error("Worker failed to start:", err);

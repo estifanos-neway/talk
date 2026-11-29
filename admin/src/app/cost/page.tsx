@@ -3,8 +3,7 @@ import Link from "next/link";
 import { Breakdown } from "@/components/dash/charts";
 import { TrendChart } from "@/components/dash/trend-chart";
 import { ACTIVITY, ago, int, Panel, Rows, SERVICE, Shell, Tile, usd, usdFine } from "@/components/dash/ui";
-import { adminContext, AZURE_FREE_MINUTES, costStats, peopleStats, rangeQuery, usageStats } from "@/lib/dash";
-import { NEEDS } from "@/lib/dash/not-connected";
+import { adminContext, AZURE_FREE_MINUTES, costStats, peopleStats, rangeQuery, revenueStats, usageStats } from "@/lib/dash";
 
 /** Admin, cost: what Talk spent in the period, split by service, by activity and by person, plus this month's budget. */
 export default function AdminCost(props: PageProps<"/cost">) {
@@ -25,6 +24,8 @@ async function Page({ searchParams }: PageProps<"/cost">) {
   const c = costStats(spenders, range, now, u.speechMinutes.recordings + u.speechMinutes.practice, active);
   const azurePct = Math.min(100, (c.month.azureMinutes / AZURE_FREE_MINUTES) * 100);
   const q = rangeQuery(range);
+  const r = revenueStats(accounts, range, now);
+  const testNote = r.mode === "test" ? "Stripe test mode, no real money" : undefined;
 
   return (
     <Shell range={range} active="/cost" path="/cost">
@@ -39,7 +40,12 @@ async function Page({ searchParams }: PageProps<"/cost">) {
         <Tile label="Per active person" value={c.perActivePerson === null ? "–" : usd(c.perActivePerson)} />
         <Tile label="Per analysed recording" value={c.perRecording === null ? "–" : usdFine(c.perRecording)} />
         <Tile label={`${c.month.label} so far`} value={usd(c.month.spent)} note={`on track for ${usd(c.month.forecast)}`} />
-        <Tile label="Revenue and margin" needs={NEEDS.revenue} />
+        <Tile
+          label="Revenue in this period"
+          value={r.mode === "none" ? "–" : usd(r.net)}
+          note={testNote ?? (r.mode === "none" ? "no payments yet" : `margin ${usd(r.net - c.total)}`)}
+          tone={r.mode === "live" ? (r.net >= c.total ? "good" : "bad") : undefined}
+        />
       </div>
 
       <Panel
@@ -83,7 +89,12 @@ async function Page({ searchParams }: PageProps<"/cost">) {
             rows={[
               { k: "Spent so far", v: usd(c.month.spent) },
               { k: "On track for", v: usd(c.month.forecast) },
-              { k: "Free and paid plans", v: "", needs: NEEDS.plans },
+              { k: "Pro accounts now", v: `${int(r.proActive)}${r.proCancelling ? `, ${int(r.proCancelling)} ending` : ""}${r.proPastDue ? `, ${int(r.proPastDue)} card failed` : ""}` },
+              { k: "Free accounts", v: int(r.freeAccounts) },
+              { k: "Monthly recurring revenue", v: usd(r.mrr) },
+              { k: "Pro payments, top-ups (period)", v: `${int(r.proPayments)}, ${int(r.topUps)}${r.failed ? `; ${int(r.failed)} failed` : ""}` },
+              ...(r.refunds ? [{ k: "Refunded (period)", v: usd(r.refunds) }] : []),
+              ...(testNote ? [{ k: "Payments", v: testNote }] : []),
             ]}
           />
           <div className="flex flex-col gap-1.5">

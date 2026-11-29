@@ -1,0 +1,9 @@
+# Caddy for `docker compose --profile caddy up`. Set TALK_SITE_ADDRESS to a domain (e.g. talk.example.com) for
+# automatic HTTPS; the default :80 serves plain HTTP for local tries.
+{$TALK_SITE_ADDRESS::80} {
+	encode zstd gzip
+	request_body {
+		max_size 200MB
+	}
+	reverse_proxy web:3000
+}

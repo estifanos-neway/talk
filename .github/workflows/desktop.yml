@@ -36,6 +36,14 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: Build the microphone helper (universal binary, macOS 14.2+)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p native/bin
+          swiftc -O -target arm64-apple-macos14.2 native/mic-users.swift -o native/bin/mic-users-arm64
+          swiftc -O -target x86_64-apple-macos14.2 native/mic-users.swift -o native/bin/mic-users-x64
+          lipo -create native/bin/mic-users-arm64 native/bin/mic-users-x64 -output native/bin/mic-users
+          rm native/bin/mic-users-arm64 native/bin/mic-users-x64
       - name: Build
         run: npx electron-builder ${{ matrix.args }} --publish never
         env:

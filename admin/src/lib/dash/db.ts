@@ -189,3 +189,24 @@ export async function databaseInfo(sql: Sql): Promise<DatabaseInfo> {
     select pg_database_size(current_database())::text as bytes, pg_postmaster_start_time() as started, current_setting('server_version') as version`;
   return { bytes: Number(r.bytes), startedAt: iso(r.started), version: r.version };
 }
+
+export interface SiteError {
+  at: string;
+  method: string | null;
+  path: string | null;
+  kind: string | null;
+  message: string;
+  digest: string | null;
+}
+
+/** Errors from the site's pages and API routes (table app_errors), newest first. Null when the table doesn't exist yet. */
+export async function readSiteErrors(from: Date, to: Date, limit = 100): Promise<{ total: number; rows: SiteError[] } | null> {
+  const sql = db();
+  if (!sql) return null;
+  const present = await sql`select 1 from information_schema.tables where table_schema = current_schema() and table_name = 'app_errors'`;
+  if (present.length === 0) return null;
+  const [count] = await sql<{ n: string }[]>`select count(*) as n from app_errors where at >= ${from} and at < ${to}`;
+  const rows = await sql<{ at: Date; method: string | null; path: string | null; kind: string | null; message: string; digest: string | null }[]>`
+    select at, method, path, kind, message, digest from app_errors where at >= ${from} and at < ${to} order by at desc limit ${limit}`;
+  return { total: Number(count?.n ?? 0), rows: rows.map((r) => ({ ...r, at: isoNN(r.at) })) };
+}

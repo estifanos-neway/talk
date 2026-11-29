@@ -8,3 +8,25 @@ export async function register() {
     scheduleRetention();
   }
 }
+
+/**
+ * Every error in a page, API route or server action is also written to the app_errors table, which the admin
+ * dashboard shows (Health, Errors). Next.js still logs it as before.
+ */
+export async function onRequestError(
+  err: unknown,
+  request: { path: string; method: string },
+  context: { routerKind: string; routePath: string; routeType: string },
+) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const e = err instanceof Error ? err : new Error(String(err));
+  const { recordAppError } = await import("./lib/db");
+  await recordAppError({
+    method: request.method,
+    path: request.path,
+    kind: context.routeType,
+    message: e.message || e.name,
+    digest: (e as { digest?: string }).digest ?? null,
+    stack: e.stack ?? null,
+  });
+}

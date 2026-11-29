@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Checks, healthSub, type Check } from "@/components/dash/health";
 import { TrendChart } from "@/components/dash/trend-chart";
 import { ago, bytes, int, Panel, secs, Shell, Tile } from "@/components/dash/ui";
+import { readSiteErrors } from "@/lib/dash/db";
 import { adminContext, AZURE_FREE_MINUTES, costStats, healthStats, checkSite, rangeQuery, serverInfo, serverState, storage, STUCK_AFTER_MIN } from "@/lib/dash";
 import { NEEDS } from "@/lib/dash/not-connected";
 
@@ -24,6 +25,7 @@ async function Page({ searchParams }: PageProps<"/health">) {
   const { range, now, accounts, spenders, database, labels } = await adminContext(searchParams);
   const q = rangeQuery(range);
   const h = healthStats(accounts, range, now);
+  const siteErrors = await readSiteErrors(range.from, range.to, 1);
   const s = storage(database);
   const state = serverState();
   const a = h.analysis;
@@ -109,7 +111,15 @@ async function Page({ searchParams }: PageProps<"/health">) {
       detail: "Analysis jobs in this period that failed or had to be tried again, with the technical error under Errors and logs.",
       href: `/health/errors?${q}`,
     },
-    { name: "Site request errors", state: "off", value: "–", detail: NEEDS.serverErrors, needs: NEEDS.serverErrors },
+    siteErrors
+      ? {
+          name: "Site request errors",
+          state: siteErrors.total ? "warn" : "ok",
+          value: `${int(siteErrors.total)} in this period`,
+          detail: "Errors in the site's pages and API calls, listed under Errors and logs.",
+          href: `/health/errors?${q}`,
+        }
+      : { name: "Site request errors", state: "off", value: "–", detail: NEEDS.serverErrors, needs: NEEDS.serverErrors },
     state.health
       ? {
           name: "Server check",

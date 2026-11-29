@@ -911,7 +911,29 @@ export async function expireLogs(before: Date) {
   const db = getDb();
   const signIns = await db.delete(t.signInEvents).where(lt(t.signInEvents.at, before)).returning({ id: t.signInEvents.id });
   const codes = await db.delete(t.authVerification).where(sql`${t.authVerification.expiresAt} < now()`).returning({ id: t.authVerification.id });
+  await db.delete(t.appErrors).where(lt(t.appErrors.at, before));
   return { signIns: signIns.length, codes: codes.length };
+}
+
+/**
+ * Writes one site error for the admin dashboard. Never throws: logging an error must not cause another. Messages and
+ * stacks are cut short, and the path is stored without its query string (which can carry tokens).
+ */
+export async function recordAppError(e: { method?: string | null; path?: string | null; kind?: string | null; message: string; digest?: string | null; stack?: string | null }) {
+  try {
+    await getDb()
+      .insert(t.appErrors)
+      .values({
+        method: e.method?.slice(0, 10) ?? null,
+        path: e.path ? e.path.split("?")[0].slice(0, 300) : null,
+        kind: e.kind?.slice(0, 20) ?? null,
+        message: e.message.slice(0, 1000),
+        digest: e.digest?.slice(0, 100) ?? null,
+        stack: e.stack?.slice(0, 4000) ?? null,
+      });
+  } catch {
+    // The database itself may be the problem; the error is still in the server log.
+  }
 }
 
 /** Runs `fn` only if no other server is running the job of this name right now (a PostgreSQL advisory lock). */

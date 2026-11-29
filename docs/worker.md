@@ -61,3 +61,10 @@ npm run worker:dev      # bundles src/worker into dist/worker.mjs and runs it wi
 pg-boss never creates or changes its own tables (`migrate: false`); they come from `drizzle/0004_pgboss.sql`. After
 bumping pg-boss, `npm test` fails until you add a migration:
 `npm run db:generate -- --custom --name pgboss_<version>` and paste in `node scripts/pgboss-sql.mjs --from <old version>`.
+
+## Load tests and rehearsals without paid calls
+
+`LLM_PROVIDER=fake` with `TALK_FAKE_LLM=1` (staging only) swaps the AI model for a stand-in that answers at once, for
+free, with a plain object that fits each schema (`src/lib/llm/fake.ts`). Add `HESITATION_DETECTION=off` so no OpenAI
+transcription runs either, and `ANALYSIS_CACHE=1` so repeated audio is scored by Azure only once. The feedback it gives
+is not real: use it to measure the platform (queue, worker, database, pages), never to judge the coaching.

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ensureRecordingConsent } from "@/lib/consent-client";
 import { LimitNotice, type LimitInfo } from "./limit-notice";
 import { MinutesLeft } from "./minutes-left";
 
@@ -31,8 +32,10 @@ export function UploadFlow() {
     setFile(f);
   }
 
-  function upload() {
+  async function upload() {
     if (!file) return;
+    // Nothing is sent before the person agrees to the consent step.
+    if (!(await ensureRecordingConsent())) return;
     setError(null);
     setLimit(null);
     setProgress(0);

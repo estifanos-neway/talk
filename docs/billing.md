@@ -1,7 +1,7 @@
 # Payments (Stripe)
 
 Pro and top-ups, paid through Stripe (Linear TAL-17). Code: `src/lib/billing/`. Tables: `billing_customers`,
-`payments` and three columns on `billing_plan` (migration `drizzle/0006_billing.sql`). Plan sizes: `docs/limits.md`.
+`payments` and three columns on `billing_plan` (migration `drizzle/0008_billing.sql`). Plan sizes: `docs/limits.md`.
 
 | What | Price | Stripe | What the account gets |
 | --- | --- | --- | --- |

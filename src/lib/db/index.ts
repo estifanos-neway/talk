@@ -38,6 +38,7 @@ function toRecord(row: SessionRow): SessionRecord {
     report: (row.report as SessionReport | null) ?? null,
     speakers: pending ? (pending.speakers ?? null) : null,
     suggestedSpeaker: pending?.match?.speaker ?? null,
+    keep: row.keep,
   };
 }
 
@@ -82,6 +83,28 @@ export async function failSession(userId: string, id: string, error: string) {
 export async function getSession(userId: string, id: string): Promise<SessionRecord | null> {
   const [row] = await getDb().select().from(t.sessions).where(ownSession(userId, id));
   return row ? toRecord(row) : null;
+}
+
+/** Marks a recording Keep (or not): kept recordings are left alone by the clean-up job. */
+export async function setSessionKeep(userId: string, id: string, keep: boolean): Promise<boolean> {
+  const rows = await getDb().update(t.sessions).set({ keep }).where(ownSession(userId, id)).returning({ id: t.sessions.id });
+  return rows.length > 0;
+}
+
+/**
+ * Deletes one recording and everything that came from it: lessons and moments tied to it, its read-aloud attempts
+ * and the evidence it gave. The clips are removed from the store by the caller (sessionClipsPrefix).
+ */
+export async function deleteSession(userId: string, id: string): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    const gone = await tx.delete(t.sessions).where(ownSession(userId, id)).returning({ id: t.sessions.id });
+    if (!gone.length) return false;
+    await tx.delete(t.lessonProgress).where(and(eq(t.lessonProgress.userId, userId), eq(t.lessonProgress.sessionId, id)));
+    await tx.delete(t.momentPractice).where(and(eq(t.momentPractice.userId, userId), eq(t.momentPractice.sessionId, id)));
+    await tx.delete(t.drills).where(and(eq(t.drills.userId, userId), eq(t.drills.sessionId, id)));
+    await tx.delete(t.observations).where(and(eq(t.observations.userId, userId), eq(t.observations.sessionId, id)));
+    return true;
+  });
 }
 
 export async function listSessions(userId: string, limit = 100): Promise<SessionRecord[]> {
@@ -545,7 +568,7 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
   return getDb().transaction(async (tx) => {
     let moved = 0;
     const count = (r: { count: number } | unknown[]) => (Array.isArray(r) ? r.length : r.count);
-    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits]) {
+    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits, t.analysisJobs]) {
       moved += count(await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId)));
     }
     // Same row on both sides: keep the account's.
@@ -566,11 +589,55 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
         AND NOT EXISTS (SELECT 1 FROM step_progress o WHERE o.user_id = ${toUserId} AND o.chapter_id = f.chapter_id AND o.step_index = f.step_index)`),
     );
     moved += count(
+      await tx.execute(sql`UPDATE consents f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM consents o WHERE o.user_id = ${toUserId} AND o.kind = f.kind AND o.policy_version = f.policy_version)`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE practice_log f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM practice_log o WHERE o.user_id = ${toUserId} AND o.ref = f.ref)`),
+    );
+    moved += count(
       await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
         AND NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ${toUserId})`),
     );
     return moved;
   });
+}
+
+// --- Daily goal -------------------------------------------------------------------------------------
+
+/** Minutes of practice towards the daily goal, from lesson steps and from recorded talks (never meetings). */
+export interface PracticeEntry {
+  at: string;
+  minutes: number;
+  kind: "step" | "talk";
+}
+
+/** Credits minutes for something the user did. The same `ref` counts once. */
+export async function logPractice(userId: string, ref: string, minutes: number, kind: "step") {
+  await getDb().insert(t.practiceLog).values({ userId, ref, at: now(), minutes, kind }).onConflictDoNothing();
+}
+
+/**
+ * Everything that counts towards the daily goal since a moment: lesson steps from the log, and finished talks the
+ * user recorded (practice and dictation; meetings feed the path but don't fill the goal, or it would fill itself).
+ */
+export async function listPractice(userId: string, since: Date): Promise<PracticeEntry[]> {
+  const db = getDb();
+  const [steps, talks] = await Promise.all([
+    db
+      .select({ at: t.practiceLog.at, minutes: t.practiceLog.minutes })
+      .from(t.practiceLog)
+      .where(and(eq(t.practiceLog.userId, userId), gte(t.practiceLog.at, since))),
+    db
+      .select({ at: t.sessions.createdAt, durationSec: t.sessions.durationSec })
+      .from(t.sessions)
+      .where(and(eq(t.sessions.userId, userId), gte(t.sessions.createdAt, since), eq(t.sessions.status, "done"), inArray(t.sessions.source, ["practice", "dictation"]))),
+  ]);
+  return [
+    ...steps.map((r) => ({ at: iso(r.at), minutes: r.minutes, kind: "step" as const })),
+    ...talks.map((r) => ({ at: iso(r.at), minutes: (r.durationSec ?? 0) / 60, kind: "talk" as const })),
+  ];
 }
 
 // --- Desktop app keys -------------------------------------------------------------------------------
@@ -648,6 +715,174 @@ export async function logSignIn(e: SignInEvent, keepDays: number) {
 export async function listSignIns(userId: string, limit = 50) {
   const rows = await getDb().select().from(t.signInEvents).where(eq(t.signInEvents.userId, userId)).orderBy(desc(t.signInEvents.at)).limit(limit);
   return rows.map((r) => ({ at: iso(r.at), method: r.method, outcome: r.outcome, ip: r.ip }));
+}
+
+// --- Consent ----------------------------------------------------------------------------------------
+
+export type ConsentKind = "recording";
+
+/** The person's latest agreement of this kind (any policy version), or null. */
+export async function getConsent(userId: string, kind: ConsentKind): Promise<{ policyVersion: string; agreedAt: string } | null> {
+  const [row] = await getDb()
+    .select()
+    .from(t.consents)
+    .where(and(eq(t.consents.userId, userId), eq(t.consents.kind, kind)))
+    .orderBy(desc(t.consents.agreedAt))
+    .limit(1);
+  return row ? { policyVersion: row.policyVersion, agreedAt: iso(row.agreedAt) } : null;
+}
+
+/** True when the person agreed to this version of the policy. */
+export async function hasConsent(userId: string, kind: ConsentKind, policyVersion: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ v: t.consents.policyVersion })
+    .from(t.consents)
+    .where(and(eq(t.consents.userId, userId), eq(t.consents.kind, kind), eq(t.consents.policyVersion, policyVersion)));
+  return Boolean(row);
+}
+
+/** Saves an agreement with today's date. Agreeing twice to the same version keeps the first date. */
+export async function recordConsent(userId: string, kind: ConsentKind, policyVersion: string) {
+  await getDb().insert(t.consents).values({ userId, kind, policyVersion, agreedAt: now() }).onConflictDoNothing();
+}
+
+/** Withdraws: every agreement of this kind is removed, so the person is asked again before the next recording. */
+export async function withdrawConsent(userId: string, kind: ConsentKind) {
+  await getDb().delete(t.consents).where(and(eq(t.consents.userId, userId), eq(t.consents.kind, kind)));
+}
+
+// --- Download my data and delete my account ---------------------------------------------------------
+
+/**
+ * Everything Talk holds about one person, as plain data for "Download my data". Audio comes separately from the
+ * store (listUserAudio). Hashes (desktop keys, password) and other people's ids are left out.
+ */
+export async function exportUserData(userId: string) {
+  const db = getDb();
+  const own = (table: { userId: Parameters<typeof eq>[0] }) => eq(table.userId, userId);
+  const [account] = await db
+    .select({ id: t.user.id, name: t.user.name, email: t.user.email, emailVerified: t.user.emailVerified, isGuest: t.user.isAnonymous, createdAt: t.user.createdAt })
+    .from(t.user)
+    .where(eq(t.user.id, userId));
+  const signInMethods = await db.select({ method: t.authAccount.providerId, since: t.authAccount.createdAt }).from(t.authAccount).where(own(t.authAccount));
+  const recordings = await db.select().from(t.sessions).where(own(t.sessions)).orderBy(asc(t.sessions.createdAt));
+  const voice = await db.select({ recordings: t.voiceProfile.recordings, updatedAt: t.voiceProfile.updatedAt, embedding: t.voiceProfile.embedding }).from(t.voiceProfile).where(own(t.voiceProfile));
+  const keys = await db.select({ label: t.desktopKeys.label, createdAt: t.desktopKeys.createdAt, lastUsedAt: t.desktopKeys.lastUsedAt }).from(t.desktopKeys).where(own(t.desktopKeys));
+  const usage = await db
+    .select({ at: t.usageEvents.at, activity: t.usageEvents.activity, service: t.usageEvents.service, units: t.usageEvents.units, sessionId: t.usageEvents.sessionId })
+    .from(t.usageEvents)
+    .where(own(t.usageEvents))
+    .orderBy(asc(t.usageEvents.at));
+  const signIns = await db.select({ at: t.signInEvents.at, method: t.signInEvents.method, outcome: t.signInEvents.outcome, ip: t.signInEvents.ip }).from(t.signInEvents).where(own(t.signInEvents));
+  const strip = <R extends object>(rows: R[], drop: string[] = ["userId"]) =>
+    rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !drop.includes(k))));
+  return {
+    account: account ?? null,
+    signInMethods,
+    consents: strip(await db.select().from(t.consents).where(own(t.consents))),
+    settings: strip(await db.select().from(t.appState).where(own(t.appState))),
+    recordings: strip(recordings, ["userId", "pending"]),
+    practiceAttempts: strip(await db.select().from(t.drills).where(own(t.drills))),
+    chapterAttempts: strip(await db.select().from(t.chapterAttempts).where(own(t.chapterAttempts))),
+    chapterSteps: strip(await db.select().from(t.stepProgress).where(own(t.stepProgress))),
+    chapterExercises: strip(await db.select().from(t.chapterContent).where(own(t.chapterContent))),
+    lessons: strip(await db.select().from(t.lessonProgress).where(own(t.lessonProgress))),
+    momentsPractised: strip(await db.select().from(t.momentPractice).where(own(t.momentPractice))),
+    dailyGoalMinutes: strip(await db.select().from(t.practiceLog).where(own(t.practiceLog))),
+    evidence: strip(await db.select().from(t.observations).where(own(t.observations))),
+    path: strip(await db.select().from(t.plans).where(own(t.plans))),
+    voiceFingerprint: voice[0] ?? null,
+    desktopComputers: keys,
+    usage,
+    speakingMinutes: strip(await db.select().from(t.speechUsage).where(own(t.speechUsage))),
+    plan: strip(await db.select().from(t.billingPlan).where(own(t.billingPlan))),
+    minuteTopUps: strip(await db.select().from(t.minuteCredits).where(own(t.minuteCredits))),
+    payments: strip(await db.select().from(t.payments).where(own(t.payments))),
+    signIns,
+  };
+}
+
+/**
+ * Deletes the person: their user row, and with it (ON DELETE CASCADE) every row that holds their data, their sign-ins
+ * and their desktop keys. Spending records and the sign-in log keep their totals with the user set to null. Audio is
+ * deleted separately (deleteUserAudio), before this. Returns false when there was no such user.
+ */
+export async function deleteUserData(userId: string): Promise<boolean> {
+  const rows = await getDb().delete(t.user).where(eq(t.user.id, userId)).returning({ id: t.user.id });
+  return rows.length > 0;
+}
+
+// --- Clean-up job (src/lib/retention.ts) ------------------------------------------------------------
+// The one place that works across everyone's rows: it removes what has passed the policy's limits, for all users.
+
+/** When each of these recordings was made and whether it is kept, for deciding whose clips stay. */
+export async function sessionAges(userId: string, ids: string[]): Promise<Map<string, { createdAt: Date; keep: boolean }>> {
+  if (!ids.length) return new Map();
+  const rows = await getDb()
+    .select({ id: t.sessions.id, createdAt: t.sessions.createdAt, keep: t.sessions.keep })
+    .from(t.sessions)
+    .where(and(eq(t.sessions.userId, userId), inArray(t.sessions.id, ids)));
+  return new Map(rows.map((r) => [r.id, { createdAt: r.createdAt, keep: r.keep }]));
+}
+
+/**
+ * Removes the words of everything recorded before `before` that is not kept: the recordings themselves (transcript,
+ * scores, feedback), lessons and moments tied to them, read-aloud attempts, the transcript of chapter takes, quotes in
+ * the evidence, and exercises generated before then. Numbers with no words (evidence counts, path, minutes) stay.
+ * Returns the recordings removed, so their clips can go too, and counts per kind.
+ */
+export async function expireWords(before: Date) {
+  return getDb().transaction(async (tx) => {
+    const gone = await tx
+      .delete(t.sessions)
+      .where(and(lt(t.sessions.createdAt, before), eq(t.sessions.keep, false)))
+      .returning({ userId: t.sessions.userId, id: t.sessions.id });
+    const kept = sql`(SELECT 1 FROM sessions s WHERE s.user_id = ${t.lessonProgress.userId} AND s.id = ${t.lessonProgress.sessionId})`;
+    const lessons = await tx.delete(t.lessonProgress).where(notExists(kept)).returning({ s: t.lessonProgress.sessionId });
+    const keptM = sql`(SELECT 1 FROM sessions s WHERE s.user_id = ${t.momentPractice.userId} AND s.id = ${t.momentPractice.sessionId})`;
+    const moments = await tx.delete(t.momentPractice).where(notExists(keptM)).returning({ s: t.momentPractice.sessionId });
+    const keptD = sql`(SELECT 1 FROM sessions s WHERE s.user_id = ${t.drills.userId} AND s.id = ${t.drills.sessionId} AND s.keep)`;
+    const drills = await tx
+      .delete(t.drills)
+      .where(and(lt(t.drills.createdAt, before), notExists(keptD)))
+      .returning({ id: t.drills.id });
+    const takes = await tx
+      .update(t.chapterAttempts)
+      .set({ speech: null, report: null })
+      .where(and(lt(t.chapterAttempts.at, before), sql`(${t.chapterAttempts.speech} IS NOT NULL OR ${t.chapterAttempts.report} IS NOT NULL)`))
+      .returning({ id: t.chapterAttempts.id });
+    const keptO = sql`(SELECT 1 FROM sessions s WHERE s.user_id = ${t.observations.userId} AND s.id = ${t.observations.sessionId} AND s.keep)`;
+    const quotes = await tx
+      .update(t.observations)
+      .set({ examples: [] })
+      .where(and(lt(t.observations.at, before), sql`${t.observations.examples} <> '[]'::jsonb`, notExists(keptO)))
+      .returning({ s: t.observations.sessionId });
+    const exercises = await tx.delete(t.chapterContent).where(lt(t.chapterContent.createdAt, before)).returning({ c: t.chapterContent.chapterId });
+    // Finished analysis jobs hold the recording's title and any error: they go with the words.
+    const jobs = await tx.delete(t.analysisJobs).where(lt(t.analysisJobs.finishedAt, before)).returning({ id: t.analysisJobs.id });
+    return {
+      sessions: gone,
+      counts: { recordings: gone.length, lessons: lessons.length, moments: moments.length, drills: drills.length, takes: takes.length, quotes: quotes.length, exercises: exercises.length, jobs: jobs.length },
+    };
+  });
+}
+
+/** Removes sign-in log rows and expired one-time codes older than the log limit. */
+export async function expireLogs(before: Date) {
+  const db = getDb();
+  const signIns = await db.delete(t.signInEvents).where(lt(t.signInEvents.at, before)).returning({ id: t.signInEvents.id });
+  const codes = await db.delete(t.authVerification).where(sql`${t.authVerification.expiresAt} < now()`).returning({ id: t.authVerification.id });
+  return { signIns: signIns.length, codes: codes.length };
+}
+
+/** Runs `fn` only if no other server is running the job of this name right now (a PostgreSQL advisory lock). */
+export async function withJobLock<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [row] = (await tx.execute(sql`SELECT pg_try_advisory_xact_lock(hashtext(${name})) AS ok`)) as unknown as { ok: boolean }[];
+    if (!row?.ok) return null;
+    return fn();
+  });
 }
 
 // --- Background analysis (see src/lib/jobs/) ---------------------------------------------------------

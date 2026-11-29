@@ -3,7 +3,9 @@ import { guardRate } from "@/lib/limits/rate";
 import { enqueueKeptAttempt } from "@/lib/jobs/enqueue";
 import { getChapterAttempt, keepChapterAttempt } from "@/lib/db";
 import type { AttemptResult } from "@/lib/curriculum/judge";
-import { chapterStep, finishChapter, saveChapterStep } from "@/lib/curriculum/service";
+import { chapterStep, finishChapter, isMomentId, saveChapterStep, type FinishView } from "@/lib/curriculum/service";
+import { MOMENT_STEP_MINUTES, STEP_MINUTES } from "@/lib/curriculum/minutes";
+import { creditStep, getGoalStatus, takeGoalCelebration } from "@/lib/goal/service";
 
 /**
  * Marks a chapter step done: JSON { step, result?, attemptId? }. A spoken step needs the id of the scored try the user
@@ -22,6 +24,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   if (!Number.isInteger(index)) return Response.json({ error: "Send 'step'." }, { status: 400 });
   const found = await chapterStep(userId, id, index);
   if (!found) return Response.json({ error: "No such step." }, { status: 404 });
+  // Each finished step fills the daily goal by the minutes it's worth on the path (the same minutes the path shows).
+  const credit = () => creditStep(userId, id, index, (isMomentId(id) ? MOMENT_STEP_MINUTES : STEP_MINUTES)[found.step.kind]);
 
   if (found.step.ui.type === "speak") {
     const attempt = typeof body?.attemptId === "string" ? await getChapterAttempt(userId, body.attemptId) : null;
@@ -34,14 +38,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
     const kept = { ok: attempt.ok, attemptId: attempt.id, pills: r.pills ?? [], say: r.say ?? "", hits: r.hits ?? [], measure: r.measure };
     if (found.step.checkpoint) {
       await saveChapterStep(userId, id, index, { ...kept, checkpointPassed: attempt.ok, checkpointKept: !attempt.ok });
-      return Response.json(await finishChapter(userId, id, { quick: body?.quick === true }));
+      await credit();
+      return Response.json(await withGoal(userId, await finishChapter(userId, id, { quick: body?.quick === true })));
     }
     await saveChapterStep(userId, id, index, kept);
+    await credit();
     return Response.json({ saved: true });
   }
 
   const raw = body?.result && typeof body.result === "object" ? (body.result as Record<string, unknown>) : {};
   // Keep only small, known fields.
   await saveChapterStep(userId, id, index, { ok: Boolean(raw.ok), tries: Math.min(99, Number(raw.tries) || 1) });
+  await credit();
   return Response.json({ saved: true });
+}
+
+/** The ending also shows the daily goal: closing the ring the first time it's met today. Quick fixes that go straight on wait for their last slip. */
+async function withGoal(userId: string, finish: FinishView): Promise<FinishView> {
+  const status = await getGoalStatus(userId);
+  const justMet = finish.continueTo ? false : await takeGoalCelebration(userId, status);
+  return { ...finish, goal: { ...status, justMet } };
 }

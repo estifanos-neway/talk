@@ -10,6 +10,7 @@ const { DictationTracker, HourBucket, allowed } = require("./dictation.cjs");
 const { micUsers } = require("./mic-activity.cjs");
 const signin = require("./signin.cjs");
 const { Settings } = require("./settings.cjs");
+const consent = require("./consent.cjs");
 const { Uploader } = require("./uploader.cjs");
 
 const TEST = process.env.TALK_TEST === "1";
@@ -82,21 +83,25 @@ function refreshTray() {
       ? `Recording ${r.title} (${formatElapsed(Date.now() - r.startedAt)})`
       : d?.listening
         ? `Listening to your dictation in ${dictationTracker.active}`
-        : settings.get("autoRecord")
+        : consent.autoRecordsCalls(settings.all())
           ? "Waiting for a call"
-          : "Automatic recording is off";
+          : consent.mayRecordCalls(settings.all())
+            ? "Automatic recording is off"
+            : "Call recording is off";
   const paused = settings.get("dictationPausedUntil") > Date.now();
   const dictationItems = [
     {
       label: "Learn from dictation",
       type: "checkbox",
-      checked: settings.get("dictation"),
+      checked: consent.dictationOn(settings.all()),
       click: (item) => {
+        // Turning it on the first time goes through its question, in the Talk window.
+        if (item.checked && !settings.get("dictationConsent")) return askInWindow("dictation");
         settings.update({ dictation: item.checked });
         settingsChanged();
       },
     },
-    ...(settings.get("dictation")
+    ...(consent.dictationOn(settings.all())
       ? [
           paused
             ? { label: `Dictation paused until ${new Date(settings.get("dictationPausedUntil")).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}: resume`, click: () => pauseDictation(0) }
@@ -104,7 +109,7 @@ function refreshTray() {
           ...(d?.listening ? [{ label: `Never listen in ${dictationTracker.active}`, click: () => optOut(dictationTracker.active) }] : []),
         ]
       : []),
-    ...(configured && settings.get("dictation") && !state.micKnown ? [{ label: "Dictation: this computer can't tell when the mic is in use", enabled: false }] : []),
+    ...(configured && consent.dictationOn(settings.all()) && !state.micKnown ? [{ label: "Dictation: this computer can't tell when the mic is in use", enabled: false }] : []),
   ];
   const pending = uploader.pendingCount();
 
@@ -118,16 +123,18 @@ function refreshTray() {
         ? { label: "Stop and analyse", click: () => stopRecording("manual") }
         : { label: "Record this call now", enabled: configured, click: () => startRecording({ app: "Call", title: "Call", source: "meeting", auto: false }) },
       ...(r ? [] : [{ label: "Record just my voice", enabled: configured, click: () => startRecording({ app: "Voice", title: "Voice recording", source: "dictation", auto: false }) }]),
-      ...(r ? [{ label: "Discard this recording", click: () => stopRecording("discard") }] : []),
+      ...(r ? [{ label: r.source === "meeting" ? consent.CALL_REMINDER.stopAction : "Discard this recording", click: () => stopRecording("discard") }] : []),
       { type: "separator" },
       ...dictationItems,
       {
         label: "Record calls automatically",
         type: "checkbox",
-        checked: settings.get("autoRecord"),
+        checked: consent.autoRecordsCalls(settings.all()),
         click: (item) => {
+          // Recording calls needs the person's word that they will tell others, asked in the Talk window.
+          if (item.checked && !settings.get("callConsent")) return askInWindow("call");
           settings.update({ autoRecord: item.checked });
-          refreshTray();
+          settingsChanged();
         },
       },
       { label: "Open Talk", enabled: configured, click: () => shell.openExternal(settings.get("serverUrl")) },
@@ -149,6 +156,11 @@ function notify(title, body, url) {
 
 function startRecording({ app: appName, title, source, auto }) {
   if (state.recording || !recorderWin) return;
+  // Calls are recorded only after the person agreed to tell the others (consent.cjs). Asked in the Talk window.
+  if (source === "meeting" && !consent.mayRecordCalls(settings.all())) {
+    if (!auto) askInWindow("call");
+    return;
+  }
   // A call takes over the mic: dictation pauses (its snippet so far is kept).
   if (state.dictation?.listening) endSnippet("a call started");
   dictationTracker.update([], { ok: false });
@@ -172,6 +184,8 @@ function stopRecording(reason) {
 
 ipcMain.on("recorder:started", (_e, info) => {
   if (state.recording) state.recording.callAudio = info.callAudio;
+  // Every call recording: remind the person to tell the others, and how to stop.
+  if (state.recording?.source === "meeting") notify(consent.CALL_REMINDER.title, consent.CALL_REMINDER.body);
   log(`recording started (call audio: ${info.callAudio ? "yes" : "no"})`);
   refreshTray();
 });
@@ -213,7 +227,7 @@ async function pollForCalls() {
     const sources = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
     const call = findCall(sources.map((s) => s.name));
     const event = tracker.update(call);
-    if (event === "start" && settings.get("autoRecord") && !state.recording) {
+    if (event === "start" && consent.autoRecordsCalls(settings.all()) && !state.recording) {
       startRecording({ app: call.app, title: call.title, source: "meeting", auto: true });
     } else if (event === "stop" && state.recording?.auto) {
       stopRecording("call ended");
@@ -288,7 +302,7 @@ async function pollDictation() {
   if (!settings?.isConfigured() || polling) return;
   polling = true;
   try {
-    const gate = allowed({ enabled: settings.get("dictation"), pausedUntil: settings.get("dictationPausedUntil"), callRecording: Boolean(state.recording) });
+    const gate = allowed({ enabled: consent.dictationOn(settings.all()), pausedUntil: settings.get("dictationPausedUntil"), callRecording: Boolean(state.recording) });
     const users = gate.ok ? await micUsers({ ownPids: app.getAppMetrics().map((m) => m.pid), helperPath: micHelperPath() }) : [];
     if (gate.ok && state.micKnown !== (users !== null)) {
       state.micKnown = users !== null;
@@ -350,6 +364,17 @@ async function watchSession({ id, url, topic, quiet }) {
 
 // --- Settings window -----------------------------------------------------------------------------
 
+/** Opens the Talk window on one of the consent questions ("call" or "dictation"). */
+function askInWindow(question) {
+  pendingQuestion = question;
+  if (settingsWin) {
+    settingsWin.webContents.send("consent:ask", question);
+    settingsWin.focus();
+  } else openSettings();
+  refreshTray();
+}
+let pendingQuestion = null;
+
 function openSettings() {
   if (settingsWin) return settingsWin.focus();
   settingsWin = new BrowserWindow({
@@ -370,6 +395,13 @@ function openSettings() {
 }
 
 ipcMain.handle("settings:get", () => settings.all());
+ipcMain.handle("consent:texts", () => ({ call: consent.CALL, dictation: consent.DICTATION }));
+// The question the window should open on: one asked from the menu, else the next set-up question.
+ipcMain.handle("consent:pending", () => {
+  const q = pendingQuestion ?? consent.nextQuestion(settings.all());
+  pendingQuestion = null;
+  return q;
+});
 ipcMain.handle("signin:browser", (_e, serverUrl) => signin.signInWithBrowser(String(serverUrl), (url) => shell.openExternal(url)));
 ipcMain.handle("signin:cancel", () => signin.cancel());
 // The Talk window's "Open the Connect page": web addresses only.
@@ -427,7 +459,7 @@ app.whenReady().then(() => {
   refreshTray();
 
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
-  if (!settings.isConfigured() || process.env.TALK_SETTINGS_SHOT) openSettings();
+  if (!settings.isConfigured() || consent.nextQuestion(settings.all()) || process.env.TALK_SETTINGS_SHOT) openSettings();
 
   setInterval(pollForCalls, POLL_MS);
   setInterval(pollDictation, POLL_MS);

@@ -47,6 +47,7 @@ export function pageName(path: string): string {
   if (/^\/sessions\/[^/]+$/.test(p)) return "Recording";
   if (p === "/practice") return "Talk about something";
   if (p === "/connect") return "Connect";
+  if (p === "/settings") return "Settings";
   if (p === "/path") return "Your path";
   if (p.startsWith("/path/moments/") || p === "/path/quick") return "Quick fixes";
   if (p.startsWith("/path/")) return "Lesson";
@@ -55,6 +56,7 @@ export function pageName(path: string): string {
   if (p === "/accent" || p.startsWith("/accent/")) return "Your accent";
   if (p === "/issues") return "Holding you back";
   if (p === "/progress") return "Your progress";
+  if (p === "/goal") return "Daily goal";
   return "Back";
 }
 

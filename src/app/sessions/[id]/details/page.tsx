@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RecordingActions } from "@/components/recording-actions";
 import { formatDate } from "@/components/ui";
 import type { CoachFeedback } from "@/lib/analysis/coach-schema";
 import { getSession } from "@/lib/db";
@@ -42,6 +43,9 @@ async function SessionContent({ params }: { params: PageProps<"/sessions/[id]/de
           <p className="mt-3 text-muted">Feedback appears here once the recording has been analysed.</p>
         </>
       )}
+      <div className="mt-10">
+        <RecordingActions id={session.id} keep={Boolean(session.keep)} />
+      </div>
     </div>
   );
 }

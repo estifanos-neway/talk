@@ -40,6 +40,25 @@ Consequences worth knowing:
 - A guest who lost their browser's ID cannot be matched to their data. It is not deleted on a timer; it ages out
   by the same numbers.
 
+## What is built (TAL-14)
+
+| What | Where |
+| --- | --- |
+| "Before you record" step (web and phone) | `src/components/recording-consent.tsx`, opened by `ensureRecordingConsent()` in `src/lib/consent-client.ts` from the recorder (`use-recorder.ts`) and both upload forms |
+| Server check: no audio without consent to the current `POLICY_VERSION` | `src/lib/consent.ts`, in `/api/sessions`, `/api/uploads`, `/api/drills`, `/api/chapters/[id]/attempt`, `/api/accent` (a new route that takes audio must call it too). Desktop-key requests are let through: the app asks on the computer. |
+| Consent records | `consents` table (user, kind, policy version, date), `/api/consent` (GET, POST agree, DELETE withdraw). Moves with a guest's data. |
+| Settings page (download, delete, withdraw, privacy links) | `/settings`, `src/components/account-actions.tsx` |
+| Download my data | `/api/account/export`: a ZIP with `talk-data.json` (`exportUserData`) and the voice clips (`src/lib/zip.ts`) |
+| Delete my account | `/api/account/delete` with `{confirm: "delete"}`: audio prefix, then the user row (everything cascades; spending and the sign-in log keep their rows with no user) |
+| Keep and Delete on one recording | "A closer listen" page, `src/components/recording-actions.tsx`, `/api/sessions/[id]/keep`, `DELETE /api/sessions/[id]` |
+| Clean-up job | `src/lib/retention.ts`, started by `src/instrumentation.ts` in each web server, every 6 hours, one server at a time (advisory lock). `TALK_RETENTION=0` turns it off. |
+| Desktop app questions and call reminder | `desktop/src/consent.cjs`, `settings.html`; dictation off by default |
+
+The clean-up job removes: waiting uploads after 24 hours; clip folders 90 days after the recording (unless kept) or
+as soon as their recording is gone; after a year (unless kept) the recording row with its transcript and feedback,
+its lessons and moments, read-aloud attempts, the transcript of chapter takes, quotes in the evidence, generated
+exercises (made again when opened) and finished analysis jobs (they hold the title and any error); the sign-in log after 30 days. Server logs and backups age out on the server.
+
 ## Consent the screens record
 
 - Before the first recording (web and phone, with or without an account): show `RECORDING_CONSENT`. Save the date

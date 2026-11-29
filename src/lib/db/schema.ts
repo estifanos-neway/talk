@@ -44,6 +44,8 @@ export const sessions = pgTable(
     report: jsonb("report"),
     /** Uploaded recordings waiting for the user to pick their voice: the speakers and the voiceprint's guess. */
     pending: jsonb("pending"),
+    /** The user marked it Keep: the clean-up job leaves its clips and transcript alone (src/lib/legal/retention.ts). */
+    keep: boolean("keep").notNull().default(false),
   },
   (t) => [index("sessions_user_created").on(t.userId, t.createdAt)],
 );
@@ -524,3 +526,37 @@ export const accountUsage = pgView("account_usage", {
     ) e on e.user_id = u.id
     left join (select user_id, sum(seconds) as bought from minute_credits group by user_id) c on c.user_id = u.id
 `);
+
+/**
+ * What a person agreed to, with the policy version and the date (src/lib/legal/consent.ts). One row per agreement:
+ * a new policy version adds a row, and the person counts as agreed only when a row has the current version.
+ * Withdrawing removes the rows of that kind. Moves with a guest's data into their account.
+ */
+export const consents = pgTable(
+  "consents",
+  {
+    userId: userId(),
+    /** "recording": the step before the first recording on the web or phone. */
+    kind: text("kind").notNull(),
+    policyVersion: text("policy_version").notNull(),
+    agreedAt: at("agreed_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.policyVersion] })],
+);
+
+/**
+ * Minutes of practice towards the daily goal (see src/lib/goal/daily.ts): one row per lesson step finished, with the
+ * minutes that step is worth on the path. Recorded talks count straight from `sessions`, so they have no rows here.
+ * `ref` names what earned it (`step:<chapter>:<index>:<day>`), so a step saved twice on one day counts once.
+ */
+export const practiceLog = pgTable(
+  "practice_log",
+  {
+    userId: userId(),
+    ref: text("ref").notNull(),
+    at: at("at").notNull(),
+    minutes: real("minutes").notNull(),
+    kind: text("kind").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.ref] }), index("practice_log_user_at").on(t.userId, t.at)],
+);

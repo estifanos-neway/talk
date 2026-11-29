@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Install Talk's server pieces from this checkout (expected at /opt/talk). Safe to run again.
+#   sudo /opt/talk/infra/bin/install-server [--with-db-backups]
+# - systemd units and timers from infra/systemd (health every minute, nightly file backup,
+#   nightly database backup with --with-db-backups)
+# - Caddy site files from infra/caddy into /etc/caddy/talk, validated, then Caddy reloaded
+# It never touches data, volumes or the env files in /etc/talk.
+set -euo pipefail
+INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+[ "$INFRA" = /opt/talk/infra ] || echo "Note: running from $INFRA; units point at /opt/talk/infra." >&2
+
+install -d -m 755 /var/lib/talk
+for u in "$INFRA"/systemd/*.service "$INFRA"/systemd/*.timer; do
+  install -m 644 "$u" /etc/systemd/system/
+done
+systemctl daemon-reload
+systemctl enable --now talk-health.timer talk-backup-files.timer
+if [ "${1:-}" = "--with-db-backups" ]; then
+  systemctl enable --now talk-backup-db.timer
+fi
+
+install -d -m 755 /etc/caddy/talk
+for f in "$INFRA"/caddy/*.caddy; do
+  install -m 644 "$f" /etc/caddy/talk/
+done
+caddy validate --config /etc/caddy/Caddyfile >/dev/null
+systemctl reload caddy
+systemctl list-timers 'talk-*' --no-pager

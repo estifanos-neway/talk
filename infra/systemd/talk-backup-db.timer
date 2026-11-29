@@ -1,0 +1,10 @@
+[Unit]
+Description=Talk database backup, nightly 02:00 UTC (05:00 Addis Ababa)
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

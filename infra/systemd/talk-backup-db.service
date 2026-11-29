@@ -1,0 +1,9 @@
+[Unit]
+Description=Talk database backup to Backblaze (pgBackRest; full on Sundays, differential otherwise)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'if [ "$(date -u +%%u)" = 7 ]; then exec /opt/talk/infra/bin/talk-backup db full; else exec /opt/talk/infra/bin/talk-backup db diff; fi'
+Nice=10
+IOSchedulingClass=idle

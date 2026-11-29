@@ -1,4 +1,4 @@
-# PostgreSQL 18 with pgBackRest, for Talk. Built by CI (.github/workflows/infra-images.yml; parked at infra/ci/ until the workflow scope is granted), never on a server.
+# PostgreSQL 18 with pgBackRest, for Talk. Built by CI (.github/workflows/image.yml, as talk-postgres:main), never on a server.
 FROM postgres:18.6-trixie
 RUN apt-get update \
  && apt-get install -y --no-install-recommends pgbackrest ca-certificates \

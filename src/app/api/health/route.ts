@@ -1,7 +1,19 @@
 import { isAuthorized } from "@/lib/auth";
+import { runHealthChecks } from "@/lib/health";
 
-/** Lets the desktop app check its server address and key: 200 when both are right, 401 for a wrong key. */
+export const dynamic = "force-dynamic";
+
+/**
+ * Public health page: 200 when every dependency answers, 503 otherwise. Used by the outside uptime check and the
+ * server's health script. It shows only check names and timings, never data.
+ *
+ * The desktop app also calls it with its key to test its server address and key: a request that carries an
+ * Authorization header with a wrong key still gets 401, so the app can tell a wrong key from a wrong address.
+ */
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) return Response.json({ ok: false, error: "Invalid key" }, { status: 401 });
-  return Response.json({ ok: true, app: "talk" });
+  if (request.headers.get("authorization") && !isAuthorized(request)) {
+    return Response.json({ ok: false, error: "Invalid key" }, { status: 401 });
+  }
+  const health = await runHealthChecks();
+  return Response.json({ ...health, app: "talk" }, { status: health.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }

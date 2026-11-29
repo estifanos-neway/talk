@@ -24,7 +24,7 @@ x-logging: &logging
 
 services:
   postgres:
-    image: ${TALK_POSTGRES_IMAGE:-ghcr.io/estifanos-neway/talk-postgres:18.6}
+    image: ${TALK_POSTGRES_IMAGE:-ghcr.io/estifanos-neway/talk-postgres:main}
     <<: [*env, *logging]
     environment:
       POSTGRES_USER: talk
@@ -88,11 +88,66 @@ services:
       timeout: 10s
       retries: 3
 
+  # ---- App (image built by CI from the repo's Dockerfile; never built here) ----
+
+  migrate:
+    image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
+    <<: [*env, *logging]
+    command: ["npm", "run", "db:migrate", "--if-present"]
+    environment:
+      TALK_DATA_DIR: /data
+    volumes:
+      - app-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 256m
+    restart: "no"
+
+  web:
+    image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
+    <<: [*env, *logging]
+    environment:
+      TALK_DATA_DIR: /data
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    volumes:
+      - app-data:/data
+    ports:
+      - "127.0.0.1:${TALK_WEB_PORT:-3010}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      garage:
+        condition: service_started
+    mem_limit: ${TALK_WEB_MEM:-1g}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  worker:
+    image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
+    <<: [*env, *logging]
+    command: ["npm", "run", "worker"]
+    environment:
+      TALK_DATA_DIR: /data
+    volumes:
+      - app-data:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: ${TALK_WORKER_MEM:-768m}
+    restart: unless-stopped
+
   # ---- Jobs (profile "ops"): started by the systemd timers in infra/systemd, or by hand. ----
 
   # Database backups: pgBackRest inside the same image as Postgres, sharing its data and socket.
   pgbackrest:
-    image: ${TALK_POSTGRES_IMAGE:-ghcr.io/estifanos-neway/talk-postgres:18.6}
+    image: ${TALK_POSTGRES_IMAGE:-ghcr.io/estifanos-neway/talk-postgres:main}
     profiles: ["ops"]
     <<: [*env, *logging]
     user: postgres
@@ -145,3 +200,4 @@ volumes:
   garage-meta:
   garage-data:
   restic-cache:
+  app-data:

@@ -1,0 +1,54 @@
+# Staging overrides. Compose project "talk-staging", started for tests and rehearsals, stopped afterwards.
+#
+#   sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.staging.yml up -d
+#   sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.staging.yml stop
+#
+# Own env file (/etc/talk/staging.env), own volumes (talk-staging_*), own ports, smaller limits.
+# No backups: staging data is disposable.
+name: talk-staging
+
+x-env: &env
+  env_file: !override
+    - path: /etc/talk/staging.env
+      required: true
+
+services:
+  postgres:
+    <<: *env
+    ports: !override
+      - "127.0.0.1:5443:5432"
+    mem_limit: 384m
+    command: !override
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - max_connections=30
+      - -c
+      - archive_mode=off
+    restart: "no"
+
+  garage:
+    <<: *env
+    ports: !override
+      - "127.0.0.1:3910:3900"
+      - "127.0.0.1:3913:3903"
+    mem_limit: 128m
+    restart: "no"
+
+  migrate:
+    <<: *env
+
+  web:
+    <<: *env
+    ports: !override
+      - "127.0.0.1:3400:3000"
+    mem_limit: 512m
+    restart: "no"
+
+  worker:
+    <<: *env
+    mem_limit: 384m
+    restart: "no"

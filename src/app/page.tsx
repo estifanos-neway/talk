@@ -16,6 +16,7 @@ import { GoalRing } from "@/components/goal-ring";
 import { chosenGoal, getGoalStatus, takeGoalCelebration } from "@/lib/goal/service";
 import type { GoalStatus } from "@/lib/goal/daily";
 import { takeNewLevel } from "@/lib/rewards/service";
+import { continueTarget } from "@/lib/curriculum/continue";
 import { needsStart } from "@/lib/onboarding/service";
 import { guestStatus } from "@/lib/guest/status";
 import { GuestLimit } from "@/components/guest-cards";
@@ -66,22 +67,7 @@ async function Today() {
   const goalDone = !levelUp && (await takeGoalCelebration(userId, goal));
   // One way to learn: Continue always opens the next stop on the path itself (a chapter, or quick fixes).
   const [path, issues] = await Promise.all([getPathView(userId), issuesSummary(userId)]);
-  const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
-  const practise = current
-    ? {
-        href: current.href,
-        detail: current.done
-          ? `${current.label} · step ${Math.min(current.done + 1, current.total)} of ${current.total} · ${current.minutes} min left`
-          : `${current.label} · about ${current.minutes} min`,
-        progress: current.done ? current.done / Math.max(1, current.total) : null,
-      }
-    : path.quick
-      ? {
-          href: path.quick.href,
-          detail: `Quick fixes · ${path.quick.count} slip${path.quick.count === 1 ? "" : "s"} · about ${path.quick.minutes} min`,
-          progress: null,
-        }
-      : { href: "/practice", detail: "Talk for a minute about anything, and your path grows", progress: null };
+  const practise = continueTarget(path);
   const seen = await getAppState(userId, RECORDINGS_SEEN_KEY);
   const done = sessions.filter((s) => s.status === "done");
   const fresh = seen ? done.filter((s) => s.createdAt > seen).length : 0;
@@ -98,7 +84,7 @@ async function Today() {
   const actions = (
     <div className="flex flex-col">
       <GoalLine goal={goal} />
-      <FirstStep href={practise.href} action={current || path.quick ? "Continue" : "Talk about something"} detail={practise.detail} progress={practise.progress} />
+      <FirstStep href={practise.href} action={practise.stop ? "Continue" : "Talk about something"} detail={practise.detail} progress={practise.progress} />
       <RowLink href="/issues" icon={Icons.knot} title="What's holding you back" detail={issues} />
       {pending ? (
         <RowLink

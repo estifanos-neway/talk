@@ -4,7 +4,7 @@ import type { JobWithMetadata, PgBoss } from "pg-boss";
 import { finishAnalysisJob, getAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
 import { deletePendingAudio } from "../pending-audio";
 import { queuedAudioPrefix, store } from "../storage";
-import { CLEANUP_CRON, CLEANUP_QUEUE, QUEUES, timeLimitSec, type QueueName } from "./config";
+import { CLEANUP_CRON, CLEANUP_QUEUE, QUEUES, REMINDERS_CRON, REMINDERS_QUEUE, timeLimitSec, type QueueName } from "./config";
 import type { JobData } from "./enqueue";
 import { MESSAGES } from "./errors";
 import { ensureQueues } from "./queues";
@@ -65,7 +65,12 @@ async function removeJobAudio(job: AnalysisJobRow) {
 }
 
 /** One try of one job: mark it running, run it, then settle it (done, failed for good, or back on the queue). */
-export async function handleJob(job: Pick<JobWithMetadata<JobData>, "data" | "retryCount" | "retryLimit" | "signal">, queue: QueueName, execute: Executor) {
+export async function handleJob(
+  job: Pick<JobWithMetadata<JobData>, "data" | "retryCount" | "retryLimit" | "signal">,
+  queue: QueueName,
+  execute: Executor,
+  afterDone?: (job: AnalysisJobRow) => Promise<unknown>,
+) {
   const { jobId, userId } = job.data;
   const row = await getAnalysisJob(userId, jobId);
   if (!row || row.status === "done" || row.status === "failed") return; // already settled, e.g. by the clean-up
@@ -78,6 +83,8 @@ export async function handleJob(job: Pick<JobWithMetadata<JobData>, "data" | "re
     await finishAnalysisJob(userId, jobId, { status: "done" });
     await removeJobAudio(row);
     console.log(`Job ${jobId} (${row.kind}) done in ${took}.`);
+    // Follow-ups (the daily goal's note) never undo a finished job.
+    await afterDone?.(row).catch((err) => console.error(`After job ${jobId}:`, err));
     return;
   }
   const last = job.retryCount >= job.retryLimit;
@@ -93,17 +100,30 @@ export async function handleJob(job: Pick<JobWithMetadata<JobData>, "data" | "re
   throw new Error(outcome.message); // pg-boss puts it back on the queue after a pause
 }
 
-/** Starts working the queues and the clean-up schedule. Returns a function that stops taking new work. */
-export async function startWorking(boss: PgBoss, execute: Executor, cleanup: () => Promise<void>, opts: { pollingIntervalSeconds?: number } = {}) {
+export interface WorkOptions {
+  pollingIntervalSeconds?: number;
+  /** The daily reminders' run, every 5 minutes. */
+  reminders?: () => Promise<void>;
+  /** Called after a job finished well. */
+  afterDone?: (job: AnalysisJobRow) => Promise<unknown>;
+}
+
+/** Starts working the queues and the schedules (clean-up, reminders). */
+export async function startWorking(boss: PgBoss, execute: Executor, cleanup: () => Promise<void>, opts: WorkOptions = {}) {
   await ensureQueues(boss);
   for (const key of Object.keys(QUEUES) as QueueName[]) {
     const q = QUEUES[key];
     await boss.work(
       q.name,
       { batchSize: 1, localConcurrency: q.concurrency(), includeMetadata: true, pollingIntervalSeconds: opts.pollingIntervalSeconds ?? 2 },
-      async ([job]: JobWithMetadata<JobData>[]) => handleJob(job, key, execute),
+      async ([job]: JobWithMetadata<JobData>[]) => handleJob(job, key, execute, opts.afterDone),
     );
   }
   await boss.work(CLEANUP_QUEUE, { pollingIntervalSeconds: 30 }, async () => cleanup());
   await boss.schedule(CLEANUP_QUEUE, CLEANUP_CRON);
+  if (opts.reminders) {
+    const run = opts.reminders;
+    await boss.work(REMINDERS_QUEUE, { pollingIntervalSeconds: 30 }, async () => run());
+    await boss.schedule(REMINDERS_QUEUE, REMINDERS_CRON);
+  }
 }

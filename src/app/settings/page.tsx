@@ -7,6 +7,9 @@ import { currentAccount, currentUserId } from "@/lib/current-user";
 import { RETENTION, days } from "@/lib/legal/retention";
 import { POLICY_VERSION, policyDate } from "@/lib/legal/site";
 import { BUILT_IN_USER_ID } from "@/lib/user";
+import { ReminderSetting } from "@/components/reminder-setting";
+import { getReminderSettings } from "@/lib/reminders/service";
+import { vapidPublicKey } from "@/lib/reminders/push";
 
 export const metadata = { title: "Settings: Talk" };
 
@@ -21,12 +24,12 @@ export default function SettingsPage() {
 const dateOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /**
- * Settings: who you are, what you agreed to, and your data (download it, delete it). The privacy policy sends
+ * Settings: who you are, what you agreed to, the daily reminder, and your data (download it, delete it). The privacy policy sends
  * people here for "Download my data" and "Delete my account".
  */
 async function Settings() {
   const userId = await currentUserId();
-  const [account, consent] = await Promise.all([currentAccount(), getConsent(userId, "recording")]);
+  const [account, consent, reminder] = await Promise.all([currentAccount(), getConsent(userId, "recording"), getReminderSettings(userId)]);
   const agreed = consent?.policyVersion === POLICY_VERSION;
   const builtIn = userId === BUILT_IN_USER_ID;
 
@@ -72,6 +75,8 @@ async function Settings() {
         >
           {agreed && <WithdrawConsent />}
         </Row>
+
+        <ReminderSetting initial={reminder} vapidKey={vapidPublicKey()} guest={!account || account.isGuest} />
 
         <AccountActions confirmWord={CONFIRM_WORD} canDelete={!builtIn} guest={!account || account.isGuest} clipDays={days(RETENTION.voiceClipDays)} backupDays={days(RETENTION.backupDays)} />
 

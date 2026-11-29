@@ -10,7 +10,7 @@ The same files rebuild the stack on a new server (see "New server" below).
 | `postgres/` | PostgreSQL 18 image with pgBackRest (built by CI as `ghcr.io/estifanos-neway/talk-postgres:main`) |
 | `garage/garage.toml` | Garage (S3-compatible store for audio) |
 | `backup/` | restic script and the Backblaze bucket tool |
-| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health` |
+| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health`, `talk-deploy`, `talk-restore-test` |
 | `systemd/` | Timers: health every minute, file backup 02:30 UTC, database backup 02:00 UTC |
 | `caddy/` | Site files copied into `/etc/caddy/talk/` (the main Caddyfile imports them) |
 | `server-secrets.sh` | Installs `talk-secret` (write-only key helper) |
@@ -30,6 +30,24 @@ sudo /srv/talk/repo/infra/bin/talk-backup files      # file backup now
 sudo /srv/talk/repo/infra/bin/talk-backup db full    # database backup now
 cat /var/lib/talk/health.json                   # last health check
 ```
+
+### Deploying with automatic rollback
+
+```bash
+sudo /srv/talk/repo/infra/bin/talk-deploy <commit>            # production
+sudo /srv/talk/repo/infra/bin/talk-deploy <commit> --staging  # staging
+```
+
+It checks that CI built `talk:sha-<commit>`, refuses a new migration that drops, rewrites or deletes data (exit 3),
+takes a database backup (production), runs the migration, switches web and worker, and watches health for two
+minutes (web healthy, worker up, `/api/health` 200). If that fails, the previous image goes back on and is checked the
+same way (exit 1; exit 2 if the rollback is unhealthy too). The database is not restored automatically: migrations only
+add, and restoring over live data is an ask-first step. The live tag is kept in `/var/lib/talk/image-<project>.env`,
+every run is a line in `/var/lib/talk/deploys.log`. The server agent's `talk-ops deploy` (TAL-15) is meant to call it.
+
+Rollback drill (staging, 2026-11-29): `docker tag ghcr.io/estifanos-neway/talk-admin:main
+ghcr.io/estifanos-neway/talk:drill-broken`, then `talk-deploy drill-broken --staging --no-pull`: web came up unhealthy,
+the script put `sha-6be951e` back and staging was healthy again 13 s later (exit 1).
 
 Never on the server: `docker compose config` without `--quiet` (it prints the env file), `down -v`,
 `docker volume rm`, any prune. Deleting data waits for Estifanos.

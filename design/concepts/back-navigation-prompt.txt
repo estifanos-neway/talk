@@ -1,0 +1,29 @@
+Use case: ui-mockup. Create a precise HIGH FIDELITY LANDSCAPE comparison sheet with THREE equally sized large portrait mobile app views for Talk. This is a narrow back-navigation exploration, not a redesign. Reference image contains meeting review left and index right. Use ONLY LEFT MEETING REVIEW as base; do NOT render index, menu list, or right reference content. Preserve the approved Modern Gallery style exactly. External understated column captions "A · Header back", "B · Context back", "C · Gesture only". Modest footer "Talk · Back navigation study · Sample data".
+
+CRITICAL SHARED CHANGE: REMOVE "Back to Today" and ALL other written back/return links from EVERY screen. No extra navigation row, breadcrumb line, sticky bottom bar, floating back button or grey toolbar. All three screens share the SAME expressive meeting content and SAME placement of that content. Only the back affordance differs. Keep normal header at top with "talk | Recordings", logo bold dark sans around 30px, thin subtle vertical pipe, "Recordings" smaller quiet sans around 16px, noninteractive with no underline or chevron. The wordmark is still home, not a back button.
+
+Top right icon on ALL THREE screens: EXACTLY TWO horizontal charcoal strokes; upper 28 units long, lower 16 units long, RIGHT ends aligned. Lower starts further right. No equal-length bars and no three-line menu. No boxes behind header controls. Header remains refined, open and compact with no bottom border.
+Warm white #FBFAF6 background; clean serif editorial content, crisp sans controls, charcoal buttons; painterly sky and golden field ONLY as decorative art. Olive only tiny selected state if used, not overall chrome. No paper/canvas texture in UI, no drop-shadow dashboard kit, generic bottom tabs, device hardware, browser chrome, status bar or large labels.
+
+SHARED SCREEN CONTENT, IDENTICAL ACROSS ALL THREE:
+Below header, metadata line "Product standup · Yesterday".
+Large gorgeous headline "A moment worth another listen." with final phrase italic, laid out as three generous lines. Small tall original painterly blue-sky/golden-fields crop at right of headline, same position and size in all screens.
+Compact SINGLE borderless lightly neutral-tinted chooser "Moment 1 of 8" and "Subject agreement", small down chevron at right. NOT big cards or multiple tabs.
+Context "Your teammate asked" then "What did you find?".
+Dominant readable serif quote "The users was dropping off." Deliberate grammar mistake, spell exactly.
+Normal round charcoal PLAY button with precise neutral waveform and time "02:14".
+Ordinary charcoal action "Practise this moment" near bottom, no extra action.
+All main content fits a mobile viewport and remains spacious; preserve large artistic title. No other screen labels such as "Meeting review" added inside app.
+
+A HEADER BACK:
+At the FAR LEFT of the SAME header row, before the logo, add ONE small refined left-facing chevron, thin charcoal stroke, NOT a full shaft arrow. Approximate glyph footprint 8 by 15 px inside an invisible 44px touch target. Then logo "talk", thin pipe, quiet "Recordings", then asymmetrical two-line menu. Plenty of breathing room, nothing cramped or overflowing. Do not wrap title or add a second row. This is the only visible back control on A. NO circle or outline around chevron.
+
+B CONTEXT BACK:
+Header has NO back chevron, just approved "talk | Recordings" and asymmetrical menu.
+Place one small fine left-facing chevron immediately to LEFT of "Product standup · Yesterday" metadata, same baseline, an invisible generous touch area. The metadata is still text, no underlined back label, no words "Back to". No extra context row or section label. This is the only visible back control on B. No circles, pills or divider boxes.
+
+C GESTURE ONLY:
+Header has NO chevron; metadata has NO chevron; no visible back button anywhere. Same header "talk | Recordings" with asymmetrical menu and otherwise identical content. This option relies on system back/swipe or the index, but do not draw a swipe arrow or hand over the UI. Make it honestly clear as a no-visible-back variant rather than inventing a bottom handle.
+Tiny EXTERNAL caption under this screen may say "System gesture or index" to explain, outside app content. Optional external captions under A and B "Back in the header" / "Back with the meeting", but no long annotations.
+
+Make the three subtle differences actually visible at inspection. Same level of polish and type/art hierarchy throughout, don't accidentally put the chevron on C or show duplicate back controls. No reinterpretation of approved header or menu geometry.

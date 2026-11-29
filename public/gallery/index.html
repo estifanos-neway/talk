@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#FBFAF6" />
+    <title>Talk · Modern Gallery</title>
+    <link rel="stylesheet" href="./gallery.css" />
+    <script src="./gallery.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="prototype-note">
+      <span>Modern Gallery preview</span
+      ><button data-action="about">Sample data · What works here</button>
+    </div>
+    <div class="shell">
+      <header class="site-header">
+        <div class="brand-context">
+          <a href="#home" class="wordmark" aria-label="Talk home">talk</a
+          ><span class="header-pipe" aria-hidden="true">|</span
+          ><span id="current-section" class="current-section">Today</span>
+        </div>
+        <div class="header-actions">
+          <button
+            id="menu-button"
+            class="menu-button"
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+          >
+            <span></span><span></span>
+          </button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+      <footer>
+        <span>A little clearer, in your own voice.</span
+        ><button data-action="about">About this preview</button>
+      </footer>
+    </div>
+    <dialog id="menu" class="app-index" aria-labelledby="menu-title">
+      <div class="index-shell">
+        <header class="site-header">
+          <div class="brand-context">
+            <a href="#home" class="wordmark" aria-label="Talk home">talk</a
+            ><span class="header-pipe" aria-hidden="true">|</span
+            ><span id="index-section" class="current-section">Today</span>
+          </div>
+          <button
+            data-close="menu"
+            class="menu-button"
+            aria-label="Close index"
+          >
+            <span></span><span></span>
+          </button>
+        </header>
+        <div class="index-body">
+          <h2 id="menu-title">Your space.</h2>
+          <p id="index-context" class="index-context"></p>
+          <nav id="index-nav" aria-label="Main navigation"></nav>
+          <div class="index-secondary">
+            <a href="#connect">Connect</a><a href="#settings">Settings</a>
+          </div>
+          <div class="index-controls">
+            <button data-close="menu" class="text-button index-close">
+              Close</button
+            ><button
+              id="quiet"
+              data-quiet
+              class="text-button"
+              aria-pressed="false"
+            >
+              Sound on
+            </button>
+          </div>
+          <figure class="artwork index-art">
+            <img src="./assets/sky-and-fields.png" alt="" />
+          </figure>
+        </div>
+      </div>
+    </dialog>
+    <dialog
+      id="moments-dialog"
+      class="moment-sheet"
+      aria-labelledby="moments-title"
+    >
+      <div class="dialog-top">
+        <h2 id="moments-title">Choose a moment</h2>
+        <button
+          data-close="moments-dialog"
+          aria-label="Close moment chooser"
+          class="close"
+        >
+          ×
+        </button>
+      </div>
+      <p class="small muted sheet-context">Product standup · Sample meeting</p>
+      <label class="sr-only" for="moment-search">Search moments</label>
+      <input
+        id="moment-search"
+        type="search"
+        placeholder="Search by topic or type"
+        autocomplete="off"
+      />
+      <p id="moment-results" class="small muted" role="status"></p>
+      <div id="moment-options" class="moment-options"></div>
+    </dialog>
+    <dialog id="info" aria-labelledby="info-title">
+      <div class="dialog-top">
+        <h2 id="info-title">A space to try it.</h2>
+        <button data-close="info" aria-label="Close information" class="close">
+          ×
+        </button>
+      </div>
+      <p>
+        Explore your level, replay a sample meeting, and try a correction in
+        your own voice.
+      </p>
+      <p>
+        The level and meeting are fictional. The clips are computer-voiced test
+        audio. This preview does not analyse or score your speech.
+      </p>
+      <p>
+        Your microphone retry stays in this browser’s memory. It is discarded
+        when you leave practice or close this page. Nothing is uploaded.
+      </p>
+      <p class="small muted">
+        Actual meeting clips would require a separate decision about short-clip
+        storage. Your current app and audio policy are unchanged.
+      </p>
+    </dialog>
+    <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+  </body>
+</html>

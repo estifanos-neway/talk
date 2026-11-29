@@ -1,0 +1,29 @@
+Use case: ui-mockup. Create a polished HIGH RESOLUTION LANDSCAPE mobile navigation concept sheet for Talk, an adult professional speaking coach, with EXACTLY THREE equally sized full mobile screens side by side. This explores ORIENTATION while preserving the approved MODERN GALLERY visual style. Reference 1 is the app master sheet: keep its visual language, not all its screens. Reference 2 is approved practice: preserve large expressive content and familiar task controls. This is image-only brainstorming, no implementation. Small external column captions "1 · Today", "2 · A meeting", "3 · Focused practice". Small sheet heading "Always know where you are." No arrows connecting mockups, no diagrams with braces, no oversized annotations.
+
+STYLE: warm white #FBFAF6, crisp charcoal controls, Newsreader-like sophisticated expressive serif heading and simple sans-serif UI text, borderless open composition and selective asymmetric blue-sky/golden-field oil painting crops. Painting ONLY in decorative artwork, controls/text/waveforms precise untextured. Olive restrained to current selection. No cards around all content, no heavy green banners, no game UI, no excessive copy. Exactly TWO horizontal bars in every top-right menu icon, never three. Touch-first mobile app, no desktop chrome, browser UI or device hardware. Safe bottom area for a mobile navigation bar.
+
+NEW NAVIGATION PROPOSAL:
+On browsing screens 1 and 2, persistent clean bottom navigation with EXACTLY FOUR evenly spaced destinations, icons AND words: "Today", "Recordings", "Learning", "Progress". Small crisp conventional icons, 14px-equivalent labels, no giant colored pills, no unlabeled icons. Active destination has dark stronger type and a subtle short indicator, inactive readable grey. Fine neutral separator above nav allowed. Keep same tab order and placement on both. Settings/account/device connection stay in two-bar menu, not extra tabs.
+Focused practice screen 3 temporarily hides global bottom tabs; instead provides a persistent explicit context and return action. It must not feel like a different app or a dead end. No fake claim we already implemented this.
+
+SCREEN 1 TODAY:
+Top compact "talk" left, two-bar menu right. Quiet small page label "Today".
+Large approved typographic composition "Independent" italic serif, "speaker" smaller sans. Beside/below an airy tall painting fragment and slim vertical six-tick overall-level index C2 C1 B2 B1 A2 A1 (descending); tiny category anchors Advanced/Independent/Starting, B1 selected with small olive dot. No boxed ladder, no braces, no percentage.
+Bottom content above tab bar: quiet label "Your next practice", one compact clear recommendation "Product standup", supporting "2 moments to revisit", visible charcoal button "Open meeting". Existing content is fictional. Today tab SELECTED. This action opens the meeting shown on screen2. Keep enough breathing room and large content without obscuring tabs. No secondary CTA that competes.
+
+SCREEN 2 A MEETING:
+Same wordmark/two-bar header, bottom tabs same as screen1 but RECORDINGS tab SELECTED because this object belongs to Recordings.
+At top just below header: small underlined return control "Back to Today" to preserve actual entry point from recommendation. Immediately under it, a quiet short CONTEXT PATH "Recordings / Product standup". This shows app location, not just a generic back arrow. Do not render either as a large heading; simple readable sans and understated styling.
+Large editorial headline "A moment worth another listen." with italic last phrase and modest sky/field artwork at right. Preserve its prominence, no compression into a utility dashboard.
+Compact single neutral-tint chooser control "Moment 1 of 2", "Subject agreement", small downward chevron; NO multiple cards.
+Short context "Your teammate asked" and "What did you find?" then large serif excerpt "The users was dropping off." Precise waveform + round charcoal play control below. Compact charcoal button "Practise this moment" above tab bar. Do not show many competing buttons. Keep the navigation distinct from decorative text.
+
+SCREEN 3 FOCUSED PRACTICE:
+Same compact talk wordmark and TWO-BAR menu. NO bottom tab bar during this focused task, do not add a second footer navigation.
+At top small clear underlined return action "Back to meeting". Quiet context path "Recordings / Product standup" remains. Small subtitle "Moment 1 of 2" if room. This preserves BOTH source meeting and current task context.
+A familiar compact horizontal step indicator "Listen   Change   Retry", Change ACTIVE with fine charcoal underline. Labels readable, no giant circles, no colored progress ladder. This tells user where they are in the task.
+Large elegant heading "One small change." with tiny painterly side crop. Task phrase "The users [blank] dropping off." Conventional word choices "was" and "were", were selected using thin olive outline and a small check. Optional underlined "Show me why".
+Main charcoal button "Say it again". One quiet secondary "Return to meeting" lower down only if not redundant; prefer just the top return plus a quiet bottom line "Practising a moment from Product standup" if needed, not more navigation controls. No fake scores, celebrations, or proficiency jumps.
+Make a practice screen with visible place + source + step, not an anonymous standalone exercise.
+
+OUTPUT: Three coherent modern gallery screens. Navigation should remain subordinate to beautiful editorial content but immediately understandable: active global tab, identifiable source object, current activity step, clear way back. Short text spelled exactly. No giant explanatory labels in the app. Artwork never behind small navigation text. Preserve hierarchy and touch target spacing. This is a navigation proposal; all sample data illustrative.

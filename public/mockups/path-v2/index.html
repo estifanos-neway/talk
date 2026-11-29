@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#FBFAF6" />
+<title>Your path, three directions</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; font-display: swap; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --olive-soft:#e6e7dc; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; text-align: left; }
+.serif { font-family: var(--serif); font-weight: 450; letter-spacing: -0.035em; line-height: 1.04; }
+.muted { color: var(--muted); }
+
+/* App frame, as in the real app */
+.page { min-height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding: 0 24px; }
+@media (min-width: 1024px) { .page { max-width: 1240px; padding: 0 48px; } }
+header.app { display: flex; align-items: center; justify-content: space-between; height: 72px; flex: none; }
+@media (min-width: 1024px) { header.app { height: 88px; } }
+.brand { display: flex; align-items: center; gap: 15px; }
+.brand b { font-size: 31px; letter-spacing: -0.065em; font-weight: 700; }
+.brand i { font-style: normal; color: #aaa69d; font-size: 23px; font-weight: 300; }
+.brand span { color: #56534f; font-size: 17px; }
+.menu { width: 44px; height: 44px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); }
+.menu s + s { width: 16px; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #56534f; margin: -6px 0 6px; }
+.view { display: none; flex: 1; min-height: 0; flex-direction: column; padding-bottom: 72px; }
+.view.on { display: flex; }
+@media (min-width: 1024px) { .view { padding-bottom: 40px; } }
+
+/* Shared pieces */
+.goal { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; background: var(--tint); border-radius: 999px; padding: 6px 12px 6px 8px; }
+.goal svg { flex: none; }
+.play { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; flex: none; transition: transform .15s; }
+.play:hover { transform: scale(1.05); }
+.play.small { width: 34px; height: 34px; }
+.play.light { background: var(--paper); color: var(--ink); }
+.go { display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; border-radius: 12px; padding: 13px 16px; width: 100%; }
+.go:hover { background: #41413e; }
+.go .play { background: var(--paper); color: var(--ink); }
+.go b { display: block; font-size: 17px; font-weight: 500; }
+.go small { display: block; font-size: 14px; color: #cfccc4; }
+.quote { font-family: var(--serif); font-size: 21px; line-height: 1.25; letter-spacing: -0.02em; }
+.quote mark { background: var(--olive-soft); color: var(--olive); border-radius: 3px; padding: 0 2px; }
+.art { background: url("/art/sky-and-fields.png") center / cover; border-radius: 4px; }
+.change { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: baseline; }
+.change::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--olive); flex: none; transform: translateY(-1px); }
+
+/* Steps as a row of stones */
+.stones { display: flex; align-items: center; gap: 0; }
+.stone { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; border: 1.5px solid var(--rule); color: var(--muted); flex: none; background: var(--paper); }
+.stone.done { background: var(--ink); border-color: var(--ink); color: #fff; }
+.stone.now { background: var(--olive); border-color: var(--olive); color: #fff; box-shadow: 0 0 0 4px var(--olive-soft); }
+.stone.check { border-style: dashed; }
+.link { flex: 1; height: 1.5px; background: var(--rule); min-width: 8px; }
+.link.done { background: var(--ink); }
+
+/* ===================== A. Ladder ===================== */
+.a-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; }
+@media (min-width: 1024px) { .a-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr) 220px; gap: 56px; } }
+.eyebrow { margin: 0 0 2px; font-size: 15px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.eyebrow::after { content: "Change"; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); cursor: pointer; }
+.a-title { font-size: clamp(44px, 12vw, 58px); font-style: italic; margin: 2px 0 10px; }
+@media (min-width: 1024px) { .a-title { font-size: 84px; } }
+.ladder { position: relative; list-style: none; margin: 0; padding: 0; flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.ladder::before { content: ""; position: absolute; left: 11px; top: 22px; bottom: 22px; width: 1px; background: var(--rule); }
+.rung { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 10px 0; min-height: 52px; }
+.rung .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--rule); justify-self: center; z-index: 1; }
+.rung.up .name { color: var(--muted); }
+.rung.done .dot { background: var(--ink); border-color: var(--ink); }
+.rung.done .name { color: var(--muted); }
+.rung.mastered .dot { width: 14px; height: 14px; background: var(--paper); border: 0; }
+.rung .name { font-size: 18px; line-height: 1.2; }
+.rung .ex { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; font-family: var(--sans); letter-spacing: 0; line-height: 1.3; }
+.rung .ex s { text-decoration-thickness: 1.5px; }
+.rung.now .ex { font-size: 14px; color: var(--ink); margin-top: 6px; }
+.rung .tag { font-size: 12px; color: var(--muted); }
+.rung.now { padding: 14px 0; }
+.rung.now .dot { width: 15px; height: 15px; background: var(--olive); border: 0; box-shadow: 0 0 0 5px var(--paper); }
+.rung.now .name { font-family: var(--serif); font-size: 30px; letter-spacing: -0.03em; color: var(--olive); }
+.rung.review .dot { border-style: dashed; }
+.a-side { display: none; }
+@media (min-width: 1024px) { .a-side { display: block; } }
+.a-detail { display: flex; flex-direction: column; gap: 18px; }
+.a-detail h2 { font-size: 46px; font-style: italic; margin: 0; }
+.moment { background: var(--tint); border-radius: 12px; padding: 16px; display: flex; gap: 14px; align-items: flex-start; }
+.moment .ctx { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.why { font-size: 14px; color: var(--muted); }
+.a-mobile-detail { display: flex; flex-direction: column; gap: 12px; margin-top: auto; padding-top: 12px; }
+@media (min-width: 1024px) { .a-mobile-detail { display: none; } }
+.a-desk { display: none; }
+@media (min-width: 1024px) { .a-desk { display: flex; } }
+
+/* ===================== B. Exhibition ===================== */
+.b-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
+.b-title { font-size: clamp(40px, 11vw, 54px); font-style: italic; margin: 0; }
+@media (min-width: 1024px) { .b-title { font-size: 78px; } }
+.wall { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 2px 10px; flex: 1; min-height: 0; align-items: stretch; }
+.frame { scroll-snap-align: center; flex: 0 0 72%; display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 1024px) { .frame { flex: 0 0 210px; } .frame.now { flex-basis: 380px; } }
+.canvas { flex: 1; min-height: 200px; border: 9px solid #fff; box-shadow: 0 1px 0 var(--line), 0 10px 26px -14px #0005; position: relative; background-color: var(--tint); display: flex; align-items: center; justify-content: center; padding: 18px; text-align: center; }
+.canvas .said { font-family: var(--serif); font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; }
+.canvas .said s { color: var(--muted); text-decoration-thickness: 1.5px; }
+.canvas .said em { display: block; font-style: italic; color: var(--olive); }
+.frame.now .canvas { justify-content: flex-start; align-items: flex-end; }
+.frame.now .canvas .over { background: #fbfaf6ee; border-radius: 10px; padding: 12px 14px; text-align: left; display: flex; gap: 12px; align-items: center; max-width: 100%; }
+.frame.now .canvas .over .quote { font-size: 17px; }
+.frame.up .canvas { opacity: .6; }
+
+.frame.now .canvas { outline: 2px solid var(--olive); outline-offset: 6px; }
+.canvas .badge { position: absolute; left: 10px; top: 10px; background: var(--paper); border-radius: 999px; font-size: 12px; padding: 3px 9px; }
+.plaque { font-size: 13px; color: var(--muted); }
+.plaque b { display: block; color: var(--ink); font-size: 17px; font-weight: 500; }
+.frame.now .plaque b { font-family: var(--serif); font-size: 26px; font-weight: 450; letter-spacing: -0.03em; color: var(--olive); }
+.b-foot { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+@media (min-width: 1024px) { .b-foot { flex-direction: row; align-items: center; justify-content: space-between; } .b-foot .go { max-width: 420px; } }
+
+/* ===================== C. Focus ===================== */
+.c-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; justify-content: space-between; }
+@media (min-width: 1024px) { .c-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 72px; align-items: stretch; } }
+.c-kicker { font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.c-title { font-size: clamp(36px, 10vw, 52px); margin: 4px 0 10px; }
+@media (min-width: 1024px) { .c-title { font-size: 80px; } }
+.c-moment { display: flex; gap: 14px; align-items: flex-start; }
+.c-moment .ctx { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.track { display: flex; flex-direction: column; gap: 4px; }
+.step { display: grid; grid-template-columns: 30px 1fr auto; gap: 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 1024px) { .step { padding: 10px 0; } }
+.c-grid .quote { font-size: 19px; }
+@media (min-width: 1024px) { .c-grid .quote { font-size: 22px; } .c-art { display: block !important; } }
+.step .t { font-size: 17px; }
+.step.done .t { color: var(--muted); text-decoration: line-through; text-decoration-color: #b9b6ae; }
+.step.now .t { font-weight: 600; }
+.step .k { font-size: 12px; color: var(--muted); }
+.ahead { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.chip { flex: none; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font-size: 14px; }
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--rule); }
+.chip.done i { background: var(--ink); }
+.chip.mastered { background: var(--olive-soft); border-color: transparent; color: var(--olive); }
+
+
+/* ===================== D. Levels (A's clarity + B's pictures) ===================== */
+.d-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1024px) { .d-grid { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 72px; } }
+.d-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.d-title { font-size: clamp(42px, 11.5vw, 56px); font-style: italic; margin: 0; }
+@media (min-width: 1024px) { .d-title { font-size: 84px; } }
+.levels { position: relative; list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; justify-content: space-evenly; overflow-y: auto; }
+.levels::before { content: ""; position: absolute; left: 31px; top: 34px; bottom: 34px; width: 2px; background: repeating-linear-gradient(var(--rule) 0 6px, transparent 6px 11px); }
+.levels .solid { position: absolute; left: 31px; width: 2px; background: var(--ink); }
+.lvl { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: center; min-height: 60px; }
+.token { position: relative; width: 52px; height: 52px; border-radius: 50%; justify-self: center; background: url("/art/sky-and-fields.png") var(--pos, 50% 50%) / 360% auto; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--line); display: grid; place-items: center; color: #fff; }
+.token svg.glyph { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px #0006); }
+.lvl.up .token { filter: grayscale(1) contrast(.55) brightness(1.3); }
+.lvl.up .token svg.glyph { filter: none; color: var(--ink); opacity: .7; }
+.lvl .label { font-size: 18px; line-height: 1.2; }
+.lvl.up .label { color: var(--muted); }
+.lvl .mark { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.lvl .badge { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--olive); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--paper); }
+.lvl.review .badge { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--rule), 0 0 0 4px var(--paper); }
+.lvl.now .token { width: 64px; height: 64px; box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--olive-soft); }
+.lvl.now .ring { position: absolute; inset: -9px; }
+.lvl.now .label { font-family: var(--serif); font-size: 26px; letter-spacing: -0.03em; color: var(--olive); min-width: 0; }
+@media (min-width: 1024px) { .lvl.now .label { font-size: 32px; } .say-chip { display: none !important; } }
+.lvl.now .token .play { width: 40px; height: 40px; background: #fbfaf6e6; color: var(--ink); }
+.say-chip { display: flex; align-items: center; gap: 8px; margin-top: 6px; background: var(--tint); border-radius: 999px; padding: 4px 12px 4px 4px; font-family: var(--serif); font-size: 16px; letter-spacing: -0.01em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.say-chip .play { width: 28px; height: 28px; }
+.d-mobile { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 1024px) { .d-mobile { display: none; } }
+.d-desk { display: none; }
+@media (min-width: 1024px) { .d-desk { display: flex; flex-direction: column; justify-content: center; gap: 18px; } }
+.d-frame { position: relative; aspect-ratio: 4 / 3; border: 10px solid #fff; box-shadow: 0 1px 0 var(--line), 0 18px 40px -20px #0006; background: url("/art/sky-and-fields.png") 50% 60% / cover; display: flex; align-items: flex-end; padding: 18px; }
+.d-frame .over { background: #fbfaf6ee; border-radius: 12px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+.d-frame .over .quote { font-size: 20px; }
+
+/* Finished chapters fold into one row */
+.ladder .finished, .levels .finished { display: none; }
+.ladder.open .finished, .levels.open .finished { display: grid; }
+.ladder.open .done-group .ex, .levels.open .done-group .mark { visibility: hidden; }
+.done-group .name, .done-group .label { cursor: pointer; text-align: left; }
+.rung.done-group .dot { width: 14px; height: 14px; border: 0; background: none; }
+.lvl.done-group .token { width: 40px; height: 40px; }
+/* Reading order: finished at the top, then where you are, then what's ahead */
+.ladder, .levels { flex-direction: column-reverse !important; justify-content: space-evenly !important; flex: 1 1 auto !important; max-height: 540px; }
+.levels::before { top: 30px; bottom: 30px; }
+.lvl .mark { font-family: var(--sans); letter-spacing: 0; }
+.rung .name { font-size: 19px; }
+/* Long text: titles may wrap to 2 lines (3 for the current one); the line from your speech stays on one line
+   except on the current chapter, where it gets 2 lines */
+.rung .name > span:first-child, .lvl .label > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rung.now .name > span:first-child, .lvl.now .label > span:first-child { -webkit-line-clamp: 3; }
+.rung .ex, .lvl .mark { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rung.now .ex { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rung .name, .lvl .label { min-width: 0; }
+
+/* The current chapter is the button */
+.nowlink { display: block; color: inherit; text-decoration: none; border-radius: 10px; margin: -6px -10px; padding: 6px 10px; transition: background .15s; }
+.nowlink:hover { background: var(--tint); }
+.rung.now { grid-template-columns: 24px 1fr auto; }
+.gomark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--olive); color: #fff; box-shadow: 0 0 0 5px var(--olive-soft); transition: transform .15s; }
+.gomark:hover { transform: scale(1.06); }
+.prog { display: flex; gap: 4px; margin-top: 10px; max-width: 200px; }
+.prog i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+.prog i.d { background: var(--ink); }
+.prog i.n { background: var(--olive); }
+.lvl.now a.token { text-decoration: none; }
+.lvl.now .token .play { width: 40px; height: 40px; background: #fbfaf6e6; color: var(--ink); }
+
+
+/* Open path: done is dimmed with a tick; what's ahead is in full colour and tappable */
+.rung.up .name, .lvl.up .label { color: var(--ink) !important; }
+.rung.up .dot { border-color: var(--ink); }
+.rung.next .dot { width: 11px; height: 11px; border-width: 2px; }
+.uplink { display: block; color: inherit; text-decoration: none; border-radius: 10px; margin: -6px -10px; padding: 6px 10px; transition: background .15s; }
+.uplink:hover { background: var(--tint); }
+.rung.done-group .name, .rung.finished .name, .lvl.done-group .label, .lvl.finished .label { color: var(--muted) !important; }
+
+.lvl.up .token { filter: none !important; width: 48px; height: 48px; text-decoration: none; }
+.lvl.up .token svg.glyph { filter: drop-shadow(0 1px 2px #0006) !important; color: #fff !important; opacity: 1 !important; }
+.lvl.done-group .token, .lvl.finished .token { filter: grayscale(1) brightness(1.2) contrast(.6); }
+.lvl.finished .badge { background: var(--rule); }
+.lvl.done-group .token svg.glyph { color: #fff; }
+
+/* Sheet: the whole path (C) */
+.sheet { position: fixed; inset: 0; background: #0005; display: none; z-index: 40; align-items: flex-end; justify-content: center; }
+.sheet.on { display: flex; }
+.sheet > div { background: var(--paper); width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 22px 24px 30px; max-height: 80dvh; overflow-y: auto; }
+
+/* Mock switcher (not part of the design) */
+.mockctl { position: fixed; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 50; }
+.mockctl button { background: #292929; color: #fbfaf6; font-size: 12px; padding: 6px 11px; border-radius: 999px; text-align: center; }
+.mockctl button[aria-pressed="true"] { background: var(--olive); }
+@media (max-width: 1023px) { .mockctl { top: 64px; right: 12px; } .mockctl button { font-size: 11px; padding: 4px 9px; opacity: .92; } }
+.switch { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 2px; background: #292929; padding: 4px; border-radius: 999px; z-index: 50; box-shadow: 0 6px 24px #0003; }
+.switch button { color: #cfccc4; font-size: 13px; padding: 7px 13px; border-radius: 999px; white-space: nowrap; }
+.switch button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="app">
+    <div class="brand"><b>talk</b><i>|</i><span>Your path</span></div>
+    <div class="menu" aria-hidden="true"><s></s><s></s></div>
+  </header>
+  <a class="back" href="#">‹ Today</a>
+
+  <!-- ===================== A. LADDER ===================== -->
+  <section class="view" id="a">
+    <div class="a-grid">
+      <div style="display:flex;flex-direction:column;flex:1;min-height:0">
+        <h1 class="serif a-title">Your path.</h1>
+        <div style="margin:-4px 0 10px"><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span></div>
+        <ol class="ladder">
+          <li class="rung up"><span class="dot"></span><a class="name uplink" href="#chapter"><span>Slow down so people can follow</span><span class="ex">187 words a minute</span></a><span class="tag"></span></li>
+          <li class="rung up"><span class="dot"></span><a class="name uplink" href="#chapter"><span>Ask questions the English way</span><span class="ex">Easier after “Put words in order”</span></a><span class="tag"></span></li>
+          <li class="rung up"><span class="dot"></span><a class="name uplink" href="#chapter"><span>Put words in order</span><span class="ex">“what we should do” → “what should we do”</span></a><span class="tag"></span></li>
+          <li class="rung up next"><span class="dot"></span><a class="name uplink" href="#chapter"><span>Drop the extra “more”</span><span class="ex">“more shorter” → “shorter”</span></a><span class="tag">next</span></li>
+          <li class="rung now"><span class="dot"></span><a class="name nowlink" href="#step"><span>Answer first, then explain</span><span class="ex">You started with the backstory</span><span class="prog" aria-label="Step 3 of 6"><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i></span></a><a class="gomark" href="#step" aria-label="Continue: step 3 of 6"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></a></li>
+          <li class="rung review finished"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#8b8983"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><span class="name"><span>Finish your words</span><span class="ex">Review in 2 days</span></span><span class="tag"></span></li>
+          <li class="rung mastered finished"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#8b8983"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><span class="name"><span>Pause instead of saying “um”</span><span class="ex">Mastered: 9 a minute → 3</span></span><span class="tag"></span></li>
+          <li class="rung done-group"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#8b8983"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><button class="name" onclick="this.closest('ol').classList.toggle('open')"><span>2 finished</span><span class="ex">Tap to see them</span></button><span class="tag"></span></li>
+        </ol>
+      </div>
+
+      <div class="a-desk a-detail" style="flex-direction:column;justify-content:center">
+        <p class="change">“Drop the extra more” moved up after your last 3 recordings</p>
+        <h2 class="serif">Answer first, then explain</h2>
+        <p class="why">Came up in 4 of your last 5 meetings.</p>
+        <div class="moment">
+          <button class="play small" aria-label="Play your clip"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>
+          <div>
+            <div class="ctx">Asked: “Can you give a quick update, and is anything blocking you?”</div>
+            <div class="quote">“So we decided to make the steps shorter and we added a progress bar.”</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="a-side art"></div>
+    </div>
+  </section>
+
+  <!-- ===================== B. EXHIBITION ===================== -->
+  <section class="view" id="b">
+    <div class="b-head">
+      <h1 class="serif b-title">Your path.</h1>
+      <span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span>
+    </div>
+    <div class="wall" id="wall">
+      <div class="frame done"><div class="canvas"><span class="badge">✓ Mastered</span><div class="said">9 “um”s a minute <em>→ 3</em></div></div><div class="plaque"><b>Pause instead of saying “um”</b>Clean in your last 4 meetings</div></div>
+      <div class="frame done"><div class="canvas"><span class="badge">Review in 2 days</span><div class="said">“wan’” <em>→ “want”</em></div></div><div class="plaque"><b>Finish your words</b>Done last week</div></div>
+      <div class="frame now" id="nowframe"><div class="canvas art"><span class="badge">Step 3 of 6</span>
+        <div class="over"><button class="play small" aria-label="Play your clip"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><span class="quote">“So we decided to make the steps shorter…”</span></div></div>
+        <div class="plaque"><b>Answer first, then explain</b>In 4 of your last 5 meetings</div>
+        <div class="stones"><span class="stone done">1</span><span class="link done"></span><span class="stone done">2</span><span class="link"></span><span class="stone now">3</span><span class="link"></span><span class="stone">4</span><span class="link"></span><span class="stone">5</span><span class="link"></span><span class="stone check">✓</span></div>
+      </div>
+      <div class="frame up"><div class="canvas"><span class="badge">Next</span><div class="said">“more shorter”</div></div><div class="plaque"><b>Drop the extra “more”</b>In 5 recordings</div></div>
+      <div class="frame up"><div class="canvas"><div class="said">“the users was”</div></div><div class="plaque"><b>Match the verb to the subject</b>In 4 recordings</div></div>
+      <div class="frame up"><div class="canvas"><div class="said">187 words a minute</div></div><div class="plaque"><b>Slow down so people can follow</b>A little fast to follow</div></div>
+    </div>
+    <div class="b-foot">
+      <p class="change" style="margin:0">“Drop the extra more” moved up after your last 3 recordings</p>
+      <button class="go"><span class="play"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Continue</b><small>Put your answer in order</small></span></button>
+    </div>
+  </section>
+
+  <!-- ===================== C. FOCUS ===================== -->
+  <section class="view" id="c">
+    <div class="c-grid">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <div class="c-kicker"><span>Chapter 3 of your path</span><span>·</span><button style="text-decoration:underline;text-underline-offset:3px" onclick="document.getElementById('sheet').classList.add('on')">See all</button></div>
+          <h1 class="serif c-title"><i>Answer the question first.</i></h1>
+          <div class="c-moment">
+            <button class="play" aria-label="Play your clip"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button>
+            <div>
+              <div class="ctx">They asked: “Is anything blocking you?” You said:</div>
+              <div class="quote">“So we decided to make the steps shorter and we added a progress bar.”</div>
+              <div class="why" style="margin-top:4px">In 4 of your last 5 meetings</div>
+            </div>
+          </div>
+        </div>
+        <div class="c-art art" style="display:none;flex:1;min-height:120px;border-radius:4px"></div>
+        <div class="ahead">
+          <span class="chip mastered">✓ Filler words</span>
+          <span class="chip done"><i></i>Word endings · review soon</span>
+          <span class="chip"><i></i>Next: Word forms</span>
+          <span class="chip"><i></i>Subject and verb</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;justify-content:center">
+        <div class="track">
+          <div class="step done"><span class="stone done">1</span><span class="t">Hear the question</span><span class="k">your clip</span></div>
+          <div class="step done"><span class="stone done">2</span><span class="t">What was missing?</span><span class="k">tap</span></div>
+          <div class="step now"><span class="stone now">3</span><span class="t">Put it in order</span><span class="k">drag</span></div>
+          <div class="step"><span class="stone">4</span><span class="t">Answer it again</span><span class="k">speak</span></div>
+          <div class="step"><span class="stone">5</span><span class="t">A new question</span><span class="k">speak</span></div>
+          <div class="step"><span class="stone check">✓</span><span class="t">Checkpoint</span><span class="k">2 min</span></div>
+        </div>
+        <button class="go"><span class="play"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><span><b>Start step 3</b><small>About 1 minute</small></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== D. LEVELS ===================== -->
+  <section class="view" id="d">
+    <div class="d-grid">
+      <div style="display:flex;flex-direction:column;flex:1;min-height:0;gap:14px">
+        <div class="d-head" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><h1 class="serif d-title">Your path.</h1><span class="goal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Run better sprint planning</span></div>
+        <ol class="levels">
+          <li class="lvl up"><a class="token" href="#chapter" style="--pos:95% 30%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></a><a class="label uplink" href="#chapter"><span>Slow down so people can follow</span><span class="mark">187 words a minute</span></a></li>
+          <li class="lvl up"><a class="token" href="#chapter" style="--pos:80% 75%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></a><a class="label uplink" href="#chapter"><span>Ask questions the English way</span><span class="mark">Easier after “Put words in order”</span></a></li>
+          <li class="lvl up"><a class="token" href="#chapter" style="--pos:70% 45%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></a><a class="label uplink" href="#chapter"><span>Put words in order</span><span class="mark">“what we should do” → “what should we do”</span></a></li>
+          <li class="lvl up next"><a class="token" href="#chapter" style="--pos:62% 35%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14 12.5c0-1.6 1.2-2.5 2.8-2.5s2.7.9 2.7 2.5V18m0-3c-.6 2-5.5 2.6-5.5 0 0-1.6 2-2 5.5-2"/></svg></a><a class="label uplink" href="#chapter"><span>Drop the extra “more”</span><span class="mark">“more shorter” → “shorter” · next</span></a></li>
+          <li class="lvl now"><a class="token" href="#step" style="--pos:45% 70%" aria-label="Continue: step 3 of 6"><svg class="ring" viewBox="0 0 82 82"><circle cx="41" cy="41" r="38" fill="none" stroke="#e6e7dc" stroke-width="4"/><circle cx="41" cy="41" r="38" fill="none" stroke="#626744" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 238.8" transform="rotate(-90 41 41)"/></svg><span class="play"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span></a><a class="label nowlink" href="#step"><span>Answer first, then explain</span><span class="mark">You started with the backstory · step 3 of 6</span></a></li>
+          <li class="lvl finished"><span class="token" style="--pos:25% 35%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span></span><span class="label"><span>Finish your words</span><span class="mark">Review in 2 days</span></span></li>
+          <li class="lvl finished"><span class="token" style="--pos:8% 80%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12h3l2-5 3 10 2-5h6"/></svg><span class="badge"><svg width="11" height="11" viewBox="0 0 16 16"><path d="m3.5 8.2 3 3 6-6.2" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span></span><span class="label"><span>Pause instead of saying “um”</span><span class="mark">Mastered: 9 a minute → 3</span></span></li>
+          <li class="lvl done-group"><span class="token" style="--pos:15% 60%"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 12.5 4 4 8-9"/></svg></span><button class="label" onclick="this.closest('ol').classList.toggle('open')">2 finished<span class="mark">Tap to see them</span></button></li>
+        </ol>
+        
+      </div>
+      <div class="d-desk">
+        <div class="d-frame"><div class="over"><button class="play" aria-label="Hear your moment"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></button><span class="quote">“So we decided to make the steps shorter and we added a progress bar.”</span></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)this.classList.remove('on')">
+  <div>
+    <h2 class="serif" style="font-size:34px;margin:0 0 4px;font-style:italic">Your whole path</h2>
+    <p class="change" style="margin:0 0 14px">“Drop the extra more” moved up after your last 3 recordings</p>
+    <ol class="ladder" style="overflow:visible">
+      <li class="rung up"><span class="dot"></span><span class="name">Comfortable pace</span><span class="tag"></span></li>
+      <li class="rung up"><span class="dot"></span><span class="name">Subject and verb agree</span><span class="tag"></span></li>
+      <li class="rung up"><span class="dot"></span><span class="name">Word forms</span><span class="tag">next</span></li>
+      <li class="rung now"><span class="dot"></span><span class="name">Answering the question</span><span class="tag" style="color:var(--olive)">now</span></li>
+      <li class="rung review"><span class="dot"></span><span class="name">Word endings</span><span class="tag">review in 2 days</span></li>
+      <li class="rung mastered"><span class="dot"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#626744"/><path d="m4.6 8.2 2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span><span class="name">Fewer filler words</span><span class="tag">mastered</span></li>
+    </ol>
+  </div>
+</div>
+
+<nav class="switch" aria-label="Mockup directions">
+  <button data-v="d">D · Levels</button><button data-v="a">A · Ladder</button><button data-v="b">B · Exhibition</button>
+</nav>
+<script>
+  const show = (v) => {
+    document.querySelectorAll(".view").forEach((el) => el.classList.toggle("on", el.id === v));
+    document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v));
+    if (v === "b") document.getElementById("nowframe").scrollIntoView({ inline: "center", block: "nearest" });
+  };
+  document.querySelectorAll(".switch button").forEach((b) => b.addEventListener("click", () => { history.replaceState(null, "", "#" + b.dataset.v); show(b.dataset.v); }));
+  addEventListener("hashchange", () => show(location.hash.slice(1) || "d"));
+  show(location.hash.slice(1) || "d");
+</script>
+</body>
+</html>

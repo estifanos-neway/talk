@@ -1,0 +1,96 @@
+import { Suspense } from "react";
+import { Artwork, PageTitle, PrimaryLink, TextLink } from "@/components/gallery";
+import { RecordingsList, type RecordingRow } from "@/components/recordings-list";
+import { listSessions, setAppState } from "@/lib/db";
+import { momentLedger } from "@/lib/curriculum/service";
+import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
+import { hasPendingAudio } from "@/lib/pending-audio";
+import type { SessionRecord } from "@/lib/types";
+
+export default function SessionsPage() {
+  return (
+    <div className="screen-fixed flex flex-col pt-2 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20 lg:pt-4">
+      <div className="mb-6 flex items-start justify-between gap-6 lg:mb-0 lg:flex-col lg:justify-start lg:gap-8">
+        <PageTitle first="Your" second="recordings." />
+        <Artwork className="h-[110px] w-[82px] shrink-0 sm:h-[160px] sm:w-[125px] lg:h-[300px] lg:w-full lg:max-w-[340px]" sizes="(min-width: 1024px) 340px, 125px" priority />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Suspense fallback={<div className="h-40" />}>
+          <Library />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+const KIND = { meeting: "Meeting", practice: "Practice", dictation: "Dictation" } as const;
+
+/** What a recording gave the path: moments still to practise (marked with a dot), all practised, or nothing. */
+function statusOf(s: SessionRecord, moments: { open: number; total: number }): { text: string; attention: boolean; fresh: boolean; practised: boolean } {
+  const base = { fresh: false, practised: false };
+  if (s.status === "processing") return { ...base, text: "Analysing", attention: true };
+  if (s.status === "needs_speaker") return hasPendingAudio(s.id) ? { ...base, text: "Pick your voice", attention: true } : { ...base, text: "Upload expired", attention: false };
+  if (s.status === "failed") return { ...base, text: "Couldn't analyse", attention: true };
+  if (moments.open) return { ...base, text: `${moments.open} moment${moments.open === 1 ? "" : "s"}, on your path`, attention: false, fresh: true };
+  if (moments.total) return { ...base, text: `${moments.total} moment${moments.total === 1 ? "" : "s"}`, attention: false, practised: true };
+  return { ...base, text: "Nothing to fix", attention: false };
+}
+
+/** "Today", "Yesterday", "This week", or the month, for grouping the library by when things were said. */
+function dayGroup(iso: string, now: Date): string {
+  const d = new Date(iso);
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return "This week";
+  return d.toLocaleDateString(undefined, { month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+}
+
+async function Library() {
+  const sessions = await listSessions(500);
+  // Visiting the library counts as having seen what's new (for "3 new since your last visit" on Today).
+  setAppState(RECORDINGS_SEEN_KEY, new Date().toISOString());
+  const ledger = await momentLedger();
+  const momentsOf = (id: string) => {
+    const mine = ledger.filter((m) => m.sessionId === id);
+    return { open: mine.filter((m) => !m.practised).length, total: mine.length };
+  };
+  const now = new Date();
+  if (!sessions.length) {
+    return (
+      <div className="max-w-md">
+        <p className="text-[23px] font-medium tracking-[-0.025em]">Nothing here yet.</p>
+        <p className="mt-1 mb-6 text-muted">Add a meeting recording, or record yourself practising. Talk finds the moments worth another listen.</p>
+        <div className="flex flex-wrap items-center gap-5">
+          <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
+          <TextLink href="/practice">Practise instead</TextLink>
+        </div>
+      </div>
+    );
+  }
+  const rows: RecordingRow[] = sessions.map((s) => {
+    const status = statusOf(s, momentsOf(s.id));
+    return {
+      id: s.id,
+      title: s.topic ?? "Untitled recording",
+      kind: KIND[s.source],
+      status: status.text,
+      attention: status.attention,
+      fresh: status.fresh,
+      practised: status.practised,
+      group: dayGroup(s.createdAt, now),
+      date: new Date(s.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      icon: s.source,
+    };
+  });
+  return (
+    <>
+      <RecordingsList rows={rows} />
+      <div className="mt-8 flex flex-wrap items-center gap-5 lg:mt-6">
+        <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
+        <TextLink href="/practice">Record a practice</TextLink>
+      </div>
+    </>
+  );
+}

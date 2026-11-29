@@ -1,0 +1,16 @@
+Use case: ui-mockup. REFINE ONLY the SELECTED MIDDLE SCREEN "B · Level gauge" from the reference image. Deliver one large, polished PORTRAIT mobile UI concept, not a three-column comparison and not a webpage. Preserve the selected screen's hierarchy, vertical gauge logic, B1 current level, plain-language grouping, and compact main action. Targeted revision: radically reduce repeated primary olive color. No new flow, no skill radar, no milestone cards.
+
+Single mobile screen on a clean warm off-white #FBFAF6 canvas, no phone hardware, no browser chrome, no external colored concept label. Very modest thin light grey container edge if needed, no heavy shadow.
+
+Top: small editorial decorative ORIGINAL oil painting strip, only about 15 percent of screen height. Shift from all-green countryside to a sophisticated luminous BLUE-GREY SKY, warm golden light on ochre/sand fields, muted blue distant hills, with only very sparse neutral foliage. Painterly brushwork only within this artwork. Use balanced varied natural colors; do NOT flood the scene with olive. Small readable "talk" wordmark in dark charcoal on a calm pale part. Art is brand personality, not functional UI.
+
+Below: short refined serif heading "Your speaking level" in CHARCOAL #292929, no green text.
+Dominant middle: a clean TALL VERTICAL SIX-SEGMENT GAUGE, one continuous instrument with six equally sized stacked rectangular segments. Correct order TOP TO BOTTOM: C2, C1, B2, B1, A2, A1. C2/C1 top two grouped on the right with thin GREY bracket and charcoal label "Advanced"; B2/B1 middle two bracketed "Independent"; A2/A1 bottom two bracketed "Starting".
+FIVE NONCURRENT SEGMENTS must be identical neutral pale grey #F0EFEB with charcoal labels, thin neutral grey boundaries. No yellow/cream or green fills on completed or future segments, no gradient scale.
+ONLY B1 segment has a solid restrained olive #65684C fill, white "B1" code. A small olive pointer label "You are here" LEFT of the gauge points precisely into the B1 segment (third from bottom, fourth from top), matching its fill. This segment and its connected pointer are the ONLY olive-colored functional elements anywhere. Gauge edges, dividing lines and brackets perfectly smooth and precise, not painterly.
+Below gauge: a thin neutral divider, short serif label "Independent speaker" in charcoal, followed by plain sans-serif two-line text "You can explain familiar ideas. Unfamiliar discussions take more effort."
+Primary button: solid flat CHARCOAL #292929, white text exactly "Practise for the next level". NOT olive. Clean conventional rounded rectangle, no texture or gradients.
+Small secondary line beneath "Estimated from your recordings".
+Tiny footer outside the screen content "Illustrative level · Color study" in neutral grey if room.
+
+Typography: refined serif for short headings, legible sans-serif for controls and gauge. All UI surfaces solid and untextured. No paper grain, no paint strokes on buttons, icons, charts or text. No excessive decorative whitespace; show full gauge and button in same view. Strong clear contrast; primary brand color is semantic current-position signal, not decoration. Product should feel calm, crisp and mature with artistic warmth provided by the single top painting.

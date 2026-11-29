@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Checking your recording</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --ink:#292929; --muted:#74716c; --line:#dedcd5; --olive:#626744; --olive-soft:#e6e7dc; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e0; font: 16px/1.45 Figtree, Arial, sans-serif; color: var(--ink); padding: 28px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 32px; margin: 0 auto; }
+header { height: 72px; display: flex; align-items: center; justify-content: space-between; font-size: 19px; font-weight: 500; }
+.menu { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; } .menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); } .menu s + s { width: 16px; }
+h1 { font-family: Newsreader, serif; font-weight: 450; font-style: italic; letter-spacing: -.04em; line-height: 1.04; font-size: 46px; margin: 8px 0 0; }
+.stage { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.wave { position: relative; height: 96px; display: flex; align-items: center; gap: 3px; }
+.wave b { flex: 1; border-radius: 2px; background: #cfccc4; transition: background .3s; }
+.wave b.seen { background: var(--ink); }
+.wave .pin { position: absolute; top: -26px; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; background: var(--olive); color: #fff; font-size: 12px; display: grid; place-items: center; box-shadow: 0 0 0 4px var(--olive-soft); animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes pop { from { transform: translateX(-50%) scale(0); } }
+.scan { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--olive); border-radius: 1px; }
+.now { font-size: 18px; text-align: center; min-height: 27px; }
+.leave { text-align: center; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header><span>‹ &nbsp;Recording</span><div class="menu"><s></s><s></s></div></header>
+  <h1>Checking your recording.</h1>
+  <div class="stage">
+    <div class="wave" id="wave"><span class="scan" id="scan"></span></div>
+    <p class="now" id="now">Checking how each word sounds</p>
+  </div>
+  <p class="leave">This takes about a minute. You can leave.</p>
+</div>
+<script>
+// Your recording's shape; a line moves across it as it's checked, and moments worth practising pop up on it.
+const wave = document.getElementById("wave"), scan = document.getElementById("scan"), now = document.getElementById("now");
+const N = 56, bars = [];
+for (let i = 0; i < N; i++) { const b = document.createElement("b"); b.style.height = 15 + Math.abs(Math.sin(i * 0.9) * Math.cos(i * 0.31)) * 85 + "%"; wave.insertBefore(b, scan); bars.push(b); }
+const lines = ["Checking how each word sounds", "Checking grammar and word choice", "Picking moments to practise"];
+const pins = [0.22, 0.58, 0.81];
+let t = 0;
+function tick() {
+  t = (t + 0.006) % 1.15;
+  const p = Math.min(1, t);
+  scan.style.left = p * 100 + "%";
+  bars.forEach((b, i) => b.classList.toggle("seen", i / N < p));
+  now.textContent = lines[Math.min(2, Math.floor(p * 3))];
+  wave.querySelectorAll(".pin").forEach(x => x.remove());
+  pins.forEach((at, i) => { if (p > at + 0.05) { const d = document.createElement("span"); d.className = "pin"; d.style.left = at * 100 + "%"; d.style.animation = "none"; d.textContent = i + 1; wave.append(d); } });
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+/* Only scan our source code for class names, not the whole project (logs, test output, data). */
+@import "tailwindcss" source(none);
+@source "../";
+
+/*
+ * "Modern Gallery" (approved 2026-11-20, see docs/modern-gallery-prototype.md):
+ * warm white, charcoal, neutral greys; olive only for the current/selected state; colour lives in the artwork.
+ *
+ * Legacy token names (sky, ultra, marigold...) are kept as aliases so screens not yet redesigned stay coherent.
+ */
+:root {
+  --paper: #fbfaf6; /* page */
+  --tint: #efeee8; /* quiet surfaces: chooser, search, inputs */
+  --tint-strong: #e8e6df;
+  --ink: #292929; /* text and primary buttons */
+  --muted: #74716c;
+  --line: #dedcd5;
+  --rule: #8b8983; /* the level scale's line */
+  --olive: #626744; /* current / selected only */
+  --olive-soft: #e6e7dc;
+
+  /* Feedback colours, kept muted so they sit with the palette. */
+  --good: #4f6b3a;
+  --good-soft: #e3e9d9;
+  --warn: #9a6a1f;
+  --warn-soft: #f1e6d1;
+  --bad: #9c3d2e;
+  --bad-soft: #f2dcd6;
+
+  /* Legacy aliases for screens not yet redesigned. */
+  --sky: var(--paper);
+  --sky-deep: var(--tint-strong);
+  --ink-soft: var(--muted);
+  --ultra: var(--ink);
+  --ultra-deep: #000;
+  --ultra-soft: var(--tint);
+  --marigold: var(--olive);
+  --marigold-soft: var(--olive-soft);
+  --mint: var(--good);
+  --mint-soft: var(--good-soft);
+  --amber: var(--warn);
+  --amber-soft: var(--warn-soft);
+  --rose: var(--bad);
+  --rose-soft: var(--bad-soft);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-olive: var(--olive);
+  --color-olive-soft: var(--olive-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-ink-soft: var(--ink-soft);
+  --color-ultra: var(--ultra);
+  --color-ultra-deep: var(--ultra-deep);
+  --color-ultra-soft: var(--ultra-soft);
+  --color-marigold: var(--marigold);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+
+  --font-serif: var(--font-newsreader);
+  --font-display: var(--font-newsreader);
+  --font-sans: var(--font-figtree);
+}
+
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  /* In the phone app (and iPhones in landscape) the page runs under the status bar and home indicator: keep clear. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Editorial headings: Newsreader, tight tracking. */
+.serif {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-weight: 450;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+
+:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The voiceprint (legacy screens) draws in once. */
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.voice-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: bar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+dialog::backdrop {
+  background: #29292955;
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-bar {
+    animation: none;
+  }
+  * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/*
+ * A page that fits on one screen: fills the space under the header (72px on phones, 88px on desktop) down to the
+ * bottom: on phones the last row or card sits flush at the bottom (only the home-indicator inset below it); desktop
+ * keeps a 2rem margin.
+ * `screen` grows if it must; `screen-fixed` is exactly one screen tall, for pages whose list scrolls inside.
+ * Defined as utilities so they work with breakpoints (e.g. lg:screen).
+ */
+@utility screen {
+  min-height: calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  @media (min-width: 1024px) {
+    min-height: max(600px, calc(100dvh - 88px - 2rem));
+  }
+}
+@utility screen-fixed {
+  height: calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 520px;
+  @media (min-width: 1024px) {
+    height: max(600px, calc(100dvh - 88px - 2rem));
+  }
+}
+
+/* The chapter player: steps slide in, the finished token pops, the mic pulses while recording, wrong taps shake. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.step-in {
+  animation: step-in 0.35s ease both;
+}
+@keyframes token-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.token-pop {
+  animation: token-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes rec-pulse {
+  50% {
+    box-shadow: 0 0 0 18px var(--bad-soft);
+  }
+}
+.rec-pulse {
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+@keyframes nudge {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+.nudge {
+  animation: nudge 0.24s ease;
+}
+@keyframes celebrate-burst {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.celebrate-burst {
+  animation: celebrate-burst 0.9s ease-out both;
+}
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.tick-draw {
+  stroke-dasharray: 24;
+  animation: tick-draw 0.45s 0.2s ease-out both;
+}
+@keyframes mic-blob {
+  0%,
+  100% {
+    border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%;
+  }
+  25% {
+    border-radius: 58% 42% 55% 45% / 45% 58% 42% 55%;
+  }
+  50% {
+    border-radius: 42% 58% 45% 55% / 58% 42% 58% 42%;
+  }
+  75% {
+    border-radius: 55% 45% 40% 60% / 50% 55% 45% 50%;
+  }
+}
+.mic-blob {
+  animation: mic-blob 2.6s ease-in-out infinite;
+  will-change: transform, border-radius;
+}

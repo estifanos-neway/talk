@@ -1,0 +1,20 @@
+Use case: ui-mockup. Create ONE refined PORTRAIT mobile-app mockup for Talk based on the attached real screenshot. This is an IMAGE-ONLY exploration of making the BACK CONTROL as visually small and space-efficient as possible. Do NOT change application code. The user loves the artful page but says the back row consumes far too much vertical space. Solve exactly that. No comparison grid, no annotations, no measurement arrows, no large board title.
+
+REFERENCE: supplied screenshot shows "talk | Learning", a return link "Learning", practice stages Listen / Change / Retry, lesson metadata, artistic headline and painting. Preserve the approved Modern Gallery visual style and actual content. Remove OS status bar and development-preview line so we see only the product UI, no browser chrome or phone hardware.
+
+VERY PRECISE TOP GEOMETRY, at 390-CSS-pixel mobile viewport equivalent:
+- Normal compact header, around 54px tall, contains small bold "talk" wordmark, thin quiet vertical PIPE, smaller "Learning" section name all on one line. At top right exactly TWO thin horizontal strokes, TOP 26px, BOTTOM only 14px, RIGHT endpoints exactly aligned. No extra navbar frame.
+- DIRECTLY BELOW header, tiny plain back link "‹ Learning" aligned left to page content. Text approximately 14px, regular sans, subdued but readable charcoal, small left chevron approximately 6 by 10px. No background, border, underline, pill, button rectangle or bold type. No word "Back".
+- Back link uses ONLY a compact 22–24px-high visual row, with near-zero margin above and only 2–4px below. DO NOT wrap it in a 44px-high padded block or give it its own large section. It should look like a quiet small footnote-sized navigational cue, not a third heading or a broad toolbar. It remains ABOVE the practice tabs, but consumes almost no extra room.
+- Immediately after this small row: familiar "Listen   Change   Retry" stage indicator, regular sans around 15px, Listen current with thin short underline. Total header + return + stages should occupy roughly 110px, NOT 200+ px. No giant empty area between logo, back and tabs. Fit visual hierarchy tightly at top while preserving room for the actual exercise.
+
+REST OF SCREEN:
+Below compact top cluster, short small muted lesson metadata "One subject, one small change · Lesson".
+Large expressive editorial Newsreader-like heading "A moment worth another listen." final phrase in smaller sans if needed to match screenshot; don't shrink this beautiful main content merely to solve navigation. A small tall painterly blue sky / golden fields fragment at the heading's right. Layout warm white #FBFAF6, charcoal, open borderless space, no muddy green or global texture.
+Then small context "Your teammate asked", line "What did you find in the onboarding data?".
+Fine neutral line, large serif quote "The users was dropping off after the first screen." Deliberate grammatical error; keep text exactly.
+Conventional small round charcoal PLAY button plus crisp thin waveform and measured duration "0:00 / 0:13". Quiet caption "Computer-voiced sample".
+Short prompt "What would you change?" and ordinary compact charcoal CTA "Try a change". Standard flat software controls, no painting on controls.
+Painting is the artistic identity, all UI crisp and untextured. Page feels spacious and editorial in the MAIN CONTENT, but the NAVIGATION is deliberately tight and tiny. Do not solve by removing back destination text, placing it beside the logo, relocating it below tabs, or adding a floating back circle. No bottom navigation tabs, sidebars, repeated navigation labels, development chrome, device frames or bold app-like banners.
+
+One realistic full mobile screen, readable coherent layout, no text telling the user about design principles. Critical success: the compact "‹ Learning" looks visibly much smaller and occupies dramatically less vertical space than in the reference.

@@ -1,0 +1,7 @@
+Edit the attached Talk mobile master sheet with TWO narrowly targeted corrections. Preserve all 16 screens, exact grid, layout, painting fragments, typography, text, captions and content placement. Do not redesign anything.
+
+1. Every top-right menu icon across ALL SIXTEEN mobile screens currently has THREE stacked horizontal strokes. Replace each with EXACTLY TWO thin parallel horizontal strokes, spaced neatly. This is an explicit approved brand requirement. No third stroke, not hamburger three-line icons. Keep same small footprint. Check all 16 panels individually, especially bottom row. No other navigation changes.
+
+2. Screen 14 "Progress" contains a "Meeting clarity" chart with y-axis values 100 to 160, which looks like an unexplained or invalid clarity score. Keep chart geometry and style but replace numeric y-axis tick labels with a subtle non-numeric axis. Show one small quiet caption "Illustrative trend" beneath the chart or as secondary chart label. Do NOT add numerical scores, improvement claims, or measurement units. Keep the illustrative line and earlier/recent audio comparisons. This is concept data, not user's score.
+
+Nothing else changes. Output the same tall portrait master sheet at the same resolution or higher, crisp readable polished UI. No new panels, no additional decorations, no change to art or control palette.

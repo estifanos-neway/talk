@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Today: actions</title>
+<style>
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader.ttf") format("truetype"); font-weight: 200 800; font-style: normal; }
+@font-face { font-family: Newsreader; src: url("/gallery/fonts/newsreader-italic.ttf") format("truetype"); font-weight: 200 800; font-style: italic; }
+@font-face { font-family: Figtree; src: url("/gallery/fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --paper:#fbfaf6; --tint:#efeee8; --tint2:#e8e6df; --ink:#292929; --muted:#74716c; --line:#dedcd5; --rule:#8b8983; --olive:#626744; --serif: Newsreader, Georgia, serif; --sans: Figtree, Arial, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e7e0; color: var(--ink); font: 16px/1.45 var(--sans); padding: 28px; }
+.intro { max-width: 900px; margin: 0 0 22px; }
+.intro h1 { font: italic 450 44px/1.05 var(--serif); letter-spacing: -0.04em; margin: 0 0 6px; }
+.intro p { margin: 0; color: var(--muted); }
+.row { display: flex; gap: 28px; flex-wrap: wrap; }
+.label { font-size: 15px; font-weight: 600; margin: 0 0 10px; max-width: 390px; }
+.label span { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; padding: 0 24px 24px; box-shadow: 0 20px 50px -30px rgba(0,0,0,.4); }
+header { height: 72px; display: flex; align-items: center; justify-content: space-between; flex: none; }
+.word { font-size: 31px; font-weight: 700; letter-spacing: -0.065em; }
+.menu { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+.menu s { display: block; height: 1.5px; width: 26px; background: var(--ink); }
+.menu s + s { width: 16px; }
+.title { font: italic 450 56px/1.02 var(--serif); letter-spacing: -0.045em; margin: 8px 0 0; }
+.title small { display: block; font: 400 28px/1.1 var(--sans); letter-spacing: -0.035em; color: var(--muted); font-style: normal; margin-top: -2px; }
+
+/* Level scale beside the painting */
+.middle { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 76px; gap: 16px; margin: 18px 0; }
+.scale { display: grid; grid-template-columns: 92px 24px 1fr; grid-template-rows: repeat(6, 1fr); align-items: center; position: relative; }
+.scale::before { content: ""; position: absolute; left: 104px; top: 8%; bottom: 8%; width: 1px; background: var(--rule); }
+.band { font: italic 450 19px var(--serif); letter-spacing: -0.03em; }
+.tick { width: 22px; height: 1px; background: var(--rule); justify-self: center; position: relative; z-index: 1; }
+.tick.on { width: 13px; height: 13px; border-radius: 50%; background: var(--olive); }
+.lvl { font-size: 19px; padding-left: 14px; }
+.lvl.on { color: var(--olive); font-weight: 600; font-size: 26px; }
+.lvl.on em { white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 400; margin-left: 8px; }
+.art { background: url(/art/sky-and-fields.png) 40% 50% / cover; border-radius: 2px; }
+
+/* Current: dark tile + rows */
+.next { display: flex; align-items: center; gap: 14px; background: var(--ink); color: white; border-radius: 12px; padding: 13px 16px; }
+.play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); color: var(--ink); flex: none; }
+.next b { display: block; font-weight: 500; font-size: 17px; }
+.next div span { color: #cfccc4; font-size: 14px; }
+.rows a { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--tint); flex: none; }
+.ic.ink { background: var(--ink); color: white; }
+.rows b { display: block; font-weight: 500; font-size: 16px; }
+.rows div span { display: block; color: var(--muted); font-size: 13px; }
+.chev { margin-left: auto; color: var(--muted); }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* B: practise as a big round play beside the title */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.bigplay { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); text-align: center; width: 92px; }
+.bigplay i { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: white; }
+
+/* C: three tiles */
+.tiles { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; }
+.tile { border-radius: 14px; background: var(--tint); padding: 14px 12px; min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; }
+.tile b { font-weight: 500; font-size: 15px; line-height: 1.2; }
+.tile div span { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.tile.ink { background: var(--ink); color: white; }
+.tile.ink div span { color: #cfccc4; }
+.tile .ic { width: 32px; height: 32px; }
+.tile.ink .ic { background: var(--paper); color: var(--ink); }
+
+/* D: practise inside the painting */
+.middle.d { grid-template-columns: minmax(0, 1fr) 104px; }
+.middle.d .lvl.on em { display: none; }
+.artcard { position: relative; background: url(/art/sky-and-fields.png) 40% 50% / cover; border-radius: 2px; display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+.artcard a { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--paper); color: var(--ink); box-shadow: 0 10px 24px -10px rgba(0,0,0,.5); }
+.artcap { position: absolute; left: 0; right: 0; bottom: -40px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.25; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Today: the three actions.</h1>
+  <p>The dark "Practise next" tile now sits mid-list and pops out. Four calmer ways to keep it the first thing to tap. Same data in each.</p>
+</div>
+
+<template id="scale">
+  <div class="scale">
+    <span class="band">Advanced</span><span class="tick"></span><span class="lvl">C2</span>
+    <span></span><span class="tick"></span><span class="lvl">C1</span>
+    <span class="band">Independent</span><span class="tick"></span><span class="lvl">B2</span>
+    <span></span><span class="tick on"></span><span class="lvl on">B1<em>You are here</em></span>
+    <span></span><span class="tick"></span><span class="lvl">A2</span>
+    <span class="band">Starting</span><span class="tick"></span><span class="lvl">A1</span>
+  </div>
+</template>
+
+<div class="row">
+  <!-- Now -->
+  <div>
+    <p class="label">Now<span>Dark tile, then two rows. The tile reads as a separate block.</span></p>
+    <div class="phone">
+      <header><span class="word">talk</span><span class="menu"><s></s><s></s></span></header>
+      <p class="title">Independent<small>speaker</small></p>
+      <div class="middle"><div data-scale></div><div class="art"></div></div>
+      <div class="next"><span class="play"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13l11-6.5z"/></svg></span><div><b>Practise next</b><span>Quick fixes · 8 moments</span></div></div>
+      <div class="rows">
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><div><b>What's holding you back</b><span>Clear structure, Fewer long hesitations</span></div><span class="chev">›</span></a>
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><div><b>Your recordings</b><span>1 new since your last visit</span></div><span class="chev">›</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- A -->
+  <div>
+    <p class="label">A. Three equal rows<span>One list. Practise is first, marked by a dark play circle, not a dark block. Calmest.</span></p>
+    <div class="phone">
+      <header><span class="word">talk</span><span class="menu"><s></s><s></s></span></header>
+      <p class="title">Independent<small>speaker</small></p>
+      <div class="middle"><div data-scale></div><div class="art"></div></div>
+      <div class="rows" style="border-top: 1px solid var(--line)">
+        <a><span class="ic ink"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="transform: translateX(1px)"><path d="M3 1.5v13l11-6.5z"/></svg></span><div><b>Practise next</b><span>Quick fixes · 8 moments</span></div><span class="chev">›</span></a>
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><div><b>What's holding you back</b><span>Clear structure, Fewer long hesitations</span></div><span class="chev">›</span></a>
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><div><b>Your recordings</b><span>1 new since your last visit</span></div><span class="chev">›</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div>
+    <p class="label">B. Play beside your level<span>Practise becomes a round play button next to the title; the list keeps the two quieter rows.</span></p>
+    <div class="phone">
+      <header><span class="word">talk</span><span class="menu"><s></s><s></s></span></header>
+      <div class="top">
+        <p class="title">Independent<small>speaker</small></p>
+        <a class="bigplay"><i><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" style="transform: translateX(2px)"><path d="M3 1.5v13l11-6.5z"/></svg></i>Practise next<br />Quick fixes</a>
+      </div>
+      <div class="middle"><div data-scale></div><div class="art"></div></div>
+      <div class="rows" style="border-top: 1px solid var(--line)">
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><div><b>What's holding you back</b><span>Clear structure, Fewer long hesitations</span></div><span class="chev">›</span></a>
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><div><b>Your recordings</b><span>1 new since your last visit</span></div><span class="chev">›</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div>
+    <p class="label">C. Three tiles<span>Side by side at the bottom, Practise a little wider and dark. Reads as one set of choices.</span></p>
+    <div class="phone">
+      <header><span class="word">talk</span><span class="menu"><s></s><s></s></span></header>
+      <p class="title">Independent<small>speaker</small></p>
+      <div class="middle"><div data-scale></div><div class="art"></div></div>
+      <div class="tiles">
+        <a class="tile ink"><span class="ic"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="transform: translateX(1px)"><path d="M3 1.5v13l11-6.5z"/></svg></span><div><b>Practise next</b><br /><span>Quick fixes · 8</span></div></a>
+        <a class="tile"><span class="ic" style="background: var(--paper)"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><div><b>Holding you back</b><br /><span>2 things</span></div></a>
+        <a class="tile"><span class="ic" style="background: var(--paper)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><div><b>Recordings</b><br /><span>1 new</span></div></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- D -->
+  <div>
+    <p class="label">D. Play inside the painting<span>The painting widens and holds the play button; the two rows sit below. The art becomes the invitation.</span></p>
+    <div class="phone">
+      <header><span class="word">talk</span><span class="menu"><s></s><s></s></span></header>
+      <p class="title">Independent<small>speaker</small></p>
+      <div class="middle d" style="margin-bottom: 52px"><div data-scale></div><div class="artcard"><a><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" style="transform: translateX(2px)"><path d="M3 1.5v13l11-6.5z"/></svg></a><p class="artcap">Practise next<br />Quick fixes · 8</p></div></div>
+      <div class="rows" style="border-top: 1px solid var(--line)">
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4.5c2 0 2.5-5 4.5-5s2.5 10 4.5 10S19 12 21 12"/></svg></span><div><b>What's holding you back</b><span>Clear structure, Fewer long hesitations</span></div><span class="chev">›</span></a>
+        <a><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg></span><div><b>Your recordings</b><span>1 new since your last visit</span></div><span class="chev">›</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const t = document.getElementById("scale");
+  document.querySelectorAll("[data-scale]").forEach((el) => el.replaceWith(t.content.cloneNode(true)));
+</script>
+</body>
+</html>

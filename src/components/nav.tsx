@@ -1,0 +1,193 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { onPageTitles, pageName, pageTitleFor, previousPage, recordVisit } from "@/lib/nav-history";
+
+/** Main destinations, in the order of the index. */
+const DESTINATIONS = [
+  { href: "/", label: "Today", note: "Your level and next step" },
+  { href: "/sessions", label: "Recordings", note: "Meetings, uploads and practice" },
+  { href: "/lessons", label: "Learning", note: "Your lessons" },
+  { href: "/progress", label: "Progress", note: "Then and now, from your recordings" },
+];
+const SECONDARY = [
+  { href: "/path", label: "Your path" },
+  { href: "/goals", label: "Goals" },
+  { href: "/practice", label: "Practise" },
+  { href: "/connect", label: "Connect" },
+];
+
+/**
+ * Where the back chevron goes when there's no earlier page in this tab (the page was opened directly):
+ * one level up, ending at Today.
+ */
+export function parentOf(pathname: string): string {
+  const p = pathname.split("?")[0];
+  let m;
+  if ((m = p.match(/^\/sessions\/([^/]+)\/(moments\/[^/]+|details)$/))) return `/sessions/${m[1]}`;
+  if (/^\/sessions\/[^/]+$/.test(p)) return "/sessions";
+  if (p.startsWith("/lessons/")) return "/lessons";
+  if (p.startsWith("/practice/sound/")) return "/practice";
+  if (p.startsWith("/path/") || p === "/goals") return "/path";
+  if (p.startsWith("/accent")) return "/goals";
+  return "/";
+}
+
+export function sectionFor(pathname: string | null): string {
+  if (!pathname || pathname === "/") return "Today";
+  if (pathname.startsWith("/sessions")) return "Recordings";
+  if (pathname.startsWith("/lessons")) return "Learning";
+  if (pathname.startsWith("/practice")) return "Practice";
+  if (pathname.startsWith("/connect")) return "Connect";
+  if (pathname.startsWith("/progress")) return "Progress";
+  return "Talk";
+}
+
+export function Nav() {
+  return <NavView pathname={usePathname()} />;
+}
+
+/** `talk | Section` header with the two-bar menu. Rendered without the URL while it resolves. */
+export function NavView({ pathname }: { pathname: string | null }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const section = sectionFor(pathname);
+  const isHome = !pathname || pathname === "/";
+
+  // Close the index whenever the page changes, and remember the visit for back links.
+  useEffect(() => {
+    dialog.current?.close();
+    if (pathname) recordVisit(pathname + window.location.search);
+  }, [pathname]);
+
+  if (pathname === "/login") {
+    return (
+      <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center px-6 lg:h-[88px] sm:px-8">
+        <Wordmark />
+      </header>
+    );
+  }
+
+  return (
+    <>
+      <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center justify-between px-6 lg:h-[88px] sm:px-8">
+        {isHome ? <Wordmark /> : <BackTitle pathname={pathname!} />}
+        <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
+      </header>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="index-title"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 pt-[env(safe-area-inset-top)] text-ink backdrop:bg-paper"
+      >
+        <div className="mx-auto max-w-[640px] lg:max-w-[1240px] lg:px-12 px-6 pb-8 sm:px-8">
+          <div className="flex h-[72px] items-center justify-between lg:h-[88px]">
+            <Wordmark />
+            <MenuButton label="Close menu" onClick={() => dialog.current?.close()} expanded />
+          </div>
+          <div className="relative">
+            <h2 id="index-title" className="serif mt-2 mb-6 text-[52px] italic sm:text-[76px]">
+              Your space.
+            </h2>
+            <nav aria-label="Main">
+              <ul>
+                {DESTINATIONS.map((d) => {
+                  const current = sectionFor(d.href) === section;
+                  return (
+                    <li key={d.href}>
+                      <Link
+                        href={d.href}
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => dialog.current?.close()}
+                        className="group block py-2.5"
+                      >
+                        <span className={`serif block text-[40px] sm:text-[56px] ${current ? "italic text-olive" : "group-hover:italic"}`}>
+                          {d.label}
+                          {current && <span className="ml-2 inline-block h-2 w-2 translate-y-[-0.35em] rounded-full bg-olive align-middle" aria-hidden />}
+                        </span>
+                        <span className="block text-[15px] text-muted">{d.note}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+              {SECONDARY.map((d) => (
+                <Link key={d.href} href={d.href} onClick={() => dialog.current?.close()} className="text-[15px] underline underline-offset-[5px]">
+                  {d.label}
+                </Link>
+              ))}
+              <form method="post" action="/api/logout">
+                <button className="text-[15px] text-muted underline underline-offset-[5px]">Sign out</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+function Wordmark() {
+  return (
+    <Link href="/" aria-label="Talk, today" className="text-[31px] leading-none font-bold tracking-[-0.065em] sm:text-[34px]">
+      talk
+    </Link>
+  );
+}
+
+/**
+ * Left of the header on every page but Today: a back chevron and the current page's name. The chevron returns to
+ * the page the user came from in this tab, or one level up when the page was opened directly.
+ */
+function BackTitle({ pathname }: { pathname: string }) {
+  const router = useRouter();
+  const [hasPrevious, setHasPrevious] = useState(false);
+  useEffect(() => {
+    // Read after the visit is recorded (the effect above runs first).
+    const t = setTimeout(() => setHasPrevious(Boolean(previousPage())), 0);
+    return () => clearTimeout(t);
+  }, [pathname]);
+  // Some pages name themselves once loaded (a chapter's title); re-render when they do.
+  const own = useSyncExternalStore(onPageTitles, () => pageTitleFor(pathname), () => null);
+  const name = own ?? pageName(pathname);
+
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <Link
+        href={parentOf(pathname)}
+        onClick={(e) => {
+          if (hasPrevious) {
+            e.preventDefault();
+            router.back(); // keeps the previous page's scroll position and state
+          }
+        }}
+        aria-label="Back"
+        className="-ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-tint"
+      >
+        <svg width="11" height="19" viewBox="0 0 12 20" aria-hidden className="fill-none stroke-ink stroke-[1.7]">
+          <path d="m9.5 2-7.5 8 7.5 8" />
+        </svg>
+      </Link>
+      <span className="truncate text-[19px] font-medium tracking-[-0.01em]">{name}</span>
+    </div>
+  );
+}
+
+/** Two bars: a long top stroke and a shorter, right-aligned bottom stroke. */
+function MenuButton({ label, onClick, expanded }: { label: string; onClick: () => void; expanded: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={expanded}
+      className="-mr-[9px] flex h-11 w-11 flex-col items-end justify-center gap-[7px] p-[9px]"
+    >
+      <span className="h-[1.5px] w-[26px] bg-ink" />
+      <span className="h-[1.5px] w-4 bg-ink" />
+    </button>
+  );
+}

@@ -1,0 +1,16 @@
+# Talk admin dashboard, on its own subdomain. Add to /etc/caddy/Caddyfile and `sudo systemctl reload caddy`.
+# The subdomain's DNS must point at this server first, so Caddy can get its certificate.
+admin.talk.estifanos.dev {
+	# Optional: only let in your own addresses (replace with yours). Everyone else gets 403.
+	# @outsiders not remote_ip 203.0.113.7 198.51.100.0/24
+	# respond @outsiders 403
+
+	# Optional: a second password in front of the app's own sign-in.
+	# Make the hash with: caddy hash-password
+	# basic_auth {
+	# 	admin <hash>
+	# }
+
+	header -Server
+	reverse_proxy 127.0.0.1:3300
+}

@@ -1,0 +1,448 @@
+/**
+ * Talk desktop app: lives in the menu bar / system tray, notices calls, records the user's mic and the
+ * call audio as two tracks, and uploads them to the Talk server for analysis.
+ */
+const { app, BrowserWindow, Menu, Notification, Tray, desktopCapturer, ipcMain, nativeImage, session, shell } = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
+const { CallTracker, findCall } = require("./detector.cjs");
+const { DictationTracker, HourBucket, allowed } = require("./dictation.cjs");
+const { micUsers } = require("./mic-activity.cjs");
+const { Settings } = require("./settings.cjs");
+const { Uploader } = require("./uploader.cjs");
+
+const TEST = process.env.TALK_TEST === "1";
+const POLL_MS = TEST ? 1000 : 5000;
+const RETRY_MS = 5 * 60 * 1000;
+
+if (process.env.TALK_USER_DATA) app.setPath("userData", process.env.TALK_USER_DATA);
+// macOS 13+: let screen capture include system audio (ScreenCaptureKit). Ignored elsewhere.
+app.commandLine.appendSwitch("enable-features", "MacLoopbackAudioForScreenShare,MacSckSystemAudioLoopbackOverride");
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let tray = null;
+let recorderWin = null;
+let settingsWin = null;
+let settings = null;
+let uploader = null;
+const tracker = new CallTracker(TEST ? { startAfter: 2, stopAfter: 2 } : { startAfter: 2, stopAfter: 3 });
+// Tests shorten the quiet time before an hour's dictation is uploaded, and the minimum worth uploading.
+const DICTATION_OPTS = {
+  ...(process.env.TALK_DICTATION_IDLE_SEC ? { maxIdleSec: Number(process.env.TALK_DICTATION_IDLE_SEC) } : {}),
+  ...(process.env.TALK_DICTATION_MIN_SEC ? { minRecordedSec: Number(process.env.TALK_DICTATION_MIN_SEC) } : {}),
+};
+const dictationTracker = new DictationTracker();
+
+/** What's happening right now; drives the tray menu. */
+const state = {
+  recording: null, // { app, title, source, startedAt, auto, callAudio }
+  lastMessage: "",
+  /** This hour's dictation (a HourBucket), and whether this computer can tell when the mic is in use. */
+  dictation: null,
+  micKnown: true,
+};
+
+function log(message) {
+  const line = `[talk] ${new Date().toISOString()} ${message}`;
+  console.log(line);
+  try {
+    fs.appendFileSync(path.join(app.getPath("userData"), "talk.log"), line + "\n");
+  } catch {
+    // Logging must never break recording.
+  }
+}
+
+function asset(name) {
+  return path.join(__dirname, "..", "assets", name);
+}
+
+function trayImage() {
+  if (state.recording || state.dictation?.listening) return nativeImage.createFromPath(asset("tray-recording.png"));
+  const img = nativeImage.createFromPath(asset(process.platform === "darwin" ? "trayTemplate.png" : "tray.png"));
+  if (process.platform === "darwin") img.setTemplateImage(true);
+  return img;
+}
+
+function formatElapsed(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function refreshTray() {
+  if (!tray) return;
+  tray.setImage(trayImage());
+  const configured = settings.isConfigured();
+  const r = state.recording;
+  const d = state.dictation;
+  const status = !configured
+    ? "Not connected: open Settings"
+    : r
+      ? `Recording ${r.title} (${formatElapsed(Date.now() - r.startedAt)})`
+      : d?.listening
+        ? `Listening to your dictation in ${dictationTracker.active}`
+        : settings.get("autoRecord")
+          ? "Waiting for a call"
+          : "Automatic recording is off";
+  const paused = settings.get("dictationPausedUntil") > Date.now();
+  const dictationItems = [
+    {
+      label: "Learn from dictation",
+      type: "checkbox",
+      checked: settings.get("dictation"),
+      click: (item) => {
+        settings.update({ dictation: item.checked });
+        settingsChanged();
+      },
+    },
+    ...(settings.get("dictation")
+      ? [
+          paused
+            ? { label: `Dictation paused until ${new Date(settings.get("dictationPausedUntil")).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}: resume`, click: () => pauseDictation(0) }
+            : { label: "Pause dictation for an hour", click: () => pauseDictation(60 * 60 * 1000) },
+          ...(d?.listening ? [{ label: `Never listen in ${dictationTracker.active}`, click: () => optOut(dictationTracker.active) }] : []),
+        ]
+      : []),
+    ...(configured && settings.get("dictation") && !state.micKnown ? [{ label: "Dictation: this computer can't tell when the mic is in use", enabled: false }] : []),
+  ];
+  const pending = uploader.pendingCount();
+
+  tray.setToolTip(`Talk: ${status}`);
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: status, enabled: false },
+      ...(pending ? [{ label: `${pending} recording${pending > 1 ? "s" : ""} waiting to upload`, enabled: false }] : []),
+      { type: "separator" },
+      r
+        ? { label: "Stop and analyse", click: () => stopRecording("manual") }
+        : { label: "Record this call now", enabled: configured, click: () => startRecording({ app: "Call", title: "Call", source: "meeting", auto: false }) },
+      ...(r ? [] : [{ label: "Record just my voice", enabled: configured, click: () => startRecording({ app: "Voice", title: "Voice recording", source: "dictation", auto: false }) }]),
+      ...(r ? [{ label: "Discard this recording", click: () => stopRecording("discard") }] : []),
+      { type: "separator" },
+      ...dictationItems,
+      {
+        label: "Record calls automatically",
+        type: "checkbox",
+        checked: settings.get("autoRecord"),
+        click: (item) => {
+          settings.update({ autoRecord: item.checked });
+          refreshTray();
+        },
+      },
+      { label: "Open Talk", enabled: configured, click: () => shell.openExternal(settings.get("serverUrl")) },
+      { label: "Settings…", click: openSettings },
+      { type: "separator" },
+      { label: "Quit Talk", click: () => app.quit() },
+    ]),
+  );
+}
+
+function notify(title, body, url) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title, body, silent: true });
+  if (url) n.on("click", () => shell.openExternal(url));
+  n.show();
+}
+
+// --- Recording -----------------------------------------------------------------------------------
+
+function startRecording({ app: appName, title, source, auto }) {
+  if (state.recording || !recorderWin) return;
+  // A call takes over the mic: dictation pauses (its snippet so far is kept).
+  if (state.dictation?.listening) endSnippet("a call started");
+  dictationTracker.update([], { ok: false });
+  state.recording = { app: appName, title, source, auto, startedAt: Date.now(), callAudio: false };
+  log(`starting recording: ${appName} "${title}" (${auto ? "automatic" : "manual"})`);
+  recorderWin.webContents.send("recorder:command", {
+    type: "start",
+    micLabel: settings.get("micLabel"),
+    callAudioDeviceLabel: settings.get("callAudioDeviceLabel"),
+    recordCallAudio: source === "meeting" && settings.get("recordCallAudio"),
+  });
+  refreshTray();
+}
+
+function stopRecording(reason) {
+  if (!state.recording) return;
+  log(`stopping recording (${reason})`);
+  state.recording.discard = reason === "discard";
+  recorderWin.webContents.send("recorder:command", { type: "stop" });
+}
+
+ipcMain.on("recorder:started", (_e, info) => {
+  if (state.recording) state.recording.callAudio = info.callAudio;
+  log(`recording started (call audio: ${info.callAudio ? "yes" : "no"})`);
+  refreshTray();
+});
+
+ipcMain.on("recorder:failed", (_e, message) => {
+  log(`recording failed: ${message}`);
+  notify("Talk couldn't record", message);
+  state.recording = null;
+  refreshTray();
+});
+
+ipcMain.on("recorder:log", (_e, message) => log(message));
+
+ipcMain.on("recorder:finished", async (_e, data) => {
+  const r = state.recording;
+  state.recording = null;
+  refreshTray();
+  if (!r) return;
+  if (r.discard) {
+    log("recording discarded");
+    return;
+  }
+  const minSec = r.source === "meeting" ? settings.get("minCallSeconds") : 20;
+  if (data.durationSec < minSec) {
+    log(`recording too short (${Math.round(data.durationSec)}s), not uploaded`);
+    return;
+  }
+  log(`recording finished: ${Math.round(data.durationSec)}s, mic ${data.mic.byteLength} bytes, call audio ${data.others ? data.others.byteLength : 0} bytes`);
+  const topic = r.source === "meeting" && r.app !== "Call" ? `${r.title} (${r.app})` : r.title === "Call" ? null : r.title;
+  await uploader.enqueue({ mic: data.mic, others: data.others, topic, source: r.source, startedAt: data.startedAt });
+  refreshTray();
+});
+
+// --- Call detection ------------------------------------------------------------------------------
+
+async function pollForCalls() {
+  if (!settings.isConfigured()) return;
+  try {
+    const sources = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
+    const call = findCall(sources.map((s) => s.name));
+    const event = tracker.update(call);
+    if (event === "start" && settings.get("autoRecord") && !state.recording) {
+      startRecording({ app: call.app, title: call.title, source: "meeting", auto: true });
+    } else if (event === "stop" && state.recording?.auto) {
+      stopRecording("call ended");
+    }
+  } catch (err) {
+    log(`call detection failed: ${err.message}`);
+  }
+}
+
+// --- Always-on dictation -------------------------------------------------------------------------
+
+function micHelperPath() {
+  return app.isPackaged ? path.join(process.resourcesPath, "mic-users") : path.join(__dirname, "..", "native", "bin", "mic-users");
+}
+
+function settingsChanged() {
+  refreshTray();
+  settingsWin?.webContents.send("settings:changed", settings.all());
+}
+
+function pauseDictation(ms) {
+  settings.update({ dictationPausedUntil: ms ? Date.now() + ms : 0 });
+  log(ms ? `dictation paused for ${Math.round(ms / 60000)} minutes` : "dictation resumed");
+  pollDictation();
+  settingsChanged();
+}
+
+function optOut(appName) {
+  if (!appName) return;
+  settings.update({ dictationOptOut: [...new Set([...settings.get("dictationOptOut"), appName])] });
+  log(`dictation: never in ${appName}`);
+  pollDictation();
+  settingsChanged();
+}
+
+function beginSnippet(appName) {
+  if (!state.dictation) state.dictation = new HourBucket(Date.now(), DICTATION_OPTS);
+  state.dictation.begin(appName, Date.now());
+  log(`dictation snippet started (${appName})`);
+  recorderWin.webContents.send("recorder:command", { type: "dict-resume", micLabel: settings.get("micLabel") });
+  if (!settings.get("dictationNoticeShown")) {
+    settings.update({ dictationNoticeShown: true });
+    notify("Talk is learning from your dictation", "It listens only while another app is using your mic. Pause it or turn it off from the menu bar.");
+  }
+  refreshTray();
+}
+
+function endSnippet(reason) {
+  if (!state.dictation?.listening) return;
+  state.dictation.end(Date.now());
+  log(`dictation snippet ended (${reason}); ${Math.round(state.dictation.recordedSec(Date.now()))}s this hour`);
+  recorderWin.webContents.send("recorder:command", { type: "dict-pause" });
+  refreshTray();
+}
+
+/** The hour's dictation is done: upload it if there's enough, else drop it. */
+function finishHour() {
+  const b = state.dictation;
+  if (!b) return;
+  if (b.listening) endSnippet("the hour's recording is full");
+  state.dictation = null;
+  const worth = b.worthUploading(Date.now());
+  log(`dictation hour finished: ${Math.round(b.recordedSec(Date.now()))}s from ${b.apps.join(", ") || "nobody"}${worth ? "" : " (too short, not uploaded)"}`);
+  finishingTopic = b.topic();
+  recorderWin.webContents.send("recorder:command", { type: "dict-finish", discard: !worth });
+}
+/** The topic of the hour being handed over by the recorder window. */
+let finishingTopic = null;
+
+let polling = false;
+async function pollDictation() {
+  if (!settings?.isConfigured() || polling) return;
+  polling = true;
+  try {
+    const gate = allowed({ enabled: settings.get("dictation"), pausedUntil: settings.get("dictationPausedUntil"), callRecording: Boolean(state.recording) });
+    const users = gate.ok ? await micUsers({ ownPids: app.getAppMetrics().map((m) => m.pid), helperPath: micHelperPath() }) : [];
+    if (gate.ok && state.micKnown !== (users !== null)) {
+      state.micKnown = users !== null;
+      if (!state.micKnown) log("dictation: can't tell when the mic is in use on this computer");
+      refreshTray();
+    }
+    const { event, app: appName } = dictationTracker.update(users, gate, settings.get("dictationOptOut"));
+    if (event === "start") beginSnippet(appName);
+    else if (event === "stop") endSnippet(gate.ok ? `${appName} stopped using the mic` : gate.why);
+    if (state.dictation?.due(Date.now())) finishHour();
+  } catch (err) {
+    log(`dictation check failed: ${err.message}`);
+  } finally {
+    polling = false;
+  }
+}
+
+ipcMain.on("dictation:finished", async (_e, data) => {
+  const topic = finishingTopic ?? "Dictation";
+  finishingTopic = null;
+  await uploader.enqueue({ mic: data.mic, others: null, topic, source: "dictation", startedAt: data.startedAt, quiet: true });
+  refreshTray();
+});
+
+ipcMain.on("dictation:failed", (_e, message) => {
+  log(`dictation failed: ${message}`);
+  state.dictation = null;
+  dictationTracker.update([], { ok: false });
+  refreshTray();
+});
+
+// --- Results -------------------------------------------------------------------------------------
+
+/** After an upload, waits for the analysis and tells the user when it's ready. */
+async function watchSession({ id, url, topic, quiet }) {
+  if (quiet) return; // hourly dictation: no notifications, it just shows up in Talk
+  notify("Analysing your call", `${topic ?? "Your recording"} will be ready in about a minute.`, url);
+  const base = settings.get("serverUrl").replace(/\/+$/, "");
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    try {
+      const res = await fetch(`${base}/api/sessions/${id}`, { headers: { Authorization: `Bearer ${settings.get("token")}` } });
+      const json = await res.json();
+      if (json.status === "done") {
+        log(`analysis ready: ${url}`);
+        notify("Your feedback is ready", `See how you did in ${topic ?? "your recording"}.`, url);
+        return;
+      }
+      if (json.status === "failed") {
+        log(`analysis failed: ${json.error}`);
+        notify("Talk couldn't analyse this call", json.error ?? "", url);
+        return;
+      }
+    } catch {
+      // Keep waiting; the server may be busy.
+    }
+  }
+}
+
+// --- Settings window -----------------------------------------------------------------------------
+
+function openSettings() {
+  if (settingsWin) return settingsWin.focus();
+  settingsWin = new BrowserWindow({
+    width: 480,
+    height: 640,
+    title: "Talk",
+    resizable: false,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
+  });
+  settingsWin.setMenuBarVisibility(false);
+  settingsWin.loadFile(path.join(__dirname, "settings.html"));
+  settingsWin.on("closed", () => (settingsWin = null));
+  // Tests: save a picture of the window once it has drawn.
+  if (process.env.TALK_SETTINGS_SHOT)
+    settingsWin.webContents.once("did-finish-load", () =>
+      setTimeout(async () => fs.writeFileSync(process.env.TALK_SETTINGS_SHOT, (await settingsWin.webContents.capturePage()).toPNG()), 1500),
+    );
+}
+
+ipcMain.handle("settings:get", () => settings.all());
+// The Talk window's "Open the Connect page": web addresses only.
+ipcMain.handle("app:open", (_e, url) => {
+  if (/^https?:\/\//.test(String(url))) shell.openExternal(String(url));
+});
+ipcMain.handle("settings:save", (_e, values) => {
+  const saved = settings.update(values);
+  refreshTray();
+  pollDictation();
+  uploader.flush();
+  return saved;
+});
+ipcMain.handle("settings:test", async (_e, { serverUrl, token }) => {
+  try {
+    const base = serverUrl.replace(/\/+$/, "");
+    const res = await fetch(`${base}/api/health`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) return { ok: false, message: "The server rejected this key. Copy it again from the Desktop app page." };
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.app === "talk") return { ok: true, message: "Connected." };
+    return { ok: false, message: `Unexpected response from the server (${res.status}). Check the address.` };
+  } catch {
+    return { ok: false, message: "Couldn't reach the server. Check the address and your internet connection." };
+  }
+});
+
+// --- Startup -------------------------------------------------------------------------------------
+
+app.whenReady().then(() => {
+  settings = new Settings(app.getPath("userData"));
+  uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: (s) => watchSession(s) });
+  app.dock?.hide();
+
+  // Allow the app's own windows to use the microphone and screen audio.
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(["media", "display-capture"].includes(permission) && wc.getURL().startsWith("file://")));
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => ["media", "display-capture"].includes(permission) && Boolean(wc?.getURL().startsWith("file://")));
+  session.defaultSession.setDisplayMediaRequestHandler(async (_req, cb) => {
+    try {
+      const [screen] = await desktopCapturer.getSources({ types: ["screen"] });
+      cb({ video: screen, audio: "loopback" });
+    } catch (err) {
+      log(`screen audio unavailable: ${err.message}`);
+      cb(null);
+    }
+  });
+
+  recorderWin = new BrowserWindow({
+    show: false,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" },
+  });
+  recorderWin.loadFile(path.join(__dirname, "recorder.html"));
+
+  tray = new Tray(trayImage());
+  tray.on("click", () => tray.popUpContextMenu());
+  refreshTray();
+
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
+  if (!settings.isConfigured() || process.env.TALK_SETTINGS_SHOT) openSettings();
+
+  setInterval(pollForCalls, POLL_MS);
+  setInterval(pollDictation, POLL_MS);
+  setInterval(() => state.recording && refreshTray(), 1000); // keep the elapsed time fresh
+  setInterval(() => uploader.flush(), RETRY_MS);
+  // Check in now and then, so the web app can show that this computer is connected.
+  const checkIn = () =>
+    settings.isConfigured() &&
+    fetch(`${settings.get("serverUrl").replace(/\/+$/, "")}/api/health`, { headers: { Authorization: `Bearer ${settings.get("token")}` } }).catch(() => {});
+  checkIn();
+  setInterval(checkIn, 5 * 60 * 1000);
+  uploader.flush();
+  log(`started (${app.getVersion()}, ${process.platform}); server ${settings.get("serverUrl") || "not set"}`);
+});
+
+// Closing the settings window shouldn't quit the app: it keeps running in the tray.
+app.on("window-all-closed", () => {});
+app.on("before-quit", () => {
+  if (state.recording) stopRecording("quitting");
+  if (state.dictation) finishHour();
+});

@@ -1,0 +1,58 @@
+# Talk desktop app
+
+Lives in the menu bar (Mac) or system tray (Windows). Set it up once and it records your calls in the
+background: your microphone and the call audio as two separate tracks, so the coach always knows which voice is
+yours and what you were asked. Recordings upload to your Talk server and appear on the Today page about a minute later.
+
+## Install (test builds)
+
+> **One-time setup**: the build workflow is parked at `desktop/ci/desktop.yml` because the server's GitHub login
+> can't add workflows. To enable it, run `gh auth refresh -h github.com -s workflow` on the server, then move the file
+> to `.github/workflows/desktop.yml` and push.
+
+Builds come from GitHub Actions: open the repository's **Actions** tab, choose the latest **Desktop app** run, and
+download **Talk-mac** or **Talk-windows** from its Artifacts.
+
+The builds aren't code-signed yet, so your computer warns about them:
+
+- **Mac**: unzip, move `Talk.app` to Applications, then run `xattr -cr /Applications/Talk.app` in Terminal once
+  and open it. (Pick the `arm64` zip for Apple silicon, `x64` for Intel.)
+- **Windows**: run the installer; on the SmartScreen warning choose **More info**, then **Run anyway**.
+
+## Set up
+
+1. Open Talk from the menu bar and choose **Settings…** (it opens by itself the first time).
+2. Paste the **server address** and **key** from the web app's **Desktop app** page, then **Save**.
+3. Allow **Microphone** and **Screen recording** when asked (Mac: System Settings, Privacy & Security). Screen
+   recording is how the app gets call audio and sees when a call starts.
+
+## How it works
+
+- Every 5 seconds the app checks window titles for a call: Google Meet tabs, Zoom and Teams meeting windows,
+  Slack huddles. When one stays open for 10 seconds, recording starts; 15 seconds after it closes, recording stops.
+- **Record this call now** and **Record just my voice** in the menu cover calls that aren't detected.
+- **Always-on dictation** (on by default, switch it off in the menu or Settings): while another app is using your
+  microphone (dictating into Slack or Notes, talking to an assistant), Talk listens too, and stops when that app
+  does. It never listens during a call recording, while paused ("Pause dictation for an hour"), or in apps you've
+  chosen to skip ("Never listen in …"). The snippets of each clock hour are gathered into one recording (uploaded
+  when the hour ends, after 20 quiet minutes, or at 25 minutes of speech), with no notification. The coach counts
+  dictation as weaker evidence than meetings. Talk opens the mic only while a snippet lasts, and the tray icon shows
+  the red dot while it listens.
+  - How it knows another app is using the mic: Linux asks PulseAudio/PipeWire; Mac uses a tiny helper
+    (`native/mic-users.swift`, macOS 14.2+, built with `npm run build:mac-helper`); Windows reads the privacy
+    settings' list of apps using the microphone. Without that, dictation stays off.
+- Recordings shorter than a minute are ignored. Uploads are queued on disk and retried if you're offline.
+- If the other people are missing from your recordings (system audio capture isn't available on every Mac),
+  install [BlackHole](https://existential.audio/blackhole/), route your call audio through it, and choose it as
+  **Call audio** in Settings.
+
+## Develop
+
+```bash
+npm install
+npm start           # run from source
+npm test            # unit tests (call detection, dictation rules)
+npm run test:e2e    # Linux only: full test with a virtual screen, virtual audio and a fake Meet window
+npm run test:dictation  # Linux only: dictation with a virtual mic and a stand-in app using it
+npm run dist        # build an installer for the current platform
+```

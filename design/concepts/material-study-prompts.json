@@ -1,0 +1,5 @@
+{
+  "method": "Built-in image_gen",
+  "purpose": "Compare rich paint and subtle texture on the selected C milestone flow and F replay/retry flow. Visual concept only; not implementation or validated data.",
+  "portableInstructions": "Paste either prompt into an image-enabled ChatGPT conversation. For a closer match to Dia's painterly materials, attach the user's Dia screenshots as visual references and clarify that brushwork should live in the controls themselves. Keep text and audio positions crisp."
+}

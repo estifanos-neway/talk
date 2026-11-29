@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Deploy one merged commit of Talk, and roll back by itself if it doesn't come up healthy.
+#
+#   sudo infra/bin/talk-deploy <commit>                 # production (Compose project talk)
+#   sudo infra/bin/talk-deploy <commit> --staging       # staging (talk-staging)
+#   sudo infra/bin/talk-deploy <tag> --no-pull ...      # a local tag (rollback drills)
+#
+# Steps: the image for that commit must exist (built by GitHub Actions, never here); a new migration that drops,
+# rewrites or deletes data stops the deploy (exit 3, see ops/agent/commands.md "deploy-destructive"); production gets a
+# database backup first; then migrate and switch web and worker; then up to two minutes of health checks. If any step
+# after the switch fails, the previous image goes back on and is checked the same way. The database is not restored
+# automatically (migrations only add): restoring over live data is an ask-first step.
+#
+# Exit codes: 0 live and healthy, 1 failed and rolled back (previous version healthy), 2 failed and the rollback is
+# unhealthy too (an incident), 3 refused: destructive migration, 4 refused: bad input or image missing.
+# Every run appends one line to /var/lib/talk/deploys.log. The deployed tag is kept in /var/lib/talk/image-<project>.env
+# so later runs (and `docker compose --env-file` by hand) know what is live.
+set -uo pipefail
+
+INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+STATE=/var/lib/talk
+REPO=ghcr.io/estifanos-neway/talk
+target="${1:-}"; shift || true
+project=talk; port=3010; pull=1; allow_destructive=0
+for a in "$@"; do
+  case "$a" in
+    --staging) project=talk-staging; port=3400 ;;
+    --no-pull) pull=0 ;;
+    --allow-destructive) allow_destructive=1 ;;
+    *) echo "unknown option $a" >&2; exit 4 ;;
+  esac
+done
+[[ "$target" =~ ^[A-Za-z0-9._-]{4,64}$ ]] || { echo "usage: talk-deploy <commit or tag> [--staging] [--no-pull]" >&2; exit 4; }
+# A commit (hex) means the image CI tagged sha-<first 7>.
+if [[ "$target" =~ ^[0-9a-f]{7,40}$ ]]; then tag="sha-${target:0:7}"; else tag="$target"; fi
+
+install -d -m 755 "$STATE"
+tagfile="$STATE/image-$project.env"
+files=(-f "$INFRA/compose.yml"); [ "$project" = talk-staging ] && files+=(-f "$INFRA/compose.staging.yml")
+dc() { docker compose -p "$project" "${files[@]}" --env-file "$1" "${@:2}"; }
+log() { printf '[deploy %s] %s\n' "$(date -u +%T)" "$*"; }
+started=$(date +%s)
+record() { printf '%s %s %s %s %ss\n' "$(date -u +%FT%TZ)" "$project" "$tag" "$1" "$(( $(date +%s) - started ))" >> "$STATE/deploys.log"; }
+
+# What is live now: the tag we deployed last, else whatever the web container runs.
+prev=""
+[ -f "$tagfile" ] && prev=$(sed -n 's/^TALK_IMAGE_TAG=//p' "$tagfile")
+if [ -z "$prev" ]; then
+  img=$(docker ps --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=web --format '{{.Image}}' | head -1)
+  prev="${img##*:}"
+fi
+[ -n "$prev" ] || prev=main
+if [ "$prev" = "$tag" ] && [ "$pull" = 1 ]; then log "$tag is already live"; record unchanged; exit 0; fi
+log "deploying $tag to $project (live: $prev)"
+
+# 1. The image exists.
+if [ "$pull" = 1 ]; then
+  docker pull -q "$REPO:$tag" >/dev/null 2>&1 || { log "no image $REPO:$tag (has CI finished?)"; record refused-no-image; exit 4; }
+else
+  docker image inspect "$REPO:$tag" >/dev/null 2>&1 || { log "no local image $REPO:$tag"; record refused-no-image; exit 4; }
+fi
+
+# 2. New migrations must only add.
+new_sql=$(comm -13 <(docker run --rm --entrypoint sh "$REPO:$prev" -c 'ls drizzle/*.sql 2>/dev/null' 2>/dev/null | sort) \
+                   <(docker run --rm --entrypoint sh "$REPO:$tag" -c 'ls drizzle/*.sql 2>/dev/null' 2>/dev/null | sort))
+if [ -n "$new_sql" ]; then
+  log "new migrations: $(echo $new_sql)"
+  for f in $new_sql; do
+    if docker run --rm --entrypoint cat "$REPO:$tag" "$f" | grep -Eiq '\b(DROP|TRUNCATE|DELETE[[:space:]]+FROM|RENAME|ALTER[[:space:]]+COLUMN[^;]*TYPE)\b'; then
+      if [ "$allow_destructive" != 1 ]; then log "$f drops, rewrites or deletes data: refused (deploy-destructive needs the owner's yes)"; record refused-destructive; exit 3; fi
+    fi
+  done
+fi
+
+# 3. A database backup before anything changes (production only).
+if [ "$project" = talk ]; then
+  log "database backup"
+  "$INFRA/bin/talk-backup" db diff >/dev/null 2>&1 || { log "backup failed: not deploying"; record refused-backup; exit 4; }
+fi
+
+healthy() {
+  local deadline=$(( $(date +%s) + ${1:-120} ))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    local web worker code
+    web=$(docker ps --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=web --format '{{.Status}}' | head -1)
+    worker=$(docker ps --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=worker --format '{{.Status}}' | head -1)
+    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:$port/api/health")
+    if [[ "$web" == *"(healthy)"* && "$worker" == Up* && "$code" = 200 ]]; then return 0; fi
+    sleep 5
+  done
+  log "unhealthy: web '${web:-missing}', worker '${worker:-missing}', /api/health ${code:-none}"
+  return 1
+}
+
+switch() { # $1 = tag
+  local envf; envf=$(mktemp); printf 'TALK_IMAGE_TAG=%s\n' "$1" > "$envf"
+  dc "$envf" run --rm --no-deps -T migrate >/dev/null 2>&1
+  local rc=$?
+  if [ "$rc" != 0 ]; then log "migrate exited $rc"; rm -f "$envf"; return 1; fi
+  dc "$envf" up -d --no-deps web worker >/dev/null 2>&1 || { rm -f "$envf"; return 1; }
+  rm -f "$envf"
+}
+
+# 4. Migrate, switch, check.
+if switch "$tag" && healthy 120; then
+  printf 'TALK_IMAGE_TAG=%s\n' "$tag" > "$tagfile"
+  log "live: $tag in $(( $(date +%s) - started )) s"
+  record ok
+  exit 0
+fi
+
+# 5. Roll back to what was live.
+log "rolling back to $prev"
+if switch "$prev" && healthy 120; then
+  printf 'TALK_IMAGE_TAG=%s\n' "$prev" > "$tagfile"
+  log "rolled back: $prev is live and healthy"
+  record rolled-back
+  exit 1
+fi
+log "rollback unhealthy too: this is an incident"
+record rollback-failed
+exit 2

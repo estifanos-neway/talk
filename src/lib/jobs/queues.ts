@@ -1,5 +1,5 @@
 import type { PgBoss } from "pg-boss";
-import { CLEANUP_QUEUE, heartbeatSec, QUEUES, retryDelaySec, RETRY_LIMIT } from "./config";
+import { CLEANUP_QUEUE, heartbeatSec, QUEUES, REMINDERS_QUEUE, retryDelaySec, RETRY_LIMIT } from "./config";
 
 /** Creates the queues if they don't exist yet (safe to repeat; the site and the worker both call it on start). */
 export async function ensureQueues(boss: PgBoss) {
@@ -14,4 +14,6 @@ export async function ensureQueues(boss: PgBoss) {
   };
   for (const q of Object.values(QUEUES)) await boss.createQueue(q.name, common);
   await boss.createQueue(CLEANUP_QUEUE, { retryLimit: 0, expireInSeconds: 600, deleteAfterSeconds: 24 * 3600 });
+  // No retries: a run that failed is simply followed by the next one 5 minutes later.
+  await boss.createQueue(REMINDERS_QUEUE, { retryLimit: 0, expireInSeconds: 280, deleteAfterSeconds: 24 * 3600 });
 }

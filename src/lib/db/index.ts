@@ -568,7 +568,7 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
   return getDb().transaction(async (tx) => {
     let moved = 0;
     const count = (r: { count: number } | unknown[]) => (Array.isArray(r) ? r.length : r.count);
-    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits, t.analysisJobs]) {
+    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits, t.analysisJobs, t.pushSubscriptions]) {
       moved += count(await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId)));
     }
     // Same row on both sides: keep the account's.
@@ -595,6 +595,10 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
     moved += count(
       await tx.execute(sql`UPDATE practice_log f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
         AND NOT EXISTS (SELECT 1 FROM practice_log o WHERE o.user_id = ${toUserId} AND o.ref = f.ref)`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE reminders SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM reminders WHERE user_id = ${toUserId})`),
     );
     moved += count(
       await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
@@ -822,6 +826,8 @@ export async function exportUserData(userId: string) {
     lessons: strip(await db.select().from(t.lessonProgress).where(own(t.lessonProgress))),
     momentsPractised: strip(await db.select().from(t.momentPractice).where(own(t.momentPractice))),
     dailyGoalMinutes: strip(await db.select().from(t.practiceLog).where(own(t.practiceLog))),
+    dailyReminder: strip(await db.select().from(t.reminders).where(own(t.reminders)), ["userId", "token"]),
+    notificationDevices: await db.select({ since: t.pushSubscriptions.createdAt, service: t.pushSubscriptions.endpoint }).from(t.pushSubscriptions).where(own(t.pushSubscriptions)).then((rows) => rows.map((r) => ({ since: r.since, service: new URL(r.service).host }))),
     evidence: strip(await db.select().from(t.observations).where(own(t.observations))),
     path: strip(await db.select().from(t.plans).where(own(t.plans))),
     voiceFingerprint: voice[0] ?? null,
@@ -1222,3 +1228,102 @@ export async function signUpsFromNetwork(ipPrefix: string, since: Date): Promise
   return Number(row.n);
 }
 
+
+// --- Daily reminder ---------------------------------------------------------------------------------
+
+export type ReminderChannel = "push" | "email";
+export interface ReminderRow {
+  enabled: boolean;
+  minuteOfDay: number;
+  channel: ReminderChannel;
+  token: string;
+  lastSentDay: string | null;
+  lastNoteDay: string | null;
+  sent: number;
+}
+
+const reminderCols = {
+  enabled: t.reminders.enabled,
+  minuteOfDay: t.reminders.minuteOfDay,
+  channel: t.reminders.channel,
+  token: t.reminders.token,
+  lastSentDay: t.reminders.lastSentDay,
+  lastNoteDay: t.reminders.lastNoteDay,
+  sent: t.reminders.sent,
+};
+
+export async function getReminder(userId: string): Promise<ReminderRow | null> {
+  const [row] = await getDb().select(reminderCols).from(t.reminders).where(eq(t.reminders.userId, userId));
+  return row ? { ...row, channel: row.channel as ReminderChannel } : null;
+}
+
+/** Turns the reminder on or off, or changes its time or way. The unsubscribe token is made once and kept. */
+export async function saveReminder(userId: string, r: { enabled: boolean; minuteOfDay: number; channel: ReminderChannel }, newToken: () => string) {
+  await getDb()
+    .insert(t.reminders)
+    .values({ userId, ...r, token: newToken(), updatedAt: now() })
+    .onConflictDoUpdate({ target: t.reminders.userId, set: { ...r, updatedAt: now() } });
+}
+
+/** The reminder's owner, from the secret in an email's unsubscribe link (no sign-in needed to turn it off). */
+export async function reminderUserByToken(token: string): Promise<string | null> {
+  if (!token || token.length > 100) return null;
+  const [row] = await getDb().select({ userId: t.reminders.userId }).from(t.reminders).where(eq(t.reminders.token, token));
+  return row?.userId ?? null;
+}
+
+/** Everyone with the reminder on, with their time zone and email: the worker picks who is due. Not one user's data. */
+export async function remindersOn(): Promise<{ userId: string; minuteOfDay: number; channel: ReminderChannel; lastSentDay: string | null; timeZone: string | null }[]> {
+  const rows = await getDb()
+    .select({ userId: t.reminders.userId, minuteOfDay: t.reminders.minuteOfDay, channel: t.reminders.channel, lastSentDay: t.reminders.lastSentDay, timeZone: t.appState.value })
+    .from(t.reminders)
+    .leftJoin(t.appState, and(eq(t.appState.userId, t.reminders.userId), eq(t.appState.key, "time_zone")))
+    .where(eq(t.reminders.enabled, true));
+  return rows.map((r) => ({ ...r, channel: r.channel as ReminderChannel }));
+}
+
+/**
+ * Claims today's reminder (or goal note) for the learner: true only for the first caller on that day, so two runs
+ * that overlap can never send two. Claimed before sending: a send that fails is not retried that day.
+ */
+export async function claimReminderDay(userId: string, day: string, kind: "reminder" | "note"): Promise<boolean> {
+  const col = kind === "reminder" ? t.reminders.lastSentDay : t.reminders.lastNoteDay;
+  const set = kind === "reminder" ? { lastSentDay: day, sent: sql`${t.reminders.sent} + 1` } : { lastNoteDay: day };
+  const rows = await getDb()
+    .update(t.reminders)
+    .set(set)
+    .where(and(eq(t.reminders.userId, userId), eq(t.reminders.enabled, true), sql`${col} IS DISTINCT FROM ${day}`))
+    .returning({ userId: t.reminders.userId });
+  return rows.length > 0;
+}
+
+/** The learner's email when they have a real account (guests have a made-up address and get no email). */
+export async function emailOf(userId: string): Promise<string | null> {
+  const [row] = await getDb().select({ email: t.user.email, guest: t.user.isAnonymous }).from(t.user).where(eq(t.user.id, userId));
+  return row && !row.guest ? row.email : null;
+}
+
+export interface PushSubscriptionRow {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+/** Saves this browser for notifications. A browser that was another user's moves to this one. */
+export async function savePushSubscription(userId: string, s: PushSubscriptionRow) {
+  await getDb()
+    .insert(t.pushSubscriptions)
+    .values({ userId, ...s, createdAt: now() })
+    .onConflictDoUpdate({ target: t.pushSubscriptions.endpoint, set: { userId, p256dh: s.p256dh, auth: s.auth } });
+}
+
+export async function listPushSubscriptions(userId: string): Promise<PushSubscriptionRow[]> {
+  return getDb()
+    .select({ endpoint: t.pushSubscriptions.endpoint, p256dh: t.pushSubscriptions.p256dh, auth: t.pushSubscriptions.auth })
+    .from(t.pushSubscriptions)
+    .where(eq(t.pushSubscriptions.userId, userId));
+}
+
+export async function deletePushSubscription(userId: string, endpoint: string) {
+  await getDb().delete(t.pushSubscriptions).where(and(eq(t.pushSubscriptions.userId, userId), eq(t.pushSubscriptions.endpoint, endpoint)));
+}

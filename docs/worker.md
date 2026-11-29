@@ -23,6 +23,7 @@ line, when it starts and when it should be done (`src/lib/jobs/estimate.ts`, lea
 | `analysis` | recordings, uploads, analysis after voice choice | `ANALYSIS_CONCURRENCY` (default 1) |
 | `light`    | kept chapter answers (one short AI call)        | `LIGHT_CONCURRENCY` (default 2)    |
 | `cleanup`  | every 10 minutes                                | 1                                 |
+| `reminders` | every 5 minutes: daily reminders due now ([reminders.md](reminders.md)) | 1                    |
 
 Raise `ANALYSIS_CONCURRENCY` on Talk's own server. Running two worker containers doubles it.
 

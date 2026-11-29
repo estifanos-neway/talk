@@ -108,14 +108,10 @@ sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml run --rm b2-admi
 
 ## Restore
 
-Database into a scratch container (does not touch production):
-
-```bash
-P="sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml"
-sudo docker volume create talk_restore-test
-$P run --rm --no-deps -v talk_restore-test:/var/lib/postgresql --entrypoint pgbackrest-b2 pgbackrest restore --pg1-path=/var/lib/postgresql/18/docker
-# then start a throwaway postgres on that volume and compare row counts (see docs in TAL-8)
-```
+Database: `sudo /srv/talk/repo/infra/bin/talk-restore-test` restores the latest backup from Backblaze into the scratch
+volume `talk_restore-test`, starts it on port 5499 inside a throwaway container, and compares every table's row count
+with production. First passed on 2026-11-29 (26 tables). A real restore uses the same `pgbackrest restore` with the
+production volume, with web and worker stopped.
 
 Files: `$P run --rm restic restore latest --target /tmp/restore --include /data/garage-data` (inside the container),
 or mount a scratch volume at the target.

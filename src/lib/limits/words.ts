@@ -34,3 +34,67 @@ export function renewLine(v: MinutesView): string | null {
   if (!v.renews || v.plan === "guest" || v.plan === "unlimited") return null;
   return `New minutes on ${date(v.renews)}`;
 }
+
+export type BuyItem = "pro" | "top-up";
+
+/** The one thing to buy, offered as a button that goes straight to Stripe Checkout. */
+export interface Buy {
+  item: BuyItem;
+  label: string;
+}
+
+/**
+ * The calm prompt shown when minutes run low or run out: what's happening, when new minutes come, and the one thing to
+ * buy. Free accounts are offered Pro; Pro learners the top-up, never Pro again. Null for guests (the account invites
+ * cover them), unlimited accounts, and anyone with plenty left.
+ */
+export interface UpgradeOffer {
+  state: "low" | "out";
+  title: string;
+  message: string;
+  buy: Buy;
+}
+
+/** Low: a fifth of the plan's minutes or less, and always at least 5 minutes before they run out. */
+export function isLow(v: MinutesView): boolean {
+  if (v.out || v.leftMin === null || v.planMin === null || (v.plan !== "free" && v.plan !== "pro")) return false;
+  return v.leftMin <= Math.max(5, Math.round(v.planMin * 0.2));
+}
+
+const TOP_UP: Buy = { item: "top-up", label: "Add 75 minutes" };
+const PRO: Buy = { item: "pro", label: "Get Pro" };
+
+export function upgradeOffer(v: MinutesView): UpgradeOffer | null {
+  if (v.plan !== "free" && v.plan !== "pro") return null;
+  const renew = v.renews ? date(v.renews) : null;
+  if (v.out) {
+    return v.plan === "pro"
+      ? {
+          state: "out",
+          title: "This month's minutes are used.",
+          message: `${renew ? `New minutes arrive on ${renew}. ` : ""}You can add 75 minutes now. They never expire.`,
+          buy: TOP_UP,
+        }
+      : {
+          state: "out",
+          title: "This month's minutes are used.",
+          message: `${renew ? `15 free minutes come back on ${renew}. ` : ""}Pro gives you 150 minutes every month, so you can keep going today.`,
+          buy: PRO,
+        };
+  }
+  if (!isLow(v)) return null;
+  const left = `${v.leftMin} minute${v.leftMin === 1 ? "" : "s"}`;
+  return v.plan === "pro"
+    ? {
+        state: "low",
+        title: `${left} left this month.`,
+        message: `${renew ? `New minutes arrive on ${renew}. ` : ""}If you need more before then, 75 extra minutes never expire.`,
+        buy: TOP_UP,
+      }
+    : {
+        state: "low",
+        title: `${left} left this month.`,
+        message: `${!renew ? "" : v.firstMonth ? `After ${renew}, free accounts get 15 minutes a month. ` : `15 free minutes come back on ${renew}. `}Pro gives you 150 minutes every month.`,
+        buy: PRO,
+      };
+}

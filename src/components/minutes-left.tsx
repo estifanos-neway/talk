@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { MinutesView } from "@/lib/limits/words";
+import { upgradeOffer, type MinutesView } from "@/lib/limits/words";
 import { LimitNotice } from "./limit-notice";
 
 type View = MinutesView & { line: string; renewLine: string | null };
@@ -32,13 +32,14 @@ export function MinutesLeft({ className = "", onOut }: { className?: string; onO
 
   if (!view || view.plan === "unlimited" || view.planMin === null) return null;
   if (view.out) {
-    const message =
-      view.plan === "guest"
-        ? "You've used the free minutes you get without an account. Create a free account to get 60 more minutes this month."
-        : view.plan === "pro"
-          ? `You've used this month's Pro minutes.${view.renewLine ? ` ${view.renewLine}.` : ""} You can add 75 minutes now.`
-          : `You've used this month's free minutes.${view.renewLine ? ` ${view.renewLine}.` : ""} Pro gives you 150 minutes a month.`;
-    const action = view.plan === "guest" ? { label: "Create a free account", href: "/signup" } : { label: view.plan === "pro" ? "Add minutes" : "See plans", href: "/pricing" };
+    const offer = upgradeOffer(view);
+    const guest = view.plan === "guest";
+    const message = guest
+      ? "You've used the free minutes you get without an account. Create a free account to get 60 more minutes this month."
+      : offer
+        ? `${offer.title} ${offer.message}`
+        : "You've used this month's minutes.";
+    const action = guest ? { label: "Create a free account", href: "/signup" } : { label: "See plans", href: "/pricing", buy: offer?.buy };
     return (
       <div className={className}>
         <LimitNotice message={message} action={action} />

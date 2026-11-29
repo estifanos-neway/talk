@@ -28,7 +28,22 @@ and `minute_credits` (top-ups, idempotent by payment).
 
 `GET /api/limits` returns the caller's minutes (plan, used, left, top-ups, renew date, and the sentences shown on the
 record screens). Limit refusals have one shape everywhere: `{ error, limit: { code, action: { label, href } } }` with
-status 402 (minutes), 429 (daily or rate) or 503 (today's free cap). Buttons point to `/pricing` (TAL-35) or `/signup`.
+status 402 (minutes), 429 (daily or rate) or 503 (today's free cap). Buttons point to `/pricing` (TAL-35) or `/signup`;
+for minutes, `action.buy` (`{ item, label }`) names what the site's button buys straight away.
+
+## What learners see (TAL-35)
+
+- **`/pricing`**, open to everyone: Free, Pro and the top-up in speaking minutes, plus plain answers (what a minute is,
+  what happens when they run out, when free minutes return). Buttons follow the viewer: visitors start free, guests make
+  an account, free accounts get Pro, Pro learners add minutes (never Pro again). `?from=<path>` remembers where they were.
+- **Minutes left**: under every record button, on `/plan`, and in the menu (each time it opens).
+- **Upgrade prompt** (`src/components/upgrade-prompt.tsx`, words in `upgradeOffer` in `src/lib/limits/words.ts`): when
+  minutes are low (a fifth of the plan or less, at least 5 minutes) or used up. Only between lessons (Today, a lesson's
+  ending), at most once per browser session (`sessionStorage` `talk:upgrade-prompt`), closable. Guests and unlimited
+  accounts never see it.
+- **Out of minutes inside a lesson or recording**: the refusal says when new minutes arrive, with a button straight to
+  Checkout (`limit.action.buy`) and "See plans". Nothing dead-ends.
+- **After paying** Stripe returns to `/plan/done?next=<path>`, whose "Keep going" button goes back to that page.
 
 ## Spending caps
 

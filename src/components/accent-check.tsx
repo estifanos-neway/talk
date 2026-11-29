@@ -1,5 +1,6 @@
 "use client";
 
+import { LimitNotice, type LimitInfo } from "./limit-notice";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -97,6 +98,7 @@ function Sound({
   const [take, setTake] = useState<string | null>(null);
   const [scoring, setScoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<LimitInfo | null>(null);
   useEffect(() => () => void (take && URL.revokeObjectURL(take)), [take]);
   const rec = useRecorder({
     maxSeconds: 4,
@@ -111,6 +113,7 @@ function Sound({
         body.append("word", word);
         const res = await fetch("/api/accent", { method: "POST", body });
         const json = await res.json();
+        setLimit(!res.ok && json.limit ? json.limit : null);
         if (!res.ok) throw new Error(json.error || "That didn't work. Try again.");
         setVerdict(json as Verdict);
       } catch (err) {
@@ -197,6 +200,9 @@ function Sound({
               {item.clip ? <YourWord url={item.clip} when={item.when} small /> : null}
             </div>
           )}
+          {error && limit ? (
+            <LimitNotice message={error} action={limit.action} />
+          ) : (
           <p className="max-w-[32ch] text-center text-[15px] text-muted" role="status">
             {error ??
               rec.error ??
@@ -208,6 +214,7 @@ function Sound({
                     : "You chose: coach me. It's on your path."
                   : "In your talk, the underlined sound came out differently. Say it once and I'll tell you whether people would notice.")}
           </p>
+          )}
         </div>
         {current && <Choices current={current} suggest={null} pending={pending} choose={choose} />}
       </section>

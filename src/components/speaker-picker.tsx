@@ -1,5 +1,6 @@
 "use client";
 
+import { LimitNotice, type LimitInfo } from "./limit-notice";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SpeakerSummary } from "@/lib/speech/diarize";
@@ -11,6 +12,7 @@ export function SpeakerPicker({ sessionId, speakers, suggested, meta }: { sessio
   const [choice, setChoice] = useState<string | null>(suggested ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<LimitInfo | null>(null);
 
   async function confirm() {
     if (!choice) return;
@@ -24,7 +26,9 @@ export function SpeakerPicker({ sessionId, speakers, suggested, meta }: { sessio
     if (res.ok) router.refresh();
     else {
       setSaving(false);
-      setError((await res.json().catch(() => null))?.error ?? "That didn't work. Try again.");
+      const json = await res.json().catch(() => null);
+      setLimit(json?.limit ?? null);
+      setError(json?.error ?? "That didn't work. Try again.");
     }
   }
 
@@ -81,10 +85,16 @@ export function SpeakerPicker({ sessionId, speakers, suggested, meta }: { sessio
       >
         {saving ? "Starting…" : "This is me"}
       </button>
-      {error && (
-        <p className="mt-3 text-bad" role="alert">
-          {error}
-        </p>
+      {error && limit ? (
+        <div className="mt-4">
+          <LimitNotice message={error} action={limit.action} />
+        </div>
+      ) : (
+        error && (
+          <p className="mt-3 text-bad" role="alert">
+            {error}
+          </p>
+        )
       )}
     </div>
   );

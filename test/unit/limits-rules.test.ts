@@ -54,7 +54,7 @@ describe("what learners read", () => {
   it("says what happened and what to do", () => {
     const free = allowanceFor({ createdAt: d("2026-11-10T12:00:00Z"), isAnonymous: false }, null, d("2026-11-29T00:00:00Z"));
     expect(minutesMessage(free).message).toBe("You've used your 60 free minutes for this month. 15 more arrive on 10 December. Pro gives you 150 minutes a month.");
-    expect(minutesMessage(free).action).toEqual({ label: "See plans", href: "/pricing" });
+    expect(minutesMessage(free).action).toEqual({ label: "See plans", href: "/pricing", buy: { item: "pro", label: "Get Pro" } });
     const guest = allowanceFor({ createdAt: d("2026-11-10T12:00:00Z"), isAnonymous: true }, null, d("2026-11-29T00:00:00Z"));
     expect(minutesMessage(guest).action.href).toBe("/signup");
   });

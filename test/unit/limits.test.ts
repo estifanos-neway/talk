@@ -75,7 +75,7 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     expect(err.code).toBe("minutes");
     expect(err.status).toBe(402);
     expect(err.message).toContain("60 free minutes");
-    expect(err.action).toEqual({ label: "See plans", href: "/pricing" });
+    expect(err.action).toEqual({ label: "See plans", href: "/pricing", buy: { item: "pro", label: "Get Pro" } });
     const res = limits.limitResponse(err);
     expect(res.status).toBe(402);
     expect(await res.json()).toMatchObject({ error: err.message, limit: { code: "minutes" } });

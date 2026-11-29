@@ -17,7 +17,10 @@ People without an account can't pay: they are asked to make a free account first
   `<form action={checkout}><input type="hidden" name="item" value="pro" /><input type="hidden" name="back" value="/pricing" />`.
 - **JSON**: `POST /api/billing/checkout {item, back?}` and `POST /api/billing/portal {back?}` answer `{ url }` (signed-in
   browser or desktop key).
-- After paying, Stripe sends the person to **`/plan/done`**, which applies the payment at once.
+- After paying, Stripe sends the person to **`/plan/done`**, which applies the payment at once. A hidden `next` field
+  (or `startCheckout(..., { next })`) adds `?next=<path>` so its button returns them to where they were.
+- **`BuyButton`** (`src/components/buy-button.tsx`) wraps the checkout form for any page: cancel returns to
+  `/pricing?from=<page>`, paying returns to the page.
 
 ## How the plan stays right
 

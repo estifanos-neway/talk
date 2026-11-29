@@ -268,9 +268,12 @@ describe.skipIf(!BASE)("payments on PostgreSQL with a fake Stripe", () => {
 
   it("top-up: adds 75 minutes once, and a refund takes them back", async () => {
     await makeUser("t1");
-    await billing.startCheckout("t1", "top-up");
+    // From a prompt inside a lesson: cancelling returns to the plans, paying lands back in the lesson.
+    await billing.startCheckout("t1", "top-up", { back: "/pricing?from=%2Fpath%2Fch-1", next: "/path/ch-1" });
     const session = fake.s.createdSessions[0];
     expect(session).toMatchObject({ mode: "payment", payment_intent_data: { metadata: { userId: "t1", kind: "top-up" } } });
+    expect(session.success_url).toBe("https://talk.example.test/plan/done?session_id={CHECKOUT_SESSION_ID}&next=%2Fpath%2Fch-1");
+    expect(session.cancel_url).toBe("https://talk.example.test/pricing?from=%2Fpath%2Fch-1");
     const before = await limits.minutesStatus("t1");
 
     // Not paid yet (a slow payment method): nothing added.

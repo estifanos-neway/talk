@@ -7,6 +7,8 @@ export type LimitCode = "minutes" | "guest-network" | "daily" | "busy";
 export interface LimitAction {
   label: string;
   href: string;
+  /** On the site, the button goes straight to Stripe Checkout for this; `href` stays as the "see plans" link. */
+  buy?: { item: "pro" | "top-up"; label: string };
 }
 
 const date = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -22,12 +24,12 @@ export function minutesMessage(a: Allowance): { message: string; action: LimitAc
     case "pro":
       return {
         message: `You've used your ${mins(a.seconds)} Pro minutes for this month.${a.renews ? ` New minutes arrive on ${date(a.renews)}.` : ""} You can add 75 minutes now.`,
-        action: { label: "Add minutes", href: "/pricing" },
+        action: { label: "See plans", href: "/pricing", buy: { item: "top-up", label: "Add 75 minutes" } },
       };
     default:
       return {
         message: `You've used your ${mins(a.seconds)} free minutes for this month.${a.renews ? ` 15 more arrive on ${date(a.renews)}.` : ""} Pro gives you 150 minutes a month.`,
-        action: { label: "See plans", href: "/pricing" },
+        action: { label: "See plans", href: "/pricing", buy: { item: "pro", label: "Get Pro" } },
       };
   }
 }

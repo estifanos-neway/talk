@@ -22,7 +22,7 @@ const SECONDARY = [
 ];
 
 /** Pages people see before signing in (or while connecting the desktop app): the wordmark only, no menu. */
-const SIGNED_OUT_PAGES = ["/login", "/signup", "/check-email", "/forgot-password", "/reset-password", "/desktop/connect", "/privacy", "/terms"];
+const SIGNED_OUT_PAGES = ["/login", "/signup", "/check-email", "/forgot-password", "/reset-password", "/desktop/connect", "/privacy", "/terms", "/reminders/off"];
 
 /**
  * Where the back chevron goes when there's no earlier page in this tab (the page was opened directly):

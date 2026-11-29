@@ -519,3 +519,39 @@ export const practiceLog = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.ref] }), index("practice_log_user_at").on(t.userId, t.at)],
 );
+
+/**
+ * The daily reminder (src/lib/reminders/): whether it's on, the learner's local time for it, and how it arrives.
+ * At most one a day: `last_sent_day` is claimed before sending. `last_note_day` does the same for the short "goal
+ * done" note. `token` is the secret in the email's unsubscribe link, so turning it off works without signing in.
+ */
+export const reminders = pgTable("reminders", {
+  userId: userId().primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  /** Minutes after the learner's local midnight (time zone in app_state `time_zone`). */
+  minuteOfDay: integer("minute_of_day").notNull(),
+  /** "push" (a notification on the devices in push_subscriptions) or "email". */
+  channel: text("channel").notNull(),
+  token: text("token").notNull().unique(),
+  lastSentDay: text("last_sent_day"),
+  lastNoteDay: text("last_note_day"),
+  /** Reminders sent so far, so the wording changes from one day to the next. */
+  sent: integer("sent").notNull().default(0),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * Browsers that may show the reminder as a notification (Web Push). One row per browser; a browser that signs in to
+ * another account moves to it. Rows the push service reports as gone (404/410) are deleted when a send finds out.
+ */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    endpoint: text("endpoint").primaryKey(),
+    userId: userId(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_user").on(t.userId)],
+);

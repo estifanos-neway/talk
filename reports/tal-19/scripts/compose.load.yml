@@ -1,0 +1,8 @@
+# Load tests only: no real emails from staging (verification emails go to the log).
+services:
+  web:
+    environment:
+      RESEND_API_KEY: ""
+  worker:
+    environment:
+      RESEND_API_KEY: ""

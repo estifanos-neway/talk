@@ -1,0 +1,13 @@
+import { launch, shot, log, sleep, sql, vlink, BASE, text } from "./lib.mjs";
+import { devices } from "playwright";
+const email = "delivered+tal19-guest@resend.dev";
+const b = await launch(); const c = await b.newContext({ ...devices["Pixel 7"], storageState: "state-g.json" }); const page = await c.newPage();
+await page.goto(BASE + "/signup?next=%2Fstart"); await sleep(2500); await shot(page, "g-03-signup");
+await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill("tal19-proof-pass");
+await page.getByRole("button", { name: "Make my account" }).click(); await page.waitForURL(/check-email/, { timeout: 30000 });
+await shot(page, "g-04-check-email");
+const id = sql(`select id from "user" where email='${email}'`);
+await page.goto(vlink(email, id, "/start")); await sleep(4000);
+log("landed", page.url()); await shot(page, "g-05-after-link");
+console.log((await text(page)).slice(0, 600));
+await c.storageState({ path: "state-g.json" }); console.log("ID=" + id); await b.close();

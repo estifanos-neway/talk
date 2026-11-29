@@ -1,0 +1,278 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { PgBoss } from "pg-boss";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { forkExecutor, type Executor, type Outcome } from "@/lib/jobs/worker";
+import { sampleReport } from "./helpers";
+
+/**
+ * The background worker against a real PostgreSQL and pg-boss: jobs wait in order and run one at a time, failures on
+ * our side are retried, recording problems and time-outs fail with words a learner can read, a worker that dies
+ * mid-job loses nothing, and the clean-up settles what's left behind. Needs DATABASE_URL; skipped without it.
+ * The analysis itself is replaced by a fake (each real one costs money); the child-process runner is tested with a
+ * stand-in script.
+ */
+
+const fake = path.join(__dirname, "../fixtures/worker/fake-child.mjs");
+const never = new AbortController().signal;
+
+describe("child-process runner", () => {
+  const run = forkExecutor(fake, []);
+  const job = (mode: string) => ({ userId: "u", jobId: mode });
+
+  it("reports success, a recording problem, and a crash", async () => {
+    expect(await run(job("ok"), 10, never)).toEqual({ ok: true });
+    expect(await run(job("learner"), 10, never)).toEqual({ ok: false, learner: true, message: "No speech from you was detected." });
+    expect(await run(job("crash"), 10, never)).toMatchObject({ ok: false, learner: false, message: expect.stringContaining("exit 3") });
+  });
+
+  it("kills a try that runs past its time limit", async () => {
+    const t = Date.now();
+    expect(await run(job("hang"), 1, never)).toMatchObject({ ok: false, timedOut: true });
+    expect(Date.now() - t).toBeLessThan(5000);
+  });
+
+  it("kills a try when the worker loses the job", async () => {
+    const ac = new AbortController();
+    setTimeout(() => ac.abort(), 200);
+    expect(await run(job("hang"), 60, ac.signal)).toMatchObject({ ok: false, learner: false, message: expect.stringContaining("lost this job") });
+  });
+});
+
+const BASE = process.env.DATABASE_URL;
+const scratch = `talk_jobs_${process.pid}_${Date.now()}`;
+const urlFor = (db: string) => {
+  const u = new URL(BASE!);
+  u.pathname = `/${db}`;
+  return u.toString();
+};
+const A = "user-a";
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "talk-jobs-"));
+const second = (n = 1) => Buffer.alloc(32000 * n); // n seconds of silent 16 kHz audio
+
+type Mods = {
+  db: typeof import("@/lib/db");
+  enqueue: typeof import("@/lib/jobs/enqueue");
+  boss: typeof import("@/lib/jobs/boss");
+  worker: typeof import("@/lib/jobs/worker");
+  cleanup: typeof import("@/lib/jobs/cleanup");
+  storage: typeof import("@/lib/storage");
+  errors: typeof import("@/lib/jobs/errors");
+};
+let m: Mods;
+let sql: postgres.Sql;
+
+const until = async (check: () => Promise<boolean>, ms = 30_000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("Timed out waiting.");
+};
+
+async function startWorker(execute: Executor) {
+  const boss = new PgBoss({ ...m.boss.bossOptions("worker"), superviseIntervalSeconds: 1, monitorIntervalSeconds: 2 });
+  boss.on("error", () => {});
+  await boss.start();
+  await m.worker.startWorking(boss, execute, async () => {}, { pollingIntervalSeconds: 0.5 });
+  return boss;
+}
+
+async function newRecording(seconds = 1) {
+  const id = await m.db.createSession(A, { source: "practice", topic: null, durationSec: seconds });
+  const jobId = await m.enqueue.enqueueRecording(A, id, { source: "practice", topic: null, mic: { pcm: second(seconds), durationSec: seconds }, others: null });
+  return { id, jobId };
+}
+
+/** A fake analysis: finishes the recording like the real one does. */
+const finish = async (jobId: string): Promise<Outcome> => {
+  const job = await m.db.getAnalysisJob(A, jobId);
+  await m.db.completeSession(A, job!.sessionId!, sampleReport());
+  return { ok: true };
+};
+
+describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
+  beforeAll(async () => {
+    const admin = postgres(BASE!, { max: 1, onnotice: () => {} });
+    await admin.unsafe(`CREATE DATABASE "${scratch}"`);
+    await admin.end();
+    sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
+    await migrate(drizzle(sql), { migrationsFolder: path.join(__dirname, "../../drizzle") });
+    await sql`INSERT INTO "user" (id, name, email) VALUES (${A}, 'A', 'a@example.test')`;
+    Object.assign(process.env, { DATABASE_URL: urlFor(scratch), TALK_DATA_DIR: tmp, JOB_RETRY_DELAY_SEC: "1", JOB_HEARTBEAT_SEC: "10" });
+    delete process.env.S3_ENDPOINT;
+    m = {
+      db: await import("@/lib/db"),
+      enqueue: await import("@/lib/jobs/enqueue"),
+      boss: await import("@/lib/jobs/boss"),
+      worker: await import("@/lib/jobs/worker"),
+      cleanup: await import("@/lib/jobs/cleanup"),
+      storage: await import("@/lib/storage"),
+      errors: await import("@/lib/jobs/errors"),
+    };
+  });
+
+  afterAll(async () => {
+    await m?.boss.stopSiteBoss();
+    await m?.db.closeDb();
+    await sql?.end();
+    process.env.DATABASE_URL = BASE;
+    const admin = postgres(BASE!, { max: 1, onnotice: () => {} });
+    await admin.unsafe(`DROP DATABASE IF EXISTS "${scratch}" WITH (FORCE)`);
+    await admin.end();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it("installs pg-boss through the migrations, at the version the package expects", async () => {
+    // migrate is off: start() refuses a schema that doesn't match. After bumping pg-boss, add a migration
+    // with `node scripts/pgboss-sql.mjs --from <old version>` (see that script).
+    const boss = new PgBoss(m.boss.bossOptions("worker"));
+    await boss.start();
+    expect(await boss.schemaVersion()).toBeGreaterThan(0);
+    await boss.stop({ graceful: false });
+  });
+
+  it("with 10 recordings at once: says honestly where each waits, runs them in order, one at a time, and all finish", async () => {
+    const recs: { id: string; jobId: string }[] = [];
+    for (let i = 0; i < 10; i++) recs.push(await newRecording(30));
+
+    // Before anything runs: the n-th recording has n ahead of it, and a wait that grows with its place.
+    const waits = await Promise.all(recs.map((r) => m.enqueue.analysisStatus(A, r.id)));
+    expect(waits.map((w) => w!.wait!.ahead)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(waits.every((w) => w!.peaks!.length > 0)).toBe(true);
+    const starts = waits.map((w) => w!.wait!.startsInSec);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+    expect(waits[9]!.wait!.doneInSec).toBeLessThan(10 * 60); // within minutes, even last in line
+
+    let running = 0;
+    let most = 0;
+    const order: string[] = [];
+    const boss = await startWorker(async ({ jobId }) => {
+      running++;
+      most = Math.max(most, running);
+      order.push(jobId);
+      await new Promise((r) => setTimeout(r, 150));
+      const out = await finish(jobId);
+      running--;
+      return out;
+    });
+    try {
+      await until(async () => (await Promise.all(recs.map((r) => m.db.getSession(A, r.id)))).every((s) => s?.status === "done"));
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect(most).toBe(1);
+    expect(order).toEqual(recs.map((r) => r.jobId));
+    for (const r of recs) {
+      const job = await m.db.getAnalysisJob(A, r.jobId);
+      expect(job).toMatchObject({ status: "done", attempts: 1 });
+      expect(job!.startedAt!.getTime()).toBeGreaterThanOrEqual(job!.queuedAt.getTime());
+      expect(job!.finishedAt!.getTime()).toBeGreaterThanOrEqual(job!.startedAt!.getTime());
+      // The audio is gone once the analysis is done.
+      expect(await m.storage.store().list(m.storage.queuedAudioPrefix(A, r.id))).toEqual([]);
+      expect(await m.enqueue.analysisStatus(A, r.id)).toMatchObject({ wait: null });
+    }
+  }, 60_000);
+
+  it("tries again after a failure on our side, and the second try succeeds", async () => {
+    const r = await newRecording();
+    let tries = 0;
+    const boss = await startWorker(async ({ jobId }) => (++tries === 1 ? { ok: false, learner: false, message: "Azure: 503" } : finish(jobId)));
+    try {
+      await until(async () => (await m.db.getSession(A, r.id))?.status === "done");
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ status: "done", attempts: 2, detail: "Azure: 503" });
+  });
+
+  it("fails a recording problem at once, with the learner's message", async () => {
+    const r = await newRecording();
+    const boss = await startWorker(async () => ({ ok: false, learner: true, message: "No speech from you was detected." }));
+    try {
+      await until(async () => (await m.db.getSession(A, r.id))?.status === "failed");
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect(await m.db.getSession(A, r.id)).toMatchObject({ error: "No speech from you was detected." });
+    expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ status: "failed", attempts: 1 });
+    expect(await m.storage.store().list(m.storage.queuedAudioPrefix(A, r.id))).toEqual([]);
+  });
+
+  it("stops a try past its time limit and says so", async () => {
+    const r = await newRecording();
+    const boss = await startWorker(async () => ({ ok: false, learner: false, timedOut: true, message: "Stopped after 300 s (time limit)." }));
+    try {
+      await until(async () => (await m.db.getSession(A, r.id))?.status === "failed");
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect((await m.db.getSession(A, r.id))?.error).toBe(m.errors.MESSAGES.tooLong);
+    expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ attempts: 1, detail: "Stopped after 300 s (time limit)." });
+  });
+
+  it("after the last try fails on our side, tells the learner it wasn't them", async () => {
+    const r = await newRecording();
+    const boss = await startWorker(async () => ({ ok: false, learner: false, message: "OpenAI: 500" }));
+    try {
+      await until(async () => (await m.db.getSession(A, r.id))?.status === "failed");
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect((await m.db.getSession(A, r.id))?.error).toBe(m.errors.MESSAGES.ours);
+    expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ status: "failed", attempts: 3, detail: "OpenAI: 500" });
+  }, 30_000);
+
+  it("loses nothing when the worker dies in the middle of an analysis", async () => {
+    const r = await newRecording();
+    // A worker claims the job, starts it, and dies without a word (like a crash or a kill -9): nothing is
+    // reported and its heartbeat stops.
+    const dead = new PgBoss(m.boss.bossOptions("worker"));
+    await dead.start();
+    const [claimed] = await dead.fetch("analysis");
+    expect(claimed.id).toBe(r.jobId);
+    await m.db.startAnalysisJob(A, r.jobId);
+    await dead.stop({ graceful: false, close: true });
+    expect((await m.db.getAnalysisJob(A, r.jobId))?.status).toBe("running");
+    // A new worker picks it up again once the dead one's heartbeat is missed, and finishes it.
+    const t = Date.now();
+    const next = await startWorker(async ({ jobId }) => finish(jobId));
+    try {
+      await until(async () => (await m.db.getSession(A, r.id))?.status === "done", 45_000);
+    } finally {
+      await next.stop({ graceful: false });
+    }
+    expect(Date.now() - t).toBeGreaterThan(5000); // it really waited for the missed heartbeat
+    expect((await m.db.getAnalysisJob(A, r.jobId))?.attempts).toBe(2);
+  }, 60_000);
+
+  it("cleans up: old waiting audio, jobs the queue gave up on, and recordings left processing", async () => {
+    const later = Date.now() + 2 * 60_000;
+    // Audio that waited more than 24 hours: deleted, and its recording failed with the reason.
+    const old = await newRecording();
+    const file = path.join(tmp, "store", m.storage.queuedAudioKey(A, old.id, "mic"));
+    const dayAgo = new Date(Date.now() - 25 * 3600_000);
+    fs.utimesSync(file, dayAgo, dayAgo);
+    // A job pg-boss no longer has (its worker died on the last try): settled as failed.
+    const lost = await newRecording();
+    await sql`DELETE FROM pgboss.job WHERE id = ${lost.jobId}`;
+    // A recording "processing" for hours with no job at all.
+    const orphan = await m.db.createSession(A, { source: "practice", topic: null, durationSec: 5 });
+    await sql`UPDATE sessions SET created_at = now() - interval '7 hours' WHERE id = ${orphan}`;
+
+    const r = await m.cleanup.cleanUp(later);
+    expect(r).toMatchObject({ queuedAudio: 1, settledJobs: 1, orphanedSessions: 1 });
+    expect(fs.existsSync(file)).toBe(false);
+    expect(await m.db.getSession(A, old.id)).toMatchObject({ status: "failed", error: m.errors.MESSAGES.expired });
+    expect(await m.db.getSession(A, lost.id)).toMatchObject({ status: "failed", error: m.errors.MESSAGES.ours });
+    expect(await m.storage.store().list(m.storage.queuedAudioPrefix(A, lost.id))).toEqual([]);
+    expect(await m.db.getSession(A, orphan)).toMatchObject({ status: "failed", error: m.errors.MESSAGES.interrupted });
+    // A finished recording is never touched.
+    expect(await m.cleanup.cleanUp(later)).toMatchObject({ queuedAudio: 0, settledJobs: 0, orphanedSessions: 0 });
+  });
+});

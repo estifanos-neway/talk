@@ -15,6 +15,20 @@
       "when": 1795952109177,
       "tag": "0001_built_in_user",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795953240836,
+      "tag": "0002_analysis_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795953241237,
+      "tag": "0003_pgboss",
+      "breakpoints": true
     }
   ]
 }

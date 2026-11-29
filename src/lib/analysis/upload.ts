@@ -1,10 +1,11 @@
 import "server-only";
-import { awaitSpeakerChoice, failSession, getPending, markProcessing } from "../db";
-import { deletePendingAudio, loadPendingAudio, savePendingAudio } from "../pending-audio";
+import { awaitSpeakerChoice, getPending } from "../db";
+import { loadPendingAudio, savePendingAudio } from "../pending-audio";
 import { diarize, splitTracks, summariseSpeakers, type SpeakerSegment, type SpeakerSummary } from "../speech/diarize";
 import { matchSpeaker, type SpeakerMatch } from "../speech/voiceprint";
 import { REQUIRED_SAMPLE_RATE } from "../speech/wav";
 import type { SessionSource } from "../types";
+import { LearnerError } from "../jobs/errors";
 import { analyseRecording } from "./pipeline";
 import { withUsage } from "../usage";
 
@@ -19,50 +20,40 @@ interface PendingUpload {
 
 /**
  * Uploaded recordings have everyone on one track. Split it by speaker; with one voice, analyse straight away,
- * otherwise wait for the user to say which voice is theirs.
+ * otherwise park the audio in uploads/ and wait for the user to say which voice is theirs.
+ * Runs in the worker; throws on failure (see analyseRecording).
  */
 export async function processUpload(input: { userId: string; sessionId: string; pcm: Buffer; durationSec: number; topic: string | null; source: SessionSource }) {
   const { userId, sessionId, pcm, durationSec, topic, source } = input;
-  try {
-    const segments = await withUsage({ userId, activity: "upload", sessionId }, () => diarize(pcm));
-    const speakers = summariseSpeakers(segments).filter((s) => s.talkSeconds >= 3); // ignore stray one-word blips
-    if (speakers.length <= 1) {
-      return analyseRecording({ userId, sessionId, source, topic, mic: { pcm, durationSec }, others: null });
-    }
-    const match = await matchSpeaker(userId, pcm, segments);
-    if (match?.confident) {
-      // The user's voice is clearly recognised: no need to ask.
-      const { mine, others } = splitTracks(pcm, segments, match.speaker);
-      return analyseRecording({ userId, sessionId, source, topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
-    }
-    await savePendingAudio(userId, sessionId, pcm);
-    await awaitSpeakerChoice(userId, sessionId, { topic, source, segments, speakers, match } satisfies PendingUpload);
-  } catch (err) {
-    console.error(`Upload processing failed for ${sessionId}:`, err);
-    await failSession(userId, sessionId, err instanceof Error ? err.message : "Couldn't process this recording.").catch((e) => console.error("Couldn't mark the session failed:", e));
+  const segments = await withUsage({ userId, activity: "upload", sessionId }, () => diarize(pcm));
+  const speakers = summariseSpeakers(segments).filter((s) => s.talkSeconds >= 3); // ignore stray one-word blips
+  if (speakers.length <= 1) {
+    return analyseRecording({ userId, sessionId, source, topic, mic: { pcm, durationSec }, others: null });
   }
+  const match = await matchSpeaker(userId, pcm, segments);
+  if (match?.confident) {
+    // The user's voice is clearly recognised: no need to ask.
+    const { mine, others } = splitTracks(pcm, segments, match.speaker);
+    return analyseRecording({ userId, sessionId, source, topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
+  }
+  await savePendingAudio(userId, sessionId, pcm);
+  await awaitSpeakerChoice(userId, sessionId, { topic, source, segments, speakers, match } satisfies PendingUpload);
 }
 
-/** Starts the analysis once the user has picked their voice. Returns null if the choice isn't valid. */
-export async function chooseSpeaker(userId: string, sessionId: string, speaker: string): Promise<(() => Promise<void>) | null> {
+/** Checks a voice choice before it's queued. Returns how long the recording is, or null if the choice isn't valid. */
+export async function checkSpeakerChoice(userId: string, sessionId: string, speaker: string): Promise<{ durationSec: number } | null> {
   const pending = await getPending<PendingUpload>(userId, sessionId);
   const pcm = pending ? await loadPendingAudio(userId, sessionId) : null;
   if (!pending || !pcm || !pending.speakers.some((s) => s.speaker === speaker)) return null;
-  await markProcessing(userId, sessionId);
-  return async () => {
-    try {
-      const { mine, others } = splitTracks(pcm, pending.segments, speaker);
-      const durationSec = pcm.length / (REQUIRED_SAMPLE_RATE * 2);
-      await analyseRecording({
-        userId,
-        sessionId,
-        source: pending.source,
-        topic: pending.topic,
-        mic: { pcm: mine, durationSec },
-        others: { pcm: others, durationSec },
-      });
-    } finally {
-      await deletePendingAudio(userId, sessionId).catch((err) => console.error(`Couldn't delete the upload for ${sessionId}:`, err));
-    }
-  };
+  return { durationSec: pcm.length / (REQUIRED_SAMPLE_RATE * 2) };
+}
+
+/** Analyses an upload with the voice the user picked (in the worker). The waiting audio is deleted once the job ends. */
+export async function analyseSpeakerChoice(userId: string, sessionId: string, speaker: string) {
+  const pending = await getPending<PendingUpload>(userId, sessionId);
+  const pcm = pending ? await loadPendingAudio(userId, sessionId) : null;
+  if (!pending || !pcm) throw new LearnerError("This recording's audio is no longer available. Please upload it again.");
+  const { mine, others } = splitTracks(pcm, pending.segments, speaker);
+  const durationSec = pcm.length / (REQUIRED_SAMPLE_RATE * 2);
+  await analyseRecording({ userId, sessionId, source: pending.source, topic: pending.topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
 }

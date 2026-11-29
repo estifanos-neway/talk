@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/build-worker.mjs",
     "start": "next start",
     "lint": "eslint",
     "fixtures": "node scripts/make-fixtures.mjs",
@@ -13,7 +13,10 @@
     "test": "vitest run",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:generate": "drizzle-kit generate",
-    "test:storage": "vitest run --config vitest.storage.config.mts"
+    "test:storage": "vitest run --config vitest.storage.config.mts",
+    "build:worker": "node scripts/build-worker.mjs",
+    "worker": "node dist/worker.mjs",
+    "worker:dev": "node scripts/build-worker.mjs && node --env-file-if-exists=.env.local dist/worker.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
@@ -23,6 +26,7 @@
     "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
     "next": "16.4.6",
     "openai": "^7.60.0",
+    "pg-boss": "^12.40.0",
     "postgres": "^4.1.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -41,6 +45,7 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "esbuild": "^0.28.2"
   }
 }

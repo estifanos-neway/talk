@@ -6,6 +6,8 @@ import type { NextConfig } from "next";
  */
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // A self-contained server (.next/standalone) for the container image (Dockerfile).
+  output: "standalone",
   poweredByHeader: false,
   // This folder is its own project: don't let Next pick the main site's lockfile as the root.
   turbopack: {

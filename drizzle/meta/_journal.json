@@ -78,6 +78,13 @@
       "when": 1795959890846,
       "tag": "0010_app_errors",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795975831568,
+      "tag": "0011_test_accounts",
+      "breakpoints": true
     }
   ]
 }

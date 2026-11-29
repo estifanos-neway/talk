@@ -75,3 +75,11 @@ account. Until then the built-in user keeps it.
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | for the bot check | |
 
 `TALK_PASSWORD` and `TALK_API_TOKEN` are no longer read and can be removed after the switch.
+
+## Test accounts
+
+`user.is_test` marks accounts made by release proofs and load tests (migration `drizzle/0011_test_accounts.sql`). The
+admin dashboard leaves them, and everything they did, out of its numbers. Sign-ups at `resend.dev` (Resend's test
+inboxes, e.g. `delivered+tal19-a@resend.dev`), `example.com/.net/.org` or any `*.test` domain are marked when they are
+created (`src/lib/accounts/test-accounts.ts`); a test guest that signs up makes a test account. Others can be marked by
+hand: `UPDATE "user" SET is_test = true WHERE id = '...'`. Test accounts are never deleted without the owner's yes.

@@ -556,6 +556,14 @@ export async function findUserIdByEmail(email: string): Promise<string | null> {
 }
 
 /**
+ * Marks an account as a test account (release proof, load tests), so the admin dashboard leaves it out of its numbers.
+ * Nothing else changes: the account works as before.
+ */
+export async function markTestUser(userId: string): Promise<void> {
+  await getDb().update(t.user).set({ isTest: true }).where(eq(t.user.id, userId));
+}
+
+/**
  * Moves everything one user owns to another, in one transaction: a guest's data into the account they just made, or
  * the built-in user's data into the owner's real account. Rows that can't clash (recordings and everything keyed by
  * a recording, attempts, spending, keys) move as they are. Where both users have the same row (a setting, a voice, a
@@ -604,6 +612,8 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
       await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
         AND NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ${toUserId})`),
     );
+    // A test guest makes a test account.
+    await tx.execute(sql`UPDATE "user" SET is_test = true WHERE id = ${toUserId} AND EXISTS (SELECT 1 FROM "user" WHERE id = ${fromUserId} AND is_test)`);
     return moved;
   });
 }

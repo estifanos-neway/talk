@@ -27,6 +27,8 @@ export const user = pgTable("user", {
   updatedAt: at("updated_at").notNull().defaultNow(),
   /** A visitor without an account (Better Auth's anonymous plugin). Their data moves into the account they create. */
   isAnonymous: boolean("is_anonymous").notNull().default(false),
+  /** A test account (release proof, load tests). Kept out of the admin dashboard's numbers. */
+  isTest: boolean("is_test").notNull().default(false),
 });
 
 /** Recordings (meetings, dictation, practice, uploads) and their analysis. */

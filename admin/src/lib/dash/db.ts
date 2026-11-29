@@ -1,6 +1,6 @@
 import "server-only";
 import postgres from "postgres";
-import { emptyRaw, type RawRows } from "./data";
+import { emptyRaw, withoutTestAccounts, type RawRows } from "./data";
 
 /**
  * The dashboard's only door to Talk's data: PostgreSQL, read-only.
@@ -54,11 +54,13 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
   if (!has("user")) return raw;
   const hasAnon = (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'is_anonymous'`).length > 0;
 
+  const hasTest = (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'is_test'`).length > 0;
   const hasBillingStatus = has("billing_plan") && (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'billing_plan' and column_name = 'status'`).length > 0;
 
   const [users, sessions, usage, attempts, drills, steps, lessons, moments, appState, plans, keys, jobs, signIns, devices, bytes, billing, payments] = await Promise.all([
-    sql<{ id: string; email: string; created_at: Date; is_anonymous: boolean; email_verified: boolean }[]>`
-      select id, email, created_at, email_verified, ${hasAnon ? sql`is_anonymous` : sql`false`} as is_anonymous
+    sql<{ id: string; email: string; created_at: Date; is_anonymous: boolean; email_verified: boolean; is_test: boolean }[]>`
+      select id, email, created_at, email_verified, ${hasAnon ? sql`is_anonymous` : sql`false`} as is_anonymous,
+        ${hasTest ? sql`is_test` : sql`false`} as is_test
       from "user" order by created_at`,
     has("sessions")
       ? sql`select user_id, id, created_at, source, topic, status, error, duration_sec,
@@ -174,7 +176,7 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
     livemode: !!r.livemode,
   }));
   raw.bytes = [...totals].map(([userId, b]) => ({ userId, bytes: b }));
-  return raw;
+  return withoutTestAccounts(raw, new Set(users.filter((u) => u.is_test).map((u) => u.id)));
 }
 
 export interface DatabaseInfo {

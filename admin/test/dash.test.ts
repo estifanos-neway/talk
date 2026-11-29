@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAccounts, deletedAccounts, deviceName, emptyRaw, jobTimes, type AccountData, type JobRow } from "../src/lib/dash/data";
+import { buildAccounts, deletedAccounts, deviceName, emptyRaw, jobTimes, withoutTestAccounts, type AccountData, type JobRow } from "../src/lib/dash/data";
 import { analysisStats, costStats, distinctSignedIn, errorKind, healthStats, peopleStats, signInStats, personRow, personStatus, revenueStats, sortPeople, timeline, usageStats } from "../src/lib/dash/metrics";
 import { bucketIndex, dayStart, localDay, parseRange, rangeQuery } from "../src/lib/dash/range";
 
@@ -352,5 +352,28 @@ describe("revenue", () => {
     accounts[0].payments!.push(pay("2026-11-25T00:00:00Z", "top-up", "paid", 500, 0, true));
     expect(revenueStats(accounts, range, now)).toMatchObject({ mode: "live", net: 5, proPayments: 0, topUps: 1 });
     expect(revenueStats([], range, now).mode).toBe("none");
+  });
+});
+
+describe("withoutTestAccounts", () => {
+  it("drops test accounts and their rows, keeps everyone else and rows with no user", () => {
+    const raw = emptyRaw();
+    raw.users = [
+      { id: "real", email: "a@x.com", createdAt: "2026-11-01T00:00:00.000Z", isAnonymous: false, emailVerified: true },
+      { id: "test", email: "b@example.com", createdAt: "2026-11-01T00:00:00.000Z", isAnonymous: false, emailVerified: true },
+    ];
+    raw.drills = [
+      { userId: "real", at: "2026-11-02T00:00:00.000Z", score: 80 },
+      { userId: "test", at: "2026-11-02T00:00:00.000Z", score: 70 },
+    ];
+    raw.signIns = [
+      { at: "2026-11-02T00:00:00.000Z", userId: null, method: "password", outcome: "failed", ip: "1.2.3.4" },
+      { at: "2026-11-02T00:00:00.000Z", userId: "test", method: "password", outcome: "ok", ip: "1.2.3.4" },
+    ];
+    const out = withoutTestAccounts(raw, new Set(["test"]));
+    expect(out.users.map((u) => u.id)).toEqual(["real"]);
+    expect(out.drills.map((d) => d.userId)).toEqual(["real"]);
+    expect(out.signIns.map((s) => s.userId)).toEqual([null]);
+    expect(withoutTestAccounts(raw, new Set())).toBe(raw);
   });
 });

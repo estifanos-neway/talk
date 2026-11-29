@@ -19,15 +19,22 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1795953240836,
-      "tag": "0002_analysis_jobs",
+      "when": 1795953148352,
+      "tag": "0002_accounts",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "7",
-      "when": 1795953241237,
-      "tag": "0003_pgboss",
+      "when": 1795954545058,
+      "tag": "0003_analysis_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795954545503,
+      "tag": "0004_pgboss",
       "breakpoints": true
     }
   ]

@@ -503,6 +503,153 @@ export async function listUsageEvents(userId: string, since?: string): Promise<U
   return rows.map((r) => ({ at: iso(r.at), activity: r.activity, service: r.service, purpose: r.purpose, units: r.units, cost: r.cost, sessionId: r.sessionId }));
 }
 
+// --- Accounts ---------------------------------------------------------------------------------------
+// Better Auth reads and writes user, auth_session, auth_account and auth_verification through its own adapter
+// (src/lib/accounts/auth.ts). The functions here are Talk's own additions around it.
+
+export interface UserSummary {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  isAnonymous: boolean;
+}
+
+export async function getUser(userId: string): Promise<UserSummary | null> {
+  const [row] = await getDb()
+    .select({ id: t.user.id, name: t.user.name, email: t.user.email, emailVerified: t.user.emailVerified, isAnonymous: t.user.isAnonymous })
+    .from(t.user)
+    .where(eq(t.user.id, userId));
+  return row ?? null;
+}
+
+/** The id of the account with this email, for logging who a failed sign-in was aimed at. */
+export async function findUserIdByEmail(email: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ id: t.user.id })
+    .from(t.user)
+    .where(eq(t.user.email, email.trim().toLowerCase()));
+  return row?.id ?? null;
+}
+
+/**
+ * Moves everything one user owns to another, in one transaction: a guest's data into the account they just made, or
+ * the built-in user's data into the owner's real account. Rows that can't clash (recordings and everything keyed by
+ * a recording, attempts, spending, keys) move as they are. Where both users have the same row (a setting, a voice, a
+ * chapter's content or step), the receiving account's row wins and the other is left behind with the old user. The
+ * path's versions move only when the account has no path yet; otherwise the next recording rebuilds it from both.
+ * Audio in the store moves separately (moveUserAudio). Returns how many rows moved.
+ */
+export async function moveUserData(fromUserId: string, toUserId: string): Promise<number> {
+  if (fromUserId === toUserId) return 0;
+  return getDb().transaction(async (tx) => {
+    let moved = 0;
+    const count = (r: { count: number } | unknown[]) => (Array.isArray(r) ? r.length : r.count);
+    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice]) {
+      moved += count(await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId)));
+    }
+    // Same row on both sides: keep the account's.
+    moved += count(
+      await tx.execute(sql`UPDATE app_state f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM app_state o WHERE o.user_id = ${toUserId} AND o.key = f.key)`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE voice_profile SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM voice_profile WHERE user_id = ${toUserId})`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE chapter_content f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM chapter_content o WHERE o.user_id = ${toUserId} AND o.chapter_id = f.chapter_id)`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE step_progress f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM step_progress o WHERE o.user_id = ${toUserId} AND o.chapter_id = f.chapter_id AND o.step_index = f.step_index)`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ${toUserId})`),
+    );
+    return moved;
+  });
+}
+
+// --- Desktop app keys -------------------------------------------------------------------------------
+
+export interface DesktopKey {
+  id: string;
+  label: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export async function insertDesktopKey(userId: string, k: { id: string; label: string; tokenHash: string }) {
+  await getDb().insert(t.desktopKeys).values({ userId, id: k.id, label: k.label, tokenHash: k.tokenHash });
+}
+
+export async function listDesktopKeys(userId: string): Promise<DesktopKey[]> {
+  const rows = await getDb().select().from(t.desktopKeys).where(eq(t.desktopKeys.userId, userId)).orderBy(asc(t.desktopKeys.createdAt));
+  return rows.map((r) => ({ id: r.id, label: r.label, createdAt: iso(r.createdAt), lastUsedAt: r.lastUsedAt ? iso(r.lastUsedAt) : null }));
+}
+
+export async function deleteDesktopKey(userId: string, id: string) {
+  await getDb()
+    .delete(t.desktopKeys)
+    .where(and(eq(t.desktopKeys.userId, userId), eq(t.desktopKeys.id, id)));
+}
+
+/**
+ * Who a desktop key belongs to, by the key's hash. This is the one lookup that starts without a user id: it is how
+ * the request learns it. Notes when the key was last used (at most once a minute).
+ */
+export async function userForDesktopKey(tokenHash: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ id: t.desktopKeys.id, userId: t.desktopKeys.userId, lastUsedAt: t.desktopKeys.lastUsedAt })
+    .from(t.desktopKeys)
+    .where(eq(t.desktopKeys.tokenHash, tokenHash));
+  if (!row) return null;
+  if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) {
+    await getDb().update(t.desktopKeys).set({ lastUsedAt: now() }).where(eq(t.desktopKeys.id, row.id));
+  }
+  return row.userId;
+}
+
+// --- One-time codes (the desktop app's sign-in) -----------------------------------------------------
+// Kept in Better Auth's verification table, under identifiers Better Auth never uses ("desktop:<hash of the code>").
+
+export async function saveOneTimeCode(identifier: string, userId: string, expiresAt: Date) {
+  const db = getDb();
+  await db.delete(t.authVerification).where(and(sql`${t.authVerification.identifier} LIKE 'desktop:%'`, sql`${t.authVerification.expiresAt} < now()`));
+  await db.insert(t.authVerification).values({ id: crypto.randomUUID(), identifier, value: userId, expiresAt });
+}
+
+/** The user a one-time code was made for, or null when unknown or expired. The code is used up either way. */
+export async function takeOneTimeCode(identifier: string): Promise<string | null> {
+  const [row] = await getDb().delete(t.authVerification).where(eq(t.authVerification.identifier, identifier)).returning();
+  if (!row || row.expiresAt.getTime() < Date.now()) return null;
+  return row.value;
+}
+
+// --- Sign-in attempts -------------------------------------------------------------------------------
+
+export interface SignInEvent {
+  userId: string | null;
+  method: string;
+  outcome: string;
+  ip: string | null;
+}
+
+/** Records one attempt and prunes attempts older than `keepDays` (the policy's log retention). */
+export async function logSignIn(e: SignInEvent, keepDays: number) {
+  const db = getDb();
+  await db.insert(t.signInEvents).values({ userId: e.userId, method: e.method, outcome: e.outcome, ip: e.ip });
+  if (Math.random() < 0.05) await db.delete(t.signInEvents).where(sql`${t.signInEvents.at} < now() - make_interval(days => ${keepDays})`);
+}
+
+export async function listSignIns(userId: string, limit = 50) {
+  const rows = await getDb().select().from(t.signInEvents).where(eq(t.signInEvents.userId, userId)).orderBy(desc(t.signInEvents.at)).limit(limit);
+  return rows.map((r) => ({ at: iso(r.at), method: r.method, outcome: r.outcome, ip: r.ip }));
+}
+
 // --- Background analysis (see src/lib/jobs/) ---------------------------------------------------------
 
 export type JobKind = "recording" | "upload" | "speaker" | "attempt";

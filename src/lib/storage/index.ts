@@ -57,3 +57,23 @@ export function deleteUserAudio(userId: string): Promise<number> {
 export async function userAudioBytes(userId: string): Promise<number> {
   return (await listUserAudio(userId)).reduce((sum, o) => sum + o.size, 0);
 }
+
+/**
+ * Moves all of one person's audio under another's prefix (a guest's clips into the account they made). Copies each
+ * file, then removes the original. Returns how many files moved.
+ */
+export async function moveUserAudio(fromUserId: string, toUserId: string): Promise<number> {
+  if (fromUserId === toUserId) return 0;
+  const s = store();
+  const from = userPrefix(fromUserId);
+  const to = userPrefix(toUserId);
+  let moved = 0;
+  for (const obj of await s.list(from)) {
+    const file = await s.get(obj.key);
+    if (!file) continue;
+    await s.put(to + obj.key.slice(from.length), file.body, obj.key.endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream");
+    await s.delete(obj.key);
+    moved++;
+  }
+  return moved;
+}

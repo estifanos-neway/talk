@@ -2,7 +2,7 @@
 // Prints the SQL for pg-boss's tables (schema "pgboss"), for a migration in drizzle/. The app never lets pg-boss
 // create or change its own tables (migrate: false): they arrive through `npm run db:migrate` like everything else.
 //
-//   node scripts/pgboss-sql.mjs                 the full install (used for drizzle/0003_pgboss.sql)
+//   node scripts/pgboss-sql.mjs                 the full install (used for drizzle/0004_pgboss.sql)
 //   node scripts/pgboss-sql.mjs --from <n>      the upgrade from schema version <n>, after bumping pg-boss
 //
 // After bumping pg-boss: `npm run db:generate -- --custom --name pgboss_<version>`, paste the --from output in, and

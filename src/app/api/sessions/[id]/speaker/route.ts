@@ -1,14 +1,13 @@
 import { checkSpeakerChoice } from "@/lib/analysis/upload";
-import { isAuthorized, unauthorized } from "@/lib/auth";
-import { currentUserId } from "@/lib/current-user";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { latestSessionJob } from "@/lib/db";
 import { enqueueSpeakerChoice } from "@/lib/jobs/enqueue";
 import { QUEUE_DOWN } from "@/lib/jobs/errors";
 
 /** The user says which voice in an uploaded recording is theirs: JSON { speaker }. The worker analyses it in turn. */
 export async function POST(request: Request, ctx: RouteContext<"/api/sessions/[id]/speaker">) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { speaker?: string } | null;
   const ok = body?.speaker ? await checkSpeakerChoice(userId, id, body.speaker) : null;

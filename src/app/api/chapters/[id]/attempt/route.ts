@@ -1,9 +1,8 @@
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { insertChapterAttempt } from "@/lib/db";
 import { chapterStep } from "@/lib/curriculum/service";
 import { NotHeard, scoreAttempt } from "@/lib/curriculum/scoring";
 import { decodeAudio } from "@/lib/speech/decode";
-import { currentUserId } from "@/lib/current-user";
 
 /**
  * Scores one spoken attempt in a chapter step. Multipart form: audio (any format, at most 75 s) and step (its index).
@@ -11,8 +10,8 @@ import { currentUserId } from "@/lib/current-user";
  * one the user moves on with is kept (see the steps route), so a step's result can only come from a real score.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/attempt">) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const form = await request.formData();
   const audio = form.get("audio");

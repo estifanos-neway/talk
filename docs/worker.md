@@ -57,6 +57,6 @@ npm run worker:dev      # bundles src/worker into dist/worker.mjs and runs it wi
 
 ## pg-boss upgrades
 
-pg-boss never creates or changes its own tables (`migrate: false`); they come from `drizzle/0003_pgboss.sql`. After
+pg-boss never creates or changes its own tables (`migrate: false`); they come from `drizzle/0004_pgboss.sql`. After
 bumping pg-boss, `npm test` fails until you add a migration:
 `npm run db:generate -- --custom --name pgboss_<version>` and paste in `node scripts/pgboss-sql.mjs --from <old version>`.

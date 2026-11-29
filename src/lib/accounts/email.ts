@@ -1,0 +1,64 @@
+import "server-only";
+
+/**
+ * Talk's emails (the email check and password reset). Sent through Resend when RESEND_API_KEY is set; without it
+ * (development, tests) the email is written to the server log instead, so sign-up still works end to end.
+ * Resend is listed in src/lib/legal/processors.ts.
+ */
+export interface Email {
+  to: string;
+  subject: string;
+  /** Plain text. A simple HTML version is made from it. */
+  text: string;
+  /** The one link the email is about, shown as a button in the HTML version. */
+  link?: { label: string; url: string };
+}
+
+const FROM = () => process.env.EMAIL_FROM || "Talk <hello@talk.estifanos.dev>";
+
+/** Emails written to the log (tests read the last one to follow its link). */
+export const sentToLog: Email[] = [];
+
+export async function sendEmail(email: Email): Promise<void> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    sentToLog.push(email);
+    if (sentToLog.length > 20) sentToLog.shift();
+    // The link is the whole point of these emails; locally there's no inbox, so it goes to the log.
+    console.info(`[email] to ${email.to}: ${email.subject}${email.link ? `\n[email] ${email.link.url}` : ""}`);
+    return;
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM(), to: [email.to], subject: email.subject, text: textWithLink(email), html: html(email) }),
+  });
+  if (!res.ok) {
+    // Never log the address or the link: the status says enough to find the problem.
+    console.error(`[email] Resend refused an email: HTTP ${res.status}`);
+    throw new Error("The email could not be sent. Try again in a minute.");
+  }
+}
+
+function textWithLink(e: Email) {
+  return e.link ? `${e.text}\n\n${e.link.label}: ${e.link.url}\n` : e.text;
+}
+
+const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Black and white, like the site: the wordmark, the text, one black button. */
+function html(e: Email) {
+  const paragraphs = e.text
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 16px">${escape(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+  const button = e.link
+    ? `<p style="margin:24px 0"><a href="${escape(e.link.url)}" style="display:inline-block;background:#292929;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:7px;font-weight:500">${escape(e.link.label)}</a></p>
+<p style="margin:0 0 16px;color:#74716c;font-size:14px">Or open this address: <br><span style="word-break:break-all">${escape(e.link.url)}</span></p>`
+    : "";
+  return `<!doctype html><html><body style="margin:0;background:#fbfaf6;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#292929;font-size:16px;line-height:1.5">
+<div style="max-width:480px;margin:0 auto;padding:32px 24px">
+<p style="margin:0 0 24px;font-size:28px;font-weight:700;letter-spacing:-0.06em">talk</p>
+${paragraphs}${button}
+</div></body></html>`;
+}

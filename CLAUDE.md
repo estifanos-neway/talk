@@ -62,7 +62,8 @@ Keys live in `.env.local` (git-ignored). Never print them.
   Nothing else opens the database, and nothing uses SQLite any more.
 - Every table that holds a person's data has `user_id`, and every db function takes the user id as its first argument
   and filters by it. Pages and API routes get it from `currentUserId()` (`src/lib/current-user.ts`); background work
-  is handed it from the request. Until accounts land, everyone is the built-in user `owner` (`src/lib/user.ts`).
+  is handed it from the request. The built-in user `owner` (`src/lib/user.ts`) holds the data from before accounts
+  until `TALK_OWNER_EMAIL` signs in; `TALK_ALLOW_OPEN=1` (test servers only) runs everything as that user.
 - Schema changes go through migrations only: edit `schema.ts`, run `npm run db:generate -- --name <what>`, commit the
   SQL in `drizzle/`. Apply with `npm run db:migrate` (reads `DATABASE_URL`). The app never creates tables itself.
   Never edit a migration that has been merged; add a new one. Each thread adds its own tables in its own migration.
@@ -74,7 +75,7 @@ Keys live in `.env.local` (git-ignored). Never print them.
 
 - Live at https://talk.estifanos.dev: Caddy (`/etc/caddy/Caddyfile`) proxies to `next start` on 127.0.0.1:3000, run by
   the `talk` systemd service. After code changes: `npx next build && sudo systemctl restart talk`.
-- Sign-in: single password (`TALK_PASSWORD`); the desktop app uses `TALK_API_TOKEN`. Real data is in `~/.talk`.
+- Sign-in: accounts on Better Auth (`docs/accounts.md`); each desktop app has its own key. Real data is in `~/.talk`.
 - Admin dashboard: a separate app in `admin/` (own package.json, port 3300, own sign-in `TALK_ADMIN_PASSWORD`), meant
   for its own subdomain. It reads `~/.talk` read-only and shares no code with the site. See `admin/README.md`.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
@@ -151,8 +152,8 @@ carry on with work that does not depend on it. Never work around a safety check.
   `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<file.wav>`.
 - Desktop app: Electron under `xvfb-run`, with PulseAudio null sinks as virtual mic / call audio.
 - Runtime files live in `~/.talk` (real) and `~/.talk-test` (tests), outside the project; tests use their own database
-  (`talk_test`). Test server: `scripts/test-server.sh`, or `DATABASE_URL=<test db> TALK_PASSWORD= TALK_DATA_DIR=~/.talk-test
-  ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100` (empty password = no sign-in, for screenshots). Only one `next dev` per project.
+  (`talk_test`). Test server: `scripts/test-server.sh`, or `DATABASE_URL=<test db> TALK_ALLOW_OPEN=1 TALK_DATA_DIR=~/.talk-test
+  ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100` (TALK_ALLOW_OPEN=1 = no sign-in, for screenshots). Only one `next dev` per project.
 - Dev-server quirk: for ~10 seconds after `next dev` starts, the first page opened reloads repeatedly (Turbopack
   sends "restart" for a chunk while warming up). Wait it out before screenshots; production builds are unaffected.
 - `ANALYSIS_CACHE=1` caches Azure and model results by audio hash in `<data dir>/cache/`, so repeated test runs cost nothing.

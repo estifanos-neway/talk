@@ -1,13 +1,37 @@
 import "server-only";
+import { cache } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { BUILT_IN_USER_ID } from "./user";
+import { auth } from "./accounts/auth";
+import { userIdFromHeaders } from "./auth";
 
 /**
- * Whose data this request reads and writes. Until accounts land it is always the built-in user; accounts replace this
- * with the signed-in person. Awaiting it also marks the request as dynamic, so pages never bake in someone's data.
+ * Whose data this request reads and writes: the signed-in person (or guest). Pages that call it send signed-out
+ * visitors to the sign-in page. Awaiting it also marks the request as dynamic, so pages never bake in someone's data.
  * Background work (the worker) can't call this: the job carries the user id from the request instead.
  */
 export async function currentUserId(): Promise<string> {
-  await connection();
-  return BUILT_IN_USER_ID;
+  const id = await resolve();
+  if (!id) redirect("/login");
+  return id;
 }
+
+/** The same, without the redirect: null when nobody is signed in. */
+export async function maybeUserId(): Promise<string | null> {
+  return resolve();
+}
+
+const resolve = cache(async (): Promise<string | null> => {
+  await connection();
+  return userIdFromHeaders(await headers());
+});
+
+/** The signed-in person's account details for display (email, guest or not), or null. */
+export const currentAccount = cache(async () => {
+  await connection();
+  const session = await auth().api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const u = session.user as typeof session.user & { isAnonymous?: boolean | null };
+  return { id: u.id, email: u.email, name: u.name, isGuest: Boolean(u.isAnonymous) };
+});

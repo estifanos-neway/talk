@@ -1,9 +1,8 @@
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { enqueueKeptAttempt } from "@/lib/jobs/enqueue";
 import { getChapterAttempt, keepChapterAttempt } from "@/lib/db";
 import type { AttemptResult } from "@/lib/curriculum/judge";
 import { chapterStep, finishChapter, saveChapterStep } from "@/lib/curriculum/service";
-import { currentUserId } from "@/lib/current-user";
 
 /**
  * Marks a chapter step done: JSON { step, result?, attemptId? }. A spoken step needs the id of the scored try the user
@@ -11,8 +10,8 @@ import { currentUserId } from "@/lib/current-user";
  * check this finishes the chapter, passed or with the kept score, and returns what's next on the path.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/steps">) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { step?: unknown; result?: unknown; attemptId?: unknown } | null;
   const index = Number(body?.step);

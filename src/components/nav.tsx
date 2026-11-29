@@ -19,6 +19,9 @@ const SECONDARY = [
   { href: "/connect", label: "Connect" },
 ];
 
+/** Pages people see before signing in (or while connecting the desktop app): the wordmark only, no menu. */
+const SIGNED_OUT_PAGES = ["/login", "/signup", "/check-email", "/forgot-password", "/reset-password", "/desktop/connect", "/privacy", "/terms"];
+
 /**
  * Where the back chevron goes when there's no earlier page in this tab (the page was opened directly):
  * one level up, ending at Today.
@@ -62,7 +65,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
   }, [pathname]);
 
   // Signed-out pages: no menu, since everything in it needs a sign-in.
-  if (pathname === "/login" || pathname === "/privacy" || pathname === "/terms") {
+  if (pathname && SIGNED_OUT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return (
       <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center px-6 lg:h-[88px] sm:px-8">
         <Wordmark />

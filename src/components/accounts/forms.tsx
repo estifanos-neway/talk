@@ -1,0 +1,279 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/accounts/client";
+import { safeNext } from "@/lib/accounts/safe-next";
+import { AltLine, Field, FormMessage, Submit } from "../auth-form";
+import { messageFor } from "./messages";
+import { Turnstile } from "./turnstile";
+
+type Common = { turnstileSite?: string | null };
+
+/** The bot check's token, sent with the request when the server has Turnstile turned on. */
+function useCaptcha(site?: string | null) {
+  const [token, setToken] = useState("");
+  const [resetKey, setResetKey] = useState(0);
+  return {
+    widget: site ? <Turnstile siteKey={site} onToken={setToken} resetKey={resetKey} /> : null,
+    fetchOptions: site ? { headers: { "x-captcha-response": token } } : undefined,
+    waiting: Boolean(site && !token),
+    used: () => setResetKey((k) => k + 1),
+  };
+}
+
+
+export function SignInForm({ next, google, turnstileSite, notice }: Common & { next: string; google: boolean; notice?: string }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState(notice ?? "");
+  const captcha = useCaptcha(turnstileSite);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNote("");
+    const { error } = await authClient.signIn.email({ email, password, callbackURL: verifiedLanding(next) }, captcha.fetchOptions);
+    captcha.used();
+    if (!error) {
+      // A full load, so every server component sees the new session.
+      window.location.assign(safeNext(next));
+      return;
+    }
+    setBusy(false);
+    if (error.code === "EMAIL_NOT_VERIFIED") setNote(`Check your email first: we've sent a new link to ${email}. Open it on this device to finish.`);
+    else setError(messageFor(error));
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {google && <GoogleButton next={next} />}
+      {google && <Divider />}
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <Field label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={!google} />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {captcha.widget}
+        <FormMessage>{error}</FormMessage>
+        <FormMessage tone="note">{note}</FormMessage>
+        <Submit disabled={busy || captcha.waiting}>{busy ? "Signing in…" : "Sign in"}</Submit>
+      </form>
+      <div className="flex flex-wrap justify-between gap-x-6 gap-y-1">
+        <AltLine>
+          New here?{" "}
+          <Link href={next !== "/" ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="text-ink underline underline-offset-[5px]">
+            Make an account
+          </Link>
+        </AltLine>
+        <AltLine>
+          <Link href="/forgot-password" className="underline underline-offset-[5px]">
+            Forgot your password?
+          </Link>
+        </AltLine>
+      </div>
+    </div>
+  );
+}
+
+/** Where the email check link lands: the check-email page signs them in and sends them on. */
+const verifiedLanding = (next: string) => `/check-email?verified=1${next !== "/" ? `&next=${encodeURIComponent(next)}` : ""}`;
+
+export function SignUpForm({ next, google, turnstileSite, minPassword, note }: Common & { next: string; google: boolean; minPassword: number; note: React.ReactNode }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const captcha = useCaptcha(turnstileSite);
+  const router = useRouter();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    // The name is required by Better Auth; Talk doesn't ask for one, so it starts as the part before the @.
+    const { error } = await authClient.signUp.email({ email, password, name: email.split("@")[0].slice(0, 60), callbackURL: verifiedLanding(next) }, captcha.fetchOptions);
+    captcha.used();
+    if (!error) {
+      router.push(`/check-email?email=${encodeURIComponent(email)}`);
+      return;
+    }
+    setBusy(false);
+    setError(messageFor(error));
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {google && <GoogleButton next={next} label="Sign up with Google" />}
+      {google && <Divider />}
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <Field label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={!google} />
+        <Field
+          label="Password"
+          hint={`At least ${minPassword} characters`}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={minPassword}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {captcha.widget}
+        <FormMessage>{error}</FormMessage>
+        <Submit disabled={busy || captcha.waiting}>{busy ? "Making your account…" : "Make my account"}</Submit>
+        <p className="text-[13px] text-muted">{note}</p>
+      </form>
+      <AltLine>
+        Have an account?{" "}
+        <Link href={next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="text-ink underline underline-offset-[5px]">
+          Sign in
+        </Link>
+      </AltLine>
+    </div>
+  );
+}
+
+export function ForgotForm({ turnstileSite }: Common) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const captcha = useCaptcha(turnstileSite);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" }, captcha.fetchOptions);
+    captcha.used();
+    setBusy(false);
+    if (error) setError(messageFor(error));
+    else setSent(true);
+  }
+
+  if (sent)
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-[17px]">If there&apos;s a Talk account for {email}, a link to choose a new password is on its way. It works for an hour.</p>
+        <AltLine>
+          <Link href="/login" className="text-ink underline underline-offset-[5px]">
+            Back to sign in
+          </Link>
+        </AltLine>
+      </div>
+    );
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-[16px] text-muted">Enter the email you signed up with. We&apos;ll send a link to choose a new password.</p>
+      <Field label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+      {captcha.widget}
+      <FormMessage>{error}</FormMessage>
+      <Submit disabled={busy || captcha.waiting}>{busy ? "Sending…" : "Send the link"}</Submit>
+      <AltLine>
+        <Link href="/login" className="underline underline-offset-[5px]">
+          Back to sign in
+        </Link>
+      </AltLine>
+    </form>
+  );
+}
+
+export function ResetForm({ token, minPassword }: { token: string; minPassword: number }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = await authClient.resetPassword({ newPassword: password, token });
+    if (!error) {
+      router.push("/login?reset=1");
+      return;
+    }
+    setBusy(false);
+    setError(messageFor(error));
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field
+        label="New password"
+        hint={`At least ${minPassword} characters`}
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        minLength={minPassword}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoFocus
+      />
+      <FormMessage>{error}</FormMessage>
+      <Submit disabled={busy}>{busy ? "Saving…" : "Save and sign in"}</Submit>
+    </form>
+  );
+}
+
+/** "Send it again" on the check-email page. */
+export function ResendLink({ email }: { email: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
+  return (
+    <button
+      type="button"
+      disabled={state === "busy" || state === "sent"}
+      onClick={async () => {
+        setState("busy");
+        const { error } = await authClient.sendVerificationEmail({ email, callbackURL: "/check-email?verified=1" });
+        setState(error ? "error" : "sent");
+      }}
+      className="self-start text-[15px] underline underline-offset-[5px] disabled:no-underline disabled:opacity-70"
+    >
+      {state === "sent" ? "Sent. Check your inbox again." : state === "error" ? "That didn't work. Try again in a minute." : state === "busy" ? "Sending…" : "Send it again"}
+    </button>
+  );
+}
+
+function GoogleButton({ next, label = "Continue with Google" }: { next: string; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const { error } = await authClient.signIn.social({ provider: "google", callbackURL: safeNext(next), newUserCallbackURL: "/", errorCallbackURL: "/login?error=google" });
+        if (error) setBusy(false);
+      }}
+      className="inline-flex min-h-12 items-center justify-center gap-3 rounded-[7px] border border-[#b9b6ae] bg-white px-[22px] font-medium hover:bg-tint disabled:opacity-60"
+    >
+      <GoogleMark />
+      {label}
+    </button>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="flex items-center gap-3 text-[13px] text-muted" aria-hidden>
+      <span className="h-px flex-1 bg-line" />
+      or with email
+      <span className="h-px flex-1 bg-line" />
+    </div>
+  );
+}
+
+/** Google's "G", which Google asks sign-in buttons to show. */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}

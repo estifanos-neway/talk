@@ -85,6 +85,8 @@ export async function startCheckout(userId: string, item: Item, opts: { back?: s
     customer,
     client_reference_id: userId,
     line_items: [{ price, quantity: 1 }],
+    // One price everywhere, in dollars: no local-currency conversion (keeps receipts and revenue in one currency).
+    adaptive_pricing: { enabled: false },
     metadata,
     ...(item === "pro" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
     success_url: doneUrl(base, opts.next),

@@ -4,23 +4,39 @@ import { AudioClip } from "@/components/audio-clip";
 import { PathBoard } from "@/components/path-board";
 import { getPathView } from "@/lib/curriculum/service";
 import { currentUserId } from "@/lib/current-user";
+import { GuestLimit, InviteSheet, MeetingsTip } from "@/components/guest-cards";
+import { googleEnabled } from "@/lib/accounts/config";
+import { guestStatus } from "@/lib/guest/status";
+import { inviteLog, takeInvite, tipDue } from "@/lib/guest/invites";
 
-export default function PathPage() {
+export default function PathPage({ searchParams }: PageProps<"/path">) {
   return (
     <Suspense fallback={<div className="screen" />}>
-      <Path />
+      <Path searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Path() {
+async function Path({ searchParams }: { searchParams: PageProps<"/path">["searchParams"] }) {
   const userId = await currentUserId();
-  const view = await getPathView(userId);
+  const [view, guest, params] = await Promise.all([getPathView(userId), guestStatus(userId), searchParams]);
   const hasPath = view.chapters.length > 0 || Boolean(view.quick);
+  if (guest.out) {
+    return (
+      <div className="screen flex flex-col">
+        <GuestLimit google={googleEnabled()} next="/path" />
+      </div>
+    );
+  }
+  // A guest who just finished "Getting to know you" is invited to keep their path (once); the meetings tip shows
+  // now and then otherwise, never together with an invite.
+  const invite = guest.guest && params.welcome ? await takeInvite(userId, true, "first-fix") : null;
+  const tip = guest.guest && !invite && !params.welcome && hasPath && tipDue(await inviteLog(userId), new Date());
 
   return (
     <div className="screen flex flex-col gap-4 pt-1 lg:grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-[72px] lg:pt-2">
       <div className="flex min-h-0 flex-1 flex-col gap-4">
+        {invite && <InviteSheet kind={invite} />}
         {hasPath ? (
           <PathBoard view={view} />
         ) : (
@@ -34,6 +50,7 @@ async function Path() {
             <PrimaryLink href="/practice">Talk about something</PrimaryLink>
           </div>
         )}
+        {tip && <MeetingsTip />}
       </div>
 
       {/* Desktop: the moment the current chapter comes from, in your own voice. */}

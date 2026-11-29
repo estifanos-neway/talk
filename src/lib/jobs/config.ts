@@ -16,6 +16,10 @@ export type QueueName = keyof typeof QUEUES;
 export const CLEANUP_CRON = "*/10 * * * *";
 export const CLEANUP_QUEUE = "cleanup";
 
+/** Cron for the daily reminders (src/lib/reminders): every 5 minutes, so one comes within 5 minutes of its time. */
+export const REMINDERS_CRON = "*/5 * * * *";
+export const REMINDERS_QUEUE = "reminders";
+
 /** Audio waiting for analysis is deleted after this long at the latest (the privacy policy's "24 hours at most"). */
 export const QUEUED_AUDIO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 

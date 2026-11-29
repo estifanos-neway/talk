@@ -140,6 +140,29 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
             )}
           </Panel>
 
+          <Panel title="Plan and payments" aside="all time">
+            <Rows
+              rows={[
+                {
+                  k: "Plan",
+                  v:
+                    a.billing?.plan === "pro" && a.billing.proUntil && new Date(a.billing.proUntil) > now
+                      ? `Pro until ${when(a.billing.proUntil, tz)}${a.billing.cancelAtPeriodEnd ? ", then ends" : ""}${a.billing.status === "past_due" ? ", card failed" : ""}`
+                      : a.role === "guest"
+                        ? "No account yet"
+                        : "Free",
+                },
+                ...(a.payments ?? [])
+                  .slice(-6)
+                  .reverse()
+                  .map((p) => ({
+                    k: `${p.kind === "pro" ? "Pro" : "75 extra minutes"}, ${when(p.at, tz)}${p.livemode ? "" : " (test)"}`,
+                    v: <span className={p.status === "paid" ? "" : "text-bad"}>{p.status === "paid" ? usd(p.amount / 100) : `${p.status}${p.refunded ? ` ${usd(p.refunded / 100)}` : ""}`}</span>,
+                  })),
+              ]}
+            />
+          </Panel>
+
           <Panel title="Cost" aside="in this period">
             <Breakdown rows={[...byService.entries()].sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ key: k, label: SERVICE[k]?.label ?? k, value: v, color: SERVICE[k]?.color }))} format={usd} />
             {byActivity.size > 0 && (

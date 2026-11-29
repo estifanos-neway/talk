@@ -568,7 +568,7 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
   return getDb().transaction(async (tx) => {
     let moved = 0;
     const count = (r: { count: number } | unknown[]) => (Array.isArray(r) ? r.length : r.count);
-    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits, t.analysisJobs]) {
+    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits, t.analysisJobs, t.pushSubscriptions]) {
       moved += count(await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId)));
     }
     // Same row on both sides: keep the account's.
@@ -593,11 +593,88 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
         AND NOT EXISTS (SELECT 1 FROM consents o WHERE o.user_id = ${toUserId} AND o.kind = f.kind AND o.policy_version = f.policy_version)`),
     );
     moved += count(
+      await tx.execute(sql`UPDATE practice_log f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM practice_log o WHERE o.user_id = ${toUserId} AND o.ref = f.ref)`),
+    );
+    moved += count(
+      await tx.execute(sql`UPDATE reminders SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM reminders WHERE user_id = ${toUserId})`),
+    );
+    moved += count(
       await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
         AND NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ${toUserId})`),
     );
     return moved;
   });
+}
+
+// --- Guests signing up -------------------------------------------------------------------------------
+
+/**
+ * A guest asked for an account by email: remembers which guest it was, so their data can move into the account when
+ * the email link is opened, even in another browser (the same browser moves it at once, through Better Auth's
+ * anonymous plugin). Kept in Better Auth's verification table, which already holds short-lived tokens; one claim
+ * per address, the newest wins, and it lapses with the email link.
+ */
+export async function saveGuestClaim(email: string, guestUserId: string, expiresAt: Date) {
+  const identifier = `guest-claim:${email.trim().toLowerCase()}`;
+  await getDb().transaction(async (tx) => {
+    await tx.delete(t.authVerification).where(eq(t.authVerification.identifier, identifier));
+    await tx.insert(t.authVerification).values({ id: crypto.randomUUID(), identifier, value: guestUserId, expiresAt });
+  });
+}
+
+/** The guest waiting for this address, used once: null when none, it lapsed, or that user is no longer a guest. */
+export async function takeGuestClaim(email: string, now = new Date()): Promise<string | null> {
+  const identifier = `guest-claim:${email.trim().toLowerCase()}`;
+  const rows = await getDb().delete(t.authVerification).where(eq(t.authVerification.identifier, identifier)).returning();
+  const row = rows.find((r) => r.expiresAt > now);
+  if (!row) return null;
+  const [guest] = await getDb().select({ id: t.user.id }).from(t.user).where(and(eq(t.user.id, row.value), eq(t.user.isAnonymous, true)));
+  return guest?.id ?? null;
+}
+
+/** Removes a guest user that has nothing left (after its data moved into an account). */
+export async function deleteGuestUser(userId: string) {
+  await getDb()
+    .delete(t.user)
+    .where(and(eq(t.user.id, userId), eq(t.user.isAnonymous, true)));
+}
+
+// --- Daily goal -------------------------------------------------------------------------------------
+
+/** Minutes of practice towards the daily goal, from lesson steps and from recorded talks (never meetings). */
+export interface PracticeEntry {
+  at: string;
+  minutes: number;
+  kind: "step" | "talk";
+}
+
+/** Credits minutes for something the user did. The same `ref` counts once. */
+export async function logPractice(userId: string, ref: string, minutes: number, kind: "step") {
+  await getDb().insert(t.practiceLog).values({ userId, ref, at: now(), minutes, kind }).onConflictDoNothing();
+}
+
+/**
+ * Everything that counts towards the daily goal since a moment: lesson steps from the log, and finished talks the
+ * user recorded (practice and dictation; meetings feed the path but don't fill the goal, or it would fill itself).
+ */
+export async function listPractice(userId: string, since: Date): Promise<PracticeEntry[]> {
+  const db = getDb();
+  const [steps, talks] = await Promise.all([
+    db
+      .select({ at: t.practiceLog.at, minutes: t.practiceLog.minutes })
+      .from(t.practiceLog)
+      .where(and(eq(t.practiceLog.userId, userId), gte(t.practiceLog.at, since))),
+    db
+      .select({ at: t.sessions.createdAt, durationSec: t.sessions.durationSec })
+      .from(t.sessions)
+      .where(and(eq(t.sessions.userId, userId), gte(t.sessions.createdAt, since), eq(t.sessions.status, "done"), inArray(t.sessions.source, ["practice", "dictation"]))),
+  ]);
+  return [
+    ...steps.map((r) => ({ at: iso(r.at), minutes: r.minutes, kind: "step" as const })),
+    ...talks.map((r) => ({ at: iso(r.at), minutes: (r.durationSec ?? 0) / 60, kind: "talk" as const })),
+  ];
 }
 
 // --- Desktop app keys -------------------------------------------------------------------------------
@@ -748,6 +825,9 @@ export async function exportUserData(userId: string) {
     chapterExercises: strip(await db.select().from(t.chapterContent).where(own(t.chapterContent))),
     lessons: strip(await db.select().from(t.lessonProgress).where(own(t.lessonProgress))),
     momentsPractised: strip(await db.select().from(t.momentPractice).where(own(t.momentPractice))),
+    dailyGoalMinutes: strip(await db.select().from(t.practiceLog).where(own(t.practiceLog))),
+    dailyReminder: strip(await db.select().from(t.reminders).where(own(t.reminders)), ["userId", "token"]),
+    notificationDevices: await db.select({ since: t.pushSubscriptions.createdAt, service: t.pushSubscriptions.endpoint }).from(t.pushSubscriptions).where(own(t.pushSubscriptions)).then((rows) => rows.map((r) => ({ since: r.since, service: new URL(r.service).host }))),
     evidence: strip(await db.select().from(t.observations).where(own(t.observations))),
     path: strip(await db.select().from(t.plans).where(own(t.plans))),
     voiceFingerprint: voice[0] ?? null,
@@ -756,6 +836,7 @@ export async function exportUserData(userId: string) {
     speakingMinutes: strip(await db.select().from(t.speechUsage).where(own(t.speechUsage))),
     plan: strip(await db.select().from(t.billingPlan).where(own(t.billingPlan))),
     minuteTopUps: strip(await db.select().from(t.minuteCredits).where(own(t.minuteCredits))),
+    payments: strip(await db.select().from(t.payments).where(own(t.payments))),
     signIns,
   };
 }
@@ -1013,7 +1094,10 @@ export async function getBillingPlan(userId: string): Promise<BillingPlanRow | n
 }
 
 /** Sets the person's plan (Stripe's webhook calls this with the billing period). */
-export async function setBillingPlan(userId: string, p: { plan: "free" | "pro"; periodStart: Date | null; periodEnd: Date | null }) {
+export async function setBillingPlan(
+  userId: string,
+  p: { plan: "free" | "pro"; periodStart: Date | null; periodEnd: Date | null; subscriptionId?: string | null; status?: string | null; cancelAtPeriodEnd?: boolean },
+) {
   await getDb()
     .insert(t.billingPlan)
     .values({ userId, ...p, updatedAt: now() })
@@ -1024,6 +1108,79 @@ export async function setBillingPlan(userId: string, p: { plan: "free" | "pro"; 
 export async function addMinuteCredits(userId: string, c: { seconds: number; source: string; ref: string | null }): Promise<boolean> {
   const rows = await getDb().insert(t.minuteCredits).values({ userId, ...c }).onConflictDoNothing().returning({ id: t.minuteCredits.id });
   return rows.length > 0;
+}
+
+/**
+ * Takes back the minutes of a refunded top-up: one negative credit per payment (ref "refund:<payment ref>"), set to
+ * the share refunded so far, so repeated or growing refunds never take back more than was bought.
+ */
+export async function setRefundedCredits(userId: string, ref: string, seconds: number) {
+  const value = -Math.abs(Math.round(seconds));
+  await getDb()
+    .insert(t.minuteCredits)
+    .values({ userId, seconds: value, source: "refund", ref: `refund:${ref}` })
+    .onConflictDoUpdate({ target: t.minuteCredits.ref, set: { seconds: value, at: now() } });
+}
+
+// --- Payments (Stripe, TAL-17) ---------------------------------------------------------------------------
+
+export type PaymentRow = typeof t.payments.$inferSelect;
+export type BillingCustomerRow = typeof t.billingCustomers.$inferSelect;
+
+export async function getBillingCustomer(userId: string): Promise<BillingCustomerRow | null> {
+  const [row] = await getDb().select().from(t.billingCustomers).where(eq(t.billingCustomers.userId, userId));
+  return row ?? null;
+}
+
+/** Remembers the person's Stripe customer. Returns the one stored, which is the earlier one if two requests raced. */
+export async function saveBillingCustomer(userId: string, customerId: string, livemode: boolean): Promise<string> {
+  await getDb().insert(t.billingCustomers).values({ userId, customerId, livemode }).onConflictDoNothing({ target: t.billingCustomers.userId });
+  return (await getBillingCustomer(userId))!.customerId;
+}
+
+/** Whose Stripe customer this is (webhooks only know the customer). Not user-scoped: the customer id is the key. */
+export async function userForCustomer(customerId: string): Promise<string | null> {
+  const [row] = await getDb().select({ userId: t.billingCustomers.userId }).from(t.billingCustomers).where(eq(t.billingCustomers.customerId, customerId));
+  return row?.userId ?? null;
+}
+
+/** Forgets a customer that Stripe no longer has (a test-mode customer after switching to live keys). */
+export async function forgetBillingCustomer(userId: string, customerId: string) {
+  await getDb().delete(t.billingCustomers).where(and(eq(t.billingCustomers.userId, userId), eq(t.billingCustomers.customerId, customerId)));
+}
+
+/** Records a payment, or updates it (a failed invoice that was paid later). Refunds are kept as they were. */
+export async function savePayment(userId: string, p: Omit<typeof t.payments.$inferInsert, "userId" | "updatedAt" | "refunded">) {
+  const { kind, amount, currency, livemode, periodStart, periodEnd } = p;
+  await getDb()
+    .insert(t.payments)
+    .values({ ...p, userId })
+    .onConflictDoUpdate({
+      target: t.payments.id,
+      set: { kind, amount, currency, livemode, periodStart, periodEnd, paymentIntent: sql`coalesce(excluded.payment_intent, ${t.payments.paymentIntent})`, status: sql`case when ${t.payments.refunded} > 0 then ${t.payments.status} else excluded.status end`, updatedAt: now() },
+    });
+}
+
+/** The payment made with a Stripe PaymentIntent (refunds name only that). Not user-scoped: the intent id is the key. */
+export async function paymentByIntent(paymentIntent: string): Promise<PaymentRow | null> {
+  const [row] = await getDb().select().from(t.payments).where(eq(t.payments.paymentIntent, paymentIntent));
+  return row ?? null;
+}
+
+export async function setPaymentRefund(userId: string, id: string, refunded: number) {
+  await getDb()
+    .update(t.payments)
+    .set({ refunded, status: sql`case when ${refunded}::int >= ${t.payments.amount} then 'refunded' when ${refunded}::int > 0 then 'partly-refunded' else ${t.payments.status} end`, updatedAt: now() })
+    .where(and(eq(t.payments.userId, userId), eq(t.payments.id, id)));
+}
+
+export async function getPayment(userId: string, id: string): Promise<PaymentRow | null> {
+  const [row] = await getDb().select().from(t.payments).where(and(eq(t.payments.userId, userId), eq(t.payments.id, id)));
+  return row ?? null;
+}
+
+export async function listPayments(userId: string, limit = 20): Promise<PaymentRow[]> {
+  return getDb().select().from(t.payments).where(eq(t.payments.userId, userId)).orderBy(desc(t.payments.at)).limit(limit);
 }
 
 /** Plan minutes used since `start` (not counting the part paid from top-ups), and the top-up minutes left. */
@@ -1148,3 +1305,102 @@ export async function signUpsFromNetwork(ipPrefix: string, since: Date): Promise
   return Number(row.n);
 }
 
+
+// --- Daily reminder ---------------------------------------------------------------------------------
+
+export type ReminderChannel = "push" | "email";
+export interface ReminderRow {
+  enabled: boolean;
+  minuteOfDay: number;
+  channel: ReminderChannel;
+  token: string;
+  lastSentDay: string | null;
+  lastNoteDay: string | null;
+  sent: number;
+}
+
+const reminderCols = {
+  enabled: t.reminders.enabled,
+  minuteOfDay: t.reminders.minuteOfDay,
+  channel: t.reminders.channel,
+  token: t.reminders.token,
+  lastSentDay: t.reminders.lastSentDay,
+  lastNoteDay: t.reminders.lastNoteDay,
+  sent: t.reminders.sent,
+};
+
+export async function getReminder(userId: string): Promise<ReminderRow | null> {
+  const [row] = await getDb().select(reminderCols).from(t.reminders).where(eq(t.reminders.userId, userId));
+  return row ? { ...row, channel: row.channel as ReminderChannel } : null;
+}
+
+/** Turns the reminder on or off, or changes its time or way. The unsubscribe token is made once and kept. */
+export async function saveReminder(userId: string, r: { enabled: boolean; minuteOfDay: number; channel: ReminderChannel }, newToken: () => string) {
+  await getDb()
+    .insert(t.reminders)
+    .values({ userId, ...r, token: newToken(), updatedAt: now() })
+    .onConflictDoUpdate({ target: t.reminders.userId, set: { ...r, updatedAt: now() } });
+}
+
+/** The reminder's owner, from the secret in an email's unsubscribe link (no sign-in needed to turn it off). */
+export async function reminderUserByToken(token: string): Promise<string | null> {
+  if (!token || token.length > 100) return null;
+  const [row] = await getDb().select({ userId: t.reminders.userId }).from(t.reminders).where(eq(t.reminders.token, token));
+  return row?.userId ?? null;
+}
+
+/** Everyone with the reminder on, with their time zone and email: the worker picks who is due. Not one user's data. */
+export async function remindersOn(): Promise<{ userId: string; minuteOfDay: number; channel: ReminderChannel; lastSentDay: string | null; timeZone: string | null }[]> {
+  const rows = await getDb()
+    .select({ userId: t.reminders.userId, minuteOfDay: t.reminders.minuteOfDay, channel: t.reminders.channel, lastSentDay: t.reminders.lastSentDay, timeZone: t.appState.value })
+    .from(t.reminders)
+    .leftJoin(t.appState, and(eq(t.appState.userId, t.reminders.userId), eq(t.appState.key, "time_zone")))
+    .where(eq(t.reminders.enabled, true));
+  return rows.map((r) => ({ ...r, channel: r.channel as ReminderChannel }));
+}
+
+/**
+ * Claims today's reminder (or goal note) for the learner: true only for the first caller on that day, so two runs
+ * that overlap can never send two. Claimed before sending: a send that fails is not retried that day.
+ */
+export async function claimReminderDay(userId: string, day: string, kind: "reminder" | "note"): Promise<boolean> {
+  const col = kind === "reminder" ? t.reminders.lastSentDay : t.reminders.lastNoteDay;
+  const set = kind === "reminder" ? { lastSentDay: day, sent: sql`${t.reminders.sent} + 1` } : { lastNoteDay: day };
+  const rows = await getDb()
+    .update(t.reminders)
+    .set(set)
+    .where(and(eq(t.reminders.userId, userId), eq(t.reminders.enabled, true), sql`${col} IS DISTINCT FROM ${day}`))
+    .returning({ userId: t.reminders.userId });
+  return rows.length > 0;
+}
+
+/** The learner's email when they have a real account (guests have a made-up address and get no email). */
+export async function emailOf(userId: string): Promise<string | null> {
+  const [row] = await getDb().select({ email: t.user.email, guest: t.user.isAnonymous }).from(t.user).where(eq(t.user.id, userId));
+  return row && !row.guest ? row.email : null;
+}
+
+export interface PushSubscriptionRow {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+/** Saves this browser for notifications. A browser that was another user's moves to this one. */
+export async function savePushSubscription(userId: string, s: PushSubscriptionRow) {
+  await getDb()
+    .insert(t.pushSubscriptions)
+    .values({ userId, ...s, createdAt: now() })
+    .onConflictDoUpdate({ target: t.pushSubscriptions.endpoint, set: { userId, p256dh: s.p256dh, auth: s.auth } });
+}
+
+export async function listPushSubscriptions(userId: string): Promise<PushSubscriptionRow[]> {
+  return getDb()
+    .select({ endpoint: t.pushSubscriptions.endpoint, p256dh: t.pushSubscriptions.p256dh, auth: t.pushSubscriptions.auth })
+    .from(t.pushSubscriptions)
+    .where(eq(t.pushSubscriptions.userId, userId));
+}
+
+export async function deletePushSubscription(userId: string, endpoint: string) {
+  await getDb().delete(t.pushSubscriptions).where(and(eq(t.pushSubscriptions.userId, userId), eq(t.pushSubscriptions.endpoint, endpoint)));
+}

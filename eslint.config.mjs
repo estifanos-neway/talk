@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-test/**",
+    ".next-e2e/**",
     "out/**",
     "build/**",
     // The bundled worker (scripts/build-worker.mjs).

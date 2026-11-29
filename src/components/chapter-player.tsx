@@ -14,6 +14,9 @@ import type {
 import type { ChapterPlayerView, FinishView, SavedStep } from "@/lib/curriculum/service";
 import { STEP_LABEL } from "@/lib/curriculum/minutes";
 import { setPageTitle } from "@/lib/nav-history";
+import { playReward } from "@/lib/rewards/sound";
+import { GoalRing } from "./goal-ring";
+import { InviteSheet } from "./guest-cards";
 import { MicButton } from "./mic-button";
 import { ScoredSentence } from "./scored-sentence";
 
@@ -764,11 +767,12 @@ function Speak({
         tries.current++;
         setResult(r);
         onPills(r.pills, r.measure);
-        if (r.ok) navigator.vibrate?.([20, 40, 20]);
+        // The small reward: one marimba note and a light tap, over in half a second.
+        if (r.ok) playReward("try");
         // After any try: try again, or keep this score and move on.
-        // Passed: the arrow goes on. Below the bar: tap the mic again, or keep this score (the arrow stays off).
+        // Passed: the arrow goes on, and the praise (which names what was good) sits under the olive tick.
         onFoot({
-          text: r.ok ? r.say : "",
+          text: r.ok ? (r.pills.find((p) => p.good && p.text !== "Clear")?.text ?? "") : "",
           tone: r.ok ? "ok" : "muted",
           ready: r.ok,
           keep: !r.ok,
@@ -851,7 +855,7 @@ function Speak({
                   className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive [animation-delay:150ms]"
                   aria-hidden
                 />
-                <span className="token-pop grid h-24 w-24 place-items-center rounded-full bg-ink text-white shadow-[0_0_0_10px_var(--tint)]">
+                <span className="token-pop grid h-24 w-24 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_10px_var(--olive-soft)]">
                   <svg
                     width="40"
                     height="40"
@@ -863,8 +867,8 @@ function Speak({
                   </svg>
                 </span>
               </div>
-              <span className="serif mt-1 text-[30px] italic">
-                {CHEERS[Math.round(result.seconds) % CHEERS.length]}
+              <span className="serif mt-1 max-w-[18ch] text-center text-[30px] leading-tight italic text-olive">
+                {result.say || CHEERS[Math.round(result.seconds) % CHEERS.length]}
               </span>
               <button
                 onClick={rec.start}
@@ -975,10 +979,18 @@ const CHEERS = ["Nailed it.", "Lovely.", "That's it.", "Spot on."];
 
 /**
  * The ending: what got better, the totals that only go up, and the next stop ready to start. Right after a win is
- * where people leave, so the next stop is already open.
+ * where people leave, so the next stop is already open. A finished lesson opens with the medium reward (a burst around
+ * the stop's picture and two rising notes); the first lesson that meets the daily goal closes the goal ring instead
+ * and offers a real stopping point, "Done for today".
  */
 function Done({ title, finish, moment }: { title: string; finish: Finish; moment: boolean }) {
-  const heading = finish.finished ? "Finished." : finish.kept ? "On to the next." : "Nearly there.";
+  const goal = finish.goal?.justMet ? finish.goal : null;
+  useEffect(() => {
+    if (goal) playReward("goal");
+    else if (finish.finished) playReward("lesson");
+  }, [goal, finish.finished]);
+
+  const heading = goal ? "Today's goal, done." : finish.finished ? `${title}, done.` : finish.kept ? "On to the next." : "Nearly there.";
   const note = finish.finished
     ? finish.reviewAfterMinutes
       ? `It comes back for a short review after ${finish.reviewAfterMinutes} more minutes of speech.`
@@ -990,16 +1002,48 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
       : `Come back to “${title}” for the last check when you're ready.`;
   return (
     <div className="step-in flex flex-1 flex-col">
-      <h1 className="serif text-[clamp(38px,10vw,48px)] italic lg:text-[64px]">{heading}</h1>
-      {finish.improved ? (
-        <div className="mt-1">
+      {/* A guest's win: after the reward has played, the invite to keep it (closable). */}
+      {finish.invite && <InviteSheet kind={finish.invite} delayMs={1800} />}
+      {goal ? (
+        <div className="flex flex-col items-start gap-1">
+          <GoalRing minutes={goal.today} goal={goal.goal} size={88} animate />
+          <h1 className="serif mt-2 text-[clamp(36px,10vw,46px)] italic lg:text-[60px]">{heading}</h1>
+          <p className="text-[15px] text-muted">
+            {goal.goal} minutes of practice. That&apos;s {goal.daysThisWeek} day{goal.daysThisWeek === 1 ? "" : "s"} this week.
+          </p>
+          {/* One small tally instead of the full totals, so the stopping point fits on one screen. */}
+          <div className="mt-5 grid w-full grid-cols-2 gap-4 border-t border-line pt-4">
+            {finish.improved && (
+              <div>
+                <span className="serif block text-[30px] leading-none">{finish.improved.after}</span>
+                <span className="mt-1.5 block text-[13px] text-muted">{finish.improved.label.toLowerCase()}, from {finish.improved.before}</span>
+              </div>
+            )}
+            {finish.spokenMinutes !== undefined && (
+              <div>
+                <span className="serif block text-[30px] leading-none">{finish.spokenMinutes} min</span>
+                <span className="mt-1.5 block text-[13px] text-muted">spoken in total</span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : finish.finished ? (
+        <div className="flex items-center gap-2 lg:flex-col lg:items-start">
+          <Burst />
+          <h1 className="serif min-w-0 text-[clamp(26px,7.5vw,36px)] leading-[1.05] italic lg:text-[56px]">{heading}</h1>
+        </div>
+      ) : (
+        <h1 className="serif text-[clamp(38px,10vw,48px)] italic lg:text-[64px]">{heading}</h1>
+      )}
+      {goal ? null : finish.improved ? (
+        <div className="mt-3">
           <p className="text-[15px] text-muted">{finish.improved.label}</p>
           <div className="mt-1 grid grid-cols-[auto_auto_auto] items-center justify-start gap-x-5">
-            <span className="serif text-[clamp(44px,12vw,60px)] leading-none text-muted">{finish.improved.before}</span>
+            <span className="serif text-[clamp(32px,8.5vw,56px)] leading-none text-muted">{finish.improved.before}</span>
             <svg width="22" height="12" viewBox="0 0 22 12" className="fill-none stroke-muted stroke-[1.5]" aria-label="to">
               <path d="M1 6h19m-5-5 5 5-5 5" />
             </svg>
-            <span className="serif text-[clamp(44px,12vw,60px)] leading-none">{finish.improved.after}</span>
+            <span className="serif text-[clamp(32px,8.5vw,56px)] leading-none">{finish.improved.after}</span>
             <span className="mt-1.5 text-[13px] text-muted">first try</span>
             <span />
             <span className="mt-1.5 text-[13px] text-muted">just now</span>
@@ -1018,8 +1062,8 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
           </div>
         )
       )}
-      {finish.spokenMinutes !== undefined && (
-        <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4">
+      {!goal && finish.spokenMinutes !== undefined && (
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-3">
           <div>
             <span className="serif block text-[30px] leading-none">{finish.spokenMinutes} min</span>
             <span className="mt-1.5 block text-[13px] text-muted">
@@ -1032,13 +1076,14 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
           </div>
         </div>
       )}
-      <p className="mt-4 max-w-[38ch] text-[14px] text-muted">{note}</p>
+      {!goal && <p className="mt-3 max-w-[44ch] text-[13px] text-muted">{note}</p>}
 
-      <div className="mt-auto flex flex-col gap-3 pt-8 lg:max-w-[460px]">
+      {/* Everything to the next step fits one short phone screen (390 x 664), "Back to your path" included. */}
+      <div className="mt-auto flex flex-col gap-2 pt-4 lg:max-w-[460px] lg:gap-3 lg:pt-8">
         {finish.next ? (
           <>
-            <span className="text-[13px] text-muted">Next on your path</span>
-            <Link href={finish.next.href} className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-3 hover:border-rule">
+            <span className="text-[13px] text-muted">{goal ? "Want more? Next on your path" : "Next on your path"}</span>
+            <Link href={finish.next.href} className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-2.5 hover:border-rule">
               <span className="h-11 w-11 flex-none rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:220%_auto] bg-[50%_72%]" aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate text-[17px]">{finish.next.title}</span>
@@ -1048,17 +1093,42 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
             <Link href={finish.next.href} className="mt-1 flex min-h-[52px] items-center justify-center rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
               Continue
             </Link>
-            <Link href="/path" className="self-center py-1 text-[15px] underline underline-offset-[5px]">
-              Back to your path
+            <Link href={goal ? "/" : "/path"} className="self-center py-1 text-[15px] underline underline-offset-[5px]">
+              {goal ? "Done for today" : "Back to your path"}
             </Link>
           </>
         ) : (
-          <Link href="/path" className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
-            Back to your path
+          <Link href={goal ? "/" : "/path"} className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
+            {goal ? "Done for today" : "Back to your path"}
           </Link>
         )}
       </div>
     </div>
+  );
+}
+
+/** The medium reward: short olive rays burst out around the stop's picture (the painting), then settle. */
+function Burst() {
+  const rays = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    const r1 = i % 2 ? 31 : 29;
+    const r2 = i % 2 ? 40 : 46;
+    return { x1: 50 + Math.cos(a) * r1, y1: 50 + Math.sin(a) * r1, x2: 50 + Math.cos(a) * r2, y2: 50 + Math.sin(a) * r2 };
+  });
+  return (
+    <svg viewBox="0 0 100 100" className="-ml-3 h-[80px] w-[80px] flex-none lg:h-[120px] lg:w-[120px]" aria-hidden>
+      <g className="burst-rays" stroke="var(--olive)" strokeWidth="3" strokeLinecap="round">
+        {rays.map((r, i) => (
+          <line key={i} x1={r.x1.toFixed(1)} y1={r.y1.toFixed(1)} x2={r.x2.toFixed(1)} y2={r.y2.toFixed(1)} />
+        ))}
+      </g>
+      <defs>
+        <pattern id="burst-art" width="1" height="1" patternContentUnits="objectBoundingBox">
+          <image href="/art/sky-and-fields.png" width="2.2" height="1" x="-0.7" preserveAspectRatio="xMidYMid slice" />
+        </pattern>
+      </defs>
+      <circle className="token-pop" cx="50" cy="50" r="22" fill="url(#burst-art)" />
+    </svg>
   );
 }
 

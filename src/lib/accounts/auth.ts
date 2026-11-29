@@ -1,13 +1,15 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { captcha } from "better-auth/plugins/captcha";
 import { getDb } from "../db/client";
 import * as schema from "../db/schema";
-import { findUserIdByEmail, logSignIn, moveUserData } from "../db";
+import { deleteGuestUser, findUserIdByEmail, logSignIn, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
+import { meterFrom } from "../limits/meter";
+import { rateLimit } from "../limits/rate";
 import { RETENTION } from "../legal/retention";
 import { moveUserAudio } from "../storage";
 import { BUILT_IN_USER_ID } from "../user";
@@ -22,7 +24,8 @@ import { checkSignUp } from "./signup-guard";
  * - Google, when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set (the button hides otherwise).
  * - Guests: Better Auth's anonymous plugin. A visitor can be a user without an account; when they sign up or sign in,
  *   all their data moves into the account (moveUserData) and the empty guest is removed. Nothing removes a guest on
- *   a timer. The start-without-an-account flow itself is built on top of this later (TAL-38).
+ *   a timer. "I'm new here" (/welcome) makes one, at most a few per network a day. A guest who signs up by email has
+ *   their data follow them when the link is opened, in this browser or another (claimGuestData).
  * - The built-in user: until accounts, everything belonged to "owner". When the address in TALK_OWNER_EMAIL is
  *   checked (email link or Google), that data moves into the owner's real account, once.
  * - Turnstile bot check on sign-up, sign-in and reset requests when TURNSTILE_SECRET_KEY is set.
@@ -76,7 +79,7 @@ function build() {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
-      expiresIn: 60 * 60 * 24,
+      expiresIn: VERIFY_EMAIL_SEC,
       sendVerificationEmail: async ({ user, url }) => {
         // Land on the check-email page, which says what happened (or that the link expired) and sends them on.
         const link = new URL(url);
@@ -92,6 +95,7 @@ function build() {
       },
       afterEmailVerification: async (user) => {
         await claimBuiltInData(user);
+        await claimGuestData(user);
       },
     },
     socialProviders: google ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, prompt: "select_account" } } : {},
@@ -123,12 +127,26 @@ function build() {
     },
     hooks: {
       // Throwaway email domains and too many sign-ups from one network are refused (see signup-guard.ts).
+      // A new guest: at most a few per network a day (their minutes are capped per network as well).
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/sign-in/anonymous") {
+          const network = meterFrom(ctx.request?.headers ?? ctx.headers ?? new Headers()).network;
+          if (network && !(await rateLimit("guest", `net:${network}`)).ok) {
+            throw new APIError("TOO_MANY_REQUESTS", { message: GUEST_REFUSED, code: "TOO_MANY_GUESTS" });
+          }
+          return;
+        }
         if (ctx.path !== "/sign-up/email") return;
         const email = (ctx.body as { email?: unknown } | undefined)?.email;
         if (typeof email !== "string") return;
         const refusal = await checkSignUp(email, ctx.request?.headers ?? ctx.headers);
         if (refusal) throw new APIError("BAD_REQUEST", { message: refusal.message, code: refusal.code });
+        // A guest making an account: remember who they were, so their data follows them even if the email link is
+        // opened in another browser (claimGuestData). Lapses with the link.
+        const current = await getSessionFromCtx(ctx, { disableRefresh: true }).catch(() => null);
+        if ((current?.user as { isAnonymous?: boolean } | undefined)?.isAnonymous) {
+          await saveGuestClaim(email, current!.user.id, new Date(Date.now() + VERIFY_EMAIL_SEC * 1000));
+        }
       }),
       after: createAuthMiddleware(async (ctx) => recordAttempt(ctx)),
     },
@@ -139,12 +157,17 @@ function build() {
         },
       }),
       ...(turnstile
-        ? [captcha({ provider: "cloudflare-turnstile", secretKey: turnstile.secret, endpoints: ["/sign-up/email", "/sign-in/email", "/request-password-reset"] })]
+        ? [captcha({ provider: "cloudflare-turnstile", secretKey: turnstile.secret, endpoints: ["/sign-up/email", "/sign-in/email", "/request-password-reset", "/sign-in/anonymous"] })]
         : []),
       nextCookies(), // last: lets server actions set the session cookie
     ],
   });
 }
+
+/** How long an email link works: a day. */
+const VERIFY_EMAIL_SEC = 60 * 60 * 24;
+
+export const GUEST_REFUSED = "Many people have started Talk from this network today. Make a free account to start, or try again tomorrow.";
 
 type Auth = ReturnType<typeof build>;
 const g = globalThis as unknown as { talkAuth?: Auth };
@@ -162,6 +185,14 @@ export function resetAuth() {
 export async function moveEverything(fromUserId: string, toUserId: string) {
   await moveUserData(fromUserId, toUserId);
   await moveUserAudio(fromUserId, toUserId);
+}
+
+/** The email link was opened: if a guest asked for this account, their data moves in and the empty guest goes. */
+async function claimGuestData(user: { id: string; email: string }) {
+  const guest = await takeGuestClaim(user.email);
+  if (!guest || guest === user.id) return;
+  await moveEverything(guest, user.id);
+  await deleteGuestUser(guest);
 }
 
 async function claimBuiltInData(user: { id: string; email: string; emailVerified?: boolean }) {

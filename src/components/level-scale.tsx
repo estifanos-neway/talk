@@ -10,7 +10,7 @@ const BAND_LABEL_AT: Partial<Record<LevelCode, string>> = { C2: "Advanced", B2: 
  * The whole six-level speaking range with the user's level marked. Tap a level to see what it means at work,
  * shown right beside it so the scale never grows.
  */
-export function LevelScale({ current }: { current: LevelCode | null }) {
+export function LevelScale({ current, note = "You are here" }: { current: LevelCode | null; /** Beside your level, e.g. "First estimate" while Talk has heard little. */ note?: string }) {
   const [selected, setSelected] = useState<LevelCode | null>(null);
 
   return (
@@ -42,7 +42,7 @@ export function LevelScale({ current }: { current: LevelCode | null }) {
                   {l.code}
                 </span>
                 {(isSelected || (isCurrent && !selected)) && (
-                  <span className={`text-[12px] leading-tight lg:text-[13px] ${isCurrent ? "text-olive" : "text-muted"}`}>{isCurrent && !isSelected ? "You are here" : l.canDo}</span>
+                  <span className={`text-[12px] leading-tight lg:text-[13px] ${isCurrent ? "text-olive" : "text-muted"}`}>{isCurrent && !isSelected ? note : l.canDo}</span>
                 )}
               </span>
             </button>

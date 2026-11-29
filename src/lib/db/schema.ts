@@ -370,7 +370,48 @@ export const billingPlan = pgTable("billing_plan", {
   periodStart: at("period_start"),
   periodEnd: at("period_end"),
   updatedAt: at("updated_at").notNull().defaultNow(),
+  /** Stripe's subscription behind Pro (TAL-17), its status ("active", "past_due", "canceled"...) and whether it ends
+   * at the end of the paid period. Pro counts only from paid periods; these say why and what comes next. */
+  subscriptionId: text("subscription_id"),
+  status: text("status"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
 });
+
+/** The Stripe customer that holds a person's card and payments. One per account; guests never get one. */
+export const billingCustomers = pgTable("billing_customers", {
+  userId: userId().primaryKey(),
+  customerId: text("customer_id").notNull().unique(),
+  livemode: boolean("livemode").notNull().default(false),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Money in: one row per Pro invoice (id = Stripe invoice id) or top-up (id = Checkout session id), written by the
+ * Stripe webhook. Amounts in the currency's smallest unit (cents). Removed with the account; Stripe keeps its own
+ * records. The admin dashboard reads it for revenue.
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    /** "pro" or "top-up". */
+    kind: text("kind").notNull(),
+    /** "paid", "failed", "refunded" or "partly-refunded". */
+    status: text("status").notNull(),
+    amount: integer("amount").notNull(),
+    refunded: integer("refunded").notNull().default(0),
+    currency: text("currency").notNull(),
+    paymentIntent: text("payment_intent"),
+    livemode: boolean("livemode").notNull().default(false),
+    /** For Pro: the paid period. */
+    periodStart: at("period_start"),
+    periodEnd: at("period_end"),
+    at: at("at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("payments_user").on(t.userId), uniqueIndex("payments_intent").on(t.paymentIntent), index("payments_at").on(t.at)],
+);
 
 /** Extra minutes bought as a top-up (or given by hand). They don't expire; they are used after the plan's minutes. */
 export const minuteCredits = pgTable(
@@ -501,4 +542,57 @@ export const consents = pgTable(
     agreedAt: at("agreed_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.kind, t.policyVersion] })],
+);
+
+/**
+ * Minutes of practice towards the daily goal (see src/lib/goal/daily.ts): one row per lesson step finished, with the
+ * minutes that step is worth on the path. Recorded talks count straight from `sessions`, so they have no rows here.
+ * `ref` names what earned it (`step:<chapter>:<index>:<day>`), so a step saved twice on one day counts once.
+ */
+export const practiceLog = pgTable(
+  "practice_log",
+  {
+    userId: userId(),
+    ref: text("ref").notNull(),
+    at: at("at").notNull(),
+    minutes: real("minutes").notNull(),
+    kind: text("kind").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.ref] }), index("practice_log_user_at").on(t.userId, t.at)],
+);
+
+/**
+ * The daily reminder (src/lib/reminders/): whether it's on, the learner's local time for it, and how it arrives.
+ * At most one a day: `last_sent_day` is claimed before sending. `last_note_day` does the same for the short "goal
+ * done" note. `token` is the secret in the email's unsubscribe link, so turning it off works without signing in.
+ */
+export const reminders = pgTable("reminders", {
+  userId: userId().primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  /** Minutes after the learner's local midnight (time zone in app_state `time_zone`). */
+  minuteOfDay: integer("minute_of_day").notNull(),
+  /** "push" (a notification on the devices in push_subscriptions) or "email". */
+  channel: text("channel").notNull(),
+  token: text("token").notNull().unique(),
+  lastSentDay: text("last_sent_day"),
+  lastNoteDay: text("last_note_day"),
+  /** Reminders sent so far, so the wording changes from one day to the next. */
+  sent: integer("sent").notNull().default(0),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * Browsers that may show the reminder as a notification (Web Push). One row per browser; a browser that signs in to
+ * another account moves to it. Rows the push service reports as gone (404/410) are deleted when a send finds out.
+ */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    endpoint: text("endpoint").primaryKey(),
+    userId: userId(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_user").on(t.userId)],
 );

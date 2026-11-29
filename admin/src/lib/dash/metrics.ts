@@ -293,6 +293,8 @@ export function usageStats(accounts: AccountData[], range: DateRange, activeCoun
 
 export interface CostStats {
   total: number;
+  /** What people without an account (guests) cost in the period. Guests who sign up take their history with them. */
+  guests: { cost: number; people: number };
   trendByService: Record<string, number[]>;
   callsByService: Record<string, number[]>;
   byService: { key: string; cost: number; calls: number }[];
@@ -343,8 +345,10 @@ export function costStats(accounts: AccountData[], range: DateRange, now: Date, 
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const dayOfMonth = Number(today.slice(8, 10));
 
+  const guestCosts = accounts.filter((a) => a.role === "guest").map((a) => a.usage.filter((u) => inR(u.at)).reduce((n, u) => n + u.cost, 0));
   return {
     total,
+    guests: { cost: guestCosts.reduce((a, b) => a + b, 0), people: guestCosts.filter((c) => c > 0).length },
     trendByService,
     callsByService,
     byService: group(events.map((e) => ({ key: e.service, cost: e.cost }))),
@@ -683,4 +687,51 @@ export function timeline(a: AccountData, range: DateRange, limit = 150): Timelin
     .filter((i) => inR(i.at))
     .sort((x, y) => y.at.localeCompare(x.at))
     .slice(0, limit);
+}
+
+// --- Revenue (Stripe) ---------------------------------------------------------------------------------
+
+export interface RevenueStats {
+  /** "live" once a real payment exists; until then the numbers are Stripe test-mode payments. */
+  mode: "live" | "test" | "none";
+  /** Money in during the period, after refunds, in dollars. */
+  net: number;
+  refunds: number;
+  proPayments: number;
+  topUps: number;
+  failed: number;
+  /** Right now, whatever the filter says. */
+  proActive: number;
+  proCancelling: number;
+  proPastDue: number;
+  freeAccounts: number;
+  /** Monthly recurring revenue: Pro accounts that will renew, times the price. */
+  mrr: number;
+}
+
+/** Pro's price in dollars (the site's src/lib/billing/stripe.ts). */
+export const PRO_PRICE = 9.99;
+
+export function revenueStats(accounts: AccountData[], range: DateRange, now: Date): RevenueStats {
+  const all = accounts.flatMap((a) => a.payments ?? []);
+  const mode: RevenueStats["mode"] = all.some((p) => p.livemode) ? "live" : all.length ? "test" : "none";
+  const inR = within(range);
+  const mine = all.filter((p) => p.livemode === (mode === "live") && inR(p.at));
+  const paid = mine.filter((p) => p.status !== "failed");
+  const nowMs = now.getTime();
+  const pro = accounts.filter((a) => a.billing?.plan === "pro" && a.billing.proUntil && t(a.billing.proUntil) > nowMs);
+  const cancelling = pro.filter((a) => a.billing!.cancelAtPeriodEnd || a.billing!.status === "canceled");
+  return {
+    mode,
+    net: paid.reduce((n, p) => n + p.amount - p.refunded, 0) / 100,
+    refunds: paid.reduce((n, p) => n + p.refunded, 0) / 100,
+    proPayments: paid.filter((p) => p.kind === "pro").length,
+    topUps: paid.filter((p) => p.kind === "top-up").length,
+    failed: mine.filter((p) => p.status === "failed").length,
+    proActive: pro.length,
+    proCancelling: cancelling.length,
+    proPastDue: pro.filter((a) => a.billing!.status === "past_due").length,
+    freeAccounts: accounts.filter((a) => a.role === "member" && !pro.includes(a)).length,
+    mrr: Math.round((pro.length - cancelling.length) * PRO_PRICE * 100) / 100,
+  };
 }

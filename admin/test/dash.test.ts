@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAccounts, deletedAccounts, deviceName, emptyRaw, jobTimes, type AccountData, type JobRow } from "../src/lib/dash/data";
-import { analysisStats, costStats, distinctSignedIn, errorKind, healthStats, peopleStats, signInStats, personRow, personStatus, sortPeople, timeline, usageStats } from "../src/lib/dash/metrics";
+import { analysisStats, costStats, distinctSignedIn, errorKind, healthStats, peopleStats, signInStats, personRow, personStatus, revenueStats, sortPeople, timeline, usageStats } from "../src/lib/dash/metrics";
 import { bucketIndex, dayStart, localDay, parseRange, rangeQuery } from "../src/lib/dash/range";
 
 const TZ = "Africa/Addis_Ababa"; // UTC+3, no daylight saving
@@ -172,6 +172,8 @@ describe("usage, cost and health", () => {
     expect(c.byPerson[0]).toMatchObject({ id: "a" });
     expect(c.month.azureMinutes).toBe(10);
     expect(c.month.forecast).toBeCloseTo((0.25 / 25) * 30);
+    expect(c.guests).toEqual({ cost: 0, people: 0 });
+    expect(costStats([{ ...a, role: "guest" }], month, NOW, 10, 1).guests).toMatchObject({ people: 1 });
   });
 
   it("reports health", () => {
@@ -328,5 +330,27 @@ describe("grouping database rows per person", () => {
     expect(deviceName("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")).toBe("Chrome on macOS");
     expect(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")).toBe("Edge on Windows");
     expect(deviceName(null)).toBe("Unknown device");
+  });
+});
+
+describe("revenue", () => {
+  const range = parseRange({ range: "30d" }, new Date("2026-11-29T12:00:00Z"), "UTC");
+  const now = new Date("2026-11-29T12:00:00Z");
+  const pay = (at: string, kind: string, status = "paid", amount = kind === "pro" ? 999 : 500, refunded = 0, livemode = false) => ({ at, kind, status, amount, refunded, currency: "usd", livemode });
+
+  it("counts test payments until a live one exists, after refunds", () => {
+    const accounts = [
+      account("a", { billing: { plan: "pro", proUntil: "2026-12-20T00:00:00Z", status: "active", cancelAtPeriodEnd: false }, payments: [pay("2026-11-20T00:00:00Z", "pro"), pay("2026-11-21T00:00:00Z", "top-up", "refunded", 500, 500)] }),
+      account("b", { billing: { plan: "pro", proUntil: "2026-12-01T00:00:00Z", status: "past_due", cancelAtPeriodEnd: true }, payments: [pay("2026-11-01T00:00:00Z", "pro"), pay("2026-11-28T00:00:00Z", "pro", "failed")] }),
+      account("c", { billing: { plan: "pro", proUntil: "2026-11-01T00:00:00Z", status: "canceled", cancelAtPeriodEnd: false } }),
+      account("g", { role: "guest" }),
+    ];
+    const r = revenueStats(accounts, range, now);
+    expect(r).toMatchObject({ mode: "test", proPayments: 2, topUps: 1, failed: 1, proActive: 2, proCancelling: 1, proPastDue: 1, freeAccounts: 1, mrr: 9.99 });
+    expect(r.net).toBeCloseTo(19.98);
+    expect(r.refunds).toBe(5);
+    accounts[0].payments!.push(pay("2026-11-25T00:00:00Z", "top-up", "paid", 500, 0, true));
+    expect(revenueStats(accounts, range, now)).toMatchObject({ mode: "live", net: 5, proPayments: 0, topUps: 1 });
+    expect(revenueStats([], range, now).mode).toBe("none");
   });
 });

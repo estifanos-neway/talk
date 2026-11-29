@@ -29,6 +29,7 @@ import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
 import { soundWords } from "./sound-words";
 import { fineFrom, progressNeeds, skillProgress, skillSeries, type SkillProgress } from "./skill-progress";
 export type { MomentGroup } from "./moment-groups";
+import type { GoalStatus } from "../goal/daily";
 import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
 /**
@@ -594,6 +595,10 @@ export interface FinishView {
   reviewAfterMinutes: number | null;
   /** A quick fix with more slips to go: the player goes straight on to the next one. */
   continueTo: string | null;
+  /** The daily goal after this lesson; justMet the first time it's reached today (the ring closes). Added by the steps route. */
+  goal?: GoalStatus & { justMet: boolean };
+  /** For a guest after a win: the invite to create an account (src/lib/guest/invites.ts). Added by the steps route. */
+  invite?: "first-fix" | "first-stop" | "win" | null;
 }
 
 /** The next stop on the path to offer at the end of a lesson (not the one just done). */

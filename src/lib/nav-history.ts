@@ -56,6 +56,7 @@ export function pageName(path: string): string {
   if (p === "/accent" || p.startsWith("/accent/")) return "Your accent";
   if (p === "/issues") return "Holding you back";
   if (p === "/progress") return "Your progress";
+  if (p === "/goal") return "Daily goal";
   return "Back";
 }
 

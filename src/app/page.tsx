@@ -9,7 +9,13 @@ import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { waitingUploadIds } from "@/lib/pending-audio";
 import { buildProfile } from "@/lib/profile";
 import { getPathView, issuesSummary } from "@/lib/curriculum/service";
-import { currentUserId } from "@/lib/current-user";
+import { currentAccount, currentUserId } from "@/lib/current-user";
+import { redirect } from "next/navigation";
+import { Celebration } from "@/components/celebration";
+import { GoalRing } from "@/components/goal-ring";
+import { chosenGoal, getGoalStatus, takeGoalCelebration } from "@/lib/goal/service";
+import type { GoalStatus } from "@/lib/goal/daily";
+import { takeNewLevel } from "@/lib/rewards/service";
 
 export default function TodayPage() {
   return (
@@ -22,13 +28,25 @@ export default function TodayPage() {
 
 async function Today() {
   const userId = await currentUserId();
-  const [sessions, drills, statuses, waiting] = await Promise.all([listSessions(userId), listDrills(userId), getLessonStatuses(userId), waitingUploadIds(userId)]);
+  const [sessions, drills, statuses, waiting, goalChoice, account] = await Promise.all([
+    listSessions(userId),
+    listDrills(userId),
+    getLessonStatuses(userId),
+    waitingUploadIds(userId),
+    chosenGoal(userId),
+    currentAccount(),
+  ]);
+  // The daily goal picker shows once, right after creating an account. Guests keep the default until they sign up.
+  if (goalChoice === null && !account?.isGuest) redirect("/goal?next=/");
   const profile = buildProfile(sessions, drills, statuses);
   const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id)));
 
   if (profile.sessionCount === 0) return <Welcome pendingId={pending?.id} pendingNeedsYou={pending?.status === "needs_speaker"} />;
 
   const level = levelFor(profile.level);
+  const [goal, levelUp] = await Promise.all([getGoalStatus(userId), takeNewLevel(userId, profile.level)]);
+  // A new level is the big moment; otherwise the goal's, when a recorded talk met it (a lesson shows it on its ending).
+  const goalDone = !levelUp && (await takeGoalCelebration(userId, goal));
   // One way to learn: Continue always opens the next stop on the path itself (a chapter, or quick fixes).
   const [path, issues] = await Promise.all([getPathView(userId), issuesSummary(userId)]);
   const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
@@ -62,6 +80,7 @@ async function Today() {
 
   const actions = (
     <div className="flex flex-col">
+      <GoalLine goal={goal} />
       <FirstStep href={practise.href} action={current || path.quick ? "Continue" : "Talk about something"} detail={practise.detail} progress={practise.progress} />
       <RowLink href="/issues" icon={Icons.knot} title="What's holding you back" detail={issues} />
       {pending ? (
@@ -96,7 +115,28 @@ async function Today() {
         <Artwork className="h-full min-h-[216px] lg:h-auto lg:min-h-0" sizes="(min-width: 1024px) 360px, 76px" priority position="40% 50%" />
       </div>
       <div className="lg:hidden">{actions}</div>
+      {levelUp && <Celebration kind="level" from={levelUp.from} to={levelUp.to} />}
+      {goalDone && <Celebration kind="goal" goal={goal.goal} minutes={goal.today} daysThisWeek={goal.daysThisWeek} />}
     </div>
+  );
+}
+
+/**
+ * Progress towards today's goal, in minutes. A missed day uses a rest day: nothing breaks and nothing turns red,
+ * just a quiet note.
+ */
+function GoalLine({ goal }: { goal: GoalStatus }) {
+  const note = goal.met ? "done for today" : goal.yesterdayRest ? "today · yesterday was a rest day" : "today";
+  return (
+    <Link href="/goal?next=/" className="group mb-1 flex items-center gap-3 py-2.5" aria-label={`Daily goal: ${goal.today} of ${goal.goal} minutes ${note}. Change it`}>
+      <GoalRing minutes={goal.today} goal={goal.goal} />
+      <span className="text-[15px]">
+        <b className="font-semibold">
+          {goal.today} of {goal.goal} min
+        </b>{" "}
+        <span className="text-muted">{note}</span>
+      </span>
+    </Link>
   );
 }
 

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { onPageTitles, pageName, pageTitleFor, previousPage, recordVisit } from "@/lib/nav-history";
+import { setSoundsOn, soundsOn, subscribeSounds } from "@/lib/rewards/sound";
+import { saveTimeZone } from "@/app/goal/actions";
 
 /** Main destinations, in the order of the index. */
 const DESTINATIONS = [
@@ -13,6 +15,7 @@ const DESTINATIONS = [
   { href: "/progress", label: "Progress", note: "Minutes spoken and how you're doing" },
 ];
 const SECONDARY = [
+  { href: "/goal", label: "Daily goal" },
   { href: "/goals", label: "Goals" },
   { href: "/connect", label: "Connect" },
   { href: "/settings", label: "Settings" },
@@ -54,6 +57,18 @@ export function NavView({ pathname }: { pathname: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const section = sectionFor(pathname);
   const isHome = !pathname || pathname === "/";
+
+  // Once per tab: tell Talk the browser's time zone, so the daily goal's day ends at the learner's midnight.
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (!tz || sessionStorage.getItem("talk:tz") === tz) return;
+      sessionStorage.setItem("talk:tz", tz);
+      // Signed out (or failed): try again on the next page.
+      const retry = () => sessionStorage.removeItem("talk:tz");
+      saveTimeZone(tz).then((saved) => !saved && retry(), retry);
+    } catch {}
+  }, [pathname]);
 
   // Close the index whenever the page changes, and remember the visit for back links.
   useEffect(() => {
@@ -120,6 +135,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
                   {d.label}
                 </Link>
               ))}
+              <SoundsToggle />
               <Link href="/privacy" onClick={() => dialog.current?.close()} className="text-[15px] text-muted underline underline-offset-[5px]">
                 Privacy
               </Link>
@@ -195,6 +211,16 @@ function MenuButton({ label, onClick, expanded }: { label: string; onClick: () =
     >
       <span className="h-[1.5px] w-[26px] bg-ink" />
       <span className="h-[1.5px] w-4 bg-ink" />
+    </button>
+  );
+}
+
+/** Reward sounds on or off, for this device (an office laptop can stay quiet while the phone plays them). */
+function SoundsToggle() {
+  const on = useSyncExternalStore(subscribeSounds, soundsOn, () => true);
+  return (
+    <button onClick={() => setSoundsOn(!on)} aria-pressed={on} className="text-[15px] underline underline-offset-[5px]">
+      Sounds: {on ? "on" : "off"}
     </button>
   );
 }

@@ -593,11 +593,51 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
         AND NOT EXISTS (SELECT 1 FROM consents o WHERE o.user_id = ${toUserId} AND o.kind = f.kind AND o.policy_version = f.policy_version)`),
     );
     moved += count(
+      await tx.execute(sql`UPDATE practice_log f SET user_id = ${toUserId} WHERE f.user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM practice_log o WHERE o.user_id = ${toUserId} AND o.ref = f.ref)`),
+    );
+    moved += count(
       await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
         AND NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ${toUserId})`),
     );
     return moved;
   });
+}
+
+// --- Daily goal -------------------------------------------------------------------------------------
+
+/** Minutes of practice towards the daily goal, from lesson steps and from recorded talks (never meetings). */
+export interface PracticeEntry {
+  at: string;
+  minutes: number;
+  kind: "step" | "talk";
+}
+
+/** Credits minutes for something the user did. The same `ref` counts once. */
+export async function logPractice(userId: string, ref: string, minutes: number, kind: "step") {
+  await getDb().insert(t.practiceLog).values({ userId, ref, at: now(), minutes, kind }).onConflictDoNothing();
+}
+
+/**
+ * Everything that counts towards the daily goal since a moment: lesson steps from the log, and finished talks the
+ * user recorded (practice and dictation; meetings feed the path but don't fill the goal, or it would fill itself).
+ */
+export async function listPractice(userId: string, since: Date): Promise<PracticeEntry[]> {
+  const db = getDb();
+  const [steps, talks] = await Promise.all([
+    db
+      .select({ at: t.practiceLog.at, minutes: t.practiceLog.minutes })
+      .from(t.practiceLog)
+      .where(and(eq(t.practiceLog.userId, userId), gte(t.practiceLog.at, since))),
+    db
+      .select({ at: t.sessions.createdAt, durationSec: t.sessions.durationSec })
+      .from(t.sessions)
+      .where(and(eq(t.sessions.userId, userId), gte(t.sessions.createdAt, since), eq(t.sessions.status, "done"), inArray(t.sessions.source, ["practice", "dictation"]))),
+  ]);
+  return [
+    ...steps.map((r) => ({ at: iso(r.at), minutes: r.minutes, kind: "step" as const })),
+    ...talks.map((r) => ({ at: iso(r.at), minutes: (r.durationSec ?? 0) / 60, kind: "talk" as const })),
+  ];
 }
 
 // --- Desktop app keys -------------------------------------------------------------------------------
@@ -748,6 +788,7 @@ export async function exportUserData(userId: string) {
     chapterExercises: strip(await db.select().from(t.chapterContent).where(own(t.chapterContent))),
     lessons: strip(await db.select().from(t.lessonProgress).where(own(t.lessonProgress))),
     momentsPractised: strip(await db.select().from(t.momentPractice).where(own(t.momentPractice))),
+    dailyGoalMinutes: strip(await db.select().from(t.practiceLog).where(own(t.practiceLog))),
     evidence: strip(await db.select().from(t.observations).where(own(t.observations))),
     path: strip(await db.select().from(t.plans).where(own(t.plans))),
     voiceFingerprint: voice[0] ?? null,

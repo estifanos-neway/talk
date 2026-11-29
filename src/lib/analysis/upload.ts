@@ -7,6 +7,7 @@ import { REQUIRED_SAMPLE_RATE } from "../speech/wav";
 import type { SessionSource } from "../types";
 import { LearnerError } from "../jobs/errors";
 import { analyseRecording } from "./pipeline";
+import type { Meter } from "../limits/meter";
 import { withUsage } from "../usage";
 
 interface PendingUpload {
@@ -23,18 +24,18 @@ interface PendingUpload {
  * otherwise park the audio in uploads/ and wait for the user to say which voice is theirs.
  * Runs in the worker; throws on failure (see analyseRecording).
  */
-export async function processUpload(input: { userId: string; sessionId: string; pcm: Buffer; durationSec: number; topic: string | null; source: SessionSource }) {
-  const { userId, sessionId, pcm, durationSec, topic, source } = input;
+export async function processUpload(input: { userId: string; sessionId: string; pcm: Buffer; durationSec: number; topic: string | null; source: SessionSource; meter?: Meter | null }) {
+  const { userId, sessionId, pcm, durationSec, topic, source, meter = null } = input;
   const segments = await withUsage({ userId, activity: "upload", sessionId }, () => diarize(pcm));
   const speakers = summariseSpeakers(segments).filter((s) => s.talkSeconds >= 3); // ignore stray one-word blips
   if (speakers.length <= 1) {
-    return analyseRecording({ userId, sessionId, source, topic, mic: { pcm, durationSec }, others: null });
+    return analyseRecording({ userId, sessionId, source, topic, mic: { pcm, durationSec }, others: null, meter });
   }
   const match = await matchSpeaker(userId, pcm, segments);
   if (match?.confident) {
     // The user's voice is clearly recognised: no need to ask.
     const { mine, others } = splitTracks(pcm, segments, match.speaker);
-    return analyseRecording({ userId, sessionId, source, topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
+    return analyseRecording({ userId, sessionId, source, topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec }, meter });
   }
   await savePendingAudio(userId, sessionId, pcm);
   await awaitSpeakerChoice(userId, sessionId, { topic, source, segments, speakers, match } satisfies PendingUpload);
@@ -49,11 +50,11 @@ export async function checkSpeakerChoice(userId: string, sessionId: string, spea
 }
 
 /** Analyses an upload with the voice the user picked (in the worker). The waiting audio is deleted once the job ends. */
-export async function analyseSpeakerChoice(userId: string, sessionId: string, speaker: string) {
+export async function analyseSpeakerChoice(userId: string, sessionId: string, speaker: string, meter: Meter | null = null) {
   const pending = await getPending<PendingUpload>(userId, sessionId);
   const pcm = pending ? await loadPendingAudio(userId, sessionId) : null;
   if (!pending || !pcm) throw new LearnerError("This recording's audio is no longer available. Please upload it again.");
   const { mine, others } = splitTracks(pcm, pending.segments, speaker);
   const durationSec = pcm.length / (REQUIRED_SAMPLE_RATE * 2);
-  await analyseRecording({ userId, sessionId, source: pending.source, topic: pending.topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
+  await analyseRecording({ userId, sessionId, source: pending.source, topic: pending.topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec }, meter });
 }

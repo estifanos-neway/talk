@@ -545,7 +545,7 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
   return getDb().transaction(async (tx) => {
     let moved = 0;
     const count = (r: { count: number } | unknown[]) => (Array.isArray(r) ? r.length : r.count);
-    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice]) {
+    for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits]) {
       moved += count(await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId)));
     }
     // Same row on both sides: keep the account's.
@@ -797,3 +797,161 @@ export async function orphanedProcessingSessions(before: Date): Promise<{ userId
       ),
     );
 }
+
+// --- Plans and limits -------------------------------------------------------------------------------
+// See src/lib/limits/. Speaking minutes are stored in seconds.
+
+export interface LimitUser {
+  createdAt: Date;
+  isAnonymous: boolean;
+  email: string;
+}
+
+export async function getLimitUser(userId: string): Promise<LimitUser | null> {
+  const [row] = await getDb().select({ createdAt: t.user.createdAt, isAnonymous: t.user.isAnonymous, email: t.user.email }).from(t.user).where(eq(t.user.id, userId));
+  return row ?? null;
+}
+
+export type BillingPlanRow = typeof t.billingPlan.$inferSelect;
+
+export async function getBillingPlan(userId: string): Promise<BillingPlanRow | null> {
+  const [row] = await getDb().select().from(t.billingPlan).where(eq(t.billingPlan.userId, userId));
+  return row ?? null;
+}
+
+/** Sets the person's plan (Stripe's webhook calls this with the billing period). */
+export async function setBillingPlan(userId: string, p: { plan: "free" | "pro"; periodStart: Date | null; periodEnd: Date | null }) {
+  await getDb()
+    .insert(t.billingPlan)
+    .values({ userId, ...p, updatedAt: now() })
+    .onConflictDoUpdate({ target: t.billingPlan.userId, set: { ...p, updatedAt: now() } });
+}
+
+/** Adds bought or given minutes. Returns false when a credit with this ref was already added (a repeated webhook). */
+export async function addMinuteCredits(userId: string, c: { seconds: number; source: string; ref: string | null }): Promise<boolean> {
+  const rows = await getDb().insert(t.minuteCredits).values({ userId, ...c }).onConflictDoNothing().returning({ id: t.minuteCredits.id });
+  return rows.length > 0;
+}
+
+/** Plan minutes used since `start` (not counting the part paid from top-ups), and the top-up minutes left. */
+export async function speechTotals(userId: string, start: Date, exec: Exec = getDb()): Promise<{ usedSec: number; creditsSec: number }> {
+  const [used] = await exec
+    .select({ s: sql<number>`coalesce(sum(${t.speechUsage.seconds} - ${t.speechUsage.fromCredits}), 0)::float8` })
+    .from(t.speechUsage)
+    .where(and(eq(t.speechUsage.userId, userId), gte(t.speechUsage.at, start)));
+  const [bought] = await exec
+    .select({ s: sql<number>`coalesce(sum(${t.minuteCredits.seconds}), 0)::float8` })
+    .from(t.minuteCredits)
+    .where(eq(t.minuteCredits.userId, userId));
+  const [spent] = await exec
+    .select({ s: sql<number>`coalesce(sum(${t.speechUsage.fromCredits}), 0)::float8` })
+    .from(t.speechUsage)
+    .where(eq(t.speechUsage.userId, userId));
+  return { usedSec: Number(used.s), creditsSec: Math.max(0, Number(bought.s) - Number(spent.s)) };
+}
+
+/** Guest minutes used on one network since a time, by all guests together. */
+export async function guestNetworkSeconds(network: string, since: Date): Promise<number> {
+  const [row] = await getDb()
+    .select({ s: sql<number>`coalesce(sum(${t.speechUsage.seconds}), 0)::float8` })
+    .from(t.speechUsage)
+    .where(and(eq(t.speechUsage.guest, true), eq(t.speechUsage.network, network), gte(t.speechUsage.at, since)));
+  return Number(row.s);
+}
+
+/**
+ * Books speaking minutes once (a repeated call for the same recording, drill or try does nothing). Inside one
+ * transaction, locked per person: what the plan's minutes for the period don't cover comes from top-up minutes.
+ * Returns false when it was already booked.
+ */
+export async function insertSpeechUsage(
+  userId: string,
+  u: { kind: string; ref: string; seconds: number; guest: boolean; network: string | null; periodStart: Date; planSeconds: number },
+): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"speech:" + userId}))`);
+    const { usedSec, creditsSec } = await speechTotals(userId, u.periodStart, tx);
+    const planLeft = Number.isFinite(u.planSeconds) ? Math.max(0, u.planSeconds - usedSec) : Infinity;
+    const fromCredits = Math.min(creditsSec, Math.max(0, u.seconds - planLeft));
+    const rows = await tx
+      .insert(t.speechUsage)
+      .values({ userId, kind: u.kind, ref: u.ref, seconds: u.seconds, fromCredits, guest: u.guest, network: u.network })
+      .onConflictDoNothing()
+      .returning({ id: t.speechUsage.id });
+    return rows.length > 0;
+  });
+}
+
+/** What one person's paid calls cost since a time (from the usage log). */
+export async function spendSince(userId: string, since: Date): Promise<number> {
+  const [row] = await getDb()
+    .select({ c: sql<number>`coalesce(sum(${t.usageEvents.cost}), 0)::float8` })
+    .from(t.usageEvents)
+    .where(and(eq(t.usageEvents.userId, userId), gte(t.usageEvents.at, since)));
+  return Number(row.c);
+}
+
+/**
+ * Everyone's spending since a time, split by who it was for: free accounts, guests and the rest (Pro, the owner,
+ * calls made for nobody), plus per paid service for the providers' monthly limits.
+ */
+export async function spendBreakdown(since: Date, unlimitedEmail: string | null): Promise<{ free: number; guest: number; other: number; byService: Record<string, number> }> {
+  const rows = await getDb().execute<{ who: string; service: string; cost: number }>(sql`
+    select case
+             when u.id is null then 'other'
+             when u.is_anonymous then 'guest'
+             when ${unlimitedEmail}::text is not null and lower(u.email) = ${unlimitedEmail} then 'other'
+             when p.plan = 'pro' and p.period_end > now() then 'other'
+             else 'free'
+           end as who,
+           e.service,
+           coalesce(sum(e.cost), 0)::float8 as cost
+      from usage_events e
+      left join "user" u on u.id = e.user_id
+      left join billing_plan p on p.user_id = e.user_id
+     where e.at >= ${since.toISOString()}::timestamptz
+     group by 1, 2`);
+  const out = { free: 0, guest: 0, other: 0, byService: {} as Record<string, number> };
+  for (const r of rows as unknown as { who: "free" | "guest" | "other"; service: string; cost: number }[]) {
+    out[r.who] += Number(r.cost);
+    out.byService[r.service] = (out.byService[r.service] ?? 0) + Number(r.cost);
+  }
+  return out;
+}
+
+/** Notes a spending warning once per period and kind. Returns true the first time. */
+export async function recordLimitAlert(a: { period: string; kind: string; spent: number; cap: number }): Promise<boolean> {
+  const rows = await getDb().insert(t.limitAlerts).values(a).onConflictDoNothing().returning({ kind: t.limitAlerts.kind });
+  return rows.length > 0;
+}
+
+export async function listLimitAlerts(periods: string[]): Promise<{ period: string; kind: string; at: string; spent: number; cap: number }[]> {
+  if (!periods.length) return [];
+  const rows = await getDb().select().from(t.limitAlerts).where(inArray(t.limitAlerts.period, periods)).orderBy(asc(t.limitAlerts.at));
+  return rows.map((r) => ({ period: r.period, kind: r.kind, at: iso(r.at), spent: r.spent, cap: r.cap }));
+}
+
+/** Counts one request against a rate-limit window and returns the count so far (this one included). */
+export async function hitRateLimit(key: string, windowStart: Date): Promise<number> {
+  const [row] = await getDb()
+    .insert(t.rateLimits)
+    .values({ key, windowStart, count: 1 })
+    .onConflictDoUpdate({ target: [t.rateLimits.key, t.rateLimits.windowStart], set: { count: sql`${t.rateLimits.count} + 1` } })
+    .returning({ count: t.rateLimits.count });
+  return row.count;
+}
+
+/** Drops rate-limit windows that ended before a time. */
+export async function pruneRateLimits(before: Date) {
+  await getDb().delete(t.rateLimits).where(lt(t.rateLimits.windowStart, before));
+}
+
+/** Successful email sign-ups from addresses starting with `ipPrefix` (one network) since a time. */
+export async function signUpsFromNetwork(ipPrefix: string, since: Date): Promise<number> {
+  const [row] = await getDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(t.signInEvents)
+    .where(and(eq(t.signInEvents.method, "sign-up"), eq(t.signInEvents.outcome, "ok"), gte(t.signInEvents.at, since), sql`${t.signInEvents.ip} like ${ipPrefix.replace(/[\\%_]/g, "\\$&") + "%"}`));
+  return Number(row.n);
+}
+

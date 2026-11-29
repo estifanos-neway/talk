@@ -1,4 +1,7 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
+import { chargeSpeech, checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { cutToSpeech, slicePcm } from "@/lib/limits/clip";
+import { guardRate } from "@/lib/limits/rate";
 import { insertChapterAttempt } from "@/lib/db";
 import { chapterStep } from "@/lib/curriculum/service";
 import { NotHeard, scoreAttempt } from "@/lib/curriculum/scoring";
@@ -12,6 +15,16 @@ import { decodeAudio } from "@/lib/speech/decode";
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/attempt">) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const limited = await guardRate(request, "attempt", userId);
+  if (limited) return limited;
+  const meter = meterFrom(request.headers);
+  let leftSec: number;
+  try {
+    ({ leftSec } = await checkCanAnalyse(userId, meter));
+  } catch (err) {
+    if (isLimitError(err)) return limitResponse(err);
+    throw err;
+  }
   const { id } = await ctx.params;
   const form = await request.formData();
   const audio = form.get("audio");
@@ -30,21 +43,27 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   if (decoded.durationSec < 1) return Response.json({ error: "That was very short. Try again." }, { status: 422 });
   if (decoded.durationSec > 75) return Response.json({ error: "Keep it under a minute." }, { status: 400 });
 
+  // Only speech counts towards the learner's minutes; with fewer left than this take, its start is scored.
+  const fitted = cutToSpeech(decoded.pcm, leftSec);
+  const pcm = fitted.endMs === null ? decoded.pcm : slicePcm(decoded.pcm, fitted.endMs);
+  const seconds = fitted.endMs === null ? decoded.durationSec : fitted.endMs / 1000;
+
   try {
-    const { result, speech } = await scoreAttempt(userId, found.step, found.skill, found.rule, decoded.pcm, decoded.durationSec);
+    const { result, speech } = await scoreAttempt(userId, found.step, found.skill, found.rule, pcm, seconds);
     const stored = { ...result, words: undefined };
     const attemptId = await insertChapterAttempt(userId, {
       chapterId: id,
       stepIndex: index,
       skill: found.skill,
       ok: result.ok,
-      seconds: decoded.durationSec,
+      seconds,
       opportunities: result.evidence?.opportunities ?? null,
       errors: result.evidence?.errors ?? null,
       score: result.evidence?.score ?? null,
       result: stored,
       speech,
     });
+    await chargeSpeech(userId, { kind: "attempt", ref: attemptId, seconds: fitted.speechSec, meter });
     return Response.json({ ...result, attemptId });
   } catch (err) {
     if (err instanceof NotHeard) return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });

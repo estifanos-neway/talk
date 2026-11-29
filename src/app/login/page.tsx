@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata = { title: "Sign in: Talk" };
@@ -15,6 +16,17 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={<LoginForm />}>
         <LoginWithParams searchParams={searchParams} />
       </Suspense>
+      <p className="text-[15px] text-muted">
+        <Link href="/privacy" className="underline underline-offset-[5px]">
+          Privacy policy
+        </Link>
+        <span className="mx-2" aria-hidden>
+          /
+        </span>
+        <Link href="/terms" className="underline underline-offset-[5px]">
+          Terms of use
+        </Link>
+      </p>
     </div>
   );
 }

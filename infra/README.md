@@ -43,8 +43,10 @@ Never on the server: `docker compose config` without `--quiet` (it prints the en
 | postgres | 5442 | 5443 |
 | garage S3 / admin | 3900 / 3903 | 3910 / 3913 |
 
-The old app (systemd `talk`) stays on 3000 and the old dashboard (systemd `talk-admin`) on 3300 until the switch
-(TAL-18); then `admin.talk.estifanos.dev` moves to 3310 (`infra/caddy/admin.caddy`). `staging.talk.estifanos.dev` proxies to 3400 and
+`talk.estifanos.dev` proxies to web on 3010 (`infra/caddy/talk.caddy`) and `admin.talk.estifanos.dev` to 3310
+(`infra/caddy/admin.caddy`) since the switch (TAL-18); the old app (systemd `talk`, 3000) and old dashboard (`talk-admin`,
+3300) are stopped and disabled, their data left in `~/.talk`. The old data was copied in with
+`scripts/move-sqlite-to-postgres.mjs` and `scripts/move-audio-to-store.mjs`. `staging.talk.estifanos.dev` proxies to 3400 and
 shows "Staging is stopped" when it is down.
 
 ## Memory budget

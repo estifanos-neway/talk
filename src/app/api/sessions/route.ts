@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { enqueueRecording } from "@/lib/jobs/enqueue";
 import { QUEUE_DOWN } from "@/lib/jobs/errors";
 import { requestUserId, unauthorized } from "@/lib/auth";
+import { checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { guardRate } from "@/lib/limits/rate";
 import { createSession, failSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
@@ -23,6 +25,16 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorized();
   const noConsent = await recordingConsentRequired(request, userId);
   if (noConsent) return noConsent;
+  const limited = await guardRate(request, "recording", userId);
+  if (limited) return limited;
+  // Say so before reading the upload when no minutes are left (a recording longer than what's left is cut in the worker).
+  const meter = meterFrom(request.headers);
+  try {
+    await checkCanAnalyse(userId, meter);
+  } catch (err) {
+    if (isLimitError(err)) return limitResponse(err);
+    throw err;
+  }
   const form = await request.formData();
 
   const sourceRaw = form.get("source");
@@ -48,7 +60,7 @@ export async function POST(request: NextRequest) {
   const id = await createSession(userId, { source, topic, durationSec: mic.durationSec });
   // The audio waits in the store until the worker has analysed it (then it's deleted; 24 hours at most).
   try {
-    await enqueueRecording(userId, id, { source, topic, mic, others });
+    await enqueueRecording(userId, id, { source, topic, mic, others, meter });
   } catch (err) {
     console.error(`Couldn't queue recording ${id}:`, err);
     await failSession(userId, id, QUEUE_DOWN).catch(() => {});

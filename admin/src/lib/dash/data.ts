@@ -1,10 +1,6 @@
-import type { DatabaseSync } from "node:sqlite";
-
 /**
- * Raw rows for the admin dashboard, read from one account's talk.db (and accounts.db for who the accounts are).
- * Talk keeps each account in its own folder with its own database (see docs/multi-user.md on the multi-user
- * branch), so the dashboard reads every folder and adds them up. Missing tables or columns read as empty, so it works
- * on old and new databases alike. Nothing here writes.
+ * Raw rows for the admin dashboard, read from Talk's PostgreSQL database (see db.ts) and grouped per person here.
+ * Pure functions, so they're tested without a database. Nothing here writes.
  */
 
 export interface SessionRow {
@@ -42,12 +38,56 @@ export interface AttemptRow {
   score: number | null;
 }
 
+/** One analysis job from the background worker (analysis_jobs): when it was queued, started and finished. */
+export interface JobRow {
+  id: string;
+  kind: string;
+  queue: string;
+  sessionId: string | null;
+  status: string;
+  audioSec: number;
+  attempts: number;
+  /** The learner-facing reason it failed. */
+  error: string | null;
+  /** The technical error behind a failure or retry. */
+  detail: string | null;
+  queuedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+/** One sign-in attempt (sign_in_events). The account is null when no account matched. */
+export interface SignInRow {
+  at: string;
+  userId: string | null;
+  /** password, google, desktop, sign-up, reset. */
+  method: string;
+  /** ok, failed, blocked, unverified. */
+  outcome: string;
+  ip: string | null;
+}
+
+/** A browser or phone signed in to the account (auth_session). */
+export interface DeviceRow {
+  userAgent: string | null;
+  ip: string | null;
+  firstAt: string;
+  lastAt: string;
+  /** Still signed in (the session hasn't expired). */
+  active: boolean;
+}
+
+/** owner: Estifanos (the built-in user or TALK_OWNER_EMAIL); member: a signed-up account; guest: no account yet. */
+export type Role = "owner" | "member" | "guest";
+
 export interface AccountData {
   id: string;
+  /** The email, or "Guest abc123" for someone without an account. */
   email: string;
-  role: string;
-  /** When the account was made; null for the owner before accounts existed. */
+  role: Role;
+  /** When the account was made; null for the built-in owner from before accounts. */
   joinedAt: string | null;
+  emailVerified: boolean;
   sessions: SessionRow[];
   usage: UsageRow[];
   attempts: AttemptRow[];
@@ -55,37 +95,62 @@ export interface AccountData {
   steps: { at: string; chapterId: string; stepIndex: number }[];
   lessonsDone: { at: string }[];
   moments: { at: string }[];
+  /** Kept for old data; the desktop app now checks in through its key (desktopKeys.lastUsedAt). */
   desktopLastSeen: string | null;
   desktopKeys: { label: string; createdAt: string; lastUsedAt: string | null }[];
   goals: string[];
   path: { title: string; state: string; steps: number; done: number }[];
+  jobs: JobRow[];
+  signIns: SignInRow[];
+  devices: DeviceRow[];
+  /** Roughly how much room this person's rows take in the database. */
   dbBytes: number;
 }
 
-export interface AccountRef {
-  id: string;
-  email: string;
-  role: string;
-  joinedAt: string | null;
-  dataDir: string;
+/** The rows as the database gives them, one list per table, each tagged with its user id. */
+export interface RawRows {
+  users: { id: string; email: string; createdAt: string; isAnonymous: boolean; emailVerified: boolean }[];
+  sessions: (Omit<SessionRow, "score"> & { userId: string; skills: Record<string, number | null> | null })[];
+  usage: (UsageRow & { userId: string | null })[];
+  attempts: (AttemptRow & { userId: string })[];
+  drills: { userId: string; at: string; score: number }[];
+  steps: { userId: string; at: string; chapterId: string; stepIndex: number }[];
+  lessonsDone: { userId: string; at: string }[];
+  moments: { userId: string; at: string }[];
+  appState: { userId: string; key: string; value: string }[];
+  /** The newest plan of each user. */
+  plans: { userId: string; plan: unknown }[];
+  desktopKeys: { userId: string; label: string; createdAt: string; lastUsedAt: string | null }[];
+  jobs: (JobRow & { userId: string })[];
+  signIns: SignInRow[];
+  devices: (DeviceRow & { userId: string })[];
+  bytes: { userId: string; bytes: number }[];
 }
 
-export interface InviteRow {
-  createdAt: string;
-  usedAt: string | null;
-}
+export const emptyRaw = (): RawRows => ({
+  users: [],
+  sessions: [],
+  usage: [],
+  attempts: [],
+  drills: [],
+  steps: [],
+  lessonsDone: [],
+  moments: [],
+  appState: [],
+  plans: [],
+  desktopKeys: [],
+  jobs: [],
+  signIns: [],
+  devices: [],
+  bytes: [],
+});
 
-function tableExists(db: DatabaseSync, table: string): boolean {
-  return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table);
-}
+/** The id of the built-in user that holds the data from before accounts (src/lib/user.ts in the site). */
+export const BUILT_IN_USER_ID = "owner";
 
-function rows<T>(db: DatabaseSync, table: string, sql: string, ...params: (string | number)[]): T[] {
-  if (!tableExists(db, table)) return [];
-  return db.prepare(sql).all(...params) as T[];
-}
-
-function json<T>(s: string | null | undefined, fallback: T): T {
-  if (!s) return fallback;
+function json<T>(s: unknown, fallback: T): T {
+  if (s === null || s === undefined || s === "") return fallback;
+  if (typeof s !== "string") return s as T;
   try {
     return JSON.parse(s) as T;
   } catch {
@@ -93,127 +158,169 @@ function json<T>(s: string | null | undefined, fallback: T): T {
   }
 }
 
-function meanScore(skills: Record<string, number | null> | undefined): number | null {
+export function meanScore(skills: Record<string, number | null> | null | undefined): number | null {
   const v = Object.values(skills ?? {}).filter((x): x is number => typeof x === "number");
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
 }
 
-/** The accounts, from accounts.db when accounts are switched on; otherwise the one owner. */
-export function readAccounts(accounts: DatabaseSync | null, ownerDir: string): { accounts: AccountRef[]; invites: InviteRow[]; multiUser: boolean } {
-  if (!accounts || !tableExists(accounts, "users")) {
-    return { accounts: [{ id: "owner", email: "You (owner)", role: "owner", joinedAt: null, dataDir: ownerDir }], invites: [], multiUser: false };
+function byUser<T extends { userId: string | null }>(rows: T[]): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const r of rows) {
+    if (!r.userId) continue;
+    const list = m.get(r.userId);
+    if (list) list.push(r);
+    else m.set(r.userId, [r]);
   }
-  const users = accounts.prepare("SELECT id, email, role, data_dir, created_at FROM users ORDER BY created_at").all() as {
-    id: string;
-    email: string;
-    role: string;
-    data_dir: string;
-    created_at: string;
-  }[];
-  const invites = rows<{ created_at: string; used_at: string | null }>(accounts, "invites", "SELECT created_at, used_at FROM invites").map((r) => ({
-    createdAt: r.created_at,
-    usedAt: r.used_at,
-  }));
+  return m;
+}
+
+function strip<T extends { userId: unknown }>(rows: T[] | undefined): Omit<T, "userId">[] {
+  return (rows ?? []).map(({ userId: _drop, ...rest }) => {
+    void _drop;
+    return rest;
+  });
+}
+
+export function roleOf(u: { id: string; email: string; isAnonymous: boolean }, ownerEmail: string | null): Role {
+  if (u.id === BUILT_IN_USER_ID) return "owner";
+  if (ownerEmail && u.email.toLowerCase() === ownerEmail.toLowerCase()) return "owner";
+  return u.isAnonymous ? "guest" : "member";
+}
+
+export interface Built {
+  accounts: AccountData[];
+  /** Every sign-in attempt, including ones that matched no account. */
+  signIns: SignInRow[];
+  /** Paid calls of accounts that have since been deleted: they still count towards spending. */
+  unattributedUsage: UsageRow[];
+}
+
+/** Groups the raw rows into one record per person. */
+export function buildAccounts(raw: RawRows, opts: { ownerEmail?: string | null } = {}): Built {
+  const ownerEmail = opts.ownerEmail?.trim() || null;
+  const sessions = byUser(raw.sessions);
+  const usage = byUser(raw.usage);
+  const attempts = byUser(raw.attempts);
+  const drills = byUser(raw.drills);
+  const steps = byUser(raw.steps);
+  const lessons = byUser(raw.lessonsDone);
+  const moments = byUser(raw.moments);
+  const state = byUser(raw.appState);
+  const plans = new Map(raw.plans.map((p) => [p.userId, p.plan]));
+  const keys = byUser(raw.desktopKeys);
+  const jobs = byUser(raw.jobs);
+  const signIns = byUser(raw.signIns);
+  const devices = byUser(raw.devices);
+  const bytes = new Map(raw.bytes.map((b) => [b.userId, b.bytes]));
+
+  const accounts = raw.users.map((u): AccountData => {
+    const role = roleOf(u, ownerEmail);
+    const appState = (key: string) => state.get(u.id)?.find((s) => s.key === key)?.value ?? null;
+    const prefs = json<{ goals?: { text?: string }[] }>(appState("curriculum_preferences"), {});
+    const userSteps = strip(steps.get(u.id));
+    const doneByChapter = new Map<string, number>();
+    for (const s of userSteps) doneByChapter.set(s.chapterId, (doneByChapter.get(s.chapterId) ?? 0) + 1);
+    const chapters = json<{ chapters?: { id: string; title?: string; skill: string; state: string; steps?: unknown[] }[] }>(plans.get(u.id), {}).chapters ?? [];
+    return {
+      id: u.id,
+      email: u.isAnonymous ? `Guest ${u.id.slice(0, 6)}` : u.id === BUILT_IN_USER_ID ? "You (before accounts)" : u.email,
+      role,
+      joinedAt: u.id === BUILT_IN_USER_ID ? null : u.createdAt,
+      emailVerified: u.emailVerified,
+      sessions: (sessions.get(u.id) ?? []).map(({ userId: _u, skills, ...s }) => {
+        void _u;
+        return { ...s, score: meanScore(skills) };
+      }),
+      usage: strip(usage.get(u.id)),
+      attempts: strip(attempts.get(u.id)),
+      drills: strip(drills.get(u.id)),
+      steps: userSteps,
+      lessonsDone: strip(lessons.get(u.id)),
+      moments: strip(moments.get(u.id)),
+      desktopLastSeen: appState("desktop_last_seen"),
+      desktopKeys: strip(keys.get(u.id)),
+      goals: (prefs.goals ?? []).map((g) => g.text ?? "").filter(Boolean),
+      path: chapters
+        .filter((c) => c.state !== "set_aside")
+        .map((c) => ({ title: c.title ?? c.skill, state: c.state, steps: c.steps?.length ?? 0, done: doneByChapter.get(c.id) ?? 0 })),
+      jobs: strip(jobs.get(u.id)),
+      signIns: signIns.get(u.id) ?? [],
+      devices: strip(devices.get(u.id)),
+      dbBytes: bytes.get(u.id) ?? 0,
+    };
+  });
+
   return {
-    accounts: users.map((u) => ({ id: u.id, email: u.email, role: u.role, joinedAt: u.created_at, dataDir: u.data_dir })),
-    invites,
-    multiUser: true,
+    accounts,
+    signIns: raw.signIns,
+    unattributedUsage: strip(raw.usage.filter((r) => r.userId === null)),
   };
 }
 
-export function readDesktopKeys(accounts: DatabaseSync | null, userId: string): AccountData["desktopKeys"] {
-  if (!accounts) return [];
-  return rows<{ label: string; created_at: string; last_used_at: string | null }>(
-    accounts,
-    "api_tokens",
-    "SELECT label, created_at, last_used_at FROM api_tokens WHERE user_id = ? ORDER BY created_at",
-    userId,
-  ).map((r) => ({ label: r.label, createdAt: r.created_at, lastUsedAt: r.last_used_at }));
-}
-
-/** Everything the dashboard needs from one account's database. */
-export function readAccountData(db: DatabaseSync | null, ref: AccountRef, extra: { desktopKeys?: AccountData["desktopKeys"]; dbBytes?: number } = {}): AccountData {
-  const empty: AccountData = {
-    ...ref,
+/** A stand-in account that carries the paid calls of deleted accounts, so spending totals stay right. */
+export function deletedAccounts(usage: UsageRow[]): AccountData | null {
+  if (!usage.length) return null;
+  return {
+    id: "(deleted)",
+    email: "Deleted accounts",
+    role: "member",
+    joinedAt: null,
+    emailVerified: false,
     sessions: [],
-    usage: [],
+    usage,
     attempts: [],
     drills: [],
     steps: [],
     lessonsDone: [],
     moments: [],
     desktopLastSeen: null,
-    desktopKeys: extra.desktopKeys ?? [],
+    desktopKeys: [],
     goals: [],
     path: [],
-    dbBytes: extra.dbBytes ?? 0,
+    jobs: [],
+    signIns: [],
+    devices: [],
+    dbBytes: 0,
   };
-  if (!db) return empty;
+}
 
-  const sessions = rows<{ id: string; created_at: string; source: string; topic: string | null; status: string; error: string | null; duration_sec: number | null; report: string | null }>(
-    db,
-    "sessions",
-    "SELECT id, created_at, source, topic, status, error, duration_sec, report FROM sessions ORDER BY created_at",
-  ).map((r) => {
-    const report = json<{ skills?: Record<string, number | null>; pronunciation?: { transcript?: string }; coach?: { summary?: string } } | null>(r.report, null);
-    return {
-      id: r.id,
-      at: r.created_at,
-      source: r.source,
-      topic: r.topic,
-      status: r.status,
-      error: r.error,
-      durationSec: r.duration_sec,
-      score: meanScore(report?.skills),
-      transcript: report?.pronunciation?.transcript ?? null,
-      summary: typeof report?.coach?.summary === "string" ? report.coach.summary : null,
-    };
-  });
+/** "Chrome on macOS", "Safari on iPhone", "Talk desktop app"... from a browser's user agent. */
+export function deviceName(ua: string | null): string {
+  if (!ua) return "Unknown device";
+  const os = /iPhone/.test(ua)
+    ? "iPhone"
+    : /iPad/.test(ua)
+      ? "iPad"
+      : /Android/.test(ua)
+        ? "Android"
+        : /Mac OS X|Macintosh/.test(ua)
+          ? "macOS"
+          : /Windows/.test(ua)
+            ? "Windows"
+            : /Linux/.test(ua)
+              ? "Linux"
+              : null;
+  const app = /Electron|Talk\//.test(ua)
+    ? "Talk desktop app"
+    : /Edg\//.test(ua)
+      ? "Edge"
+      : /OPR\//.test(ua)
+        ? "Opera"
+        : /Firefox\//.test(ua)
+          ? "Firefox"
+          : /Chrome\/|CriOS\//.test(ua)
+            ? "Chrome"
+            : /Safari\//.test(ua)
+              ? "Safari"
+              : null;
+  if (!app && !os) return ua.slice(0, 40);
+  return [app ?? "Browser", os].filter(Boolean).join(" on ");
+}
 
-  const usage = rows<{ at: string; activity: string; service: string; purpose: string | null; units: string; cost: number; session_id: string | null }>(
-    db,
-    "usage_events",
-    "SELECT at, activity, service, purpose, units, cost, session_id FROM usage_events ORDER BY at",
-  ).map((r) => ({
-    at: r.at,
-    activity: r.activity,
-    service: r.service,
-    purpose: r.purpose,
-    cost: r.cost,
-    seconds: Number(json<{ seconds?: number }>(r.units, {}).seconds) || 0,
-    units: json<Record<string, number>>(r.units, {}),
-    sessionId: r.session_id,
-  }));
-
-  const attempts = rows<{ at: string; chapter_id: string; step_index: number; kept: number; seconds: number; score: number | null }>(
-    db,
-    "chapter_attempts",
-    "SELECT at, chapter_id, step_index, kept, seconds, score FROM chapter_attempts ORDER BY at",
-  ).map((r) => ({ at: r.at, chapterId: r.chapter_id, stepIndex: r.step_index, kept: !!r.kept, seconds: r.seconds, score: r.score }));
-
-  const appState = (key: string) =>
-    tableExists(db, "app_state") ? ((db.prepare("SELECT value FROM app_state WHERE key = ?").get(key) as { value: string } | undefined)?.value ?? null) : null;
-  const prefs = json<{ goals?: { text?: string }[] }>(appState("curriculum_preferences"), {});
-
-  const plan = rows<{ plan: string }>(db, "plans", "SELECT plan FROM plans ORDER BY version DESC LIMIT 1")[0];
-  const steps = rows<{ updated_at: string; chapter_id: string; step_index: number }>(db, "step_progress", "SELECT updated_at, chapter_id, step_index FROM step_progress ORDER BY updated_at");
-  const doneByChapter = new Map<string, number>();
-  for (const s of steps) doneByChapter.set(s.chapter_id, (doneByChapter.get(s.chapter_id) ?? 0) + 1);
-  const chapters = json<{ chapters?: { id: string; title?: string; skill: string; state: string; steps?: unknown[] }[] }>(plan?.plan, {}).chapters ?? [];
-
-  return {
-    ...empty,
-    sessions,
-    usage,
-    attempts,
-    drills: rows<{ created_at: string; score: number }>(db, "drills", "SELECT created_at, score FROM drills ORDER BY created_at").map((r) => ({ at: r.created_at, score: r.score })),
-    steps: steps.map((s) => ({ at: s.updated_at, chapterId: s.chapter_id, stepIndex: s.step_index })),
-    lessonsDone: rows<{ updated_at: string }>(db, "lesson_progress", "SELECT updated_at FROM lesson_progress WHERE status = 'done'").map((r) => ({ at: r.updated_at })),
-    moments: rows<{ at: string }>(db, "moment_practice", "SELECT at FROM moment_practice"),
-    desktopLastSeen: appState("desktop_last_seen"),
-    goals: (prefs.goals ?? []).map((g) => g.text ?? "").filter(Boolean),
-    path: chapters
-      .filter((c) => c.state !== "set_aside")
-      .map((c) => ({ title: c.title ?? c.skill, state: c.state, steps: c.steps?.length ?? 0, done: doneByChapter.get(c.id) ?? 0 })),
-  };
+/** Seconds a job waited in the queue and how long the analysis took, when known. */
+export function jobTimes(j: JobRow): { waitSec: number | null; runSec: number | null } {
+  const q = new Date(j.queuedAt).getTime();
+  const s = j.startedAt ? new Date(j.startedAt).getTime() : null;
+  const f = j.finishedAt ? new Date(j.finishedAt).getTime() : null;
+  return { waitSec: s !== null ? Math.max(0, (s - q) / 1000) : null, runSec: s !== null && f !== null ? Math.max(0, (f - s) / 1000) : null };
 }

@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { enqueueUpload } from "@/lib/jobs/enqueue";
 import { QUEUE_DOWN } from "@/lib/jobs/errors";
 import { requestUserId, unauthorized } from "@/lib/auth";
+import { checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { guardRate } from "@/lib/limits/rate";
 import { createSession, failSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
@@ -20,6 +22,15 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorized();
   const noConsent = await recordingConsentRequired(request, userId);
   if (noConsent) return noConsent;
+  const limited = await guardRate(request, "upload", userId);
+  if (limited) return limited;
+  const meter = meterFrom(request.headers);
+  try {
+    await checkCanAnalyse(userId, meter);
+  } catch (err) {
+    if (isLimitError(err)) return limitResponse(err);
+    throw err;
+  }
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return Response.json({ error: "Choose a recording to upload." }, { status: 400 });
@@ -40,7 +51,7 @@ export async function POST(request: NextRequest) {
 
   const id = await createSession(userId, { source, topic, durationSec: audio.durationSec });
   try {
-    await enqueueUpload(userId, id, { pcm: audio.pcm, durationSec: audio.durationSec, topic, source });
+    await enqueueUpload(userId, id, { pcm: audio.pcm, durationSec: audio.durationSec, topic, source, meter });
   } catch (err) {
     console.error(`Couldn't queue upload ${id}:`, err);
     await failSession(userId, id, QUEUE_DOWN).catch(() => {});

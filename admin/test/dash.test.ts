@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DatabaseSync } from "node:sqlite";
-import { readAccountData, readAccounts, type AccountData } from "../src/lib/dash/data";
-import { costStats, errorKind, healthStats, peopleStats, personRow, personStatus, sortPeople, timeline, usageStats } from "../src/lib/dash/metrics";
+import { buildAccounts, deletedAccounts, deviceName, emptyRaw, jobTimes, type AccountData, type JobRow } from "../src/lib/dash/data";
+import { analysisStats, costStats, distinctSignedIn, errorKind, healthStats, peopleStats, signInStats, personRow, personStatus, sortPeople, timeline, usageStats } from "../src/lib/dash/metrics";
 import { bucketIndex, dayStart, localDay, parseRange, rangeQuery } from "../src/lib/dash/range";
 
 const TZ = "Africa/Addis_Ababa"; // UTC+3, no daylight saving
@@ -49,6 +48,7 @@ function account(id: string, over: Partial<AccountData> = {}): AccountData {
     email: `${id}@example.com`,
     role: "member",
     joinedAt: null,
+    emailVerified: true,
     sessions: [],
     usage: [],
     attempts: [],
@@ -60,6 +60,9 @@ function account(id: string, over: Partial<AccountData> = {}): AccountData {
     desktopKeys: [],
     goals: [],
     path: [],
+    jobs: [],
+    signIns: [],
+    devices: [],
     dbBytes: 0,
     ...over,
   };
@@ -94,38 +97,39 @@ describe("people stats", () => {
     account("quiet", { joinedAt: ago(20 * DAY), sessions: [session(ago(16 * DAY))], desktopKeys: [{ label: "Mac", createdAt: ago(20 * DAY), lastUsedAt: ago(16 * DAY) }] }),
     // Joined yesterday, did nothing.
     account("idle", { joinedAt: ago(DAY) }),
+    // A guest who started today.
+    account("guest", { role: "guest", joinedAt: ago(1) }),
   ];
-  const p = peopleStats(accounts, week, NOW, true, [{ createdAt: ago(4 * DAY), usedAt: ago(3 * DAY) }]);
+  const p = peopleStats(accounts, week, NOW);
 
   it("counts people in the period", () => {
-    expect(p.signedUp!.count).toBe(2);
+    expect(p.signedUp.count).toBe(2);
+    expect(p.guests.count).toBe(1);
     expect(p.didSomething.count).toBe(2);
     expect(p.practised.count).toBe(1);
     expect(p.recordedMeeting.count).toBe(1);
     expect(p.dictation.count).toBe(1);
     expect([p.newPeople, p.returning]).toEqual([1, 1]);
-    expect(p.invites).toEqual({ made: 1, used: 1 });
     expect(p.desktopSetUp).toBe(1);
   });
 
   it("spreads counts over the steps", () => {
-    expect(p.signedUp!.trend.reduce((a, b) => a + b, 0)).toBe(2);
+    expect(p.signedUp.trend.reduce((a, b) => a + b, 0)).toBe(2);
     expect(p.didSomething.trend).toHaveLength(7);
   });
 
   it("finds who went quiet", () => {
     expect(p.goneQuiet).toEqual({ 7: 1, 14: 1, 30: 0 });
-    expect(p.neverStarted).toBe(1);
+    expect(p.neverStarted).toBe(2);
   });
 
   it("follows new people through the funnel", () => {
-    expect(p.funnel).toEqual({ joined: 2, recorded: 1, practised: 1, cameBack: 0 });
+    expect(p.funnel).toEqual({ joined: 3, recorded: 1, practised: 1, cameBack: 0 });
   });
 
-  it("works for one owner before accounts", () => {
-    const solo = peopleStats([account("owner", { sessions: [session(ago(5))] })], week, NOW, false, []);
-    expect(solo.signedUp).toBeNull();
-    expect(solo.invites).toBeNull();
+  it("works for the built-in owner from before accounts", () => {
+    const solo = peopleStats([account("owner", { role: "owner", sessions: [session(ago(5))] })], week, NOW);
+    expect(solo.signedUp.count).toBe(0);
     expect(solo.didSomething.count).toBe(1);
   });
 });
@@ -189,34 +193,140 @@ describe("usage, cost and health", () => {
   });
 });
 
-describe("reading databases", () => {
-  it("reads one owner, or every account from accounts.db", () => {
-    expect(readAccounts(null, "/data").accounts).toEqual([{ id: "owner", email: "You (owner)", role: "owner", joinedAt: null, dataDir: "/data" }]);
-    const acc = new DatabaseSync(":memory:");
-    acc.exec(`CREATE TABLE users (id TEXT, email TEXT, password_hash TEXT, role TEXT, data_dir TEXT, created_at TEXT);
-      INSERT INTO users VALUES ('u1', 'a@x.com', 'h', 'owner', '.', '2026-11-01T00:00:00Z'), ('u2', 'b@x.com', 'h', 'member', 'users/u2', '2026-11-20T00:00:00Z');
-      CREATE TABLE invites (code TEXT, created_by TEXT, created_at TEXT, used_by TEXT, used_at TEXT);`);
-    const r = readAccounts(acc, "/data");
-    expect(r.multiUser).toBe(true);
-    expect(r.accounts.map((x) => [x.email, x.dataDir])).toEqual([
-      ["a@x.com", "."],
-      ["b@x.com", "users/u2"],
-    ]);
+const job = (over: Partial<JobRow>): JobRow => ({
+  id: `j-${Math.random()}`,
+  kind: "recording",
+  queue: "analysis",
+  sessionId: null,
+  status: "done",
+  audioSec: 60,
+  attempts: 1,
+  error: null,
+  detail: null,
+  queuedAt: ago(5),
+  startedAt: null,
+  finishedAt: null,
+  ...over,
+});
+const plus = (iso: string, sec: number) => new Date(new Date(iso).getTime() + sec * 1000).toISOString();
+
+describe("analysis jobs", () => {
+  const week = parseRange({ range: "7d" }, NOW, TZ);
+  const q1 = ago(5);
+  const q2 = ago(4);
+  const a = account("a", {
+    jobs: [
+      job({ sessionId: "s1", queuedAt: q1, startedAt: plus(q1, 10), finishedAt: plus(q1, 70) }),
+      job({ sessionId: "s2", queuedAt: q2, startedAt: plus(q2, 30), finishedAt: plus(q2, 150), attempts: 2, audioSec: 120 }),
+      job({ status: "failed", attempts: 3, detail: "Azure 503", error: "We couldn't check this one" }),
+      job({ status: "queued", queuedAt: ago(0.01) }),
+      job({ queuedAt: ago(30 * DAY) }),
+    ],
   });
 
-  it("reads an account's rows and tolerates missing tables", () => {
-    const db = new DatabaseSync(":memory:");
-    db.exec(`CREATE TABLE sessions (id TEXT, created_at TEXT, source TEXT, topic TEXT, status TEXT, error TEXT, duration_sec REAL, report TEXT);
-      CREATE TABLE app_state (key TEXT, value TEXT);`);
-    db.prepare("INSERT INTO sessions VALUES ('s1', ?, 'meeting', 'Sync', 'done', NULL, 60, ?)").run(
-      ago(1),
-      JSON.stringify({ skills: { grammar: 80, fluency: 60, prosody: null }, pronunciation: { transcript: "hi there" }, coach: { summary: "Good" } }),
-    );
-    db.prepare("INSERT INTO app_state VALUES ('curriculum_preferences', ?)").run(JSON.stringify({ goals: [{ text: "Run standups" }] }));
-    const d = readAccountData(db, { id: "o", email: "o", role: "owner", joinedAt: null, dataDir: "." });
-    expect(d.sessions[0]).toMatchObject({ score: 70, transcript: "hi there", summary: "Good" });
-    expect(d.goals).toEqual(["Run standups"]);
-    expect(d.usage).toEqual([]);
-    expect(readAccountData(null, { id: "o", email: "o", role: "owner", joinedAt: null, dataDir: "." }).sessions).toEqual([]);
+  it("times the wait and the analysis", () => {
+    expect(jobTimes(a.jobs[0])).toEqual({ waitSec: 10, runSec: 60 });
+    expect(jobTimes(a.jobs[3])).toEqual({ waitSec: null, runSec: null });
+    const s = analysisStats([a], week);
+    expect([s.everRecorded, s.finished, s.failed, s.retried, s.waiting]).toEqual([5, 2, 1, 2, 1]);
+    expect(s.avgRunSec).toBe(90);
+    expect(s.avgWaitSec).toBe(20);
+    expect(s.avgTotalSec).toBe(110);
+    expect(s.perAudioSec).toBeCloseTo(180 / 180);
+    expect(s.problems.map((p) => p.detail)).toContain("Azure 503");
+    expect(healthStats([a], week, NOW).analysis.finished).toBe(2);
+  });
+
+  it("is empty before the worker runs", () => {
+    const s = analysisStats([account("b")], week);
+    expect([s.everRecorded, s.avgRunSec, s.p90RunSec]).toEqual([0, null, null]);
+  });
+});
+
+describe("sign-ins", () => {
+  const week = parseRange({ range: "7d" }, NOW, TZ);
+  const rows = [
+    { at: ago(1), userId: "a", method: "password", outcome: "ok", ip: "1.1.1.1" },
+    { at: ago(2), userId: "a", method: "google", outcome: "ok", ip: "1.1.1.1" },
+    { at: ago(3), userId: "b", method: "password", outcome: "ok", ip: "2.2.2.2" },
+    { at: ago(3), userId: "a", method: "password", outcome: "failed", ip: "9.9.9.9" },
+    { at: ago(3), userId: null, method: "password", outcome: "failed", ip: "9.9.9.9" },
+    { at: ago(3), userId: null, method: "password", outcome: "blocked", ip: "9.9.9.9" },
+    { at: ago(4), userId: "c", method: "password", outcome: "unverified", ip: null },
+    { at: ago(20 * DAY), userId: "a", method: "password", outcome: "failed", ip: "9.9.9.9" },
+  ];
+
+  it("counts outcomes and finds where failures come from", () => {
+    const s = signInStats(rows, [account("a")], week);
+    expect([s.ok, s.failed, s.blocked, s.unverified]).toEqual([3, 2, 1, 1]);
+    expect(s.failedByIp).toEqual([{ ip: "9.9.9.9", count: 3, accounts: 1, last: ago(3) }]);
+    expect(s.failedByAccount).toEqual([{ id: "a", email: "a@example.com", count: 1, last: ago(3) }]);
+    expect(s.byMethod[0]).toEqual({ key: "password", count: 2 });
+    expect(distinctSignedIn(rows, week).count).toBe(2);
+  });
+
+  it("puts sign-ins on the person's timeline", () => {
+    const a = account("a", { signIns: rows.filter((r) => r.userId === "a") });
+    const items = timeline(a, week);
+    expect(items.find((i) => i.kind === "sign-in" && i.tone === "bad")?.text).toBe("Sign-in failed (password)");
+  });
+});
+
+describe("grouping database rows per person", () => {
+  const raw = emptyRaw();
+  raw.users = [
+    { id: "owner", email: "owner@talk.invalid", createdAt: "2026-11-01T00:00:00.000Z", isAnonymous: false, emailVerified: false },
+    { id: "u1", email: "est@example.com", createdAt: "2026-11-20T00:00:00.000Z", isAnonymous: false, emailVerified: true },
+    { id: "g1", email: "temp-abc@guest.invalid", createdAt: "2026-11-24T00:00:00.000Z", isAnonymous: true, emailVerified: false },
+  ];
+  raw.sessions = [
+    { userId: "u1", id: "s1", at: ago(1), source: "meeting", topic: "Sync", status: "done", error: null, durationSec: 60, skills: { grammar: 80, fluency: 60, prosody: null }, transcript: "hi", summary: "Good" },
+  ];
+  raw.usage = [
+    { userId: "u1", at: ago(1), activity: "analysis", service: "llm", purpose: null, cost: 0.1, seconds: 0, units: {}, sessionId: "s1" },
+    { userId: null, at: ago(2), activity: "analysis", service: "llm", purpose: null, cost: 0.3, seconds: 0, units: {}, sessionId: null },
+  ];
+  raw.appState = [{ userId: "u1", key: "curriculum_preferences", value: JSON.stringify({ goals: [{ text: "Run standups" }] }) }];
+  raw.plans = [{ userId: "u1", plan: { chapters: [{ id: "c1", title: "Linking", skill: "fluency", state: "current", steps: [1, 2, 3] }, { id: "c2", skill: "x", state: "set_aside" }] } }];
+  raw.steps = [{ userId: "u1", at: ago(1), chapterId: "c1", stepIndex: 0 }];
+  raw.signIns = [
+    { at: ago(1), userId: "u1", method: "password", outcome: "ok", ip: "1.1.1.1" },
+    { at: ago(1), userId: null, method: "password", outcome: "failed", ip: "9.9.9.9" },
+  ];
+  raw.devices = [{ userId: "u1", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", ip: "1.1.1.1", firstAt: ago(5), lastAt: ago(1), active: true }];
+  raw.bytes = [{ userId: "u1", bytes: 2048 }];
+  const built = buildAccounts(raw, { ownerEmail: "EST@example.com" });
+  const [owner, est, guest] = built.accounts;
+
+  it("names everyone and marks the owner and guests", () => {
+    expect([owner.email, owner.role, owner.joinedAt]).toEqual(["You (before accounts)", "owner", null]);
+    expect([est.role, est.joinedAt]).toEqual(["owner", "2026-11-20T00:00:00.000Z"]);
+    expect([guest.email, guest.role]).toEqual(["Guest g1", "guest"]);
+    expect(buildAccounts(raw).accounts[1].role).toBe("member");
+  });
+
+  it("puts each row with its person", () => {
+    expect(est.sessions[0]).toMatchObject({ id: "s1", score: 70, transcript: "hi", summary: "Good" });
+    expect(est.sessions[0]).not.toHaveProperty("userId");
+    expect(est.goals).toEqual(["Run standups"]);
+    expect(est.path).toEqual([{ title: "Linking", state: "current", steps: 3, done: 1 }]);
+    expect(est.signIns).toHaveLength(1);
+    expect(est.dbBytes).toBe(2048);
+    expect(deviceName(est.devices[0].userAgent)).toBe("Safari on iPhone");
+    expect(guest.sessions).toEqual([]);
+  });
+
+  it("keeps deleted accounts' spending and every sign-in", () => {
+    expect(built.signIns).toHaveLength(2);
+    expect(built.unattributedUsage.map((u) => u.cost)).toEqual([0.3]);
+    const d = deletedAccounts(built.unattributedUsage)!;
+    expect(costStats([...built.accounts, d], parseRange({ range: "7d" }, NOW, TZ), NOW, 0, 0).total).toBeCloseTo(0.4);
+    expect(deletedAccounts([])).toBeNull();
+  });
+
+  it("names devices", () => {
+    expect(deviceName("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")).toBe("Chrome on macOS");
+    expect(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0")).toBe("Edge on Windows");
+    expect(deviceName(null)).toBe("Unknown device");
   });
 });

@@ -56,10 +56,26 @@ jobs:
   admin:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The dashboard's database tests build a scratch database from the site's migrations (drizzle/) and read it.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: talk
+          POSTGRES_PASSWORD: talk
+          POSTGRES_DB: talk_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U talk -d talk_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: admin
     env:
+      DATABASE_URL: postgres://talk:talk@localhost:5432/talk_test
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -87,5 +103,12 @@ jobs:
           push: false
           cache-from: type=gha,scope=app
           cache-to: type=gha,mode=max,scope=app
+      - name: Admin dashboard image
+        uses: docker/build-push-action@v6
+        with:
+          context: admin
+          push: false
+          cache-from: type=gha,scope=admin
+          cache-to: type=gha,mode=max,scope=admin
       - name: Check compose file
         run: cp .env.example .env && docker compose config --quiet && docker compose --profile caddy config --quiet

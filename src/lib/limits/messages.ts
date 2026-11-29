@@ -1,0 +1,42 @@
+import type { Allowance } from "./periods";
+
+/** What a learner reads when a limit stops them, and where the button goes. No numbers they can't act on. */
+
+export type LimitCode = "minutes" | "guest-network" | "daily" | "busy";
+
+export interface LimitAction {
+  label: string;
+  href: string;
+}
+
+const date = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const mins = (sec: number) => Math.round(sec / 60);
+
+export function minutesMessage(a: Allowance): { message: string; action: LimitAction } {
+  switch (a.plan) {
+    case "guest":
+      return {
+        message: `You've used the ${mins(a.seconds)} free minutes you get without an account. Create a free account to get 60 more minutes this month. Everything you've done moves into it.`,
+        action: { label: "Create a free account", href: "/signup" },
+      };
+    case "pro":
+      return {
+        message: `You've used your ${mins(a.seconds)} Pro minutes for this month.${a.renews ? ` New minutes arrive on ${date(a.renews)}.` : ""} You can add 75 minutes now.`,
+        action: { label: "Add minutes", href: "/pricing" },
+      };
+    default:
+      return {
+        message: `You've used your ${mins(a.seconds)} free minutes for this month.${a.renews ? ` 15 more arrive on ${date(a.renews)}.` : ""} Pro gives you 150 minutes a month.`,
+        action: { label: "See plans", href: "/pricing" },
+      };
+  }
+}
+
+export const MESSAGES = {
+  guestNetwork: {
+    message: "The free minutes without an account are used up on this network for today. Create a free account to keep going.",
+    action: { label: "Create a free account", href: "/signup" },
+  },
+  daily: { message: "You've practised a lot today. To keep Talk fair for everyone, new checks pause until tomorrow. Your minutes are safe." },
+  busy: { message: "Talk has reached today's limit for free checks. Please try again tomorrow. Your minutes are safe." },
+} as const;

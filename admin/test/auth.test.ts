@@ -49,11 +49,11 @@ describe("admin sign-in", () => {
 
 describe("site settings", () => {
   it("reports presence, never key values", () => {
-    const env = readEnvFile(`# comment\nOPENAI_API_KEY="sk-secret"\nexport AZURE_SPEECH_REGION=eastus\nTALK_PASSWORD=\n`);
+    const env = readEnvFile(`# comment\nOPENAI_API_KEY="sk-secret"\nexport AZURE_SPEECH_REGION=eastus\nBETTER_AUTH_SECRET=\n`);
     const s = siteSettings(env);
     expect(JSON.stringify(s)).not.toContain("sk-secret");
     expect(s.find((x) => x.name === "OpenAI key")).toMatchObject({ value: "set", ok: true });
     expect(s.find((x) => x.name === "Azure region")?.value).toBe("eastus");
-    expect(s.find((x) => x.name === "Sign-in password")).toMatchObject({ value: "missing", ok: false });
+    expect(s.find((x) => x.name === "Sign-in secret")).toMatchObject({ value: "missing", ok: false });
   });
 });

@@ -39,10 +39,12 @@ Never on the server: `docker compose config` without `--quiet` (it prints the en
 | | Production | Staging |
 | --- | --- | --- |
 | web | 3010 | 3400 |
+| admin dashboard | 3310 | – |
 | postgres | 5442 | 5443 |
 | garage S3 / admin | 3900 / 3903 | 3910 / 3913 |
 
-The old app (systemd `talk`) stays on 3000 until the switch (TAL-18). `staging.talk.estifanos.dev` proxies to 3400 and
+The old app (systemd `talk`) stays on 3000 and the old dashboard (systemd `talk-admin`) on 3300 until the switch
+(TAL-18); then `admin.talk.estifanos.dev` moves to 3310 (`infra/caddy/admin.caddy`). `staging.talk.estifanos.dev` proxies to 3400 and
 shows "Staging is stopped" when it is down.
 
 ## Memory budget
@@ -56,7 +58,8 @@ least 1 GB available to the server. Limits are hard (`mem_limit`), so a runaway 
 | garage | 256 MB | |
 | web | 1 GB | Next.js |
 | worker | 768 MB | one analysis at a time |
-| **Steady total** | **2.8 GB** | |
+| admin | 256 MB | admin dashboard, read-only |
+| **Steady total** | **3.0 GB** | |
 | migrate | 256 MB | runs once per deploy, then exits |
 | pgbackrest / restic | 256 / 384 MB | nightly, a few minutes |
 | staging (when started) | 1.4 GB | postgres 384, garage 128, web 512, worker 384 |
@@ -75,6 +78,10 @@ keys with `printf '%s' "$V" | sudo talk-secret set NAME [--file staging]`. Names
 - Backups: `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_S3_ENDPOINT`, `B2_S3_REGION`, `RESTIC_PASSWORD`,
   `PGBACKREST_CIPHER_PASS`. Estifanos keeps a copy of the two passwords off the server (TAL-43).
 - Image pulls: `GHCR_TOKEN`
+
+`/etc/talk/admin.env` holds the admin dashboard's own settings, and nothing of the site's: `TALK_ADMIN_PASSWORD`,
+`ADMIN_DATABASE_URL` (`postgres://talk_admin:...@postgres:5432/talk`, a read-only login: see `admin/README.md`) and
+optionally `TALK_OWNER_EMAIL`, `TALK_MONTHLY_BUDGET`. Add with `--file admin`.
 
 `/etc/talk/agent.env` belongs to the server agent (`talk-agent` user, TAL-15).
 

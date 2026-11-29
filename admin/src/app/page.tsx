@@ -29,12 +29,12 @@ export default function AdminHome(props: PageProps<"/">) {
 const TARGET_PER_MINUTE = 0.045;
 
 async function Page({ searchParams }: PageProps<"/">) {
-  const { range, now, accounts, multiUser, invites, labels } = await adminContext(searchParams);
+  const { range, now, accounts, spenders, labels } = await adminContext(searchParams);
   const q = rangeQuery(range);
-  const p = peopleStats(accounts, range, now, multiUser, invites);
+  const p = peopleStats(accounts, range, now);
   const u = usageStats(accounts, range, p.didSomething.count);
   const minutes = u.speechMinutes.recordings + u.speechMinutes.practice;
-  const c = costStats(accounts, range, now, minutes, p.didSomething.count);
+  const c = costStats(spenders, range, now, minutes, p.didSomething.count);
   const h = healthStats(accounts, range, now);
   const budget = Number(process.env.TALK_MONTHLY_BUDGET) || null;
 

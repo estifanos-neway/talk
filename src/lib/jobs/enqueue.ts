@@ -5,6 +5,7 @@ import { createAnalysisJob, latestSessionJob, queueSnapshot, recentRunTimes, typ
 import { store, queuedAudioKey, type QueuedTrack } from "../storage";
 import { peaksOf } from "../analysis/progress";
 import type { SessionSource } from "../types";
+import type { Meter } from "../limits/meter";
 import { siteBoss } from "./boss";
 import { QUEUES, timeLimitSec, type QueueName } from "./config";
 import { estimateWait, runModel, type Wait } from "./estimate";
@@ -23,6 +24,8 @@ export interface JobInput {
   durationSec?: number;
   hasOthers?: boolean;
   speaker?: string;
+  /** Where the request came from (a hash of the network), for the limits of people without an account. */
+  meter?: Meter | null;
 }
 
 /** The job's pg-boss payload: just enough to find its row. */
@@ -67,37 +70,37 @@ async function putAudio(userId: string, sessionId: string, track: QueuedTrack, p
 export async function enqueueRecording(
   userId: string,
   sessionId: string,
-  input: { source: SessionSource; topic: string | null; mic: { pcm: Buffer; durationSec: number }; others: { pcm: Buffer; durationSec: number } | null },
+  input: { source: SessionSource; topic: string | null; mic: { pcm: Buffer; durationSec: number }; others: { pcm: Buffer; durationSec: number } | null; meter?: Meter | null },
 ) {
   await putAudio(userId, sessionId, "mic", input.mic.pcm);
   if (input.others) await putAudio(userId, sessionId, "others", input.others.pcm);
   return enqueue(userId, "analysis", {
     kind: "recording",
     sessionId,
-    input: { source: input.source, topic: input.topic, durationSec: input.mic.durationSec, hasOthers: !!input.others },
+    input: { source: input.source, topic: input.topic, durationSec: input.mic.durationSec, hasOthers: !!input.others, meter: input.meter ?? null },
     audioSec: input.mic.durationSec + (input.others?.durationSec ?? 0) * 0.3,
     peaks: peaksOf(input.mic.pcm),
   });
 }
 
 /** An uploaded recording with everyone on one track: the worker splits it by speaker first. */
-export async function enqueueUpload(userId: string, sessionId: string, input: { pcm: Buffer; durationSec: number; topic: string | null; source: SessionSource }) {
+export async function enqueueUpload(userId: string, sessionId: string, input: { pcm: Buffer; durationSec: number; topic: string | null; source: SessionSource; meter?: Meter | null }) {
   await putAudio(userId, sessionId, "mixed", input.pcm);
   return enqueue(userId, "analysis", {
     kind: "upload",
     sessionId,
-    input: { source: input.source, topic: input.topic, durationSec: input.durationSec },
+    input: { source: input.source, topic: input.topic, durationSec: input.durationSec, meter: input.meter ?? null },
     audioSec: input.durationSec * 1.2,
     peaks: peaksOf(input.pcm),
   });
 }
 
 /** The learner said which voice in an upload is theirs: analyse it (its audio is already waiting in uploads/). */
-export async function enqueueSpeakerChoice(userId: string, sessionId: string, input: { speaker: string; durationSec: number; peaks: number[] | null }) {
+export async function enqueueSpeakerChoice(userId: string, sessionId: string, input: { speaker: string; durationSec: number; peaks: number[] | null; meter?: Meter | null }) {
   return enqueue(userId, "analysis", {
     kind: "speaker",
     sessionId,
-    input: { speaker: input.speaker, durationSec: input.durationSec },
+    input: { speaker: input.speaker, durationSec: input.durationSec, meter: input.meter ?? null },
     audioSec: input.durationSec,
     peaks: input.peaks,
   });

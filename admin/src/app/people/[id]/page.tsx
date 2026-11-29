@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Breakdown } from "@/components/dash/charts";
 import { ACTIVITY, ago, int, NotConnected, Panel, Rows, SERVICE, Shell, SOURCE, StatusPill, Tile, usd, when } from "@/components/dash/ui";
 import { TrendChart } from "@/components/dash/trend-chart";
-import { adminContext, bucketIndex, personRow, rangeQuery, siteUrl, timeline, timeZone, type SessionRow, type TimelineItem } from "@/lib/dash";
+import { adminContext, bucketIndex, deviceName, personRow, rangeQuery, siteUrl, timeline, timeZone, type SessionRow, type TimelineItem } from "@/lib/dash";
 import { NEEDS } from "@/lib/dash/not-connected";
 
 /** Admin, one person: everything they did in the period, their recordings, path, goals, cost and problems. */
@@ -18,7 +18,7 @@ export default function AdminPerson(props: PageProps<"/people/[id]">) {
 
 async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
   const { id } = await params;
-  const { range, now, accounts, multiUser, labels } = await adminContext(searchParams);
+  const { range, now, accounts, labels } = await adminContext(searchParams);
   const tz = timeZone();
   const a = accounts.find((x) => x.id === decodeURIComponent(id));
   if (!a) notFound();
@@ -45,6 +45,10 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
   const tryTrend = per([...a.attempts.map((x) => x.at), ...a.drills.map((x) => x.at)]);
   const stepTrend = per(a.steps.map((x) => x.at));
   const items = timeline(a, range);
+  const inRange = (at: string) => at >= range.from.toISOString() && at < range.to.toISOString();
+  const signInsOk = a.signIns.filter((s) => s.outcome === "ok" && inRange(s.at)).length;
+  const signInsBad = a.signIns.filter((s) => (s.outcome === "failed" || s.outcome === "blocked") && inRange(s.at)).length;
+  const devices = [...a.devices].sort((x, y) => y.lastAt.localeCompare(x.lastAt));
   // The site only shows its own owner's recordings, so the link is for the owner's, and only when the site address is known.
   const site = a.role === "owner" ? siteUrl() : null;
   const path = `/people/${encodeURIComponent(a.id)}`;
@@ -60,8 +64,9 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
           <StatusPill status={row.status} />
         </div>
         <p className="text-[14px] text-muted">
-          Joined {row.joinedAt ? when(row.joinedAt, tz) : "–"}
-          {a.joinedAt ? "" : " (first activity; accounts weren't on yet)"} · last activity {ago(row.lastActivity, now)}
+          {a.role === "guest" ? "Started as a guest" : "Joined"} {row.joinedAt ? when(row.joinedAt, tz) : "–"}
+          {a.joinedAt ? "" : " (first activity; from before accounts)"} · last activity {ago(row.lastActivity, now)}
+          {a.role === "member" && !a.emailVerified ? " · email not checked yet" : ""}
         </p>
       </div>
 
@@ -71,7 +76,7 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
         <Tile label="Recordings" value={int(row.recordings)} />
         <Tile label="Practice tries" value={int(row.practice)} />
         <Tile label="Cost" value={usd(row.cost)} note={`${usd(row.costAllTime)} all time`} />
-        <Tile label="Sign-ins" needs={NEEDS.signIns} />
+        <Tile label="Sign-ins" value={int(signInsOk)} note={signInsBad ? `${int(signInsBad)} failed` : a.role === "guest" ? "no account yet" : "none failed"} tone={signInsBad >= 5 ? "bad" : undefined} />
       </div>
 
       <Panel title="What they did" aside={`per ${range.step}`}>
@@ -146,15 +151,19 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
             <Rows
               rows={[
                 ...a.desktopKeys.map((k) => ({ k: `Desktop key: ${k.label}`, v: k.lastUsedAt ? `used ${ago(k.lastUsedAt, now)}` : "never used" })),
-                ...(a.desktopLastSeen && !multiUser ? [{ k: "Desktop app", v: `checked in ${ago(a.desktopLastSeen, now)}` }] : []),
-                { k: "Browsers and phones", v: "", needs: NEEDS.devices },
+                ...(a.desktopLastSeen && !a.desktopKeys.length ? [{ k: "Desktop app (old key)", v: `checked in ${ago(a.desktopLastSeen, now)}` }] : []),
+                ...devices.slice(0, 8).map((d) => ({
+                  k: `${deviceName(d.userAgent)}${d.ip ? ` · ${d.ip}` : ""}`,
+                  v: <span className={d.active ? "" : "text-muted"}>{d.active ? `signed in, ${ago(d.lastAt, now)}` : `signed out, ${ago(d.lastAt, now)}`}</span>,
+                })),
+                ...(devices.length === 0 && a.desktopKeys.length === 0 ? [{ k: "Browsers and phones", v: <span className="text-muted">{a.role === "guest" ? "none (guest)" : "none signed in"}</span> }] : []),
               ]}
             />
           </Panel>
         </div>
       </div>
 
-      <Panel title="Everything they did" aside={`newest first${items.length >= 150 ? ", latest 150" : ""}`} hint="Every recording, practice try, finished step, lesson and moment in the period. Sign-ins and screens visited join this list once they're logged.">
+      <Panel title="Everything they did" aside={`newest first${items.length >= 150 ? ", latest 150" : ""}`} hint="Every recording, practice try, finished step, lesson, moment and sign-in in the period. Screens visited join this list once they're logged.">
         {items.length === 0 ? (
           <p className="text-[14px] text-muted">Nothing in this period.</p>
         ) : (
@@ -169,7 +178,7 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
           </>
         )}
         <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          Sign-ins and screens <NotConnected needs={NEEDS.screens} />
+          Screens visited <NotConnected needs={NEEDS.screens} />
         </p>
       </Panel>
     </Shell>

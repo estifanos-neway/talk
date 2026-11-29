@@ -1,7 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { captcha } from "better-auth/plugins/captcha";
@@ -13,6 +13,7 @@ import { moveUserAudio } from "../storage";
 import { BUILT_IN_USER_ID } from "../user";
 import { sendEmail } from "./email";
 import { googleEnabled, MAX_PASSWORD, MIN_PASSWORD, turnstileKeys } from "./config";
+import { checkSignUp } from "./signup-guard";
 
 /**
  * Accounts, on Better Auth with sessions in PostgreSQL (tables in src/lib/db/schema.ts, migration drizzle/0002).
@@ -120,7 +121,17 @@ function build() {
       ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
       useSecureCookies: process.env.NODE_ENV === "production" && process.env.TALK_ALLOW_OPEN !== "1",
     },
-    hooks: { after: createAuthMiddleware(async (ctx) => recordAttempt(ctx)) },
+    hooks: {
+      // Throwaway email domains and too many sign-ups from one network are refused (see signup-guard.ts).
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") return;
+        const email = (ctx.body as { email?: unknown } | undefined)?.email;
+        if (typeof email !== "string") return;
+        const refusal = await checkSignUp(email, ctx.request?.headers ?? ctx.headers);
+        if (refusal) throw new APIError("BAD_REQUEST", { message: refusal.message, code: refusal.code });
+      }),
+      after: createAuthMiddleware(async (ctx) => recordAttempt(ctx)),
+    },
     plugins: [
       anonymous({
         onLinkAccount: async ({ anonymousUser, newUser }) => {

@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ensureRecordingConsent } from "@/lib/consent-client";
+import { LimitNotice, type LimitInfo } from "./limit-notice";
+import { MinutesLeft } from "./minutes-left";
 
 /**
  * Add a recording: choose or drop an audio/video file, optionally name it, upload with progress, then open it.
@@ -16,6 +18,8 @@ export function UploadFlow() {
   const [title, setTitle] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<LimitInfo | null>(null);
+  const [out, setOut] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   function choose(f: File | undefined) {
@@ -33,6 +37,7 @@ export function UploadFlow() {
     // Nothing is sent before the person agrees to the consent step.
     if (!(await ensureRecordingConsent())) return;
     setError(null);
+    setLimit(null);
     setProgress(0);
     const body = new FormData();
     body.append("file", file);
@@ -47,6 +52,7 @@ export function UploadFlow() {
       else {
         setProgress(null);
         setError(json.error || "The upload didn't work. Try again.");
+        setLimit(json.limit ?? null);
       }
     };
     req.onerror = () => {
@@ -138,7 +144,7 @@ export function UploadFlow() {
                 Cancel
               </button>
             ) : (
-              <button onClick={upload} className="inline-flex min-h-12 items-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e]">
+              <button onClick={upload} disabled={out} className="inline-flex min-h-12 items-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e] disabled:opacity-45">
                 Upload and analyse
               </button>
             )}
@@ -146,11 +152,14 @@ export function UploadFlow() {
         </div>
       )}
 
-      {error && (
+      {error && limit ? (
+        <LimitNotice message={error} action={limit.action} />
+      ) : error ? (
         <p className="text-[15px] text-bad" role="alert">
           {error}
         </p>
-      )}
+      ) : null}
+      {!error && <MinutesLeft className="self-start [&_p]:text-left" onOut={setOut} />}
     </div>
   );
 }

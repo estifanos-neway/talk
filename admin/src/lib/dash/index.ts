@@ -1,41 +1,35 @@
 import "server-only";
-import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { connection } from "next/server";
 import { ADMIN_COOKIE, isSignedIn } from "../auth";
-import { readAccountData, readAccounts, readDesktopKeys, type AccountData, type InviteRow } from "./data";
+import { buildAccounts, deletedAccounts, type AccountData, type SignInRow } from "./data";
+import { databaseInfo, databaseUrl, db, readRaw, type DatabaseInfo } from "./db";
 import { DEFAULT_TIME_ZONE, parseRange } from "./range";
 
 export * from "./data";
 export * from "./metrics";
 export * from "./range";
 
-/**
- * Where Talk keeps its data: TALK_DATA_DIR, or ~/.talk like the main site. Set it to the same folder the site uses.
- * The dashboard only ever opens it read-only.
- */
-export function dataDir(): string {
-  return path.resolve(/*turbopackIgnore: true*/ process.env.TALK_DATA_DIR || path.join(os.homedir(), ".talk"));
+/** The site's data folder (TALK_DATA_DIR), only for its size and free disk. Optional: data lives in PostgreSQL. */
+export function dataDir(): string | null {
+  return process.env.TALK_DATA_DIR ? path.resolve(/*turbopackIgnore: true*/ process.env.TALK_DATA_DIR) : null;
 }
+
+/**
+ * Where the server's health check and backups leave their marks: /var/lib/talk on the server (infra/bin/talk-health,
+ * infra/bin/talk-backup), mounted read-only into the dashboard's container. TALK_SERVER_STATE_DIR overrides it.
+ */
+export const serverStateDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.TALK_SERVER_STATE_DIR || "/var/lib/talk");
 
 /** The main site's address (TALK_SITE_URL), for links into it and the "site responds" check. Optional. */
 export const siteUrl = () => (process.env.TALK_SITE_URL || "").replace(/\/+$/, "") || null;
 
 export const timeZone = () => process.env.TALK_TIME_ZONE || DEFAULT_TIME_ZONE;
 
-/** Opens a SQLite file read-only, or null when it doesn't exist, so the dashboard can never change anything. */
-function openReadOnly(file: string): DatabaseSync | null {
-  if (!fs.existsSync(file)) return null;
-  try {
-    return new DatabaseSync(file, { readOnly: true });
-  } catch {
-    return null;
-  }
-}
-
-const fileSize = (f: string) => (fs.existsSync(f) ? fs.statSync(f).size : 0);
+/** TALK_OWNER_EMAIL: the account that is Estifanos's own, marked "owner" in the lists. */
+export const ownerEmail = () => process.env.TALK_OWNER_EMAIL || null;
 
 function dirSize(dir: string, depth = 0): number {
   if (depth > 6) return 0;
@@ -59,57 +53,81 @@ function dirSize(dir: string, depth = 0): number {
 }
 
 export interface Dashboard {
-  multiUser: boolean;
+  /** Everyone: accounts, guests and the built-in owner. */
   accounts: AccountData[];
-  invites: InviteRow[];
+  /** The same plus a stand-in for deleted accounts' paid calls, for spending totals. */
+  spenders: AccountData[];
+  /** Every sign-in attempt kept (30 days), including ones that matched no account. */
+  signIns: SignInRow[];
+  database: DatabaseInfo;
 }
 
-/**
- * Every account's rows. With accounts switched on (accounts.db exists, see the multi-user branch), each account's
- * own folder; otherwise the one owner's database. DATABASE_PATH, when set, is the owner's database.
- */
+export class DatabaseMissing extends Error {}
+
+/** Everyone's rows, read from PostgreSQL. */
 export async function loadDashboard(): Promise<Dashboard> {
   await connection();
-  const root = dataDir();
-  const accountsDb = openReadOnly(path.join(root, "accounts.db"));
-  try {
-    const { accounts, invites, multiUser } = readAccounts(accountsDb, root);
-    const data = accounts.map((ref) => {
-      const dir = path.resolve(/*turbopackIgnore: true*/ root, ref.dataDir);
-      const file =
-        !multiUser && process.env.DATABASE_PATH ? path.resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH) : path.join(/*turbopackIgnore: true*/ dir, "talk.db");
-      const db = openReadOnly(file);
-      try {
-        return readAccountData(db, ref, { desktopKeys: readDesktopKeys(accountsDb, ref.id), dbBytes: fileSize(file) + fileSize(`${file}-wal`) });
-      } finally {
-        db?.close();
-      }
-    });
-    return { multiUser, accounts: data, invites };
-  } finally {
-    accountsDb?.close();
-  }
+  const sql = db();
+  if (!sql) throw new DatabaseMissing("Set ADMIN_DATABASE_URL (or DATABASE_URL) so the dashboard can read Talk's database.");
+  const [raw, database] = await Promise.all([readRaw(sql), databaseInfo(sql)]);
+  const built = buildAccounts(raw, { ownerEmail: ownerEmail() });
+  const deleted = deletedAccounts(built.unattributedUsage);
+  return { accounts: built.accounts, spenders: deleted ? [...built.accounts, deleted] : built.accounts, signIns: built.signIns, database };
 }
 
 export interface Storage {
-  databases: number;
-  dataDir: number;
+  database: number;
+  dataDir: number | null;
   diskFree: number | null;
   diskTotal: number | null;
 }
 
-export function storage(accounts: AccountData[]): Storage {
-  const root = dataDir();
+export function storage(database: DatabaseInfo): Storage {
+  const dir = dataDir();
   let diskFree: number | null = null;
   let diskTotal: number | null = null;
   try {
-    const s = fs.statfsSync(root);
+    const s = fs.statfsSync(dir && fs.existsSync(dir) ? dir : "/");
     diskFree = s.bavail * s.bsize;
     diskTotal = s.blocks * s.bsize;
   } catch {
     // Not available on this system.
   }
-  return { databases: accounts.reduce((n, a) => n + a.dbBytes, 0), dataDir: dirSize(root), diskFree, diskTotal };
+  return { database: database.bytes, dataDir: dir && fs.existsSync(dir) ? dirSize(dir) : null, diskFree, diskTotal };
+}
+
+export interface ServerState {
+  /** False when the state folder isn't mounted: health and backups show as not connected. */
+  connected: boolean;
+  health: { checkedAt: string; status: string; memAvailableMb: number; swapUsedMb: number; diskUsedPct: number; problems: string[] } | null;
+  backups: { db: string | null; files: string | null };
+}
+
+function readMark(file: string): string | null {
+  try {
+    const text = fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8").trim();
+    const d = new Date(text);
+    return Number.isNaN(d.getTime()) ? fs.statSync(/*turbopackIgnore: true*/ file).mtime.toISOString() : d.toISOString();
+  } catch {
+    return null;
+  }
+}
+
+/** The minutely server health check's last result and when each backup last succeeded. */
+export function serverState(dir = serverStateDir()): ServerState {
+  if (!fs.existsSync(dir)) return { connected: false, health: null, backups: { db: null, files: null } };
+  let health: ServerState["health"] = null;
+  try {
+    const h = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ path.join(dir, "health.json"), "utf8"));
+    if (h && typeof h.checkedAt === "string") health = { ...h, problems: Array.isArray(h.problems) ? h.problems.filter(Boolean) : [] };
+  } catch {
+    health = null;
+  }
+  return {
+    connected: true,
+    health,
+    backups: { db: readMark(path.join(dir, "backup-db.ok")), files: readMark(path.join(dir, "backup-files.ok")) },
+  };
 }
 
 /** What every dashboard page starts with: the admin check, the clock, the date filter and everyone's data. */
@@ -170,8 +188,9 @@ export function siteSettings(env: Map<string, string>, production = true): Setti
     { name: "OpenAI key", value: set("OPENAI_API_KEY") ? "set" : "missing", ok: set("OPENAI_API_KEY") },
     { name: "Azure Speech key", value: set("AZURE_SPEECH_KEY") ? "set" : "missing", ok: set("AZURE_SPEECH_KEY") },
     { name: "Azure region", value: env.get("AZURE_SPEECH_REGION") || "not set", ok: set("AZURE_SPEECH_REGION") },
-    { name: "Sign-in password", value: set("TALK_PASSWORD") ? "set" : "missing", ok: set("TALK_PASSWORD") || !production },
-    { name: "Sign-ups", value: env.get("TALK_SIGNUP") || "closed", ok: true },
+    { name: "Sign-in secret", value: set("BETTER_AUTH_SECRET") ? "set" : "missing", ok: set("BETTER_AUTH_SECRET") || !production },
+    { name: "Email (Resend) key", value: set("RESEND_API_KEY") ? "set" : "missing", ok: set("RESEND_API_KEY") || !production },
+    { name: "Owner email", value: set("TALK_OWNER_EMAIL") ? "set" : "missing", ok: set("TALK_OWNER_EMAIL") || !production },
     { name: "Analysis cache", value: env.get("ANALYSIS_CACHE") === "1" ? "on (test mode)" : "off", ok: env.get("ANALYSIS_CACHE") !== "1" || !production },
   ];
 }
@@ -200,7 +219,8 @@ export async function serverInfo(): Promise<ServerInfo> {
     dashboard: [
       { name: "Admin password", value: process.env.TALK_ADMIN_PASSWORD ? "set" : "missing", ok: !!process.env.TALK_ADMIN_PASSWORD },
       { name: "Open without sign-in", value: process.env.ADMIN_ALLOW_OPEN === "1" ? "on (local testing only)" : "off", ok: process.env.ADMIN_ALLOW_OPEN !== "1" || !production },
-      { name: "Data folder", value: process.env.TALK_DATA_DIR ? "set" : "~/.talk (default)", ok: true },
+      { name: "Database", value: databaseUrl() ? (process.env.ADMIN_DATABASE_URL ? "ADMIN_DATABASE_URL" : "DATABASE_URL") : "missing", ok: !!databaseUrl() },
+      { name: "Server state folder", value: fs.existsSync(serverStateDir()) ? serverStateDir() : "not mounted", ok: true },
       { name: "Site address", value: siteUrl() ?? "not set", ok: true },
       { name: "Mode", value: process.env.NODE_ENV || "development", ok: true },
     ],

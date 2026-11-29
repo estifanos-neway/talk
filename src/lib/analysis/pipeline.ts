@@ -15,6 +15,8 @@ import { computeFluency, fluencySkillScore } from "./metrics";
 import { withUsage } from "../usage";
 import { setStage } from "./progress";
 import { LearnerError } from "../jobs/errors";
+import { chargeSpeech, checkCanAnalyse, type Meter } from "../limits";
+import { cutToSpeech, slicePcm } from "../limits/clip";
 
 /** Minimum words from the user before analysis is worthwhile. */
 const MIN_WORDS = 15;
@@ -29,6 +31,8 @@ export interface RecordingInput {
   mic: { pcm: Buffer; durationSec: number };
   /** Everyone else on the call (call-audio track), if the recording has one. */
   others: { pcm: Buffer; durationSec: number } | null;
+  /** Where the request came from, for the limits of people without an account. */
+  meter?: Meter | null;
 }
 
 /**
@@ -45,10 +49,18 @@ export async function analyseRecording(input: RecordingInput) {
   return withUsage({ userId: input.userId, activity: "analysis", sessionId: input.sessionId }, () => analyse(input));
 }
 
-async function analyse({ userId, sessionId, source, topic, mic, others }: RecordingInput) {
+async function analyse({ userId, sessionId, source, topic, mic, others, meter = null }: RecordingInput) {
   setStage(userId, sessionId, "sounds");
+  // The learner's minutes: a recording with more speech than they have left is cut to fit and still analysed.
+  const { leftSec } = await checkCanAnalyse(userId, meter);
   // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
-  const micCut = shortenSilences(mic.pcm);
+  const fitted = cutToSpeech(mic.pcm, leftSec);
+  const micCut = fitted.cut;
+  const recordedSec = mic.durationSec;
+  if (fitted.endMs !== null) {
+    mic = { pcm: slicePcm(mic.pcm, fitted.endMs), durationSec: fitted.endMs / 1000 };
+    if (others) others = { pcm: slicePcm(others.pcm, fitted.endMs), durationSec: Math.min(others.durationSec, fitted.endMs / 1000) };
+  }
   const othersCut = others ? shortenSilences(others.pcm) : null;
   const [assessed, othersResult, hesitations] = await Promise.all([
     assessPronunciation(micCut.pcm).then((r) => remapPronunciation(r, micCut.spans)),
@@ -100,6 +112,7 @@ async function analyse({ userId, sessionId, source, topic, mic, others }: Record
       othersSentMs: othersCut?.keptMs ?? 0,
       othersService: othersResult.service,
     },
+    limit: fitted.endMs !== null ? { analysedSec: Math.round(fitted.endMs / 1000), recordedSec: Math.round(recordedSec) } : undefined,
     skills: {
       pronunciation: pronunciation.scores.accuracy,
       fluency: fluencySkillScore(pronunciation.scores.fluency, fluency),
@@ -121,6 +134,8 @@ async function analyse({ userId, sessionId, source, topic, mic, others }: Record
   } catch (err) {
     console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
   }
+  // Booked once (a retried job doesn't book again), and only now that the analysis worked.
+  await chargeSpeech(userId, { kind: "recording", ref: sessionId, seconds: fitted.speechSec, meter });
   await completeSession(userId, sessionId, report);
   try {
     await recordObservations(userId, sessionId);

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { TrendChart } from "@/components/dash/trend-chart";
 import { int, NotConnected, Panel, Shell, Tile } from "@/components/dash/ui";
-import { adminContext, activityTimes, peopleStats, personRow, rangeQuery, RETENTION_WEEKS } from "@/lib/dash";
+import { adminContext, activityTimes, distinctSignedIn, peopleStats, signInStats, personRow, rangeQuery, RETENTION_WEEKS } from "@/lib/dash";
 import { NEEDS } from "@/lib/dash/not-connected";
 
 /** Admin, people: how many people came and stayed in the period, built around the sign-up-to-habit funnel. */
@@ -15,8 +15,10 @@ export default function AdminPeopleStats(props: PageProps<"/stats">) {
 }
 
 async function Page({ searchParams }: PageProps<"/stats">) {
-  const { range, now, accounts, multiUser, invites, labels } = await adminContext(searchParams);
-  const p = peopleStats(accounts, range, now, multiUser, invites);
+  const { range, now, accounts, signIns, labels } = await adminContext(searchParams);
+  const p = peopleStats(accounts, range, now);
+  const si = signInStats(signIns, accounts, range);
+  const signedIn = distinctSignedIn(signIns, range);
   const q = rangeQuery(range);
   // People who stopped coming, as of the end of the period, newest silence first.
   const end = Math.min(range.to.getTime(), now.getTime());
@@ -33,8 +35,8 @@ async function Page({ searchParams }: PageProps<"/stats">) {
   return (
     <Shell range={range} active="/stats" path="/stats">
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-5">
-        <Tile label="Signed up" value={p.signedUp ? int(p.signedUp.count) : undefined} needs={p.signedUp ? undefined : NEEDS.accounts} />
-        <Tile label="Opened the app" needs={NEEDS.visits} />
+        <Tile label="Signed up" value={int(p.signedUp.count)} note={`${int(p.guests.count)} started as guests`} />
+        <Tile label="Signed in" value={int(signedIn.count)} note={`${int(si.ok)} sign-ins, ${int(si.failed + si.blocked)} failed`} />
         <Tile label="Did something" value={int(p.didSomething.count)} note={`${int(p.newPeople)} new, ${int(p.returning)} returning`} />
         <Tile label="Practised" value={int(p.practised.count)} />
         <Tile label="Recorded a meeting" value={int(p.recordedMeeting.count)} />
@@ -46,14 +48,15 @@ async function Page({ searchParams }: PageProps<"/stats">) {
           unit="people"
           series={[
             { key: "did", label: "Did something", color: "var(--ink)", values: p.didSomething.trend, total: p.didSomething.count },
-            { key: "signup", label: "Signed up", color: "var(--warn)", values: p.signedUp?.trend ?? [], total: p.signedUp?.count ?? null },
+            { key: "signup", label: "Signed up", color: "var(--warn)", values: p.signedUp.trend, total: p.signedUp.count },
+            { key: "signedin", label: "Signed in", color: "#8a7fb0", values: signedIn.trend, total: signedIn.count },
             { key: "practised", label: "Practised", color: "var(--olive)", values: p.practised.trend, total: p.practised.count },
             { key: "meeting", label: "Recorded a meeting", color: "#6f8fa6", values: p.recordedMeeting.trend, total: p.recordedMeeting.count },
             { key: "dictation", label: "Used dictation", color: "#c9a56a", values: p.dictation.trend, total: p.dictation.count },
           ]}
         />
         <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          Opened the app and signed in join this chart once they&apos;re logged. <NotConnected needs={NEEDS.visits} />
+          Opening the app joins this chart once visits are logged. <NotConnected needs={NEEDS.visits} />
         </p>
       </Panel>
 
@@ -145,7 +148,7 @@ async function Page({ searchParams }: PageProps<"/stats">) {
       </details>
 
       <p className="text-[14px] text-muted">
-        Invites made / used: {p.invites ? `${int(p.invites.made)} / ${int(p.invites.used)}` : <NotConnected needs={NEEDS.accounts} />} · Desktop app set up (all time): {int(p.desktopSetUp)}
+        Started as guests: {int(p.guests.count)} · Sign-ins: {int(si.ok)} worked, {int(si.failed)} failed, {int(si.blocked)} blocked, {int(si.unverified)} waiting for the email check · Desktop app set up (all time): {int(p.desktopSetUp)}
       </p>
     </Shell>
   );

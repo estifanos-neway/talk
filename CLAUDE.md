@@ -76,8 +76,10 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Live at https://talk.estifanos.dev: Caddy (`/etc/caddy/Caddyfile`) proxies to `next start` on 127.0.0.1:3000, run by
   the `talk` systemd service. After code changes: `npx next build && sudo systemctl restart talk`.
 - Sign-in: accounts on Better Auth (`docs/accounts.md`); each desktop app has its own key. Real data is in `~/.talk`.
-- Admin dashboard: a separate app in `admin/` (own package.json, port 3300, own sign-in `TALK_ADMIN_PASSWORD`), meant
-  for its own subdomain. It reads `~/.talk` read-only and shares no code with the site. See `admin/README.md`.
+- Admin dashboard: a separate app in `admin/` (own package.json, own image `talk-admin`, own sign-in
+  `TALK_ADMIN_PASSWORD`) at admin.talk.estifanos.dev. It reads PostgreSQL with a read-only login (`ADMIN_DATABASE_URL`)
+  and shares no code with the site; its `test/db.test.ts` reads a database built from `drizzle/`, so a schema change
+  that breaks it fails the `admin` check. See `admin/README.md`.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
 
@@ -87,6 +89,12 @@ Keys live in `.env.local` (git-ignored). Never print them.
   `src/lib/jobs/enqueue.ts` (pg-boss on the same PostgreSQL). Don't use `after()` for paid or heavy work.
 - Job state, times and failure reasons are in `analysis_jobs`. Throw `LearnerError` for problems with the recording;
   anything else is retried. Details: `docs/worker.md`.
+
+## Plans and limits
+
+- Every paid check of a learner's voice calls `checkCanAnalyse(userId, meter)` first (cut the audio to `leftSec`) and
+  `chargeSpeech(...)` after scoring worked. Limits count speaking minutes, never clips or days. Details: `docs/limits.md`.
+- New paid API routes also call `guardRate(request, bucket, userId)` from `src/lib/limits/rate.ts`.
 
 ## Audio storage
 

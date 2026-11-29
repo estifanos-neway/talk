@@ -32,16 +32,17 @@ export async function runJob(userId: string, jobId: string): Promise<void> {
         topic,
         mic: { pcm: mic, durationSec: input.durationSec ?? mic.length / 32000 },
         others: others ? { pcm: others, durationSec: others.length / 32000 } : null,
+        meter: input.meter ?? null,
       });
     }
     case "upload": {
       if (!sessionId) throw new Error("An upload job needs a session.");
       const pcm = await loadTrack(userId, sessionId, "mixed");
-      return processUpload({ userId, sessionId, pcm, durationSec: input.durationSec ?? pcm.length / 32000, topic, source });
+      return processUpload({ userId, sessionId, pcm, durationSec: input.durationSec ?? pcm.length / 32000, topic, source, meter: input.meter ?? null });
     }
     case "speaker":
       if (!sessionId || !input.speaker) throw new Error("A voice-choice job needs a session and a speaker.");
-      return analyseSpeakerChoice(userId, sessionId, input.speaker);
+      return analyseSpeakerChoice(userId, sessionId, input.speaker, input.meter ?? null);
     case "attempt":
       if (!job.attemptId) throw new Error("An attempt job needs an attempt.");
       return analyseKeptAttempt(userId, job.attemptId);

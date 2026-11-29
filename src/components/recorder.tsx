@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LimitNotice, type LimitInfo } from "./limit-notice";
+import { MinutesLeft } from "./minutes-left";
 import { formatSeconds, useRecorder } from "@/lib/audio/use-recorder";
 import { MicButton } from "./mic-button";
 
@@ -12,6 +15,8 @@ const MIN_SECONDS = 30;
  */
 export function Recorder({ topic }: { topic: string | null }) {
   const router = useRouter();
+  const [limit, setLimit] = useState<LimitInfo | null>(null);
+  const [out, setOut] = useState(false);
   const rec = useRecorder({
     maxSeconds: 10 * 60,
     onDone: async (wav) => {
@@ -21,6 +26,7 @@ export function Recorder({ topic }: { topic: string | null }) {
       if (topic) body.append("topic", topic);
       const res = await fetch("/api/sessions", { method: "POST", body });
       const json = await res.json();
+      setLimit(json.limit ?? null);
       if (!res.ok) throw new Error(json.error || "Upload failed. Try again.");
       router.push(`/sessions/${json.id}`);
     },
@@ -37,7 +43,7 @@ export function Recorder({ topic }: { topic: string | null }) {
         recording={recording}
         level={rec.level}
         busy={uploading}
-        disabled={tooShort}
+        disabled={tooShort || (out && !recording)}
         label={recording ? "Finish recording" : "Start recording"}
         onClick={recording ? rec.stop : rec.start}
       />
@@ -48,12 +54,18 @@ export function Recorder({ topic }: { topic: string | null }) {
             ? tooShort
               ? `${formatSeconds(rec.seconds)} · ${MIN_SECONDS - rec.seconds}s more for a useful analysis`
               : `${formatSeconds(rec.seconds)} · tap to finish`
-            : "Tap and talk for a minute or two"}
+            : out
+              ? ""
+              : "Tap and talk for a minute or two"}
       </p>
-      {rec.error && (
+      {rec.error && limit ? (
+        <LimitNotice message={rec.error} action={limit.action} />
+      ) : rec.error ? (
         <p className="max-w-sm text-center text-[15px] text-bad" role="alert">
           {rec.error}
         </p>
+      ) : (
+        !recording && !uploading && <MinutesLeft className="mt-2" onOut={setOut} />
       )}
     </div>
   );

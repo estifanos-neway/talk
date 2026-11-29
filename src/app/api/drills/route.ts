@@ -1,5 +1,8 @@
 import type { NextRequest } from "next/server";
 import { requestUserId, unauthorized } from "@/lib/auth";
+import { chargeSpeech, checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { cutToSpeech, slicePcm } from "@/lib/limits/clip";
+import { guardRate } from "@/lib/limits/rate";
 import { markMomentPractised, saveDrill } from "@/lib/db";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
@@ -16,6 +19,16 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorized();
   const noConsent = await recordingConsentRequired(request, userId);
   if (noConsent) return noConsent;
+  const limited = await guardRate(request, "drill", userId);
+  if (limited) return limited;
+  const meter = meterFrom(request.headers);
+  let leftSec: number;
+  try {
+    ({ leftSec } = await checkCanAnalyse(userId, meter));
+  } catch (err) {
+    if (isLimitError(err)) return limitResponse(err);
+    throw err;
+  }
   const form = await request.formData();
   const audio = form.get("audio");
   const text = String(form.get("text") ?? "").trim();
@@ -30,8 +43,12 @@ export async function POST(request: NextRequest) {
   }
   if (decoded.durationSec > 30) return Response.json({ error: "Keep practice recordings under 30 seconds." }, { status: 400 });
 
+  // Only speech counts towards the learner's minutes; with fewer left than this take, its start is scored.
+  const fitted = cutToSpeech(decoded.pcm, leftSec);
+  const pcm = fitted.endMs === null ? decoded.pcm : slicePcm(decoded.pcm, fitted.endMs);
+
   try {
-    const result = await withUsage({ userId, activity: "practice" }, () => assessScripted(decoded.pcm, text));
+    const result = await withUsage({ userId, activity: "practice" }, () => assessScripted(pcm, text));
     if (!result.words.length || !result.recognizedText) {
       return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });
     }
@@ -39,6 +56,7 @@ export async function POST(request: NextRequest) {
     const lessonIndexRaw = form.get("lessonIndex");
     const lessonIndex = lessonIndexRaw === null || lessonIndexRaw === "" ? null : Number(lessonIndexRaw);
     const id = await saveDrill(userId, { sessionId, lessonIndex, text, score: result.scores.pronunciation, result });
+    await chargeSpeech(userId, { kind: "drill", ref: id, seconds: fitted.speechSec, meter });
     // Saying a moment again counts as practising it (its recording loses its "not practised" dot).
     const momentIndex = Number(form.get("momentIndex") ?? NaN);
     if (sessionId && Number.isInteger(momentIndex)) await markMomentPractised(userId, sessionId, momentIndex);

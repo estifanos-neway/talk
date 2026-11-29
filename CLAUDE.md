@@ -40,6 +40,8 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Sign-in: single password (`TALK_PASSWORD`); the desktop app uses `TALK_API_TOKEN`. Real data is in `~/.talk`.
 - Admin dashboard: a separate app in `admin/` (own package.json, port 3300, own sign-in `TALK_ADMIN_PASSWORD`), meant
   for its own subdomain. It reads `~/.talk` read-only and shares no code with the site. See `admin/README.md`.
+- Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
+  for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
 
 ## Testing on this VPS
 

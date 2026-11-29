@@ -10,12 +10,12 @@ NAME=talk-restore-test
 docker rm -f "$NAME" >/dev/null 2>&1 || true
 docker volume create talk_restore-test >/dev/null
 docker run --rm -v talk_restore-test:/restore alpine:3.20 sh -c \
-  'mkdir -p /restore/18/docker && chown -R 999:999 /restore && chmod 700 /restore/18/docker'
+  'mkdir -p /restore/18/docker && rm -f /restore/18/docker/postmaster.pid && chown -R 999:999 /restore && chmod 700 /restore/18/docker'
 "${DC[@]}" run --rm -T --no-deps -v talk_restore-test:/restore pgbackrest \
   restore --delta --pg1-path=/restore/18/docker --type=immediate --target-action=promote 2>&1 | grep -E 'ERROR|command end'
 "${DC[@]}" run -d --no-deps --name "$NAME" -v talk_restore-test:/restore -e PGDATA=/restore/18/docker \
   --entrypoint docker-entrypoint.sh postgres postgres -c archive_mode=off -c port=5499 -c shared_buffers=32MB >/dev/null
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
+trap 'docker stop -t 30 "$NAME" >/dev/null 2>&1; docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 for i in $(seq 1 60); do
   [ "$(docker exec "$NAME" psql -p 5499 -U talk -d talk -Atc 'select not pg_is_in_recovery()' 2>/dev/null)" = t ] && break
   sleep 2

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:generate": "drizzle-kit generate",
-    "test:storage": "vitest run --config vitest.storage.config.mts"
+    "test:storage": "vitest run --config vitest.storage.config.mts",
+    "worker": "node scripts/worker.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

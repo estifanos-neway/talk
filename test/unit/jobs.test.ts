@@ -17,7 +17,7 @@ import { sampleReport } from "./helpers";
  * stand-in script.
  */
 
-const fake = path.join(__dirname, "../fixtures/worker/fake-child.mjs");
+const fake = path.join(__dirname, "fixtures/fake-child.mjs");
 const never = new AbortController().signal;
 
 describe("child-process runner", () => {

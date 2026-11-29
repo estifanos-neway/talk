@@ -4,7 +4,8 @@ import { RecordingsList, type RecordingRow } from "@/components/recordings-list"
 import { listSessions, setAppState } from "@/lib/db";
 import { momentLedger } from "@/lib/curriculum/service";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
-import { hasPendingAudio } from "@/lib/pending-audio";
+import { waitingUploadIds } from "@/lib/pending-audio";
+import { BUILT_IN_USER_ID } from "@/lib/user";
 import type { SessionRecord } from "@/lib/types";
 
 export default function SessionsPage() {
@@ -26,10 +27,10 @@ export default function SessionsPage() {
 const KIND = { meeting: "Meeting", practice: "Practice", dictation: "Dictation" } as const;
 
 /** What a recording gave the path: moments still to practise (marked with a dot), all practised, or nothing. */
-function statusOf(s: SessionRecord, moments: { open: number; total: number }): { text: string; attention: boolean; fresh: boolean; practised: boolean } {
+function statusOf(s: SessionRecord, moments: { open: number; total: number }, waiting: Set<string>): { text: string; attention: boolean; fresh: boolean; practised: boolean } {
   const base = { fresh: false, practised: false };
   if (s.status === "processing") return { ...base, text: "Analysing", attention: true };
-  if (s.status === "needs_speaker") return hasPendingAudio(s.id) ? { ...base, text: "Pick your voice", attention: true } : { ...base, text: "Upload expired", attention: false };
+  if (s.status === "needs_speaker") return waiting.has(s.id) ? { ...base, text: "Pick your voice", attention: true } : { ...base, text: "Upload expired", attention: false };
   if (s.status === "failed") return { ...base, text: "Couldn't analyse", attention: true };
   if (moments.open) return { ...base, text: `${moments.open} moment${moments.open === 1 ? "" : "s"}, on your path`, attention: false, fresh: true };
   if (moments.total) return { ...base, text: `${moments.total} moment${moments.total === 1 ? "" : "s"}`, attention: false, practised: true };
@@ -51,7 +52,7 @@ async function Library() {
   const sessions = await listSessions(500);
   // Visiting the library counts as having seen what's new (for "3 new since your last visit" on Today).
   setAppState(RECORDINGS_SEEN_KEY, new Date().toISOString());
-  const ledger = await momentLedger();
+  const [ledger, waiting] = await Promise.all([momentLedger(), waitingUploadIds(BUILT_IN_USER_ID)]);
   const momentsOf = (id: string) => {
     const mine = ledger.filter((m) => m.sessionId === id);
     return { open: mine.filter((m) => !m.practised).length, total: mine.length };
@@ -70,7 +71,7 @@ async function Library() {
     );
   }
   const rows: RecordingRow[] = sessions.map((s) => {
-    const status = statusOf(s, momentsOf(s.id));
+    const status = statusOf(s, momentsOf(s.id), waiting);
     return {
       id: s.id,
       title: s.topic ?? "Untitled recording",

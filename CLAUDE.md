@@ -43,6 +43,13 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
 
+## Audio storage
+
+- All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never
+  straight to disk. Production uses Garage (S3) in `infra/compose.yml`; with no `S3_ENDPOINT` it falls back to
+  `<data dir>/store`. Keys live under `users/<userId>/...` so one prefix lists or deletes a person's audio.
+  Setup, layout and tests: `infra/garage/README.md`. `npm run test:storage` (add `S3_*` to test against Garage).
+
 ## Keys on the server
 
 - Production and staging keys live in `/etc/talk/talk.env` and `/etc/talk/staging.env` (root only). Never read them.

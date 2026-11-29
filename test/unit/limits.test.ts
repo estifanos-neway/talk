@@ -1,0 +1,202 @@
+import path from "node:path";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+/**
+ * Plans and spending limits against a real PostgreSQL, in a scratch database created and dropped here. Needs
+ * DATABASE_URL (CI sets it); skipped without it.
+ */
+const BASE = process.env.DATABASE_URL;
+const scratch = `talk_limits_${process.pid}_${Date.now()}`;
+const urlFor = (db: string) => {
+  const u = new URL(BASE!);
+  u.pathname = `/${db}`;
+  return u.toString();
+};
+
+type Limits = typeof import("../../src/lib/limits");
+type Db = typeof import("../../src/lib/db");
+let limits: Limits;
+let db: Db;
+let sql: postgres.Sql;
+let admin: postgres.Sql;
+const NOW = new Date();
+const meter = { network: "net-a" };
+
+async function makeUser(id: string, opts: { guest?: boolean; createdAt?: Date; email?: string } = {}) {
+  await sql`INSERT INTO "user" (id, name, email, is_anonymous, created_at)
+            VALUES (${id}, ${id}, ${opts.email ?? `${id}@example.test`}, ${opts.guest ?? false}, ${(opts.createdAt ?? new Date(NOW.getTime() - 3600_000)).toISOString()})`;
+}
+
+async function spend(userId: string | null, cost: number, service = "azure-pronunciation") {
+  await sql`INSERT INTO usage_events (user_id, at, activity, service, units, cost) VALUES (${userId}, now(), 'analysis', ${service}, '{}'::jsonb, ${cost})`;
+}
+
+describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
+  beforeAll(async () => {
+    admin = postgres(BASE!, { max: 1, onnotice: () => {} });
+    await admin.unsafe(`CREATE DATABASE "${scratch}"`);
+    sql = postgres(urlFor(scratch), { max: 2, onnotice: () => {} });
+    await migrate(drizzle(sql), { migrationsFolder: path.join(__dirname, "../../drizzle") });
+    process.env.DATABASE_URL = urlFor(scratch);
+    process.env.TALK_OWNER_EMAIL = "boss@example.test";
+    db = await import("../../src/lib/db");
+    limits = await import("../../src/lib/limits");
+  });
+
+  beforeEach(async () => {
+    await sql`DELETE FROM usage_events`;
+    await sql`DELETE FROM limit_alerts`;
+    limits.resetLimitsCache();
+  });
+
+  afterAll(async () => {
+    await db?.closeDb();
+    await sql?.end();
+    process.env.DATABASE_URL = BASE;
+    delete process.env.TALK_OWNER_EMAIL;
+    await admin.unsafe(`DROP DATABASE IF EXISTS "${scratch}" WITH (FORCE)`);
+    await admin.end();
+  });
+
+  it("counts a free account's minutes and stops at the limit with a clear message", async () => {
+    await makeUser("free1");
+    const first = await limits.checkCanAnalyse("free1", null);
+    expect(first.leftSec).toBe(3600);
+    expect(await limits.chargeSpeech("free1", { kind: "recording", ref: "s1", seconds: 3000, meter: null })).toBe(true);
+    // The same recording booked again (a retried job) costs nothing more.
+    expect(await limits.chargeSpeech("free1", { kind: "recording", ref: "s1", seconds: 3000, meter: null })).toBe(false);
+    expect((await limits.checkCanAnalyse("free1", null)).leftSec).toBe(600);
+    await limits.chargeSpeech("free1", { kind: "drill", ref: "d1", seconds: 598, meter: null });
+    const err = await limits.checkCanAnalyse("free1", null).catch((e) => e);
+    expect(limits.isLimitError(err)).toBe(true);
+    expect(err.code).toBe("minutes");
+    expect(err.status).toBe(402);
+    expect(err.message).toContain("60 free minutes");
+    expect(err.action).toEqual({ label: "See plans", href: "/pricing" });
+    const res = limits.limitResponse(err);
+    expect(res.status).toBe(402);
+    expect(await res.json()).toMatchObject({ error: err.message, limit: { code: "minutes" } });
+  });
+
+  it("uses top-up minutes after the plan's, and keeps what's left of them", async () => {
+    await makeUser("topup1");
+    await limits.chargeSpeech("topup1", { kind: "recording", ref: "t1", seconds: 3600, meter: null });
+    expect(await db.addMinuteCredits("topup1", { seconds: 75 * 60, source: "top-up", ref: "pay_1" })).toBe(true);
+    expect(await db.addMinuteCredits("topup1", { seconds: 75 * 60, source: "top-up", ref: "pay_1" })).toBe(false);
+    let s = await limits.minutesStatus("topup1");
+    expect(s.creditsSec).toBe(4500);
+    expect(s.leftSec).toBe(4500);
+    await limits.chargeSpeech("topup1", { kind: "recording", ref: "t2", seconds: 600, meter: null });
+    s = await limits.minutesStatus("topup1");
+    expect(s.creditsSec).toBe(3900);
+    expect(s.usedSec).toBe(3600); // plan minutes used; the 600 came from the top-up
+  });
+
+  it("gives Pro 150 minutes while the billing period lasts", async () => {
+    await makeUser("pro1");
+    await db.setBillingPlan("pro1", { plan: "pro", periodStart: new Date(NOW.getTime() - 86400_000), periodEnd: new Date(NOW.getTime() + 20 * 86400_000) });
+    const s = await limits.minutesStatus("pro1");
+    expect(s.plan).toBe("pro");
+    expect(s.leftSec).toBe(9000);
+    await db.setBillingPlan("pro1", { plan: "pro", periodStart: new Date(NOW.getTime() - 40 * 86400_000), periodEnd: new Date(NOW.getTime() - 3600_000) });
+    expect((await limits.minutesStatus("pro1")).plan).toBe("free");
+  });
+
+  it("never limits the owner or the built-in user", async () => {
+    await makeUser("boss", { email: "boss@example.test" });
+    await spend("boss", 50);
+    expect((await limits.checkCanAnalyse("boss", null)).leftSec).toBe(Infinity);
+    expect((await limits.checkCanAnalyse("owner", null)).leftSec).toBe(Infinity);
+  });
+
+  it("gives a guest 5 minutes, and caps guests on one network per day", async () => {
+    await makeUser("guest1", { guest: true });
+    expect((await limits.checkCanAnalyse("guest1", meter)).leftSec).toBe(300);
+    await limits.chargeSpeech("guest1", { kind: "recording", ref: "g1", seconds: 298, meter });
+    expect(await limits.checkCanAnalyse("guest1", meter).catch((e) => e.action)).toEqual({ label: "Create a free account", href: "/signup" });
+    // Two more guests from the same network use up its 15 minutes for the day.
+    for (const g of ["guest2", "guest3"]) {
+      await makeUser(g, { guest: true });
+      const { leftSec } = await limits.checkCanAnalyse(g, meter);
+      await limits.chargeSpeech(g, { kind: "recording", ref: `r-${g}`, seconds: leftSec, meter });
+    }
+    await makeUser("guest5", { guest: true });
+    expect(await limits.checkCanAnalyse("guest5", meter).catch((e) => e.code)).toBe("guest-network");
+    expect((await limits.checkCanAnalyse("guest5", { network: "net-b" })).leftSec).toBe(300);
+    const [row] = await sql`SELECT guest, network FROM speech_usage WHERE ref = 'g1'`;
+    expect(row).toEqual({ guest: true, network: "net-a" });
+  });
+
+  it("stops one account that spends too much in a day", async () => {
+    await makeUser("busy1");
+    await spend("busy1", 1.6);
+    const err = await limits.checkCanAnalyse("busy1", null).catch((e) => e);
+    expect(err.code).toBe("daily");
+    expect(err.status).toBe(429);
+  });
+
+  it("pauses free accounts when all of them together reach today's cap, and warns first", async () => {
+    await makeUser("f-a");
+    await makeUser("f-b");
+    const cap = (await import("../../src/lib/limits/config")).caps().freeDaily;
+    await spend("f-a", cap * 0.85);
+    limits.resetLimitsCache();
+    expect((await limits.checkCanAnalyse("f-b", null)).leftSec).toBe(3600);
+    let o = await limits.overview(new Date(), true);
+    expect(o.alerts.map((a) => a.kind)).toEqual(["free-accounts-near"]);
+    await spend("f-a", cap * 0.2);
+    limits.resetLimitsCache();
+    const err = await limits.checkCanAnalyse("f-b", null).catch((e) => e);
+    expect(err.code).toBe("busy");
+    o = await limits.overview(new Date(), true);
+    expect(o.alerts.map((a) => a.kind)).toEqual(["free-accounts-near", "free-accounts-reached"]);
+    // Pro isn't paused by the free cap.
+    await makeUser("pro2");
+    await db.setBillingPlan("pro2", { plan: "pro", periodStart: new Date(NOW.getTime() - 86400_000), periodEnd: new Date(NOW.getTime() + 86400_000) });
+    expect((await limits.checkCanAnalyse("pro2", null)).leftSec).toBe(9000);
+  });
+
+  it("stops free use when a provider's month is nearly spent", async () => {
+    await makeUser("f-c");
+    await spend(null, 9.6, "openai-transcribe"); // OpenAI: $9.60 of $10 this month
+    limits.resetLimitsCache();
+    expect(await limits.checkCanAnalyse("f-c", null).catch((e) => e.code)).toBe("busy");
+    const o = await limits.overview(new Date(), true);
+    expect(o.alerts.map((a) => a.kind)).toContain("openai-month-near");
+  });
+
+  it("counts requests for rate limits", async () => {
+    const { rateLimit, RULES } = await import("../../src/lib/limits/rate");
+    const t = Date.UTC(2026, 10, 29, 12, 5, 0);
+    for (let i = 0; i < RULES.upload.max; i++) expect((await rateLimit("upload", "u:x", t)).ok).toBe(true);
+    const over = await rateLimit("upload", "u:x", t);
+    expect(over.ok).toBe(false);
+    expect(!over.ok && over.retryAfterSec).toBe(55 * 60);
+    expect((await rateLimit("upload", "u:y", t)).ok).toBe(true);
+    expect((await rateLimit("upload", "u:x", t + 3600_000)).ok).toBe(true);
+  });
+
+  it("moves a guest's minutes into their account and counts sign-ups per network", async () => {
+    await makeUser("guest9", { guest: true });
+    await makeUser("acct9");
+    await limits.chargeSpeech("guest9", { kind: "recording", ref: "g9", seconds: 120, meter });
+    await db.moveUserData("guest9", "acct9");
+    const [row] = await sql`SELECT user_id, guest FROM speech_usage WHERE ref = 'g9'`;
+    expect(row).toEqual({ user_id: "acct9", guest: true });
+    for (const ip of ["198.51.100.7", "198.51.100.9"]) await db.logSignIn({ userId: null, method: "sign-up", outcome: "ok", ip }, 30);
+    await db.logSignIn({ userId: null, method: "sign-up", outcome: "failed", ip: "198.51.100.10" }, 30);
+    expect(await db.signUpsFromNetwork("198.51.100.", new Date(Date.now() - 86400_000))).toBe(2);
+    expect(await db.signUpsFromNetwork("198.51.10.", new Date(Date.now() - 86400_000))).toBe(0);
+  });
+
+  it("shows minutes and spend per account for the admin dashboard", async () => {
+    await makeUser("view1");
+    await limits.chargeSpeech("view1", { kind: "recording", ref: "v1", seconds: 600, meter: null });
+    await spend("view1", 0.42);
+    const [row] = await sql`SELECT plan, speech_min_today, speech_min_30d, spend_today, credits_min_left FROM account_usage WHERE user_id = 'view1'`;
+    expect(row).toEqual({ plan: "free", speech_min_today: 10, speech_min_30d: 10, spend_today: 0.42, credits_min_left: 0 });
+  });
+});

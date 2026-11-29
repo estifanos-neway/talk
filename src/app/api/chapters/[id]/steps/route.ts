@@ -1,4 +1,5 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
+import { guardRate } from "@/lib/limits/rate";
 import { enqueueKeptAttempt } from "@/lib/jobs/enqueue";
 import { getChapterAttempt, keepChapterAttempt } from "@/lib/db";
 import type { AttemptResult } from "@/lib/curriculum/judge";
@@ -13,6 +14,8 @@ import { chapterStep, finishChapter, saveChapterStep } from "@/lib/curriculum/se
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/steps">) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const limited = await guardRate(request, "steps", userId);
+  if (limited) return limited;
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { step?: unknown; result?: unknown; attemptId?: unknown; quick?: unknown } | null;
   const index = Number(body?.step);

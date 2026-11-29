@@ -100,6 +100,8 @@ export interface SessionReport {
     othersSentMs: number;
     othersService: "openai" | "azure" | null;
   };
+  /** Set when the recording had more speech than the learner's minutes left: only its start was analysed. */
+  limit?: { analysedSec: number; recordedSec: number };
 }
 
 export interface SessionRecord {

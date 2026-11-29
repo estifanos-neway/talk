@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AudioClip } from "@/components/audio-clip";
 import { Artwork, PrimaryLink, TextLink } from "@/components/gallery";
@@ -62,10 +63,24 @@ async function Review({
           />
         )}
       {session.status === "failed" && <Failed session={session} meta={meta} />}
+      {session.status === "done" && session.report?.limit && <CutNote limit={session.report.limit} />}
       {session.status === "done" && session.report && (
         <Moments session={session} meta={meta} selected={Number(m ?? 0)} userId={userId} />
       )}
     </div>
+  );
+}
+
+/** The recording had more speech than the learner's minutes left, so only its start was analysed. */
+function CutNote({ limit }: { limit: { analysedSec: number; recordedSec: number } }) {
+  const m = (s: number) => Math.max(1, Math.round(s / 60));
+  return (
+    <p className="mb-6 max-w-xl rounded-[7px] bg-tint px-4 py-3 text-[15px] leading-[1.45]">
+      Your minutes covered the first {m(limit.analysedSec)} of {m(limit.recordedSec)} minutes of this recording, so that part was checked.{" "}
+      <Link href="/pricing" className="underline underline-offset-[4px]">
+        See plans
+      </Link>
+    </p>
   );
 }
 

@@ -106,7 +106,7 @@ export function MicButton({
         onClick={onClick}
         disabled={busy || disabled}
         aria-label={label}
-        className={`relative grid place-items-center rounded-full text-white ${large ? "h-[132px] w-[132px]" : "h-24 w-24"} transition-transform ${busy ? "opacity-60" : ""} ${
+        className={`relative grid place-items-center rounded-full text-white ${large ? "h-[132px] w-[132px]" : "h-24 w-24"} transition-transform disabled:hover:scale-100 ${busy ? "opacity-60" : ""} ${disabled && !recording && !busy ? "opacity-35" : ""} ${
           recording
             ? "bg-olive"
             : "bg-ink shadow-[0_0_0_10px_var(--tint-strong)] hover:scale-[1.03]"

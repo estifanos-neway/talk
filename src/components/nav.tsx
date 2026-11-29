@@ -19,6 +19,7 @@ const SECONDARY = [
   { href: "/goal", label: "Daily goal" },
   { href: "/goals", label: "Goals" },
   { href: "/connect", label: "Connect" },
+  { href: "/plan", label: "Your plan" },
   { href: "/settings", label: "Settings" },
 ];
 
@@ -59,6 +60,7 @@ export function Nav() {
 /** `talk | Section` header with the two-bar menu. Rendered without the URL while it resolves. */
 export function NavView({ pathname }: { pathname: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(0);
   const section = sectionFor(pathname);
   const isHome = !pathname || pathname === "/";
   // A guest (someone using Talk without an account) gets a small "Sign in" beside the menu and a box in the menu.
@@ -85,6 +87,18 @@ export function NavView({ pathname }: { pathname: string | null }) {
 
   if (pathname && OWN_HEADER_PAGES.includes(pathname)) return null;
 
+  // The pricing page is open to visitors: for them, the wordmark and a way to sign in or start.
+  if (pathname === "/pricing" && !session.isPending && !session.data) {
+    return (
+      <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center justify-between px-6 lg:h-[88px] sm:px-8">
+        <Wordmark />
+        <Link href="/login?next=%2Fpricing" className="text-[15px] text-muted underline underline-offset-[5px] hover:text-ink">
+          Sign in
+        </Link>
+      </header>
+    );
+  }
+
   // Signed-out pages: no menu, since everything in it needs a sign-in.
   if (pathname && SIGNED_OUT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return (
@@ -104,7 +118,14 @@ export function NavView({ pathname }: { pathname: string | null }) {
               Sign in
             </Link>
           )}
-          <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
+          <MenuButton
+            label="Open menu"
+            onClick={() => {
+              dialog.current?.showModal();
+              setOpened((n) => n + 1);
+            }}
+            expanded={false}
+          />
         </div>
       </header>
 
@@ -146,6 +167,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
               </ul>
             </nav>
             {guest && <GuestBox onGo={() => dialog.current?.close()} />}
+            {!guest && <MenuMinutes opened={opened} onGo={() => dialog.current?.close()} />}
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
               {SECONDARY.map((d) => (
                 <Link key={d.href} href={d.href} onClick={() => dialog.current?.close()} className="text-[15px] underline underline-offset-[5px]">
@@ -170,6 +192,38 @@ export function NavView({ pathname }: { pathname: string | null }) {
         </div>
       </dialog>
     </>
+  );
+}
+
+/**
+ * In the menu: the learner's minutes left this month, so they can always see them, linking to their plan. Looked up
+ * each time the menu opens. Hidden for accounts without a limit.
+ */
+function MenuMinutes({ opened, onGo }: { opened: number; onGo: () => void }) {
+  const [line, setLine] = useState<{ text: string; share: number } | null>(null);
+  useEffect(() => {
+    if (!opened) return;
+    let live = true;
+    fetch("/api/limits")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v: { planMin: number | null; usedMin: number; line: string; renewLine: string | null } | null) => {
+        if (!live || !v || v.planMin === null) return;
+        const share = v.planMin > 0 ? Math.min(1, Math.max(0, v.planMin - v.usedMin) / v.planMin) : 0;
+        setLine({ text: v.renewLine ? `${v.line}. ${v.renewLine}.` : `${v.line}.`, share });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [opened]);
+  if (!line) return null;
+  return (
+    <Link href="/plan" onClick={onGo} className="group mt-8 block max-w-[420px]" aria-label={`${line.text} Your plan`}>
+      <span className="block h-[3px] w-full overflow-hidden rounded-full bg-tint-strong" aria-hidden>
+        <span className="block h-full rounded-full bg-ink" style={{ width: `${Math.round(line.share * 100)}%` }} />
+      </span>
+      <span className="mt-2 block text-[14px] text-muted tabular-nums group-hover:text-ink">{line.text}</span>
+    </Link>
   );
 }
 

@@ -18,6 +18,7 @@ import {
 import { TOP_UP_SECONDS } from "../limits/config";
 import { isProActive } from "../limits/periods";
 import { currentSubscription, planFromStripe, refundedSeconds, type PaidPeriod, type PlanState, type SubState } from "./rules";
+import { doneUrl, safePath } from "./paths";
 import { liveMode, portalConfiguration, priceFor, siteUrl, stripe, WEBHOOK_PATH, type Item } from "./stripe";
 
 /**
@@ -48,10 +49,6 @@ const idOf = (v: string | { id: string } | null | undefined) => (v == null ? nul
 
 // --- Checkout and portal ------------------------------------------------------------------------------------------
 
-/** Only paths on this site, so a return link can't send someone elsewhere. */
-function safePath(path: string | null | undefined, fallback: string): string {
-  return path && /^\/(?!\/)[\w\-/?=&.%]*$/.test(path) ? path : fallback;
-}
 
 async function customerFor(userId: string, email: string): Promise<string> {
   const live = liveMode();
@@ -68,9 +65,10 @@ async function customerFor(userId: string, email: string): Promise<string> {
 /**
  * Starts paying for an item and returns Stripe Checkout's address to send the person to. Someone already on Pro who
  * asks for Pro gets the portal instead, so nobody pays twice. People without an account are asked to make one first.
- * `back` is the page to return to when they cancel (a path on this site, /plan by default).
+ * `back` is the page to return to when they cancel (a path on this site, /plan by default); `next` is the page /plan/done
+ * offers after paying, so the learner lands back where they were.
  */
-export async function startCheckout(userId: string, item: Item, opts: { back?: string | null; origin?: string } = {}): Promise<string> {
+export async function startCheckout(userId: string, item: Item, opts: { back?: string | null; next?: string | null; origin?: string } = {}): Promise<string> {
   const user = await getLimitUser(userId);
   if (!user) throw new Error(`No user ${userId}.`);
   if (user.isAnonymous || !user.email)
@@ -89,7 +87,7 @@ export async function startCheckout(userId: string, item: Item, opts: { back?: s
     line_items: [{ price, quantity: 1 }],
     metadata,
     ...(item === "pro" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
-    success_url: `${base}/plan/done?session_id={CHECKOUT_SESSION_ID}`,
+    success_url: doneUrl(base, opts.next),
     cancel_url: base + safePath(opts.back, "/plan"),
   });
   if (!session.url) throw new Error("Stripe gave no checkout address.");

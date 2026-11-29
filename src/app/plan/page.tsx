@@ -77,7 +77,10 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/plan">["search
           )}
         </section>
         <p className="max-w-sm text-[14px] text-muted">
-          Minutes count only your own voice, after silences are cut. Extra minutes never expire and are used after your plan&apos;s minutes.
+          Minutes count only your own voice, after silences are cut. Extra minutes never expire and are used after your plan&apos;s minutes.{" "}
+          <Link href="/pricing" className="text-ink underline underline-offset-[4px]">
+            Compare plans
+          </Link>
         </p>
       </div>
 

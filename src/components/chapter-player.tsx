@@ -17,6 +17,8 @@ import { setPageTitle } from "@/lib/nav-history";
 import { playReward } from "@/lib/rewards/sound";
 import { GoalRing } from "./goal-ring";
 import { InviteSheet } from "./guest-cards";
+import { LimitNotice, type LimitInfo } from "./limit-notice";
+import { UpgradePrompt } from "./upgrade-prompt";
 import { MicButton } from "./mic-button";
 import { ScoredSentence } from "./scored-sentence";
 
@@ -744,6 +746,8 @@ function Speak({
 }) {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [scoring, setScoring] = useState(false);
+  // A limit stopped the try (minutes used up): say so plainly, with the way to keep going, instead of the mic.
+  const [limit, setLimit] = useState<{ message: string; action: LimitInfo["action"] } | null>(null);
   const tries = useRef(0);
   useEffect(() => onFoot({ ...EMPTY, text: "Tap the mic" }), [onFoot]);
 
@@ -761,6 +765,11 @@ function Speak({
           { method: "POST", body },
         );
         const json = await res.json();
+        if (!res.ok && json.limit && json.error) {
+          setLimit({ message: json.error, action: json.limit.action ?? null });
+          onFoot({ ...EMPTY, text: "" });
+          return;
+        }
         if (!res.ok)
           throw new Error(json.error || "That didn't work. Try again.");
         const r = json as AttemptResult & { attemptId: string };
@@ -844,7 +853,9 @@ function Speak({
           <MeasureView m={shown.measure} ok={shown.ok} />
         )}
         <div className="flex flex-col items-center gap-3.5">
-          {passed ? (
+          {limit && !recording && !scoring ? (
+            <LimitNotice message={limit.message} action={limit.action} />
+          ) : passed ? (
             <div className="flex flex-col items-center gap-2" role="status">
               <div className="relative grid h-24 w-24 place-items-center">
                 <span
@@ -1077,6 +1088,8 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
         </div>
       )}
       {!goal && <p className="mt-3 max-w-[44ch] text-[13px] text-muted">{note}</p>}
+      {/* The lesson is over: if minutes are low or used up, the calm prompt (once per session; never mid-lesson). */}
+      {!finish.invite && <UpgradePrompt compact className="mt-4 lg:max-w-[460px]" />}
 
       {/* Everything to the next step fits one short phone screen (390 x 664), "Back to your path" included. */}
       <div className="mt-auto flex flex-col gap-2 pt-4 lg:max-w-[460px] lg:gap-3 lg:pt-8">

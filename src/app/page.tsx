@@ -20,6 +20,7 @@ import { continueTarget } from "@/lib/curriculum/continue";
 import { needsStart } from "@/lib/onboarding/service";
 import { guestStatus } from "@/lib/guest/status";
 import { GuestLimit } from "@/components/guest-cards";
+import { UpgradePrompt } from "@/components/upgrade-prompt";
 import { googleEnabled } from "@/lib/accounts/config";
 
 export default function TodayPage() {
@@ -83,6 +84,8 @@ async function Today() {
 
   const actions = (
     <div className="flex flex-col">
+      {/* Minutes running low or used up: once per session, between lessons, never inside one. */}
+      <UpgradePrompt compact className="mb-3" />
       <GoalLine goal={goal} />
       <FirstStep href={practise.href} action={practise.stop ? "Continue" : "Talk about something"} detail={practise.detail} progress={practise.progress} />
       <RowLink href="/issues" icon={Icons.knot} title="What's holding you back" detail={issues} />

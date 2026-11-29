@@ -120,9 +120,26 @@ $("showServer").addEventListener("click", () => {
   $("serverUrl").focus();
 });
 
-const openConnect = () => window.talk.openExternal(`${serverOf()}/connect`);
-$("openConnect").addEventListener("click", openConnect);
-$("stepOpen").addEventListener("click", openConnect);
+// Sign in with Talk: the browser does the signing in, the app receives its own key (see main.cjs).
+$("browserSignIn").addEventListener("click", async () => {
+  $("browserSignIn").disabled = true;
+  $("waiting").hidden = false;
+  $("browserHint").hidden = true;
+  setStatus("");
+  const r = await window.talk.signInWithBrowser(serverOf());
+  $("browserSignIn").disabled = false;
+  $("waiting").hidden = true;
+  $("browserHint").hidden = false;
+  if (!r.ok) return r.cancelled ? undefined : setStatus(r.message, true);
+  await save({ serverUrl: serverOf(), token: r.token }, "Connected. Talk is ready.");
+  loadDevices();
+});
+$("cancelWait").addEventListener("click", () => window.talk.cancelSignIn());
+
+$("showKey").addEventListener("click", () => {
+  $("connectForm").hidden = false;
+  $("token").focus();
+});
 
 $("disconnect").addEventListener("click", () => {
   $("token").value = "";
@@ -130,7 +147,6 @@ $("disconnect").addEventListener("click", () => {
   $("serverBox").hidden = !$("serverUrl").value;
   $("showServer").hidden = !$("serverBox").hidden;
   show(false);
-  $("token").focus();
 });
 
 // --- Switches and more ---

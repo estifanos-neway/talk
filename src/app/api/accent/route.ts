@@ -1,10 +1,9 @@
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { accentVerdict } from "@/lib/curriculum/accent-verdict";
 import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
 import { withUsage } from "@/lib/usage";
-import { currentUserId } from "@/lib/current-user";
 
 /**
  * One try on the accent page: multipart audio (a few seconds), skill (a sound skill) and word. Scores the word with
@@ -12,8 +11,8 @@ import { currentUserId } from "@/lib/current-user";
  * is only scored, never kept.
  */
 export async function POST(request: Request) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const form = await request.formData();
   const audio = form.get("audio");
   const skill = SKILLS_BY_ID.get(String(form.get("skill") ?? ""));

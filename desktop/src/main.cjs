@@ -8,6 +8,7 @@ const path = require("node:path");
 const { CallTracker, findCall } = require("./detector.cjs");
 const { DictationTracker, HourBucket, allowed } = require("./dictation.cjs");
 const { micUsers } = require("./mic-activity.cjs");
+const signin = require("./signin.cjs");
 const { Settings } = require("./settings.cjs");
 const { Uploader } = require("./uploader.cjs");
 
@@ -369,6 +370,8 @@ function openSettings() {
 }
 
 ipcMain.handle("settings:get", () => settings.all());
+ipcMain.handle("signin:browser", (_e, serverUrl) => signin.signInWithBrowser(String(serverUrl), (url) => shell.openExternal(url)));
+ipcMain.handle("signin:cancel", () => signin.cancel());
 // The Talk window's "Open the Connect page": web addresses only.
 ipcMain.handle("app:open", (_e, url) => {
   if (/^https?:\/\//.test(String(url))) shell.openExternal(String(url));

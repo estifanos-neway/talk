@@ -1,8 +1,7 @@
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { getPending } from "@/lib/db";
 import { loadPendingAudio } from "@/lib/pending-audio";
 import { isValidId } from "@/lib/storage";
-import { currentUserId } from "@/lib/current-user";
 import type { SpeakerSegment } from "@/lib/speech/diarize";
 import { wavFromPcm } from "@/lib/speech/fillers";
 import { REQUIRED_SAMPLE_RATE } from "@/lib/speech/wav";
@@ -14,8 +13,8 @@ import { REQUIRED_SAMPLE_RATE } from "@/lib/speech/wav";
 const SAMPLE_SECONDS = 8;
 
 export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id]/speaker-sample">) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const speaker = new URL(request.url).searchParams.get("speaker");
   if (!isValidId(id)) return Response.json({ error: "No sample available." }, { status: 404 });

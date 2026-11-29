@@ -1,10 +1,9 @@
 import { after, type NextRequest } from "next/server";
 import { processUpload } from "@/lib/analysis/upload";
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { createSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
-import { currentUserId } from "@/lib/current-user";
 
 const MAX_BYTES = 300 * 1024 * 1024;
 const MAX_DURATION_SEC = 2 * 60 * 60;
@@ -15,8 +14,8 @@ const MAX_DURATION_SEC = 2 * 60 * 60;
  * The recording is split by speaker; if there are several voices, the session waits for the user to pick theirs.
  */
 export async function POST(request: NextRequest) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return Response.json({ error: "Choose a recording to upload." }, { status: 400 });

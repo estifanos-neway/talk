@@ -26,7 +26,7 @@ Keys in `.env.local`:
 
 - `OPENAI_API_KEY`, `OPENAI_MODEL` (with `LLM_PROVIDER=openai`), or `ANTHROPIC_API_KEY` for Claude.
 - `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`: Azure Speech, for transcripts and pronunciation scores.
-- `TALK_API_TOKEN`: the key the desktop app uses to upload recordings.
+- `BETTER_AUTH_SECRET`: signs sessions and email links (accounts). See `.env.example` for Google, email and the bot check.
 
 Data (database, voice model, temporary audio) lives in `~/.talk`; set `TALK_DATA_DIR` to change it.
 
@@ -62,7 +62,7 @@ cd desktop && npm test && npm run test:e2e                        # desktop app 
 
 ## Known limitations
 
-- Single user: one password (`TALK_PASSWORD`) protects the web app, and the desktop app uses its own key. Real accounts come later.
+- Accounts: email and password (with an email check) or Google, on Better Auth with sessions in PostgreSQL. Each desktop app connects with "Sign in with Talk" and gets its own key. See `docs/accounts.md`.
 - English only for now.
 - Desktop app builds aren't code-signed, and Mac system-audio capture still needs testing on a real Mac
   (see [docs/mac-checklist.md](docs/mac-checklist.md)).

@@ -1,10 +1,9 @@
 import { after, type NextRequest } from "next/server";
 import { analyseRecording } from "@/lib/analysis/pipeline";
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { createSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
-import { currentUserId } from "@/lib/current-user";
 
 const MAX_DURATION_SEC: Record<SessionSource, number> = { practice: 15 * 60, dictation: 30 * 60, meeting: 2 * 60 * 60 };
 const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
@@ -18,8 +17,8 @@ const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
  * Returns { id } immediately; analysis runs in the background. Poll GET /api/sessions/:id for status.
  */
 export async function POST(request: NextRequest) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const form = await request.formData();
 
   const sourceRaw = form.get("source");

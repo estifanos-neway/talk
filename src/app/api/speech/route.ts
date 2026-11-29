@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
-import { isAuthorized, unauthorized } from "@/lib/auth";
+import { requestUserId, unauthorized } from "@/lib/auth";
 import { audioResponse, store, ttsKey } from "@/lib/storage";
 import { recordUsage, withUsage } from "@/lib/usage";
-import { currentUserId } from "@/lib/current-user";
 
 /**
  * Speaks a short sentence aloud (example answers, corrected sentences), so lessons can be heard rather than read.
@@ -13,8 +12,8 @@ const VOICE = process.env.TTS_VOICE || "marin";
 const MODEL = "gpt-4o-mini-tts";
 
 export async function GET(request: Request) {
-  if (!isAuthorized(request)) return unauthorized();
-  const userId = await currentUserId();
+  const userId = await requestUserId(request);
+  if (!userId) return unauthorized();
   const text = (new URL(request.url).searchParams.get("text") ?? "").trim();
   if (!text || text.length > 400) return Response.json({ error: "Send text of 1 to 400 characters." }, { status: 400 });
   if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Speech isn't set up on this server." }, { status: 503 });

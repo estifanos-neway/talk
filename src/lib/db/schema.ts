@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /**
  * Talk's tables. Every table that holds a person's data has `user_id`, and every query filters by it.
@@ -25,6 +25,8 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: at("created_at").notNull().defaultNow(),
   updatedAt: at("updated_at").notNull().defaultNow(),
+  /** A visitor without an account (Better Auth's anonymous plugin). Their data moves into the account they create. */
+  isAnonymous: boolean("is_anonymous").notNull().default(false),
 });
 
 /** Recordings (meetings, dictation, practice, uploads) and their analysis. */
@@ -215,4 +217,94 @@ export const momentPractice = pgTable(
     at: at("at").notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.sessionId, t.momentIndex] }), check("moment_index_not_negative", sql`${t.momentIndex} >= 0`)],
+);
+
+/*
+ * Accounts (Better Auth, see src/lib/accounts/auth.ts). The table names start with auth_ so they don't read like the
+ * recordings table above; Better Auth knows them as session, account and verification.
+ */
+
+/** Signed-in browsers. */
+export const authSession = pgTable(
+  "auth_session",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    token: text("token").notNull().unique(),
+    expiresAt: at("expires_at").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("auth_session_user").on(t.userId)],
+);
+
+/** Ways to sign in to a user: a password ("credential") or Google. */
+export const authAccount = pgTable(
+  "auth_account",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: at("access_token_expires_at"),
+    refreshTokenExpiresAt: at("refresh_token_expires_at"),
+    scope: text("scope"),
+    /** Hashed (scrypt) by Better Auth. */
+    password: text("password"),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("auth_account_user").on(t.userId), uniqueIndex("auth_account_provider").on(t.providerId, t.accountId)],
+);
+
+/** Short-lived codes: email checks, password resets, and the desktop app's one-time sign-in codes. */
+export const authVerification = pgTable(
+  "auth_verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: at("expires_at").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("auth_verification_identifier").on(t.identifier)],
+);
+
+/** The desktop app's keys, one per connected computer. Only a hash is stored; the key is shown to the app once. */
+export const desktopKeys = pgTable(
+  "desktop_keys",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    label: text("label").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: at("created_at").notNull().defaultNow(),
+    lastUsedAt: at("last_used_at"),
+  },
+  (t) => [index("desktop_keys_user").on(t.userId)],
+);
+
+/**
+ * Sign-in attempts, for the admin dashboard and for spotting abuse. Kept as long as logs (LEGAL logDays), then pruned.
+ * Holds the account id when one matched, never the email typed or the password.
+ */
+export const signInEvents = pgTable(
+  "sign_in_events",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    at: at("at").notNull().defaultNow(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    /** password, google, desktop, sign-up, reset. */
+    method: text("method").notNull(),
+    /** ok, failed, blocked (rate limit or bot check), unverified (email not checked yet). */
+    outcome: text("outcome").notNull(),
+    ip: text("ip"),
+  },
+  (t) => [index("sign_in_events_at").on(t.at), index("sign_in_events_user_at").on(t.userId, t.at)],
 );

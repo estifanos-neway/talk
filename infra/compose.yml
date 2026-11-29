@@ -147,6 +147,9 @@ services:
         condition: service_completed_successfully
     mem_limit: ${TALK_WORKER_MEM:-768m}
     restart: unless-stopped
+    # The image's healthcheck asks for /login, which only the web process serves.
+    healthcheck:
+      disable: true
 
   # The admin dashboard (admin/): its own image, its own sign-in, read-only database login, no site keys.
   # Its settings live in /etc/talk/admin.env (TALK_ADMIN_PASSWORD, ADMIN_DATABASE_URL with the talk_admin login).

@@ -18,6 +18,7 @@ const SECONDARY = [
   { href: "/goal", label: "Daily goal" },
   { href: "/goals", label: "Goals" },
   { href: "/connect", label: "Connect" },
+  { href: "/settings", label: "Settings" },
 ];
 
 /** Pages people see before signing in (or while connecting the desktop app): the wordmark only, no menu. */
@@ -42,6 +43,7 @@ export function sectionFor(pathname: string | null): string {
   if (!pathname || pathname === "/") return "Today";
   if (pathname.startsWith("/sessions") || pathname.startsWith("/practice") || pathname.startsWith("/connect")) return "Recordings";
   if (pathname.startsWith("/path") || pathname.startsWith("/goals") || pathname.startsWith("/issues") || pathname.startsWith("/accent")) return "Your path";
+  if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/progress")) return "Progress";
   return "Talk";
 }

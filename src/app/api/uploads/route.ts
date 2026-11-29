@@ -7,6 +7,7 @@ import { guardRate } from "@/lib/limits/rate";
 import { createSession, failSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
+import { recordingConsentRequired } from "@/lib/consent";
 
 const MAX_BYTES = 300 * 1024 * 1024;
 const MAX_DURATION_SEC = 2 * 60 * 60;
@@ -19,6 +20,8 @@ const MAX_DURATION_SEC = 2 * 60 * 60;
 export async function POST(request: NextRequest) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const noConsent = await recordingConsentRequired(request, userId);
+  if (noConsent) return noConsent;
   const limited = await guardRate(request, "upload", userId);
   if (limited) return limited;
   const meter = meterFrom(request.headers);

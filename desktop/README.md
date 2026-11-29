@@ -4,6 +4,15 @@ Lives in the menu bar (Mac) or system tray (Windows). Set it up once and it reco
 background: your microphone and the call audio as two separate tracks, so the coach always knows which voice is
 yours and what you were asked. Recordings upload to your Talk server and appear on the Today page about a minute later.
 
+## Consent
+
+During set-up the app asks two questions, one at a time (`src/consent.cjs`, words copied from the site's
+`src/lib/legal/consent.ts`): whether you will tell people on your calls that you are recording (an unticked box;
+calls are never recorded until you tick it and turn call recording on), and whether to learn from dictation (off
+unless you turn it on). Each call recording shows a notification reminding you to tell the others, and the menu's
+"Stop and delete this recording" throws it away. Test machines can answer both up front with `TALK_CALL_CONSENT=1`
+and `TALK_DICTATION=1`.
+
 ## Install (test builds)
 
 Builds come from GitHub Actions: open the repository's **Actions** tab, choose the latest **Desktop app** run, and
@@ -27,7 +36,7 @@ The builds aren't code-signed yet, so your computer warns about them:
 - Every 5 seconds the app checks window titles for a call: Google Meet tabs, Zoom and Teams meeting windows,
   Slack huddles. When one stays open for 10 seconds, recording starts; 15 seconds after it closes, recording stops.
 - **Record this call now** and **Record just my voice** in the menu cover calls that aren't detected.
-- **Always-on dictation** (on by default, switch it off in the menu or Settings): while another app is using your
+- **Always-on dictation** (off until you say yes to its question during set-up; switch it in the menu or Settings): while another app is using your
   microphone (dictating into Slack or Notes, talking to an assistant), Talk listens too, and stops when that app
   does. It never listens during a call recording, while paused ("Pause dictation for an hour"), or in apps you've
   chosen to skip ("Never listen in …"). The snippets of each clock hour are gathered into one recording (uploaded

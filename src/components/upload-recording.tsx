@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ensureRecordingConsent } from "@/lib/consent-client";
 
 /** Upload an existing meeting recording (audio or video). Shows upload progress, then opens the recording. */
 export function UploadRecording() {
@@ -12,8 +13,10 @@ export function UploadRecording() {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function upload() {
+  async function upload() {
     if (!file) return;
+    // Nothing is sent before the person agrees to the consent step.
+    if (!(await ensureRecordingConsent())) return;
     setError(null);
     setProgress(0);
     const body = new FormData();

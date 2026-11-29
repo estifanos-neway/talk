@@ -7,6 +7,7 @@ import { markMomentPractised, saveDrill } from "@/lib/db";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
 import { withUsage } from "@/lib/usage";
+import { recordingConsentRequired } from "@/lib/consent";
 
 /**
  * Read-aloud practice: scores one sentence the user read out.
@@ -16,6 +17,8 @@ import { withUsage } from "@/lib/usage";
 export async function POST(request: NextRequest) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const noConsent = await recordingConsentRequired(request, userId);
+  if (noConsent) return noConsent;
   const limited = await guardRate(request, "drill", userId);
   if (limited) return limited;
   const meter = meterFrom(request.headers);

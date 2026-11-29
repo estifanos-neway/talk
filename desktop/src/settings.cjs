@@ -19,8 +19,19 @@ const DEFAULTS = {
   callAudioDeviceLabel: "",
   /** Calls shorter than this aren't uploaded (accidental joins). */
   minCallSeconds: 60,
-  /** Always-on dictation: listen while another app uses the mic (not during calls). */
-  dictation: true,
+  /**
+   * The person agreed to tell others on their calls (consent.cjs CALL). Calls are never recorded until this is true,
+   * whatever autoRecord says.
+   */
+  callConsent: false,
+  /** The call question was shown during set-up (answered either way). */
+  callConsentAsked: false,
+  /** Always-on dictation: listen while another app uses the mic (not during calls). Off until turned on. */
+  dictation: false,
+  /** The person turned dictation on through its own question (consent.cjs DICTATION). */
+  dictationConsent: false,
+  /** The dictation question was shown during set-up (answered either way). */
+  dictationAsked: false,
   /** Apps dictation never listens in, by name (e.g. "Slack"). */
   dictationOptOut: [],
   /** Paused until this time (ms since 1970); 0 when not paused. */
@@ -34,7 +45,11 @@ class Settings {
     this.file = path.join(dir, "settings.json");
     this.values = { ...DEFAULTS };
     try {
-      Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, "utf8")));
+      const saved = JSON.parse(fs.readFileSync(this.file, "utf8"));
+      Object.assign(this.values, saved);
+      // Settings from before the consent questions: dictation was on by default then, which isn't consent, so it
+      // starts off and the person is asked.
+      if (!("dictationConsent" in saved)) this.values.dictation = false;
     } catch {
       // First run: defaults.
     }
@@ -44,6 +59,9 @@ class Settings {
     if (process.env.TALK_CALL_AUDIO_DEVICE) this.values.callAudioDeviceLabel = process.env.TALK_CALL_AUDIO_DEVICE;
     if (process.env.TALK_MIN_CALL_SECONDS) this.values.minCallSeconds = Number(process.env.TALK_MIN_CALL_SECONDS);
     if (process.env.TALK_DICTATION === "0") this.values.dictation = false;
+    // Test machines answer the set-up questions up front (the person running them is the one being recorded).
+    if (process.env.TALK_CALL_CONSENT === "1") Object.assign(this.values, { callConsent: true, callConsentAsked: true });
+    if (process.env.TALK_DICTATION === "1") Object.assign(this.values, { dictation: true, dictationConsent: true, dictationAsked: true });
   }
 
   get(key) {

@@ -182,6 +182,12 @@ check reports any difference between this folder and what is installed.
 | `bin/talk-agent-run` | `/usr/local/sbin/talk-agent-run` | Starts jobs, holds the lock |
 | `jobs.conf` | `/etc/talk-agent/jobs.conf` | Model, limits and waits per job |
 | `bin/talk-say`, `bin/talk-ask` | `/usr/local/bin/` | The agent's only way to send a message or ask for a yes |
+| `bin/talk-ops` | `/usr/local/sbin/talk-ops` | The one door: the words in `commands.md` |
+| `bin/talk-watch` | `/usr/local/sbin/talk-watch` | Plain first responder after each health check: restarts a stopped container, reports, wakes the agent |
+| `bridge/talk-bridge` | `/usr/local/sbin/talk-bridge` | Slack: posts the outbox, Approve buttons, the owner's questions (user `talk-bridge`) |
+| `bin/talk-agent-start`, `bin/talk-agent-job`, `bin/talk-agent-after` | `/usr/local/sbin/` | Start a job as its unit; map the unit to `talk-agent-run`; turn exit codes into messages |
+| `sudoers.d/talk-bridge` | `/etc/sudoers.d/talk-bridge` | The bridge may run `talk-agent-start` and nothing else |
+| `systemd/` | `/etc/systemd/system/` | `talk-agent@`, `talk-bridge`, `talk-watch`, the summary timer, the health drop-in |
 | `messages.json`, `messages.md` | `/etc/talk-agent/messages.json` | Channels, quiet hours, limits |
 | `commands.md` | | What every `talk-ops` word must do (threads D and K build it) |
 | `INSTALL.md` | | Install steps and the proof checklist for thread K |

@@ -1,0 +1,12 @@
+#!/bin/sh
+# talk-agent-start JOB [ID]: start one server-agent job as its systemd unit. Root-owned at /usr/local/sbin.
+# The bridge may run this with sudo and nothing else (sudoers.d/talk-bridge). Fixed job names, checked ids.
+#   approved <apr_id>   the owner pressed Approve      ask <ask_id>   the owner asked something in Slack
+set -eu
+job="${1:-}"; id="${2:-}"
+case "$job" in
+  approved) printf '%s' "$id" | grep -Eq '^apr_[A-Za-z0-9_-]{6,40}$' || { echo "bad approval id" >&2; exit 2; } ;;
+  ask)      printf '%s' "$id" | grep -Eq '^ask_[0-9]{6,20}$' || { echo "bad ask id" >&2; exit 2; } ;;
+  *) echo "usage: talk-agent-start approved|ask ID" >&2; exit 2 ;;
+esac
+exec /usr/bin/systemctl start --no-block "talk-agent@$job:$id.service"

@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""talk-bridge: the plain program between the server agent and Slack. Not a model.
+
+Runs as the user talk-bridge (installed at /usr/local/sbin/talk-bridge, unit talk-bridge.service). It alone holds the
+Slack tokens (SLACK_BOT_TOKEN xoxb-..., SLACK_APP_TOKEN xapp-..., from /etc/talk/agent.env via systemd).
+
+  Outbox  /var/spool/talk-agent/outbox/*.json, written by talk-say/talk-ask (agent) and talk-watch (root).
+          Each message goes to the channel its kind names in messages.json, with quiet hours and limits applied.
+          Approval requests get Approve and Not now buttons.
+  Slack   Socket Mode (it connects out; no port is opened). Only the owner counts (SLACK_OWNER_ID):
+          - pressing Approve writes /var/lib/talk-bridge/approvals/<id>.json and starts the agent with `approved <id>`;
+          - his message in #talk-ops, a mention or a direct message starts an `ask` job; the answer goes to his thread.
+          Typed words never approve anything. Messages from anyone else are ignored.
+
+Starting a job goes through `sudo talk-agent-start`, a root-owned script that accepts only fixed job names and ids.
+"""
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+from zoneinfo import ZoneInfo
+
+OUTBOX = os.environ.get("TALK_AGENT_OUTBOX", "/var/spool/talk-agent/outbox")
+INBOX = os.environ.get("TALK_AGENT_INBOX", "/var/spool/talk-agent/inbox")
+STATE = os.environ.get("TALK_BRIDGE_STATE", "/var/lib/talk-bridge")
+RULES = os.environ.get("TALK_AGENT_MESSAGES", "/etc/talk-agent/messages.json")
+BOT = os.environ.get("SLACK_BOT_TOKEN", "")
+APP = os.environ.get("SLACK_APP_TOKEN", "")
+OWNER = os.environ.get("SLACK_OWNER_ID", "")
+START = ["sudo", "-n", "/usr/local/sbin/talk-agent-start"]
+ID = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
+
+rules = json.load(open(RULES))
+TZ = ZoneInfo(rules["timezone"])
+lock = threading.Lock()
+
+
+def log(text):
+    print(time.strftime("%Y-%m-%dT%H:%M:%SZ ", time.gmtime()) + text, flush=True)
+
+
+def load(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def save(path, data, mode=0o640):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def slack(method, token=None, **params):
+    req = urllib.request.Request("https://slack.com/api/" + method, data=json.dumps(params).encode(),
+                                 headers={"Authorization": "Bearer " + (token or BOT),
+                                          "Content-Type": "application/json; charset=utf-8"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        body = json.load(r)
+    if not body.get("ok"):
+        raise RuntimeError("%s: %s" % (method, body.get("error")))
+    return body
+
+
+_channels = {}
+
+
+def channel_id(name):
+    name = name.lstrip("#")
+    if name not in _channels:
+        cursor = ""
+        while True:
+            q = urllib.parse.urlencode({"limit": 200, "cursor": cursor, "types": "public_channel,private_channel"})
+            req = urllib.request.Request("https://slack.com/api/conversations.list?" + q, headers={"Authorization": "Bearer " + BOT})
+            body = json.load(urllib.request.urlopen(req, timeout=20))
+            if not body.get("ok"):
+                raise RuntimeError("conversations.list: %s" % body.get("error"))
+            for c in body["channels"]:
+                _channels[c["name"]] = c["id"]
+            cursor = body.get("response_metadata", {}).get("next_cursor", "")
+            if not cursor:
+                break
+    if name not in _channels:
+        raise RuntimeError("channel #%s not found (is the app invited?)" % name)
+    return _channels[name]
+
+
+# ------------------------------------------------------------------------------------------------- outbox
+
+def quiet_now(now=None):
+    now = (now or datetime.datetime.now(TZ)).astimezone(TZ)
+    start = datetime.time.fromisoformat(rules["quiet_hours"]["start"])
+    end = datetime.time.fromisoformat(rules["quiet_hours"]["end"])
+    t = now.time()
+    return t >= start or t < end if start > end else start <= t < end
+
+
+def outage_open():
+    return load(os.path.join(STATE, "outage.json"), {}).get("ts") is not None
+
+
+def held(kind_rule):
+    q = kind_rule.get("quiet_hours", "hold")
+    if q == "send now" or not quiet_now():
+        return False
+    if q.startswith("hold, unless an outage") and outage_open():
+        return False
+    return True
+
+
+def over_limit(msg, kind_rule, sent):
+    today = datetime.datetime.now(TZ).date().isoformat()
+    if kind_rule.get("counts_toward_limit") and kind_rule["channel"] == "#talk-alerts":
+        if sum(1 for s in sent if s["day"] == today and s.get("counts")) >= rules["limits"]["alerts_per_day"]:
+            return "alerts_per_day"
+    window = rules["limits"]["same_message_again_after_hours"] * 3600
+    if msg["kind"] not in ("approval", "answer", "summary", "recovered") and any(
+            s["kind"] == msg["kind"] and s["text"] == msg.get("text") and time.time() - s["at"] < window for s in sent):
+        return "same message again"
+    return None
+
+
+def render(msg):
+    kind = msg["kind"]
+    if kind == "approval":
+        text = "*The agent asks for your yes*\n`%s`\nWhy: %s\nRisk: %s\nExpires in %d minutes. Only the button counts." % (
+            msg["run"], msg["why"], msg["risk"], rules["approval_expires_minutes"])
+        blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}},
+                  {"type": "actions", "elements": [
+                      {"type": "button", "style": "primary", "text": {"type": "plain_text", "text": "Approve"},
+                       "action_id": "approve", "value": msg["id"]},
+                      {"type": "button", "text": {"type": "plain_text", "text": "Not now"},
+                       "action_id": "decline", "value": msg["id"]}]}]
+        return text, blocks
+    label = {"outage": "Outage", "recovered": "Recovered", "gave-up": "I could not fix it", "data-at-risk": "Data at risk",
+             "security": "Security", "needs-you": "Needs you", "deploy-failed": "Deploy failed"}.get(kind)
+    return ("*%s.* %s" % (label, msg["text"]) if label else msg["text"]), None
+
+
+def deliver(msg):
+    kind_rule = rules["kinds"][msg["kind"]]
+    text, blocks = render(msg)
+    thread = None
+    if kind_rule["channel"] == "where he asked":
+        ask = load(os.path.join(STATE, "asks", msg.get("ask", "") + ".json"), None) if ID.match(msg.get("ask") or "") else None
+        if ask:
+            channel, thread = ask["channel"], ask["ts"]
+        else:
+            channel = channel_id("#talk-ops")
+    else:
+        channel = channel_id(kind_rule["channel"])
+    if kind_rule.get("in_thread_of") == "outage":
+        thread = load(os.path.join(STATE, "outage.json"), {}).get("ts")
+    params = {"channel": channel, "text": text, "unfurl_links": False, "unfurl_media": False}
+    if blocks:
+        params["blocks"] = blocks
+    if thread:
+        params["thread_ts"] = thread
+    r = slack("chat.postMessage", **params)
+    if msg["kind"] == "outage":
+        save(os.path.join(STATE, "outage.json"), {"ts": r["ts"], "channel": channel})
+    if msg["kind"] == "recovered":
+        save(os.path.join(STATE, "outage.json"), {})
+    if msg["kind"] == "approval":
+        save(os.path.join(STATE, "requests", msg["id"] + ".json"),
+             {"id": msg["id"], "run": msg["run"], "why": msg["why"], "risk": msg["risk"], "asked_at": time.time(),
+              "channel": channel, "ts": r["ts"]})
+    return r["ts"]
+
+
+def outbox_once():
+    sent_path = os.path.join(STATE, "sent.json")
+    sent = [s for s in load(sent_path, []) if time.time() - s["at"] < 3 * 86400]
+    names = sorted(n for n in os.listdir(OUTBOX) if n.endswith(".json") and not n.startswith("."))
+    for name in names:
+        path = os.path.join(OUTBOX, name)
+        msg = load(path, None)
+        if not msg or msg.get("kind") not in rules["kinds"]:
+            log("dropped a malformed message %s" % name)
+            os.replace(path, os.path.join(STATE, "rejected", name))
+            continue
+        kind_rule = rules["kinds"][msg["kind"]]
+        if held(kind_rule):
+            continue                                   # quiet hours: it stays in the outbox until 09:00
+        why = over_limit(msg, kind_rule, sent)
+        if why:
+            log("not sent (%s): %s %s" % (why, msg["kind"], msg["id"]))
+            os.replace(path, os.path.join(STATE, "rejected", name))
+            continue
+        if not BOT:
+            return len(names)                          # no token yet: everything waits in the outbox
+        try:
+            ts = deliver(msg)
+        except Exception as e:
+            log("could not post %s: %s" % (msg["id"], e))
+            return len(names)
+        sent.append({"at": time.time(), "day": datetime.datetime.now(TZ).date().isoformat(), "kind": msg["kind"],
+                     "text": msg.get("text"), "counts": bool(kind_rule.get("counts_toward_limit")), "ts": ts})
+        save(sent_path, sent)
+        os.remove(path)
+        log("posted %s %s" % (msg["kind"], msg["id"]))
+    return 0
+
+
+def outbox_loop():
+    warned = 0
+    while True:
+        try:
+            waiting = outbox_once()
+            if waiting and not BOT and time.time() - warned > 3600:
+                log("no Slack bot token in /etc/talk/agent.env: %d message(s) wait in the outbox" % waiting)
+                warned = time.time()
+        except Exception as e:
+            log("outbox: %s" % e)
+        time.sleep(3)
+
+
+# ------------------------------------------------------------------------------------------------ Slack in
+
+def start_job(*args):
+    p = subprocess.run(START + list(args), capture_output=True, text=True, timeout=30)
+    log("start %s: exit %d %s" % (" ".join(args), p.returncode, (p.stdout + p.stderr).strip()))
+    return p.returncode == 0
+
+
+def on_action(payload):
+    user = payload.get("user", {}).get("id")
+    for action in payload.get("actions", []):
+        rid = action.get("value", "")
+        if action.get("action_id") not in ("approve", "decline") or not ID.match(rid):
+            continue
+        req = load(os.path.join(STATE, "requests", rid + ".json"), None)
+        if not req:
+            continue
+        if user != OWNER or not OWNER:
+            log("ignored a button press on %s by %s (not the owner)" % (rid, user))
+            continue
+        approval = os.path.join(STATE, "approvals", rid + ".json")
+        if os.path.exists(approval):
+            note = "Already decided."
+        elif time.time() - req["asked_at"] > rules["approval_expires_minutes"] * 60:
+            note = "Expired. The agent will ask again if it still needs this."
+        else:
+            decision = "approve" if action["action_id"] == "approve" else "decline"
+            save(approval, {"id": rid, "run": req["run"], "decision": decision, "approved_by": user,
+                            "approved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+            if decision == "approve":
+                note = "Approved by <@%s>. Running `%s`." % (user, req["run"])
+                start_job("approved", rid)
+            else:
+                note = "Not now, said <@%s>. Nothing runs." % user
+        try:
+            slack("chat.update", channel=req["channel"], ts=req["ts"], text=note,
+                  blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": "`%s`\n%s" % (req["run"], note)}}])
+        except Exception as e:
+            log("could not update the request message: %s" % e)
+
+
+def on_event(event):
+    if event.get("type") not in ("message", "app_mention") or event.get("subtype") or event.get("bot_id"):
+        return
+    if not OWNER or event.get("user") != OWNER:
+        return                                               # only the owner's words start a job
+    channel = event.get("channel", "")
+    in_ops = channel == _channels.get("talk-ops") or event.get("type") == "app_mention" or event.get("channel_type") == "im"
+    if not in_ops or event.get("thread_ts") and event.get("type") != "app_mention" and event.get("channel_type") != "im":
+        return
+    text = re.sub(r"<@[A-Z0-9]+>", "", event.get("text", "")).strip()[:4000]
+    if not text:
+        return
+    ask_id = "ask_" + re.sub(r"\D", "", event.get("ts", ""))[-16:]
+    save(os.path.join(STATE, "asks", ask_id + ".json"), {"channel": channel, "ts": event.get("thread_ts") or event["ts"]})
+    path = os.path.join(INBOX, ask_id + ".txt")
+    with open(path, "w") as f:
+        f.write("From the owner in Slack:\n" + text + "\n")
+    os.chmod(path, 0o640)
+    if not start_job("ask", ask_id):
+        try:
+            slack("chat.postMessage", channel=channel, thread_ts=event["ts"],
+                  text="The agent is busy or over its daily budget. Ask again later, or see #talk-alerts.")
+        except Exception:
+            pass
+
+
+def socket_loop():
+    import websocket   # python3-websocket
+    while True:
+        try:
+            url = slack("apps.connections.open", token=APP)["url"]
+            ws = websocket.create_connection(url, timeout=60)
+            log("connected to Slack (Socket Mode)")
+            channel_id("#talk-ops")
+            while True:
+                try:
+                    raw = ws.recv()
+                except websocket.WebSocketTimeoutException:
+                    continue
+                if not raw:
+                    break
+                env = json.loads(raw)
+                if env.get("envelope_id"):
+                    ws.send(json.dumps({"envelope_id": env["envelope_id"]}))
+                kind = env.get("type")
+                try:
+                    if kind == "interactive":
+                        on_action(env.get("payload", {}))
+                    elif kind == "events_api":
+                        on_event(env.get("payload", {}).get("event", {}))
+                    elif kind == "disconnect":
+                        break
+                except Exception as e:
+                    log("handling %s: %s" % (kind, e))
+            ws.close()
+        except Exception as e:
+            log("Socket Mode: %s; retrying in 30 s" % e)
+            time.sleep(30)
+
+
+def main():
+    for d in ("approvals", "requests", "asks", "rejected"):
+        os.makedirs(os.path.join(STATE, d), exist_ok=True)
+    log("talk-bridge starting. Bot token: %s. App token: %s. Owner id: %s." % (
+        "present" if BOT else "missing", "present" if APP else "missing", "set" if OWNER else "missing"))
+    if BOT and APP:
+        threading.Thread(target=socket_loop, daemon=True).start()
+    outbox_loop()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--once"]:
+        outbox_once()
+    else:
+        main()

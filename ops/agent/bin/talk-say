@@ -56,7 +56,8 @@ def main(argv):
     prefix = "apr" if args.kind == "approval" else "msg"
     message.update(id="%s_%s" % (prefix, secrets.token_urlsafe(9)),
                    created=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                   job=os.environ.get("TALK_AGENT_JOB", ""), agent_run=os.environ.get("TALK_AGENT_RUN_ID", ""))
+                   job=os.environ.get("TALK_AGENT_JOB", ""), agent_run=os.environ.get("TALK_AGENT_RUN_ID", ""),
+                   ask=os.environ.get("TALK_AGENT_ASK", ""))
     tmp = os.path.join(OUTBOX, ".%s.tmp" % message["id"])
     with open(tmp, "w") as f:
         json.dump(message, f)

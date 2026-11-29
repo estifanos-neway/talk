@@ -34,19 +34,29 @@ sudo install -d -o root -g root -m 755 /etc/talk-agent /etc/talk-agent/hooks
 sudo install -o root -g root -m 644 ops/agent/managed-settings.json ops/agent/jobs.conf ops/agent/messages.json /etc/talk-agent/
 sudo install -o root -g root -m 755 ops/agent/hooks/guard.py /etc/talk-agent/hooks/guard.py
 
-# 2. The commands.
-sudo install -o root -g root -m 755 ops/agent/bin/talk-agent-policy ops/agent/bin/talk-agent-run /usr/local/sbin/
+# 2. The commands, and what they need: Claude Code for root (copied, so talk-agent cannot replace it), bubblewrap
+#    (Claude Code refuses to start with CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 without it), websocket for the bridge.
+sudo apt-get install -y bubblewrap python3-websocket
+sudo install -o root -g root -m 755 "$(readlink -f "$(command -v claude)")" /usr/local/bin/claude
+sudo install -o root -g root -m 755 ops/agent/bin/talk-agent-policy ops/agent/bin/talk-agent-run ops/agent/bin/talk-ops \
+  ops/agent/bin/talk-watch ops/agent/bin/talk-agent-start ops/agent/bin/talk-agent-job ops/agent/bin/talk-agent-after \
+  ops/agent/bridge/talk-bridge /usr/local/sbin/
 sudo install -o root -g root -m 755 ops/agent/bin/talk-say ops/agent/bin/talk-ask /usr/local/bin/
 
-# 3. The one sudo rule. Validate before it goes live.
-sudo visudo -cf ops/agent/sudoers.d/talk-agent
-sudo install -o root -g root -m 440 ops/agent/sudoers.d/talk-agent /etc/sudoers.d/talk-agent
+# 3. The sudo rules: talk-agent may run talk-ops, the bridge may run talk-agent-start. Validate before they go live.
+id talk-bridge || sudo useradd --system --home-dir /var/lib/talk-bridge --no-create-home --shell /usr/sbin/nologin talk-bridge
+for f in talk-agent talk-bridge; do
+  sudo visudo -cf ops/agent/sudoers.d/$f && sudo install -o root -g root -m 440 ops/agent/sudoers.d/$f /etc/sudoers.d/$f
+done
 
 # 4. Folders the agent uses.
 sudo install -d -o talk-agent -g talk-agent -m 750 /var/lib/talk-agent/work /var/lib/talk-agent/runs \
   /var/lib/talk-agent/queue /var/lib/talk-agent/ledger
 sudo install -d -o talk-agent -g talk-bridge -m 2770 /var/spool/talk-agent /var/spool/talk-agent/outbox
+sudo install -d -o talk-bridge -g talk-agent -m 2750 /var/spool/talk-agent/inbox     # the owner's questions
 sudo install -d -o talk-bridge -g talk-bridge -m 750 /var/lib/talk-bridge /var/lib/talk-bridge/approvals
+sudo install -d -o root -g root -m 700 /var/lib/talk-ops                             # used approvals, watcher state
+sudo sh -c 'sha256sum /etc/caddy/Caddyfile | cut -d" " -f1 > /var/lib/talk-ops/caddyfile.sha256'  # caddy-reload baseline
 # /run/talk-agent: give it to the job unit with RuntimeDirectory=talk-agent and RuntimeDirectoryPreserve=yes.
 
 # 5. The audit log: the agent can add lines and nothing else.
@@ -65,6 +75,27 @@ echo '{ "policyHelper": { "path": "/usr/local/sbin/talk-agent-policy", "timeoutM
   | sudo tee /etc/claude-code/managed-settings.json >/dev/null
 ```
 
+```bash
+# 8. The units: the bridge, the watcher after every health check, agent jobs, the 09:00 Addis summary.
+A=ops/agent/systemd
+sudo install -o root -g root -m 644 $A/talk-agent@.service $A/talk-bridge.service $A/talk-watch.service \
+  $A/talk-agent-summary.timer /etc/systemd/system/
+sudo install -d -m 755 /etc/systemd/system/talk-health.service.d
+sudo install -o root -g root -m 644 $A/talk-health-watch.conf /etc/systemd/system/talk-health.service.d/watch.conf
+sudo systemctl daemon-reload && sudo systemctl enable --now talk-bridge.service talk-agent-summary.timer
+```
+
+Keys, placed by the owner (never through a thread or the agent), in `/etc/talk/agent.env` (root, 600):
+`ANTHROPIC_API_KEY=` (TAL-28), `SLACK_BOT_TOKEN=xoxb-...` and `SLACK_APP_TOKEN=xapp-...` (TAL-27). The owner's Slack
+member id is not secret: `SLACK_OWNER_ID=U...` in `/etc/talk-agent/bridge.conf` (root, 644). Then
+`sudo systemctl restart talk-bridge`. Agent jobs get only the Anthropic key; the bridge gets only the Slack values.
+
+How a stopped container is handled: `talk-health` (every minute) → `talk-watch` (root, no model) runs
+`talk-ops restart <service>` (at most 3 times an hour per service), checks health and writes a `fixed` message to the
+outbox → `talk-bridge` posts it in #talk-ops (held in quiet hours). If the restart does not help, or the problem is
+something else, it posts `outage` in #talk-alerts once and starts `talk-agent@incident`. `recovered` follows in the
+outage thread when health passes.
+
 Step 7 is the only machine-wide change. Claude Code runs the helper at start for every user on this server; for
 everyone but `talk-agent` it prints `{}`, which means no rules from here. Before step 7, check as `hermes-admin`:
 `sh ops/agent/bin/talk-agent-policy` prints `{}`. After step 7, start a Claude Code session as `hermes-admin` and
@@ -75,6 +106,26 @@ the other project too). Stop and file a "Needs Estifanos" issue; the fallback is
 The job unit (thread K writes it): `User=talk-agent`, `EnvironmentFile=/etc/talk/agent.env`,
 `ExecStart=/usr/local/sbin/talk-agent-run %i ...`, `RuntimeDirectory=talk-agent`, `RuntimeDirectoryPreserve=yes`,
 `NoNewPrivileges=no` (sudo needs it), `ProtectHome=yes`, `PrivateTmp=yes`, a `MemoryMax`.
+
+## On srv1801829 (2026-11-29)
+
+Installed: steps 1 to 8. The repository copy was fast-forwarded to `main` from the local clone (it still has no
+credential to pull by itself: TAL-52).
+
+- Rules load for `talk-agent` only: its debug log shows `policyHelper applied`, 29 allow and 100 deny rules from
+  `policySettings`, and `allowManagedHooksOnly`. A `hermes-admin` session started and answered as before.
+- `sudo -u talk-agent sudo -l` lists only `/usr/local/sbin/talk-ops`; `docker ps` as talk-agent fails; truncating the
+  audit log as talk-agent fails (append-only).
+- `talk-ops`: status, health, deploys, backup-status, report, logs and drift answer; `restart postgres` exit 2,
+  `delete-data` exit 3, `approved <made-up id>` exit 4. Every call is in `journalctl -t talk-ops`.
+- Stopped container: `docker stop talk-worker-1` at 20:35:22 UTC; talk-watch started it again at 20:36:03 and wrote
+  "The worker container had stopped. I started it again and Talk is healthy" to the outbox. It is posted when the
+  Slack tokens are in place (and, being a `fixed` message, after quiet hours).
+- An agent job (`talk-agent@summary`) starts, its hooks write the audit records, and it stops at the API call because
+  `/etc/talk/agent.env` is still empty; `talk-agent-after` then queues a `needs-you` message.
+
+Waiting on the owner: the keys (TAL-27, TAL-28) and `SLACK_OWNER_ID`. Everything in the checklist below that needs the
+model or Slack is rehearsed after that.
 
 ## Proof checklist
 

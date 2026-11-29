@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNotNull, notExists, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, notExists, notInArray, sql } from "drizzle-orm";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "../types";
 import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "../curriculum/evidence";
 import type { Plan } from "../curriculum/planner";
@@ -648,4 +648,152 @@ export async function logSignIn(e: SignInEvent, keepDays: number) {
 export async function listSignIns(userId: string, limit = 50) {
   const rows = await getDb().select().from(t.signInEvents).where(eq(t.signInEvents.userId, userId)).orderBy(desc(t.signInEvents.at)).limit(limit);
   return rows.map((r) => ({ at: iso(r.at), method: r.method, outcome: r.outcome, ip: r.ip }));
+}
+
+// --- Background analysis (see src/lib/jobs/) ---------------------------------------------------------
+
+export type JobKind = "recording" | "upload" | "speaker" | "attempt";
+export type JobStatus = "queued" | "running" | "retrying" | "done" | "failed";
+export type AnalysisJobRow = typeof t.analysisJobs.$inferSelect;
+export const UNFINISHED: JobStatus[] = ["queued", "running", "retrying"];
+
+const ownJob = (userId: string, id: string) => and(eq(t.analysisJobs.userId, userId), eq(t.analysisJobs.id, id));
+
+/**
+ * Records a new job and, in the same transaction, puts it on the queue (`enqueue` gets the transaction), so a job is
+ * never recorded without being queued or queued without being recorded. A job for a recording also (re)marks the
+ * recording as processing.
+ */
+export async function createAnalysisJob(
+  userId: string,
+  job: { id: string; kind: JobKind; queue: string; sessionId?: string | null; attemptId?: string | null; input: unknown; audioSec?: number; peaks?: number[] | null },
+  enqueue: (tx: Tx) => Promise<void>,
+) {
+  await getDb().transaction(async (tx) => {
+    await tx.insert(t.analysisJobs).values({
+      id: job.id,
+      userId,
+      kind: job.kind,
+      queue: job.queue,
+      sessionId: job.sessionId ?? null,
+      attemptId: job.attemptId ?? null,
+      status: "queued",
+      peaks: job.peaks ?? null,
+      input: job.input,
+      audioSec: job.audioSec ?? 0,
+      queuedAt: now(),
+    });
+    if (job.sessionId) await tx.update(t.sessions).set({ status: "processing", error: null }).where(ownSession(userId, job.sessionId));
+    await enqueue(tx);
+  });
+}
+
+export async function getAnalysisJob(userId: string, id: string): Promise<AnalysisJobRow | null> {
+  const [row] = await getDb().select().from(t.analysisJobs).where(ownJob(userId, id));
+  return row ?? null;
+}
+
+/** The newest job for a recording (a recording can have two: the upload, then the analysis after the voice choice). */
+export async function latestSessionJob(userId: string, sessionId: string): Promise<AnalysisJobRow | null> {
+  const [row] = await getDb()
+    .select()
+    .from(t.analysisJobs)
+    .where(and(eq(t.analysisJobs.userId, userId), eq(t.analysisJobs.sessionId, sessionId)))
+    .orderBy(desc(t.analysisJobs.queuedAt))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function startAnalysisJob(userId: string, id: string) {
+  await getDb()
+    .update(t.analysisJobs)
+    .set({ status: "running", stage: null, startedAt: now(), attempts: sql`${t.analysisJobs.attempts} + 1` })
+    .where(ownJob(userId, id));
+}
+
+/** What the running analysis of a recording is doing now, for the waiting screen. */
+export async function setAnalysisStage(userId: string, sessionId: string, stage: string) {
+  await getDb()
+    .update(t.analysisJobs)
+    .set({ stage })
+    .where(and(eq(t.analysisJobs.userId, userId), eq(t.analysisJobs.sessionId, sessionId), eq(t.analysisJobs.status, "running")));
+}
+
+/** An attempt failed in a way worth trying again; the queue runs it again after a short pause. */
+export async function retryAnalysisJob(userId: string, id: string, detail: string) {
+  await getDb().update(t.analysisJobs).set({ status: "retrying", stage: null, detail }).where(ownJob(userId, id));
+}
+
+/** The job ended. A failed job's recording is marked failed too, with the same learner-readable reason. */
+export async function finishAnalysisJob(userId: string, id: string, outcome: { status: "done" } | { status: "failed"; error: string; detail?: string | null }) {
+  await getDb().transaction(async (tx) => {
+    const [job] = await tx
+      .update(t.analysisJobs)
+      .set(outcome.status === "done" ? { status: "done", stage: null, finishedAt: now() } : { status: "failed", stage: null, finishedAt: now(), error: outcome.error, detail: outcome.detail ?? null })
+      .where(ownJob(userId, id))
+      .returning({ sessionId: t.analysisJobs.sessionId });
+    if (outcome.status === "failed" && job?.sessionId) {
+      await tx
+        .update(t.sessions)
+        .set({ status: "failed", error: outcome.error })
+        .where(and(ownSession(userId, job.sessionId), eq(t.sessions.status, "processing")));
+    }
+  });
+}
+
+// The queue as a whole. These are the only functions here without a user: they return counts, times and ids for
+// running the queue and estimating the wait, never anything a person said or recorded.
+
+/** The jobs running and waiting on a queue, oldest first: enough to say where someone is in line and how long it takes. */
+export async function queueSnapshot(queue: string) {
+  const rows = await getDb()
+    .select({ id: t.analysisJobs.id, status: t.analysisJobs.status, audioSec: t.analysisJobs.audioSec, queuedAt: t.analysisJobs.queuedAt, startedAt: t.analysisJobs.startedAt })
+    .from(t.analysisJobs)
+    .where(and(eq(t.analysisJobs.queue, queue), inArray(t.analysisJobs.status, UNFINISHED)))
+    .orderBy(asc(t.analysisJobs.queuedAt));
+  return rows;
+}
+
+/** How long recent jobs on a queue took to run, against how much audio they had. */
+export async function recentRunTimes(queue: string, limit = 30): Promise<{ audioSec: number; runSec: number }[]> {
+  const rows = await getDb()
+    .select({ audioSec: t.analysisJobs.audioSec, startedAt: t.analysisJobs.startedAt, finishedAt: t.analysisJobs.finishedAt })
+    .from(t.analysisJobs)
+    .where(and(eq(t.analysisJobs.queue, queue), eq(t.analysisJobs.status, "done"), isNotNull(t.analysisJobs.startedAt), isNotNull(t.analysisJobs.finishedAt)))
+    .orderBy(desc(t.analysisJobs.finishedAt))
+    .limit(limit);
+  return rows.map((r) => ({ audioSec: r.audioSec, runSec: (r.finishedAt!.getTime() - r.startedAt!.getTime()) / 1000 }));
+}
+
+/**
+ * Unfinished jobs queued before `before`, with what pg-boss says about them ("created", "retry", "active",
+ * "completed", "cancelled", "failed", or null when pg-boss no longer has the job). Used by the clean-up to settle jobs
+ * whose worker died on the last try.
+ */
+export async function unfinishedJobsWithQueueState(before: Date) {
+  const rows = await getDb().execute<{ id: string; user_id: string; session_id: string | null; kind: string; status: string; state: string | null }>(sql`
+    SELECT a.id, a.user_id, a.session_id, a.kind, a.status, j.state::text AS state
+    FROM analysis_jobs a
+    LEFT JOIN pgboss.job j ON j.id::text = a.id
+    WHERE a.status IN ('queued', 'running', 'retrying') AND a.queued_at < ${before.toISOString()}::timestamptz`);
+  return rows.map((r) => ({ id: r.id, userId: r.user_id, sessionId: r.session_id, kind: r.kind as JobKind, status: r.status as JobStatus, state: r.state }));
+}
+
+/** Recordings still "processing" since before `before` with no unfinished job: left behind by a crash or an old version. */
+export async function orphanedProcessingSessions(before: Date): Promise<{ userId: string; id: string }[]> {
+  return getDb()
+    .select({ userId: t.sessions.userId, id: t.sessions.id })
+    .from(t.sessions)
+    .where(
+      and(
+        eq(t.sessions.status, "processing"),
+        lt(t.sessions.createdAt, before),
+        notExists(
+          getDb()
+            .select({ one: sql`1` })
+            .from(t.analysisJobs)
+            .where(and(eq(t.analysisJobs.sessionId, t.sessions.id), eq(t.analysisJobs.userId, t.sessions.userId), inArray(t.analysisJobs.status, UNFINISHED))),
+        ),
+      ),
+    );
 }

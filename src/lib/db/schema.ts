@@ -308,3 +308,45 @@ export const signInEvents = pgTable(
   },
   (t) => [index("sign_in_events_at").on(t.at), index("sign_in_events_user_at").on(t.userId, t.at)],
 );
+
+/**
+ * Every piece of background analysis (see src/lib/jobs/): what it is, where it stands, and when it was queued, started
+ * and finished. The queue itself is pg-boss (schema `pgboss`); this table is what the site and the admin dashboard
+ * read: the learner's place in line, the honest wait, the stage, and a failure reason a learner can read.
+ */
+export const analysisJobs = pgTable(
+  "analysis_jobs",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    /** "recording" (two-track or practice), "upload" (one track, split by speaker), "speaker" (after the voice choice), "attempt" (a kept chapter answer). */
+    kind: text("kind").notNull(),
+    /** The pg-boss queue it runs on: "analysis" (one at a time on the shared server) or "light" (short AI calls). */
+    queue: text("queue").notNull(),
+    sessionId: text("session_id"),
+    attemptId: text("attempt_id"),
+    /** "queued", "running", "retrying", "done" or "failed". */
+    status: text("status").notNull(),
+    /** While running: "sounds", "words" or "moments" (what the "Checking your recording" screen shows). */
+    stage: text("stage"),
+    /** The rough shape of the learner's voice (bar heights, no audio), for the waiting screen. */
+    peaks: jsonb("peaks").$type<number[]>(),
+    /** What the job needs besides audio: source, topic, the chosen speaker... */
+    input: jsonb("input").notNull(),
+    /** Seconds of audio to analyse, for estimating the wait. */
+    audioSec: real("audio_sec").notNull().default(0),
+    attempts: integer("attempts").notNull().default(0),
+    /** Why it failed, in words a learner can read (shown on the recording). */
+    error: text("error"),
+    /** The technical error behind a failure or retry, for the admin dashboard. Never shown to learners. */
+    detail: text("detail"),
+    queuedAt: at("queued_at").notNull(),
+    startedAt: at("started_at"),
+    finishedAt: at("finished_at"),
+  },
+  (t) => [
+    index("analysis_jobs_waiting").on(t.queue, t.queuedAt).where(sql`${t.status} in ('queued', 'running', 'retrying')`),
+    index("analysis_jobs_user_session").on(t.userId, t.sessionId),
+    index("analysis_jobs_finished").on(t.finishedAt),
+  ],
+);

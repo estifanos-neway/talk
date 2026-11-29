@@ -1,0 +1,62 @@
+# Background worker
+
+Recordings are analysed by a separate worker, not inside the website, so many people recording at once never slow the
+site and no recording gets stuck.
+
+## How a recording flows
+
+1. The site decodes the upload (so a bad file is refused at once), creates the recording, puts its audio in the store
+   under `users/<userId>/queue/<sessionId>/` and, in one transaction, records the job in `analysis_jobs` and queues it
+   in pg-boss (`src/lib/jobs/enqueue.ts`).
+2. The worker (`src/worker/index.ts`, container `worker`) takes jobs in order. Each try runs in a child process with a
+   time limit (`src/lib/jobs/worker.ts`), so a try that hangs is really stopped.
+3. When a job ends, its queued audio is deleted. The recording is done, waiting for a voice choice, or failed with a
+   reason a learner can read.
+
+The waiting screen polls `GET /api/sessions/:id`, which returns the stage, the voice shape and an honest wait: place in
+line, when it starts and when it should be done (`src/lib/jobs/estimate.ts`, learned from recent jobs).
+
+## Queues
+
+| Queue      | What                                           | At a time                         |
+| ---------- | ---------------------------------------------- | --------------------------------- |
+| `analysis` | recordings, uploads, analysis after voice choice | `ANALYSIS_CONCURRENCY` (default 1) |
+| `light`    | kept chapter answers (one short AI call)        | `LIGHT_CONCURRENCY` (default 2)    |
+| `cleanup`  | every 10 minutes                                | 1                                 |
+
+Raise `ANALYSIS_CONCURRENCY` on Talk's own server. Running two worker containers doubles it.
+
+## Failures
+
+- A problem with the recording (no speech, too few words): failed at once with the learner's message (`LearnerError`).
+- Anything on our side (a service down, a crash): tried again after 30 s, then about a minute; after the third try the
+  learner reads "a problem on our side, not anything you did". The technical error is in `analysis_jobs.detail`.
+- A try past its limit (5 min + 1.5 x the audio length, at most 4 h; 3 min on `light`) is killed and failed.
+- The worker dies mid-job: its heartbeat (30 s) stops, pg-boss puts the job back, and the next worker runs it again.
+  The audio is still in the store, so nothing is lost. On a normal stop (deploy) the worker finishes running tries
+  first, for up to 100 s (`stop_grace_period: 2m` in compose).
+
+## Clean-up (every 10 minutes)
+
+Deletes uploads waiting for a voice choice and queued audio older than 24 hours (the privacy policy's limit), settles
+jobs pg-boss gave up on while no worker was there, and fails recordings left "processing" for 6 hours with no job.
+
+## For the admin dashboard
+
+`analysis_jobs` has, per job: kind, queue, status, tries, `queued_at`, `started_at` (latest try), `finished_at`,
+`error` (learner's words) and `detail` (technical). Wait = started - queued; run time = finished - started.
+
+## Running it
+
+```bash
+npm run db:migrate      # includes pg-boss's tables (schema pgboss)
+npm run worker:dev      # bundles src/worker into dist/worker.mjs and runs it with .env.local
+```
+
+`npm run build` bundles the worker too; the image runs `node dist/worker.mjs`.
+
+## pg-boss upgrades
+
+pg-boss never creates or changes its own tables (`migrate: false`); they come from `drizzle/0004_pgboss.sql`. After
+bumping pg-boss, `npm test` fails until you add a migration:
+`npm run db:generate -- --custom --name pgboss_<version>` and paste in `node scripts/pgboss-sql.mjs --from <old version>`.

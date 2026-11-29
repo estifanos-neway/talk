@@ -14,6 +14,29 @@ const SAYS: Record<Stage, string> = {
   moments: "Picking moments to practise",
 };
 
+interface Wait {
+  state: "queued" | "running" | "retrying";
+  ahead: number;
+  startsInSec: number;
+  doneInSec: number;
+}
+
+/** "less than a minute", "about 1 minute", "about 4 minutes". */
+const roughly = (sec: number) => (sec < 60 ? "less than a minute" : `about ${Math.ceil(sec / 60)} minute${Math.ceil(sec / 60) === 1 ? "" : "s"}`);
+
+/** What the line under the shape says, and the note at the bottom, from the honest wait the server reports. */
+function words(stage: Stage, wait: Wait | null): { title: string; says: string; note: string } {
+  const title = "Checking your recording.";
+  if (!wait) return { title, says: SAYS[stage], note: "This takes about a minute. You can leave." };
+  const note = `Ready in ${roughly(wait.doneInSec)}. You can leave.`;
+  if (wait.state === "retrying") return { title, says: "Something went wrong on our side. Trying again", note };
+  if (wait.state === "queued" && wait.ahead > 0) {
+    return { title: "Waiting for its turn.", says: `${wait.ahead} recording${wait.ahead === 1 ? " is" : "s are"} ahead of yours`, note };
+  }
+  if (wait.state === "queued") return { title, says: "Starting in a moment", note };
+  return { title, says: SAYS[stage], note };
+}
+
 /** A calm stand-in shape until the real one arrives (or if the server restarted). */
 const fallback = (seed: string) => {
   let h = 7;
@@ -24,14 +47,17 @@ const fallback = (seed: string) => {
 /**
  * Shown while a recording is analysed: the shape of your recording, with a thin line moving across it as it's
  * checked (following the real stages: sounds, then grammar and words, then picking moments), and one plain line
- * saying what's happening. Polls and re-renders the page when it's ready.
+ * saying what's happening. While it waits its turn the line stays at the start and it says how many are ahead and
+ * how long it should take. Polls and re-renders the page when it's ready.
  */
 export function ProcessingStatus({ id }: { id: string; meta?: string }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("sounds");
   const [peaks, setPeaks] = useState<number[]>(() => fallback(id));
   const [pos, setPos] = useState(0);
+  const [wait, setWait] = useState<Wait | null>(null);
   const stageRef = useRef<Stage>("sounds");
+  const movingRef = useRef(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +65,7 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
     const poll = async () => {
       try {
         const res = await fetch(`/api/sessions/${id}`, { cache: "no-store" });
-        const json = (await res.json()) as { status: string; stage: Stage | null; peaks: number[] | null };
+        const json = (await res.json()) as { status: string; stage: Stage | null; peaks: number[] | null; wait: Wait | null };
         if (cancelled) return;
         if (json.status !== "processing") {
           setPos(1);
@@ -51,6 +77,8 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
           setStage(json.stage);
         }
         if (json.peaks?.length) setPeaks(json.peaks);
+        setWait(json.wait ?? null);
+        movingRef.current = !json.wait || json.wait.state === "running";
       } catch {
         // Network blip: keep polling.
       }
@@ -68,6 +96,7 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
     let raf = 0;
     const tick = () => {
       setPos((p) => {
+        if (!movingRef.current) return p;
         const [from, to] = RANGE[stageRef.current];
         const start = Math.max(p, from);
         return start + (to - 0.02 - start) * 0.004;
@@ -78,9 +107,11 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  const { title, says, note } = words(stage, wait);
+
   return (
     <div className="screen-fixed flex flex-col pt-1">
-      <h1 className="serif text-[clamp(40px,11vw,56px)] italic lg:text-[72px]">Checking your recording.</h1>
+      <h1 className="serif text-[clamp(40px,11vw,56px)] italic lg:text-[72px]">{title}</h1>
       <div className="flex flex-1 flex-col justify-center gap-7 lg:max-w-[640px]">
         <div className="relative flex h-24 items-center gap-[3px]" aria-hidden>
           {peaks.map((h, i) => (
@@ -88,11 +119,11 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
           ))}
           <span className="absolute -top-1.5 -bottom-1.5 w-0.5 rounded-full bg-olive" style={{ left: `${pos * 100}%` }} />
         </div>
-        <p key={stage} className="step-in text-center text-[18px]" role="status">
-          {SAYS[stage]}
+        <p key={says} className="step-in text-center text-[18px]" role="status">
+          {says}
         </p>
       </div>
-      <p className="pb-2 text-center text-[13px] text-muted">This takes about a minute. You can leave.</p>
+      <p className="pb-2 text-center text-[13px] text-muted">{note}</p>
     </div>
   );
 }

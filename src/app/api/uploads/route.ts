@@ -1,7 +1,8 @@
-import { after, type NextRequest } from "next/server";
-import { processUpload } from "@/lib/analysis/upload";
+import type { NextRequest } from "next/server";
+import { enqueueUpload } from "@/lib/jobs/enqueue";
+import { QUEUE_DOWN } from "@/lib/jobs/errors";
 import { requestUserId, unauthorized } from "@/lib/auth";
-import { createSession } from "@/lib/db";
+import { createSession, failSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
 
@@ -35,6 +36,12 @@ export async function POST(request: NextRequest) {
   if (audio.durationSec < 20) return Response.json({ error: "This recording is too short. Upload at least 20 seconds of speech." }, { status: 400 });
 
   const id = await createSession(userId, { source, topic, durationSec: audio.durationSec });
-  after(() => processUpload({ userId, sessionId: id, pcm: audio.pcm, durationSec: audio.durationSec, topic, source }));
+  try {
+    await enqueueUpload(userId, id, { pcm: audio.pcm, durationSec: audio.durationSec, topic, source });
+  } catch (err) {
+    console.error(`Couldn't queue upload ${id}:`, err);
+    await failSession(userId, id, QUEUE_DOWN).catch(() => {});
+    return Response.json({ error: QUEUE_DOWN }, { status: 503 });
+  }
   return Response.json({ id }, { status: 202 });
 }

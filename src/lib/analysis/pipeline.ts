@@ -1,5 +1,5 @@
 import "server-only";
-import { completeSession, failSession, recordObservations } from "../db";
+import { completeSession, recordObservations } from "../db";
 import { getLanguageModel } from "../llm";
 import { assessPronunciation, resummarise } from "../speech/azure";
 import { transcribeOthers } from "../speech/others";
@@ -13,7 +13,8 @@ import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
 import { computeFluency, fluencySkillScore } from "./metrics";
 import { withUsage } from "../usage";
-import { endProgress, setStage, startProgress } from "./progress";
+import { setStage } from "./progress";
+import { LearnerError } from "../jobs/errors";
 
 /** Minimum words from the user before analysis is worthwhile. */
 const MIN_WORDS = 15;
@@ -37,104 +38,99 @@ export interface RecordingInput {
  * 3. Delivery metrics: pace, fillers (incl. "um"/"uh" via a second transcriber), pauses, word variety
  * 4. AI coach: grammar, vocabulary, clarity, answers in context, lessons
  * 5. Combine into the tracked skill scores and save.
+ * Runs in the worker (src/worker). Throws on failure: a LearnerError when the recording itself is the problem (no
+ * speech), anything else when it's ours; the worker decides whether to try again and marks the recording failed.
  */
 export async function analyseRecording(input: RecordingInput) {
   return withUsage({ userId: input.userId, activity: "analysis", sessionId: input.sessionId }, () => analyse(input));
 }
 
 async function analyse({ userId, sessionId, source, topic, mic, others }: RecordingInput) {
-  startProgress(sessionId, mic.pcm);
+  setStage(userId, sessionId, "sounds");
+  // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
+  const micCut = shortenSilences(mic.pcm);
+  const othersCut = others ? shortenSilences(others.pcm) : null;
+  const [assessed, othersResult, hesitations] = await Promise.all([
+    assessPronunciation(micCut.pcm).then((r) => remapPronunciation(r, micCut.spans)),
+    othersCut
+      ? transcribeOthers(othersCut.pcm).then((r) => ({ ...r, segments: r.segments.map((seg) => remapSegment(seg, othersCut.spans)) }))
+      : Promise.resolve({ segments: [] as TranscriptSegment[], service: null }),
+    countHesitations(micCut.pcm).catch((err) => {
+      console.warn("Hesitation detection skipped:", err);
+      return null;
+    }),
+  ]);
+  const rawPronunciation = assessed;
+  const othersSegments = othersResult.segments;
+
+  const leaked = findLeakage(rawPronunciation.segments, othersSegments);
+  const pronunciation = leaked.size
+    ? resummarise(
+        rawPronunciation,
+        (w) => ![...leaked].some((s) => w.offsetMs >= s.startMs - 50 && w.offsetMs <= s.endMs + 50),
+        (s) => !leaked.has(s),
+      )
+    : rawPronunciation;
+
+  if (pronunciation.words.length < MIN_WORDS) {
+    throw new LearnerError(
+      pronunciation.words.length === 0
+        ? "No speech from you was detected. Check your microphone and try again."
+        : `Only ${pronunciation.words.length} of your words were detected. Speak for at least 30 seconds so there's enough to analyse.`,
+    );
+  }
+
+  const conversation = others ? buildConversation(pronunciation.segments, othersSegments) : null;
+  const fluency = computeFluency(pronunciation.words, mic.durationSec, hesitations, othersSegments);
+  const model = getLanguageModel();
+  setStage(userId, sessionId, "words");
+  const coach = await getCoachFeedback(model, { source, topic, pronunciation, fluency, conversation });
+
+  const report: SessionReport = {
+    pronunciation,
+    fluency,
+    coach,
+    conversation,
+    leakageRemoved: leaked.size,
+    model: model.id,
+    usage: {
+      micMs: micCut.originalMs,
+      micSentMs: micCut.keptMs,
+      othersMs: othersCut?.originalMs ?? 0,
+      othersSentMs: othersCut?.keptMs ?? 0,
+      othersService: othersResult.service,
+    },
+    skills: {
+      pronunciation: pronunciation.scores.accuracy,
+      fluency: fluencySkillScore(pronunciation.scores.fluency, fluency),
+      prosody: pronunciation.scores.prosody,
+      grammar: coach.scores.grammar,
+      vocabulary: coach.scores.vocabulary,
+      clarity: coach.scores.clarity,
+      relevance: coach.scores.relevance,
+    },
+  };
+  setStage(userId, sessionId, "moments");
   try {
-    // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
-    const micCut = shortenSilences(mic.pcm);
-    const othersCut = others ? shortenSilences(others.pcm) : null;
-    const [assessed, othersResult, hesitations] = await Promise.all([
-      assessPronunciation(micCut.pcm).then((r) => remapPronunciation(r, micCut.spans)),
-      othersCut
-        ? transcribeOthers(othersCut.pcm).then((r) => ({ ...r, segments: r.segments.map((seg) => remapSegment(seg, othersCut.spans)) }))
-        : Promise.resolve({ segments: [] as TranscriptSegment[], service: null }),
-      countHesitations(micCut.pcm).catch((err) => {
-        console.warn("Hesitation detection skipped:", err);
-        return null;
-      }),
-    ]);
-    const rawPronunciation = assessed;
-    const othersSegments = othersResult.segments;
-
-    const leaked = findLeakage(rawPronunciation.segments, othersSegments);
-    const pronunciation = leaked.size
-      ? resummarise(
-          rawPronunciation,
-          (w) => ![...leaked].some((s) => w.offsetMs >= s.startMs - 50 && w.offsetMs <= s.endMs + 50),
-          (s) => !leaked.has(s),
-        )
-      : rawPronunciation;
-
-    if (pronunciation.words.length < MIN_WORDS) {
-      throw new Error(
-        pronunciation.words.length === 0
-          ? "No speech from you was detected. Check your microphone and try again."
-          : `Only ${pronunciation.words.length} of your words were detected. Speak for at least 30 seconds so there's enough to analyse.`,
-      );
-    }
-
-    const conversation = others ? buildConversation(pronunciation.segments, othersSegments) : null;
-    const fluency = computeFluency(pronunciation.words, mic.durationSec, hesitations, othersSegments);
-    const model = getLanguageModel();
-    setStage(sessionId, "words");
-    const coach = await getCoachFeedback(model, { source, topic, pronunciation, fluency, conversation });
-
-    const report: SessionReport = {
-      pronunciation,
-      fluency,
-      coach,
-      conversation,
-      leakageRemoved: leaked.size,
-      model: model.id,
-      usage: {
-        micMs: micCut.originalMs,
-        micSentMs: micCut.keptMs,
-        othersMs: othersCut?.originalMs ?? 0,
-        othersSentMs: othersCut?.keptMs ?? 0,
-        othersService: othersResult.service,
-      },
-      skills: {
-        pronunciation: pronunciation.scores.accuracy,
-        fluency: fluencySkillScore(pronunciation.scores.fluency, fluency),
-        prosody: pronunciation.scores.prosody,
-        grammar: coach.scores.grammar,
-        vocabulary: coach.scores.vocabulary,
-        clarity: coach.scores.clarity,
-        relevance: coach.scores.relevance,
-      },
-    };
-    setStage(sessionId, "moments");
-    try {
-      report.clips = await saveClips(userId, sessionId, mic.pcm, pronunciation.words, momentsFor(report));
-    } catch (err) {
-      console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
-    }
-    try {
-      report.wordClips = await saveWordClips(userId, sessionId, mic.pcm, pronunciation.words);
-    } catch (err) {
-      console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
-    }
-    await completeSession(userId, sessionId, report);
-    try {
-      await recordObservations(userId, sessionId);
-    } catch (err) {
-      console.warn("Couldn't record skill evidence (it will be rebuilt on the next read):", err);
-    }
-    try {
-      await learnVoice(userId, mic.pcm, pronunciation.segments);
-    } catch (err) {
-      console.warn("Couldn't update the voice profile:", err);
-    }
+    report.clips = await saveClips(userId, sessionId, mic.pcm, pronunciation.words, momentsFor(report));
   } catch (err) {
-    console.error(`Analysis failed for session ${sessionId}:`, err);
-    await failSession(userId, sessionId, err instanceof Error ? err.message : "Analysis failed.").catch((e) => console.error("Couldn't mark the session failed:", e));
-  } finally {
-    endProgress(sessionId);
+    console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
+  }
+  try {
+    report.wordClips = await saveWordClips(userId, sessionId, mic.pcm, pronunciation.words);
+  } catch (err) {
+    console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
+  }
+  await completeSession(userId, sessionId, report);
+  try {
+    await recordObservations(userId, sessionId);
+  } catch (err) {
+    console.warn("Couldn't record skill evidence (it will be rebuilt on the next read):", err);
+  }
+  try {
+    await learnVoice(userId, mic.pcm, pronunciation.segments);
+  } catch (err) {
+    console.warn("Couldn't update the voice profile:", err);
   }
 }
 

@@ -1,7 +1,8 @@
-import { after, type NextRequest } from "next/server";
-import { analyseRecording } from "@/lib/analysis/pipeline";
+import type { NextRequest } from "next/server";
+import { enqueueRecording } from "@/lib/jobs/enqueue";
+import { QUEUE_DOWN } from "@/lib/jobs/errors";
 import { requestUserId, unauthorized } from "@/lib/auth";
-import { createSession } from "@/lib/db";
+import { createSession, failSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
 
@@ -14,7 +15,7 @@ const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
  *   others - optional: everyone else on the call (call-audio track), same length/timeline as `audio`.
  *   topic  - optional prompt or meeting title
  *   source - "practice" (default), "meeting" or "dictation"
- * Returns { id } immediately; analysis runs in the background. Poll GET /api/sessions/:id for status.
+ * Returns { id } immediately; the worker analyses it in turn. Poll GET /api/sessions/:id for status and the wait.
  */
 export async function POST(request: NextRequest) {
   const userId = await requestUserId(request);
@@ -42,8 +43,14 @@ export async function POST(request: NextRequest) {
   }
 
   const id = await createSession(userId, { source, topic, durationSec: mic.durationSec });
-  // Audio is only held in memory for analysis and never written to disk.
-  after(() => analyseRecording({ userId, sessionId: id, source, topic, mic, others }));
+  // The audio waits in the store until the worker has analysed it (then it's deleted; 24 hours at most).
+  try {
+    await enqueueRecording(userId, id, { source, topic, mic, others });
+  } catch (err) {
+    console.error(`Couldn't queue recording ${id}:`, err);
+    await failSession(userId, id, QUEUE_DOWN).catch(() => {});
+    return Response.json({ error: QUEUE_DOWN }, { status: 503 });
+  }
 
   return Response.json({ id }, { status: 202 });
 }

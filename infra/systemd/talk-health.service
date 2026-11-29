@@ -6,4 +6,4 @@ After=docker.service
 Type=oneshot
 Environment=TALK_HEALTH_SERVICES="postgres garage"
 EnvironmentFile=-/etc/talk/health.conf
-ExecStart=/opt/talk/infra/bin/talk-health
+ExecStart=/srv/talk/repo/infra/bin/talk-health

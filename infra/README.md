@@ -15,19 +15,19 @@ The same files rebuild the stack on a new server (see "New server" below).
 | `caddy/` | Site files copied into `/etc/caddy/talk/` (the main Caddyfile imports them) |
 | `server-secrets.sh` | Installs `talk-secret` (write-only key helper) |
 
-The live checkout is `/opt/talk`; the systemd units point at `/opt/talk/infra`.
+The live checkout is `/srv/talk/repo`; the systemd units point at `/srv/talk/repo/infra`.
 
 ## Commands
 
 ```bash
-P="sudo docker compose -p talk -f /opt/talk/infra/compose.yml"
-S="sudo docker compose -p talk-staging -f /opt/talk/infra/compose.yml -f /opt/talk/infra/compose.staging.yml"
+P="sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml"
+S="sudo docker compose -p talk-staging -f /srv/talk/repo/infra/compose.yml -f /srv/talk/repo/infra/compose.staging.yml"
 
 $P pull && $P up -d                # deploy production
 $P ps; $P logs --tail 100 web      # look
 $S up -d && $S stop                # staging: start for a test, stop afterwards
-sudo /opt/talk/infra/bin/talk-backup files      # file backup now
-sudo /opt/talk/infra/bin/talk-backup db full    # database backup now
+sudo /srv/talk/repo/infra/bin/talk-backup files      # file backup now
+sudo /srv/talk/repo/infra/bin/talk-backup db full    # database backup now
 cat /var/lib/talk/health.json                   # last health check
 ```
 
@@ -95,8 +95,8 @@ only hides the file; the locked version stays and can be restored. A lifecycle r
 after hiding, which is after their lock has run out. Check with:
 
 ```bash
-sudo docker compose -p talk -f /opt/talk/infra/compose.yml run --rm b2-admin info
-sudo docker compose -p talk -f /opt/talk/infra/compose.yml run --rm b2-admin check restic/
+sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml run --rm b2-admin info
+sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml run --rm b2-admin check restic/
 ```
 
 ## Restore
@@ -104,7 +104,7 @@ sudo docker compose -p talk -f /opt/talk/infra/compose.yml run --rm b2-admin che
 Database into a scratch container (does not touch production):
 
 ```bash
-P="sudo docker compose -p talk -f /opt/talk/infra/compose.yml"
+P="sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml"
 sudo docker volume create talk_restore-test
 $P run --rm --no-deps -v talk_restore-test:/var/lib/postgresql --entrypoint pgbr pgbackrest restore --pg1-path=/var/lib/postgresql/18/docker
 # then start a throwaway postgres on that volume and compare row counts (see docs in TAL-8)
@@ -116,9 +116,9 @@ or mount a scratch volume at the target.
 ## New server
 
 1. Install Docker and Caddy; add `import /etc/caddy/talk/*.caddy` to the Caddyfile.
-2. `sudo git clone https://github.com/estifanos-neway/talk /opt/talk`
-3. `sudo bash /opt/talk/infra/server-secrets.sh`, then place the keys (the owner's password manager has the backup
+2. `sudo git clone https://github.com/estifanos-neway/talk /srv/talk/repo`
+3. `sudo bash /srv/talk/repo/infra/server-secrets.sh`, then place the keys (the owner's password manager has the backup
    passwords).
-4. Log in to GHCR, start postgres and garage, `sudo /opt/talk/infra/bin/garage-init talk`.
+4. Log in to GHCR, start postgres and garage, `sudo /srv/talk/repo/infra/bin/garage-init talk`.
 5. Restore the database with pgBackRest and the store with restic, then `$P up -d`.
-6. `sudo /opt/talk/infra/bin/install-server --with-db-backups`, then point DNS with `talk-dns`.
+6. `sudo /srv/talk/repo/infra/bin/install-server --with-db-backups`, then point DNS with `talk-dns`.

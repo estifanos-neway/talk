@@ -148,6 +148,26 @@ describe.skipIf(!BASE)("database on PostgreSQL", () => {
     expect(((await db.latestPlan(B)) as { reason: string } | null)?.reason).toBe((x as { reason: string }).reason);
   });
 
+  it("counts lesson steps once a day and recorded talks, but not meetings, towards the daily goal", async () => {
+    const before = (await db.listPractice(B, new Date(0))).length;
+    await db.logPractice(B, "step:ch1:0:2026-11-25", 0.5, "step");
+    await db.logPractice(B, "step:ch1:0:2026-11-25", 0.5, "step");
+    await db.logPractice(B, "step:ch1:1:2026-11-25", 1, "step");
+    const talk = await db.createSession(B, { source: "practice", topic: null, durationSec: 120 });
+    await db.completeSession(B, talk, sampleReport());
+    const meeting = await db.createSession(B, { source: "meeting", topic: null, durationSec: 1800 });
+    await db.completeSession(B, meeting, sampleReport());
+    const entries = (await db.listPractice(B, new Date(0))).slice(before);
+    expect(entries.filter((e) => e.kind === "step").map((e) => e.minutes).sort()).toEqual([0.5, 1]);
+    expect(entries.filter((e) => e.kind === "talk").map((e) => e.minutes)).toEqual([2]);
+    expect(await db.listPractice(A, new Date(0))).toEqual([]);
+    // A guest's minutes move into the account they create.
+    await db.logPractice(A, "step:ch9:0:2026-11-25", 1, "step");
+    await db.moveUserData(A, B);
+    expect((await db.listPractice(B, new Date(0))).some((e) => e.minutes === 1 && e.kind === "step")).toBe(true);
+    await db.moveUserData(B, A);
+  });
+
   it("removes a person's data with their account, and keeps spending totals without them", async () => {
     const sql = postgres(urlFor(scratch), { max: 1 });
     await sql`DELETE FROM "user" WHERE id = ${A}`;

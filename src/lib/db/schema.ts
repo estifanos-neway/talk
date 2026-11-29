@@ -502,3 +502,20 @@ export const consents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.kind, t.policyVersion] })],
 );
+
+/**
+ * Minutes of practice towards the daily goal (see src/lib/goal/daily.ts): one row per lesson step finished, with the
+ * minutes that step is worth on the path. Recorded talks count straight from `sessions`, so they have no rows here.
+ * `ref` names what earned it (`step:<chapter>:<index>:<day>`), so a step saved twice on one day counts once.
+ */
+export const practiceLog = pgTable(
+  "practice_log",
+  {
+    userId: userId(),
+    ref: text("ref").notNull(),
+    at: at("at").notNull(),
+    minutes: real("minutes").notNull(),
+    kind: text("kind").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.ref] }), index("practice_log_user_at").on(t.userId, t.at)],
+);

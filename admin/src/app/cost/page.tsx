@@ -40,17 +40,13 @@ async function Page({ searchParams }: PageProps<"/cost">) {
         <Tile label="Per active person" value={c.perActivePerson === null ? "–" : usd(c.perActivePerson)} />
         <Tile label="Per analysed recording" value={c.perRecording === null ? "–" : usdFine(c.perRecording)} />
         <Tile label={`${c.month.label} so far`} value={usd(c.month.spent)} note={`on track for ${usd(c.month.forecast)}`} />
-<<<<<<< HEAD
+        <Tile label="Guests (no account)" value={usd(c.guests.cost)} note={`${int(c.guests.people)} guest${c.guests.people === 1 ? "" : "s"} this period`} />
         <Tile
           label="Revenue in this period"
           value={r.mode === "none" ? "–" : usd(r.net)}
           note={testNote ?? (r.mode === "none" ? "no payments yet" : `margin ${usd(r.net - c.total)}`)}
           tone={r.mode === "live" ? (r.net >= c.total ? "good" : "bad") : undefined}
         />
-=======
-        <Tile label="Guests (no account)" value={usd(c.guests.cost)} note={`${int(c.guests.people)} guest${c.guests.people === 1 ? "" : "s"} this period`} />
-        <Tile label="Revenue and margin" needs={NEEDS.revenue} />
->>>>>>> origin/main
       </div>
 
       <Panel

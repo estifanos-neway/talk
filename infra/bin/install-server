@@ -20,9 +20,19 @@ if [ "${1:-}" = "--with-db-backups" ]; then
 fi
 
 install -d -m 755 /etc/caddy/talk
+backup=$(mktemp -d)
+cp -a /etc/caddy/talk/. "$backup"/
 for f in "$INFRA"/caddy/*.caddy; do
   install -m 644 "$f" /etc/caddy/talk/
 done
-caddy validate --config /etc/caddy/Caddyfile >/dev/null
-systemctl reload caddy
+if caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+  systemctl reload caddy
+else
+  # Put the site files back as they were, so a later reload does not fail on them.
+  find /etc/caddy/talk -maxdepth 1 -name '*.caddy' -newer "$backup" -delete
+  cp -a "$backup"/. /etc/caddy/talk/
+  echo "Caddy site files NOT installed: the config does not validate with them (a site defined twice?)." >&2
+  caddy validate --config /etc/caddy/Caddyfile 2>&1 | tail -3 >&2 || true
+fi
+rm -rf "$backup"
 systemctl list-timers 'talk-*' --no-pager

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RecordingActions } from "@/components/recording-actions";
 import { Tabs } from "@/components/tabs";
 import { formatDate, MomentCard, scoreClass, SectionTitle, toVoiceprintSkills, VerdictChip } from "@/components/ui";
 import { Voiceprint } from "@/components/voiceprint";
@@ -34,6 +35,7 @@ async function SessionContent({ params }: { params: PageProps<"/sessions/[id]/de
       </div>
       {session.status !== "done" && <p className="text-muted">Feedback appears here once the recording has been analysed.</p>}
       {session.status === "done" && session.report && <Report session={session} report={session.report} statuses={statuses} />}
+      <RecordingActions id={session.id} keep={Boolean(session.keep)} />
     </div>
   );
 }

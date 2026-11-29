@@ -17,6 +17,7 @@ const SECONDARY = [
   { href: "/goals", label: "Goals" },
   { href: "/practice", label: "Practise" },
   { href: "/connect", label: "Connect" },
+  { href: "/settings", label: "Settings" },
 ];
 
 /** Pages people see before signing in (or while connecting the desktop app): the wordmark only, no menu. */
@@ -44,6 +45,7 @@ export function sectionFor(pathname: string | null): string {
   if (pathname.startsWith("/lessons")) return "Learning";
   if (pathname.startsWith("/practice")) return "Practice";
   if (pathname.startsWith("/connect")) return "Connect";
+  if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/progress")) return "Progress";
   return "Talk";
 }

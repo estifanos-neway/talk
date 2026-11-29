@@ -3,6 +3,7 @@ import { insertChapterAttempt } from "@/lib/db";
 import { chapterStep } from "@/lib/curriculum/service";
 import { NotHeard, scoreAttempt } from "@/lib/curriculum/scoring";
 import { decodeAudio } from "@/lib/speech/decode";
+import { recordingConsentRequired } from "@/lib/consent";
 
 /**
  * Scores one spoken attempt in a chapter step. Multipart form: audio (any format, at most 75 s) and step (its index).
@@ -12,6 +13,8 @@ import { decodeAudio } from "@/lib/speech/decode";
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/attempt">) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const noConsent = await recordingConsentRequired(request, userId);
+  if (noConsent) return noConsent;
   const { id } = await ctx.params;
   const form = await request.formData();
   const audio = form.get("audio");

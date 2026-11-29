@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ensureRecordingConsent } from "@/lib/consent-client";
 
 /**
  * Add a recording: choose or drop an audio/video file, optionally name it, upload with progress, then open it.
@@ -27,8 +28,10 @@ export function UploadFlow() {
     setFile(f);
   }
 
-  function upload() {
+  async function upload() {
     if (!file) return;
+    // Nothing is sent before the person agrees to the consent step.
+    if (!(await ensureRecordingConsent())) return;
     setError(null);
     setProgress(0);
     const body = new FormData();

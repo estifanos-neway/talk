@@ -4,6 +4,7 @@ import { requestUserId, unauthorized } from "@/lib/auth";
 import { createSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
+import { recordingConsentRequired } from "@/lib/consent";
 
 const MAX_BYTES = 300 * 1024 * 1024;
 const MAX_DURATION_SEC = 2 * 60 * 60;
@@ -16,6 +17,8 @@ const MAX_DURATION_SEC = 2 * 60 * 60;
 export async function POST(request: NextRequest) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const noConsent = await recordingConsentRequired(request, userId);
+  if (noConsent) return noConsent;
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return Response.json({ error: "Choose a recording to upload." }, { status: 400 });

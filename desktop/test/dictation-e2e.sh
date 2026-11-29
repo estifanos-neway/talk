@@ -14,6 +14,7 @@ export DISPLAY=:98
 export TALK_TEST=1 TALK_USER_DATA="$WORK/userdata" TALK_SERVER_URL="${TALK_SERVER_URL:-http://127.0.0.1:3100}"
 export TALK_API_TOKEN="$(grep '^TALK_API_TOKEN=' "$ROOT/.env.local" | cut -d= -f2-)"
 export TALK_DICTATION_IDLE_SEC=8 TALK_DICTATION_MIN_SEC=5 TALK_SETTINGS_SHOT="${TALK_SETTINGS_SHOT:-$WORK/settings.png}"
+export TALK_CALL_CONSENT=1 TALK_DICTATION=1  # answer the set-up questions (consent.cjs)
 
 cleanup() {
   kill $(jobs -p) 2>/dev/null || true

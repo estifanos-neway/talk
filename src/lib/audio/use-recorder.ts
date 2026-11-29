@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { blobToWav16k } from "./to-wav";
+import { ensureRecordingConsent } from "../consent-client";
 
 export type RecorderState = "idle" | "recording" | "processing" | "error";
 
 /**
  * Microphone recording for the browser: live input level, elapsed seconds, and the result as a 16 kHz WAV.
  * `onDone` receives the WAV when recording stops.
+ *
+ * The first time, `start` shows the consent step (components/recording-consent.tsx) and does nothing if the person
+ * says "Not now".
  *
  * Leaving the page never sends a take: while recording, links and reloads ask first ("Stop recording?"), and if the
  * page goes away anyway (browser back), the take is dropped instead of handed to `onDone`.
@@ -90,6 +94,8 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
 
   const start = useCallback(async () => {
     setError(null);
+    // The consent step comes first: nothing touches the microphone until the person has agreed.
+    if (!(await ensureRecordingConsent())) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },

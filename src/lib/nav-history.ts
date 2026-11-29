@@ -51,6 +51,7 @@ export function pageName(path: string): string {
   if (p.startsWith("/practice/sound/")) return "Sound practice";
   if (p === "/practice") return "Practice";
   if (p === "/connect") return "Connect";
+  if (p === "/settings") return "Settings";
   if (p === "/path") return "Your path";
   if (p.startsWith("/path/")) return "Chapter";
   if (p === "/lab") return "What Talk sees";

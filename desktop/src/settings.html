@@ -80,6 +80,21 @@
       .add button { border: 0; border-radius: 7px; background: var(--tint); padding: 0 14px; font: inherit; cursor: pointer; }
       .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
       .on { color: var(--olive); }
+
+      /* The consent questions: one at a time, nothing ticked in advance. */
+      .points { margin: 4px 0 14px; padding: 0; list-style: none; }
+      .points li { position: relative; padding: 9px 0 9px 22px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+      .points li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 10px; height: 1.5px; background: var(--ink); }
+      .say { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: var(--tint); }
+      .say .label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+      .say q { font: italic 17px/1.35 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; quotes: "\201C" "\201D"; }
+      .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+      .check input { margin: 2px 0 0; width: 18px; height: 18px; accent-color: var(--olive); flex: none; cursor: pointer; }
+      .ask .primary { margin-top: 12px; }
+      /* While a question is open the painting is a thin band, so the whole question fits without scrolling. */
+      body.asking .art { height: 48px; }
+      body.asking h1 { margin-top: 16px; font-size: 32px; }
+      .ask .decline { display: block; margin: 6px auto 0; }
     </style>
   </head>
   <body>
@@ -113,6 +128,24 @@
           <button class="link" id="showServer" type="button">Different server?</button>
         </div>
         <p id="status" role="status"></p>
+      </section>
+
+      <!-- Before calls are recorded: the person agrees to tell the others. Asked once during set-up. -->
+      <section id="askCall" class="ask" hidden>
+        <h1 data-text="call.title"></h1>
+        <ul class="points" data-list="call.points"></ul>
+        <div class="say"><span class="label" data-text="call.whatToSayLabel"></span><q data-text="call.whatToSay"></q></div>
+        <label class="check"><input id="callCheck" type="checkbox" /><span data-text="call.checkbox"></span></label>
+        <button class="primary" id="callAgree" type="button" disabled data-text="call.agree"></button>
+        <button class="link decline" id="callDecline" type="button" data-text="call.decline"></button>
+      </section>
+
+      <!-- Dictation is its own choice, off until turned on. -->
+      <section id="askDictation" class="ask" hidden>
+        <h1 data-text="dictation.title"></h1>
+        <ul class="points" data-list="dictation.points"></ul>
+        <button class="primary" id="dictationAgree" type="button" data-text="dictation.agree"></button>
+        <button class="link decline" id="dictationDecline" type="button" data-text="dictation.decline"></button>
       </section>
 
       <!-- Connected: what Talk does, as switches that save as you flip them. -->

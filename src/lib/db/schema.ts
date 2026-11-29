@@ -44,6 +44,8 @@ export const sessions = pgTable(
     report: jsonb("report"),
     /** Uploaded recordings waiting for the user to pick their voice: the speakers and the voiceprint's guess. */
     pending: jsonb("pending"),
+    /** The user marked it Keep: the clean-up job leaves its clips and transcript alone (src/lib/legal/retention.ts). */
+    keep: boolean("keep").notNull().default(false),
   },
   (t) => [index("sessions_user_created").on(t.userId, t.createdAt)],
 );
@@ -307,4 +309,21 @@ export const signInEvents = pgTable(
     ip: text("ip"),
   },
   (t) => [index("sign_in_events_at").on(t.at), index("sign_in_events_user_at").on(t.userId, t.at)],
+);
+
+/**
+ * What a person agreed to, with the policy version and the date (src/lib/legal/consent.ts). One row per agreement:
+ * a new policy version adds a row, and the person counts as agreed only when a row has the current version.
+ * Withdrawing removes the rows of that kind. Moves with a guest's data into their account.
+ */
+export const consents = pgTable(
+  "consents",
+  {
+    userId: userId(),
+    /** "recording": the step before the first recording on the web or phone. */
+    kind: text("kind").notNull(),
+    policyVersion: text("policy_version").notNull(),
+    agreedAt: at("agreed_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.policyVersion] })],
 );

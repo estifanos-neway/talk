@@ -12,6 +12,7 @@ export const metadata = { title: "Sign in: Talk" };
 const NOTICES: Record<string, string> = {
   reset: "Your new password is saved. Sign in with it.",
   google: "Signing in with Google didn't finish. Try again, or use your email.",
+  deleted: "Your account and everything in it are deleted.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -30,6 +31,6 @@ async function Login({ searchParams }: { searchParams: PageProps<"/login">["sear
   const next = safeNext(typeof params.next === "string" ? params.next : null);
   const account = await currentAccount();
   if (account && !account.isGuest) redirect(next);
-  const notice = params.reset ? NOTICES.reset : params.error ? NOTICES.google : undefined;
+  const notice = params.reset ? NOTICES.reset : params.deleted ? NOTICES.deleted : params.error ? NOTICES.google : undefined;
   return <SignInForm next={next} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} notice={notice} />;
 }

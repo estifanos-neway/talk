@@ -115,4 +115,6 @@ export interface SessionRecord {
   speakers: import("./speech/diarize").SpeakerSummary[] | null;
   /** The voice that sounds most like the user, when not certain enough to pick automatically. */
   suggestedSpeaker: string | null;
+  /** Marked Keep: the clean-up job leaves its clips and transcript alone. */
+  keep?: boolean;
 }

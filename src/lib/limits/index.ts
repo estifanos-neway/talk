@@ -136,7 +136,7 @@ export async function checkCanAnalyse(userId: string, meter: Meter | null, now =
  * Books the seconds of speech that were scored, once per recording, drill or try (calling again does nothing).
  * Called only after scoring worked, so a failure on our side never costs the learner minutes.
  */
-export async function chargeSpeech(userId: string, u: { kind: "recording" | "drill" | "attempt"; ref: string; seconds: number; meter: Meter | null }, now = new Date()) {
+export async function chargeSpeech(userId: string, u: { kind: "recording" | "drill" | "attempt" | "accent"; ref: string; seconds: number; meter: Meter | null }, now = new Date()) {
   const a = await allowance(userId, now);
   const seconds = Math.max(0, Math.round(u.seconds * 10) / 10);
   if (!seconds) return false;

@@ -397,7 +397,7 @@ export const speechUsage = pgTable(
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
     userId: userId(),
     at: at("at").notNull().defaultNow(),
-    /** "recording", "drill" or "attempt". */
+    /** "recording", "drill", "attempt" or "accent". */
     kind: text("kind").notNull(),
     /** The recording, drill or attempt id. */
     ref: text("ref").notNull(),

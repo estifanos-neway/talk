@@ -88,6 +88,12 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Job state, times and failure reasons are in `analysis_jobs`. Throw `LearnerError` for problems with the recording;
   anything else is retried. Details: `docs/worker.md`.
 
+## Plans and limits
+
+- Every paid check of a learner's voice calls `checkCanAnalyse(userId, meter)` first (cut the audio to `leftSec`) and
+  `chargeSpeech(...)` after scoring worked. Limits count speaking minutes, never clips or days. Details: `docs/limits.md`.
+- New paid API routes also call `guardRate(request, bucket, userId)` from `src/lib/limits/rate.ts`.
+
 ## Audio storage
 
 - All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never

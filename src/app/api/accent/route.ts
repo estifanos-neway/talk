@@ -4,6 +4,9 @@ import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
 import { withUsage } from "@/lib/usage";
+import { chargeSpeech, checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { cutToSpeech } from "@/lib/limits/clip";
+import { guardRate } from "@/lib/limits/rate";
 
 /**
  * One try on the accent page: multipart audio (a few seconds), skill (a sound skill) and word. Scores the word with
@@ -13,6 +16,15 @@ import { withUsage } from "@/lib/usage";
 export async function POST(request: Request) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const limited = await guardRate(request, "drill", userId);
+  if (limited) return limited;
+  const meter = meterFrom(request.headers);
+  try {
+    await checkCanAnalyse(userId, meter);
+  } catch (err) {
+    if (isLimitError(err)) return limitResponse(err);
+    throw err;
+  }
   const form = await request.formData();
   const audio = form.get("audio");
   const skill = SKILLS_BY_ID.get(String(form.get("skill") ?? ""));
@@ -32,6 +44,8 @@ export async function POST(request: Request) {
     const result = await withUsage({ userId, activity: "practice" }, () => assessScripted(decoded.pcm, word));
     const verdict = accentVerdict(skill, word, result.words.find((w) => w.word.toLowerCase() === word.toLowerCase()) ?? result.words[0] ?? null);
     if (!verdict) return Response.json({ error: "We couldn't hear the word. Try once more, a little closer to the mic." }, { status: 422 });
+    // One word is a second or two; it still counts, like every check of the learner's voice.
+    await chargeSpeech(userId, { kind: "accent", ref: crypto.randomUUID(), seconds: cutToSpeech(decoded.pcm, Infinity).speechSec, meter });
     return Response.json(verdict);
   } catch (err) {
     console.error("Accent try failed:", err);

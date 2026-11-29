@@ -1027,7 +1027,7 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
       ) : finish.finished ? (
         <div className="flex items-center gap-2 lg:flex-col lg:items-start">
           <Burst />
-          <h1 className="serif min-w-0 text-[clamp(28px,8vw,38px)] leading-[1.05] italic lg:text-[56px]">{heading}</h1>
+          <h1 className="serif min-w-0 text-[clamp(26px,7.5vw,36px)] leading-[1.05] italic lg:text-[56px]">{heading}</h1>
         </div>
       ) : (
         <h1 className="serif text-[clamp(38px,10vw,48px)] italic lg:text-[64px]">{heading}</h1>
@@ -1036,11 +1036,11 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
         <div className="mt-3">
           <p className="text-[15px] text-muted">{finish.improved.label}</p>
           <div className="mt-1 grid grid-cols-[auto_auto_auto] items-center justify-start gap-x-5">
-            <span className="serif text-[clamp(36px,10vw,56px)] leading-none text-muted">{finish.improved.before}</span>
+            <span className="serif text-[clamp(32px,8.5vw,56px)] leading-none text-muted">{finish.improved.before}</span>
             <svg width="22" height="12" viewBox="0 0 22 12" className="fill-none stroke-muted stroke-[1.5]" aria-label="to">
               <path d="M1 6h19m-5-5 5 5-5 5" />
             </svg>
-            <span className="serif text-[clamp(36px,10vw,56px)] leading-none">{finish.improved.after}</span>
+            <span className="serif text-[clamp(32px,8.5vw,56px)] leading-none">{finish.improved.after}</span>
             <span className="mt-1.5 text-[13px] text-muted">first try</span>
             <span />
             <span className="mt-1.5 text-[13px] text-muted">just now</span>
@@ -1060,7 +1060,7 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
         )
       )}
       {!goal && finish.spokenMinutes !== undefined && (
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-3">
           <div>
             <span className="serif block text-[30px] leading-none">{finish.spokenMinutes} min</span>
             <span className="mt-1.5 block text-[13px] text-muted">
@@ -1073,13 +1073,14 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
           </div>
         </div>
       )}
-      {!goal && <p className="mt-4 max-w-[38ch] text-[14px] text-muted">{note}</p>}
+      {!goal && <p className="mt-3 max-w-[44ch] text-[13px] text-muted">{note}</p>}
 
-      <div className="mt-auto flex flex-col gap-3 pt-8 lg:max-w-[460px]">
+      {/* Everything to the next step fits one short phone screen (390 x 664), "Back to your path" included. */}
+      <div className="mt-auto flex flex-col gap-2 pt-4 lg:max-w-[460px] lg:gap-3 lg:pt-8">
         {finish.next ? (
           <>
             <span className="text-[13px] text-muted">{goal ? "Want more? Next on your path" : "Next on your path"}</span>
-            <Link href={finish.next.href} className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-3 hover:border-rule">
+            <Link href={finish.next.href} className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-2.5 hover:border-rule">
               <span className="h-11 w-11 flex-none rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:220%_auto] bg-[50%_72%]" aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate text-[17px]">{finish.next.title}</span>
@@ -1112,7 +1113,7 @@ function Burst() {
     return { x1: 50 + Math.cos(a) * r1, y1: 50 + Math.sin(a) * r1, x2: 50 + Math.cos(a) * r2, y2: 50 + Math.sin(a) * r2 };
   });
   return (
-    <svg viewBox="0 0 100 100" className="-ml-3 h-[92px] w-[92px] flex-none lg:h-[120px] lg:w-[120px]" aria-hidden>
+    <svg viewBox="0 0 100 100" className="-ml-3 h-[80px] w-[80px] flex-none lg:h-[120px] lg:w-[120px]" aria-hidden>
       <g className="burst-rays" stroke="var(--olive)" strokeWidth="3" strokeLinecap="round">
         {rays.map((r, i) => (
           <line key={i} x1={r.x1.toFixed(1)} y1={r.y1.toFixed(1)} x2={r.x2.toFixed(1)} y2={r.y2.toFixed(1)} />

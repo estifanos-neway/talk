@@ -1,0 +1,203 @@
+# Talk production stack. Compose project "talk". See infra/README.md.
+#
+#   sudo docker compose -p talk -f infra/compose.yml up -d
+#
+# Staging is the same file plus infra/compose.staging.yml, as project "talk-staging".
+# Every port listens on 127.0.0.1 only; Caddy on the host is the web entry (/etc/caddy/talk/*.caddy).
+# Every service has a memory limit; the budget is in infra/README.md.
+#
+# Never run `docker compose config` on this file on the server: it prints the values from the env file.
+
+name: talk
+
+x-env: &env
+  env_file:
+    - path: /etc/talk/talk.env
+      required: true
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postgres:
+    image: ${TALK_POSTGRES_IMAGE:-ghcr.io/estifanos-neway/talk-postgres:main}
+    <<: [*env, *logging]
+    environment:
+      POSTGRES_USER: talk
+      POSTGRES_DB: talk
+      PGBACKREST_STANZA: ${TALK_PGBACKREST_STANZA:-talk}
+      PGBACKREST_REPO_PATH: ${TALK_PGBACKREST_PATH:-/pgbackrest}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=${TALK_PG_ARCHIVE_COMMAND:-pgbr archive-push %p}
+      - -c
+      - archive_timeout=300
+      - -c
+      - max_wal_size=512MB
+      - -c
+      - log_min_duration_statement=1000
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pgsocket:/var/run/postgresql
+      - pgspool:/var/spool/pgbackrest
+    ports:
+      - "127.0.0.1:${TALK_PG_PORT:-5442}:5432"
+    shm_size: 128m
+    mem_limit: ${TALK_PG_MEM:-768m}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talk -d talk"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  garage:
+    image: dxflrs/garage:v2.5.0
+    <<: [*env, *logging]
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    ports:
+      - "127.0.0.1:${TALK_S3_PORT:-3900}:3900"
+      - "127.0.0.1:${TALK_GARAGE_ADMIN_PORT:-3903}:3903"
+    mem_limit: ${TALK_GARAGE_MEM:-256m}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ---- App (image built by CI from the repo's Dockerfile; never built here) ----
+
+  migrate:
+    image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
+    <<: [*env, *logging]
+    command: ["npm", "run", "db:migrate", "--if-present"]
+    environment:
+      TALK_DATA_DIR: /data
+    volumes:
+      - app-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 256m
+    restart: "no"
+
+  web:
+    image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
+    <<: [*env, *logging]
+    environment:
+      TALK_DATA_DIR: /data
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    volumes:
+      - app-data:/data
+    ports:
+      - "127.0.0.1:${TALK_WEB_PORT:-3010}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      garage:
+        condition: service_started
+    mem_limit: ${TALK_WEB_MEM:-1g}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  worker:
+    image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
+    <<: [*env, *logging]
+    command: ["npm", "run", "worker"]
+    environment:
+      TALK_DATA_DIR: /data
+    volumes:
+      - app-data:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: ${TALK_WORKER_MEM:-768m}
+    restart: unless-stopped
+
+  # ---- Jobs (profile "ops"): started by the systemd timers in infra/systemd, or by hand. ----
+
+  # Database backups: pgBackRest inside the same image as Postgres, sharing its data and socket.
+  pgbackrest:
+    image: ${TALK_POSTGRES_IMAGE:-ghcr.io/estifanos-neway/talk-postgres:main}
+    profiles: ["ops"]
+    <<: [*env, *logging]
+    user: postgres
+    environment:
+      PGBACKREST_STANZA: ${TALK_PGBACKREST_STANZA:-talk}
+      PGBACKREST_REPO_PATH: ${TALK_PGBACKREST_PATH:-/pgbackrest}
+    entrypoint: ["pgbr"]
+    command: ["info"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pgsocket:/var/run/postgresql
+      - pgspool:/var/spool/pgbackrest
+    network_mode: "service:postgres"
+    mem_limit: 256m
+
+  # File backups: restic, for the Garage store (and the old app's ~/.talk until the switch).
+  restic:
+    image: restic/restic:0.19.1
+    profiles: ["ops"]
+    <<: [*env, *logging]
+    hostname: talk
+    entrypoint: ["/bin/sh", "/infra/backup/restic.sh"]
+    command: ["snapshots"]
+    environment:
+      RESTIC_REPO_PATH: ${TALK_RESTIC_PATH:-restic}
+      RESTIC_CACHE_DIR: /cache
+    volumes:
+      - ./backup:/infra/backup:ro
+      - garage-meta:/data/garage-meta:ro
+      - garage-data:/data/garage-data:ro
+      - restic-cache:/cache
+      - ${TALK_OLD_DATA_DIR:-/var/empty}:/data/old-talk:ro
+    mem_limit: 384m
+
+  # Bucket settings (lock, lifecycle). Prints no key.
+  b2-admin:
+    image: python:3.13-alpine
+    profiles: ["ops"]
+    <<: [*env, *logging]
+    entrypoint: ["python3", "/infra/backup/b2_admin.py"]
+    command: ["info"]
+    volumes:
+      - ./backup:/infra/backup:ro
+    mem_limit: 64m
+
+volumes:
+  pgdata:
+  pgspool:
+  pgsocket:
+  garage-meta:
+  garage-data:
+  restic-cache:
+  app-data:

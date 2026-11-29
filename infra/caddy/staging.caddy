@@ -1,0 +1,13 @@
+# Talk staging (Compose project talk-staging). Managed from infra/caddy/staging.caddy in the repo.
+staging.talk.estifanos.dev {
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3400 {
+		fail_duration 5s
+	}
+	handle_errors {
+		respond "Staging is stopped. It runs only during tests and rehearsals." 503
+	}
+}

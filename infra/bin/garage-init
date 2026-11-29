@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# One-time Garage setup for a Compose project: single-node layout, bucket, app key.
+# The key goes straight into the project's env file through talk-secret; it is never printed.
+#   sudo infra/bin/garage-init talk            (production, /etc/talk/talk.env)
+#   sudo infra/bin/garage-init talk-staging    (staging, /etc/talk/staging.env)
+set -euo pipefail
+INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+proj="${1:?project: talk or talk-staging}"
+files=(-f "$INFRA/compose.yml"); envfile=talk
+if [ "$proj" = talk-staging ]; then files+=(-f "$INFRA/compose.staging.yml"); envfile=staging; fi
+G=(docker compose -p "$proj" "${files[@]}" exec -T garage /garage)
+bucket="${GARAGE_BUCKET:-talk-audio}"
+
+if "${G[@]}" status 2>/dev/null | grep -q 'NO ROLE ASSIGNED'; then
+  node=$("${G[@]}" node id -q 2>/dev/null | cut -d@ -f1)
+  "${G[@]}" layout assign -z dc1 -c "${GARAGE_CAPACITY:-20G}" "$node" >/dev/null
+  "${G[@]}" layout apply --version 1 >/dev/null
+  echo "Layout applied."
+fi
+"${G[@]}" bucket info "$bucket" >/dev/null 2>&1 || { "${G[@]}" bucket create "$bucket" >/dev/null; echo "Bucket $bucket created."; }
+if ! "${G[@]}" key info talk-app >/dev/null 2>&1; then
+  out=$("${G[@]}" key create talk-app 2>/dev/null)
+  kid=$(printf '%s\n' "$out" | awk -F': *' '/Key ID/{print $2; exit}' | tr -d ' ')
+  sec=$(printf '%s\n' "$out" | awk -F': *' '/Secret key/{print $2; exit}' | tr -d ' ')
+  [ ${#kid} -gt 10 ] && [ ${#sec} -gt 30 ] || { echo "Could not read the new key" >&2; exit 1; }
+  printf '%s' "$kid" | talk-secret set S3_ACCESS_KEY_ID --file "$envfile" --replace
+  printf '%s' "$sec" | talk-secret set S3_SECRET_ACCESS_KEY --file "$envfile" --replace
+  unset out sec
+fi
+"${G[@]}" bucket allow --read --write --owner "$bucket" --key talk-app >/dev/null
+for kv in "S3_ENDPOINT=http://garage:3900" "S3_REGION=garage" "S3_BUCKET=$bucket"; do
+  printf '%s' "${kv#*=}" | talk-secret set "${kv%%=*}" --file "$envfile" --replace >/dev/null
+done
+echo "Garage ready for $proj: bucket $bucket, key talk-app saved in /etc/talk/$envfile.env."

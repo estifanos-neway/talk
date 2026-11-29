@@ -1,0 +1,124 @@
+# Talk infrastructure
+
+Everything needed to run Talk's production stack and its staging copy on one Linux server with Docker and Caddy.
+The same files rebuild the stack on a new server (see "New server" below).
+
+| File | What it is |
+| --- | --- |
+| `compose.yml` | Production stack, Compose project `talk`: postgres, garage, migrate, web, worker, plus backup jobs (profile `ops`) |
+| `compose.staging.yml` | Staging overrides, Compose project `talk-staging`: own env file, volumes, ports, smaller limits |
+| `postgres/` | PostgreSQL 18 image with pgBackRest (built by CI as `ghcr.io/estifanos-neway/talk-postgres:main`) |
+| `garage/garage.toml` | Garage (S3-compatible store for audio) |
+| `backup/` | restic script and the Backblaze bucket tool |
+| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health` |
+| `systemd/` | Timers: health every minute, file backup 02:30 UTC, database backup 02:00 UTC |
+| `caddy/` | Site files copied into `/etc/caddy/talk/` (the main Caddyfile imports them) |
+| `server-secrets.sh` | Installs `talk-secret` (write-only key helper) |
+
+The live checkout is `/opt/talk`; the systemd units point at `/opt/talk/infra`.
+
+## Commands
+
+```bash
+P="sudo docker compose -p talk -f /opt/talk/infra/compose.yml"
+S="sudo docker compose -p talk-staging -f /opt/talk/infra/compose.yml -f /opt/talk/infra/compose.staging.yml"
+
+$P pull && $P up -d                # deploy production
+$P ps; $P logs --tail 100 web      # look
+$S up -d && $S stop                # staging: start for a test, stop afterwards
+sudo /opt/talk/infra/bin/talk-backup files      # file backup now
+sudo /opt/talk/infra/bin/talk-backup db full    # database backup now
+cat /var/lib/talk/health.json                   # last health check
+```
+
+Never on the server: `docker compose config` without `--quiet` (it prints the env file), `down -v`,
+`docker volume rm`, any prune. Deleting data waits for Estifanos.
+
+## Ports (all on 127.0.0.1)
+
+| | Production | Staging |
+| --- | --- | --- |
+| web | 3010 | 3400 |
+| postgres | 5442 | 5443 |
+| garage S3 / admin | 3900 / 3903 | 3910 / 3913 |
+
+The old app (systemd `talk`) stays on 3000 until the switch (TAL-18). `staging.talk.estifanos.dev` proxies to 3400 and
+shows "Staging is stopped" when it is down.
+
+## Memory budget
+
+The server has 7.8 GB and 4 GB swap, shared with another project. The Talk stack must fit in about 3 GB and leave at
+least 1 GB available to the server. Limits are hard (`mem_limit`), so a runaway container is killed, not the server.
+
+| Service | Limit | Notes |
+| --- | --- | --- |
+| postgres | 768 MB | shared_buffers 192 MB, 50 connections |
+| garage | 256 MB | |
+| web | 1 GB | Next.js |
+| worker | 768 MB | one analysis at a time |
+| **Steady total** | **2.8 GB** | |
+| migrate | 256 MB | runs once per deploy, then exits |
+| pgbackrest / restic | 256 / 384 MB | nightly, a few minutes |
+| staging (when started) | 1.4 GB | postgres 384, garage 128, web 512, worker 384 |
+
+`talk-health` fails when available memory drops under 1 GB. Measured on 2026-11-29 with postgres and garage up and the
+old app running: 3.8 GB available.
+
+## Secrets
+
+`/etc/talk/talk.env` (production) and `/etc/talk/staging.env`, mode 600, root only. Threads never read them; they add
+keys with `printf '%s' "$V" | sudo talk-secret set NAME [--file staging]`. Names used by the stack:
+
+- Database: `POSTGRES_PASSWORD`, `DATABASE_URL` (`postgres://talk:...@postgres:5432/talk`)
+- Store: `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN`, `GARAGE_METRICS_TOKEN`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
+  `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (made by `bin/garage-init`)
+- Backups: `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_S3_ENDPOINT`, `B2_S3_REGION`, `RESTIC_PASSWORD`,
+  `PGBACKREST_CIPHER_PASS`. Estifanos keeps a copy of the two passwords off the server (TAL-43).
+- Image pulls: `GHCR_TOKEN`
+
+`/etc/talk/agent.env` belongs to the server agent (`talk-agent` user, TAL-15).
+
+## Backups
+
+Off the server, to Backblaze B2 bucket `talk-backups-bb1574d6` (region eu-central-003, encrypted at rest by B2 and by
+each tool).
+
+- **Database**: pgBackRest, path `/pgbackrest`. WAL is archived continuously (at most 5 minutes behind), a full backup
+  every Sunday and a differential every other night, 4 fulls kept.
+- **Files**: restic, path `/restic`. The Garage store (data plus a fresh metadata snapshot) and, until the switch, the
+  old app's `~/.talk`. 14 daily, 8 weekly, 6 monthly kept.
+
+**Why the key's delete right does not matter.** The bucket has Object Lock, and its default retention is set to
+compliance mode for 30 days (`b2-admin lock 30`), so every file is locked the moment it is written. Nobody, including
+the account owner, can delete or overwrite a locked version before it expires. When pgBackRest or restic prune, B2
+only hides the file; the locked version stays and can be restored. A lifecycle rule removes hidden versions 31 days
+after hiding, which is after their lock has run out. Check with:
+
+```bash
+sudo docker compose -p talk -f /opt/talk/infra/compose.yml run --rm b2-admin info
+sudo docker compose -p talk -f /opt/talk/infra/compose.yml run --rm b2-admin check restic/
+```
+
+## Restore
+
+Database into a scratch container (does not touch production):
+
+```bash
+P="sudo docker compose -p talk -f /opt/talk/infra/compose.yml"
+sudo docker volume create talk_restore-test
+$P run --rm --no-deps -v talk_restore-test:/var/lib/postgresql --entrypoint pgbr pgbackrest restore --pg1-path=/var/lib/postgresql/18/docker
+# then start a throwaway postgres on that volume and compare row counts (see docs in TAL-8)
+```
+
+Files: `$P run --rm restic restore latest --target /tmp/restore --include /data/garage-data` (inside the container),
+or mount a scratch volume at the target.
+
+## New server
+
+1. Install Docker and Caddy; add `import /etc/caddy/talk/*.caddy` to the Caddyfile.
+2. `sudo git clone https://github.com/estifanos-neway/talk /opt/talk`
+3. `sudo bash /opt/talk/infra/server-secrets.sh`, then place the keys (the owner's password manager has the backup
+   passwords).
+4. Log in to GHCR, start postgres and garage, `sudo /opt/talk/infra/bin/garage-init talk`.
+5. Restore the database with pgBackRest and the store with restic, then `$P up -d`.
+6. `sudo /opt/talk/infra/bin/install-server --with-db-backups`, then point DNS with `talk-dns`.

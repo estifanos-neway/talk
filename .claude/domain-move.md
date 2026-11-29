@@ -1,7 +1,7 @@
 # Moving Talk to a new domain
 
 Checklist for when Talk leaves `talk.estifanos.dev` for its own domain (owner's decision, 2026-11-29). The owner's page is the
-"Talk Domain Move" artifact; Linear TAL-41 (owner's steps) and TAL-40 (Claude's steps). Regenerate this file and the
+"Talk Domain Move" artifact (https://claude.ai/artifact/9q8d1BcJJ6oGgRaoUTDrbk); Linear TAL-41 (owner's steps) and TAL-40 (Claude's steps). Regenerate this file and the
 page from `build.py` in the project files folder `domain-move/` rather than editing both by hand.
 
 Rules: the owner's steps wait for the owner. Never ask for or handle keys in chat; secrets go on the server with sudoedit.

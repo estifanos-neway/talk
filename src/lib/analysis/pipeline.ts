@@ -110,12 +110,12 @@ async function analyse({ userId, sessionId, source, topic, mic, others }: Record
     };
     setStage(sessionId, "moments");
     try {
-      report.clips = await saveClips(sessionId, mic.pcm, pronunciation.words, momentsFor(report));
+      report.clips = await saveClips(userId, sessionId, mic.pcm, pronunciation.words, momentsFor(report));
     } catch (err) {
       console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
     }
     try {
-      report.wordClips = await saveWordClips(sessionId, mic.pcm, pronunciation.words);
+      report.wordClips = await saveWordClips(userId, sessionId, mic.pcm, pronunciation.words);
     } catch (err) {
       console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
     }

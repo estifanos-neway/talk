@@ -12,10 +12,13 @@
     "voice-model": "node scripts/download-voice-model.mjs",
     "test": "vitest run",
     "db:migrate": "node scripts/db-migrate.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test:storage": "vitest run --config vitest.storage.config.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
+    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "drizzle-orm": "^0.45.4",
     "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
     "next": "16.4.6",

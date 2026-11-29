@@ -1,10 +1,11 @@
 import { isAuthorized, unauthorized } from "@/lib/auth";
 import { getPending } from "@/lib/db";
 import { loadPendingAudio } from "@/lib/pending-audio";
+import { isValidId } from "@/lib/storage";
+import { currentUserId } from "@/lib/current-user";
 import type { SpeakerSegment } from "@/lib/speech/diarize";
 import { wavFromPcm } from "@/lib/speech/fillers";
 import { REQUIRED_SAMPLE_RATE } from "@/lib/speech/wav";
-import { currentUserId } from "@/lib/current-user";
 
 /**
  * A few seconds of one speaker from an uploaded recording that's waiting for "Which voice is yours?",
@@ -17,8 +18,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id
   const userId = await currentUserId();
   const { id } = await ctx.params;
   const speaker = new URL(request.url).searchParams.get("speaker");
+  if (!isValidId(id)) return Response.json({ error: "No sample available." }, { status: 404 });
   const pending = await getPending<{ segments: SpeakerSegment[] }>(userId, id);
-  const pcm = loadPendingAudio(id);
+  const pcm = pending ? await loadPendingAudio(userId, id) : null;
   if (!pending || !pcm || !speaker) return Response.json({ error: "No sample available." }, { status: 404 });
 
   // Their longest stretches first: easiest to recognise.

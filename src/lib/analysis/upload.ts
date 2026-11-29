@@ -35,7 +35,7 @@ export async function processUpload(input: { userId: string; sessionId: string; 
       const { mine, others } = splitTracks(pcm, segments, match.speaker);
       return analyseRecording({ userId, sessionId, source, topic, mic: { pcm: mine, durationSec }, others: { pcm: others, durationSec } });
     }
-    savePendingAudio(sessionId, pcm);
+    await savePendingAudio(userId, sessionId, pcm);
     await awaitSpeakerChoice(userId, sessionId, { topic, source, segments, speakers, match } satisfies PendingUpload);
   } catch (err) {
     console.error(`Upload processing failed for ${sessionId}:`, err);
@@ -43,10 +43,10 @@ export async function processUpload(input: { userId: string; sessionId: string; 
   }
 }
 
-/** Starts the analysis once the user has picked their voice. Returns false if the choice isn't valid. */
+/** Starts the analysis once the user has picked their voice. Returns null if the choice isn't valid. */
 export async function chooseSpeaker(userId: string, sessionId: string, speaker: string): Promise<(() => Promise<void>) | null> {
   const pending = await getPending<PendingUpload>(userId, sessionId);
-  const pcm = loadPendingAudio(sessionId);
+  const pcm = pending ? await loadPendingAudio(userId, sessionId) : null;
   if (!pending || !pcm || !pending.speakers.some((s) => s.speaker === speaker)) return null;
   await markProcessing(userId, sessionId);
   return async () => {
@@ -62,7 +62,7 @@ export async function chooseSpeaker(userId: string, sessionId: string, speaker: 
         others: { pcm: others, durationSec },
       });
     } finally {
-      deletePendingAudio(sessionId);
+      await deletePendingAudio(userId, sessionId).catch((err) => console.error(`Couldn't delete the upload for ${sessionId}:`, err));
     }
   };
 }

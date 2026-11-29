@@ -38,6 +38,7 @@ async function Review({
   const userId = await currentUserId();
   const session = await getSession(userId, id);
   if (!session) notFound();
+  const waiting = session.status === "needs_speaker" && (await hasPendingAudio(userId, session.id));
   const meta = `${session.topic ?? "Untitled recording"} · ${KIND[session.source]} · ${formatDate(session.createdAt, false)}`;
 
   return (
@@ -45,12 +46,12 @@ async function Review({
       {session.status === "processing" && (
         <ProcessingStatus id={session.id} meta={meta} />
       )}
-      {session.status === "needs_speaker" && !hasPendingAudio(session.id) && (
+      {session.status === "needs_speaker" && !waiting && (
         <Expired meta={meta} />
       )}
       {session.status === "needs_speaker" &&
         session.speakers &&
-        hasPendingAudio(session.id) && (
+        waiting && (
           <SpeakerPicker
             sessionId={session.id}
             speakers={session.speakers}

@@ -43,6 +43,19 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
 
+## Keys on the server
+
+- Production and staging keys live in `/etc/talk/talk.env` and `/etc/talk/staging.env` (root only). Never read them.
+- To save a key you were given: `printf '%s' "$VALUE" | sudo talk-secret set NAME [--file staging]`. Check with
+  `sudo talk-secret list` (names only) and, for Stripe, `sudo talk-secret check-stripe` (200 = works). It cannot read a
+  value back and refuses live Stripe keys, which the owner places himself. Set up by `infra/server-secrets.sh`.
+
+## When something blocks you
+
+Do not stop the run. If a permission check, a missing key or an account step blocks a task, file a Linear issue in team
+Talkapp with the label "Needs Estifanos" (what is needed, the exact command or page, why), link it from your task, and
+carry on with work that does not depend on it. Never work around a safety check.
+
 ## Testing on this VPS
 
 - Headless Chromium + Playwright for the web UI; fake mic from a WAV file:

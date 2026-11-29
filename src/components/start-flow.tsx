@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MicButton } from "./mic-button";
@@ -465,7 +465,7 @@ function TryIt({ fix, onDone }: { fix: StartFix; onDone: (clear: boolean) => Pro
   const [error, setError] = useState<string | null>(null);
   const [limit, setLimit] = useState<LimitInfo | null>(null);
   const [saving, setSaving] = useState(false);
-  const tries = useRef(0);
+  const [tries, setTries] = useState(0);
 
   const keep = async (a: Attempt) => {
     setSaving(true);
@@ -497,7 +497,7 @@ function TryIt({ fix, onDone }: { fix: StartFix; onDone: (clear: boolean) => Pro
         setError(json.error || "That didn't work. Try again.");
         return;
       }
-      tries.current++;
+      setTries((n) => n + 1);
       const a = { ok: Boolean(json.ok), say: String(json.say ?? ""), attemptId: String(json.attemptId) };
       setResult(a);
       if (a.ok) {
@@ -535,9 +535,9 @@ function TryIt({ fix, onDone }: { fix: StartFix; onDone: (clear: boolean) => Pro
                   ? result.say || "Close. Have another go."
                   : "Tap and read it out at your normal speed"}
         </p>
-        {result && !result.ok && !recording && !scoring && tries.current >= 1 && (
+        {result && !result.ok && !recording && !scoring && tries >= 1 && (
           <button onClick={() => keep(result)} className="py-1 text-[15px] underline underline-offset-[5px]">
-            {tries.current >= 2 ? "Keep going" : "Move on for now"}
+            {tries >= 2 ? "Keep going" : "Move on for now"}
           </button>
         )}
       </div>

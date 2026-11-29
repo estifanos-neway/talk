@@ -21,12 +21,16 @@ const LINES: Record<InviteKind, string> = {
 };
 
 /** The invite, as a sheet over the page. Closing it ("Not now") is as easy as accepting it. */
-export function InviteSheet({ kind, onClose }: { kind: InviteKind; onClose?: () => void }) {
+export function InviteSheet({ kind, onClose, delayMs = 400 }: { kind: InviteKind; onClose?: () => void; /** Let the page (or its reward) show first. */ delayMs?: number }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(true);
   useEffect(() => {
-    if (open && !dialog.current?.open) dialog.current?.showModal();
-  }, [open]);
+    if (!open) return;
+    const t = setTimeout(() => {
+      if (!dialog.current?.open) dialog.current?.showModal();
+    }, delayMs);
+    return () => clearTimeout(t);
+  }, [open, delayMs]);
   const close = () => {
     dialog.current?.close();
     setOpen(false);

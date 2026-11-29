@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Public: the login page, Next's own assets, the icons and web manifest (fetched before sign-in by browsers adding
+  // Public: the login page, the privacy policy and terms (Google and visitors read them before signing in), Next's own assets, the icons and web manifest (fetched before sign-in by browsers adding
   // Talk to a home screen) and the artwork (fetched by the image optimiser).
-  matcher: ["/((?!api/|login|_next/|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|art/).*)"],
+  matcher: ["/((?!api/|login|privacy|terms|_next/|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|art/).*)"],
 };

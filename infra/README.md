@@ -113,7 +113,7 @@ Database into a scratch container (does not touch production):
 ```bash
 P="sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml"
 sudo docker volume create talk_restore-test
-$P run --rm --no-deps -v talk_restore-test:/var/lib/postgresql --entrypoint pgbr pgbackrest restore --pg1-path=/var/lib/postgresql/18/docker
+$P run --rm --no-deps -v talk_restore-test:/var/lib/postgresql --entrypoint pgbackrest-b2 pgbackrest restore --pg1-path=/var/lib/postgresql/18/docker
 # then start a throwaway postgres on that volume and compare row counts (see docs in TAL-8)
 ```
 

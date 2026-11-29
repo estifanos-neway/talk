@@ -1,0 +1,17 @@
+import { launch, log, sleep, sql, vlink, BASE } from "./lib.mjs";
+const email = `delivered+tal19-guest4@resend.dev`;
+const b = await launch(); const c = await b.newContext(); const page = await c.newPage();
+page.on("response", async (r) => { if (/api\/auth|verify-email|check-email|\/start|\/welcome/.test(r.url())) log(r.status(), r.request().method(), r.url().replace(BASE, "").slice(0, 80), (r.headers()["set-cookie"] || "").split("\n").map((s) => s.split(";")[0].split("=")[0] + (/=;|Max-Age=0/.test(s) ? "(cleared)" : "")).join(",")); });
+await page.goto(BASE + "/welcome"); await sleep(2000);
+await page.getByRole("button", { name: /I'm new here/ }).click(); await page.waitForURL(/start/); await sleep(1500);
+log("guest", sql(`select id from "user" where is_anonymous order by created_at desc limit 1`));
+await page.goto(BASE + "/signup?next=%2Fstart"); await sleep(2000);
+await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill("tal19-proof-pass");
+await page.getByRole("button", { name: "Make my account" }).click(); await page.waitForURL(/check-email/, { timeout: 30000 });
+const id = sql(`select id from "user" where email='${email}'`);
+log("--- open link");
+await page.goto(vlink(email, id, "/start")); await sleep(3000);
+log("landed", page.url());
+const s = await page.evaluate(() => fetch("/api/auth/get-session").then((r) => r.json()));
+log("session user", s?.user?.email, s?.user?.isAnonymous);
+await b.close();

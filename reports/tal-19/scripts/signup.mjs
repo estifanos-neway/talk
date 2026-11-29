@@ -1,0 +1,12 @@
+import { launch, context, signUp, openEmailLink, shot, log, sleep } from "./lib.mjs";
+const [kind, email, prefix] = process.argv.slice(2);
+const b = await launch(); const ctx = await context(b, kind); const page = await ctx.newPage();
+await page.goto((await import("./lib.mjs")).BASE + "/signup"); await sleep(2500); await shot(page, `${prefix}-01-signup`);
+const { id, t0 } = await signUp(page, email);
+await shot(page, `${prefix}-02-check-email`);
+await openEmailLink(page, email, id); await sleep(2000);
+log("id", id, "landed", page.url(), "in", ((Date.now() - t0) / 1000).toFixed(1), "s");
+await shot(page, `${prefix}-03-first-screen`);
+await ctx.storageState({ path: `/tmp/claude-1000/tal19/state-${prefix}.json` });
+console.log("ID=" + id);
+await b.close();

@@ -1,0 +1,37 @@
+name: storage
+
+# Audio store tests against a real Garage node (the same image and config as production).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      S3_ENDPOINT: http://127.0.0.1:3900
+      S3_PUBLIC_ENDPOINT: http://127.0.0.1:3900
+      S3_REGION: garage
+      S3_BUCKET: talk-audio-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Start Garage
+        run: |
+          # Throwaway credentials for this run only.
+          echo "S3_ACCESS_KEY_ID=GK$(openssl rand -hex 12)" >> "$GITHUB_ENV"
+          echo "S3_SECRET_ACCESS_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          docker run -d --name garage -p 127.0.0.1:3900:3900 \
+            -e GARAGE_RPC_SECRET="$(openssl rand -hex 32)" -e GARAGE_ADMIN_TOKEN="$(openssl rand -hex 32)" \
+            -v "$PWD/infra/garage/garage.toml:/etc/garage.toml:ro" dxflrs/garage:v2.1.0
+      - name: Set up the node, key and bucket
+        run: infra/garage/init.sh garage
+      - run: npm run test:storage
+      - if: failure()
+        run: docker logs garage 2>&1 | tail -50

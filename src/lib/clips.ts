@@ -1,9 +1,7 @@
 import "server-only";
 import { spawn } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import type { Moment } from "./moments";
-import { dataPath } from "./paths";
+import { clipKey, store, wordClipKey } from "./storage";
 import { REQUIRED_SAMPLE_RATE } from "./speech/wav";
 import type { AssessedWord } from "./types";
 import { soundTallies } from "./curriculum/evidence";
@@ -12,7 +10,7 @@ import { SKILLS_BY_ID } from "./curriculum/skills";
 /**
  * Short clips of the user's own voice around each moment, so practice can replay what they actually said.
  * Only the user's track is clipped (never the other people on a call). Approved by the owner on 2026-11-21.
- * Stored as small mono MP3s under <data dir>/clips/<session id>/<moment index>.mp3.
+ * Stored as small mono MP3s in the audio store, under users/<user id>/clips/<session id>/<moment index>.mp3.
  */
 export interface ClipRange {
   startMs: number;
@@ -49,10 +47,8 @@ export function findClipRange(words: AssessedWord[], said: string): ClipRange | 
   return { startMs, endMs };
 }
 
-export const clipFile = (sessionId: string, index: number) => path.join(dataPath("clips", sessionId.replace(/[^a-z0-9-]/gi, "")), `${index}.mp3`);
-
 /** Cuts and saves a clip for each moment that can be located. Returns the ranges saved, keyed by moment index. */
-export async function saveClips(sessionId: string, pcm: Buffer, words: AssessedWord[], moments: Moment[]): Promise<Record<number, ClipRange>> {
+export async function saveClips(userId: string, sessionId: string, pcm: Buffer, words: AssessedWord[], moments: Moment[]): Promise<Record<number, ClipRange>> {
   const saved: Record<number, ClipRange> = {};
   for (const m of moments) {
     const range = findClipRange(words, m.said);
@@ -60,15 +56,11 @@ export async function saveClips(sessionId: string, pcm: Buffer, words: AssessedW
     const start = Math.round((range.startMs / 1000) * REQUIRED_SAMPLE_RATE) * 2;
     const end = Math.min(pcm.length, Math.round((range.endMs / 1000) * REQUIRED_SAMPLE_RATE) * 2);
     if (end - start < REQUIRED_SAMPLE_RATE) continue; // under half a second: not useful
-    const file = clipFile(sessionId, m.index);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    await encodeMp3(pcm.subarray(start, end), file);
+    await store().put(clipKey(userId, sessionId, m.index), await encodeMp3(pcm.subarray(start, end)), "audio/mpeg");
     saved[m.index] = range;
   }
   return saved;
 }
-
-export const wordClipFile = (sessionId: string, index: number) => path.join(dataPath("clips", sessionId.replace(/[^a-z0-9-]/gi, "")), `w${index}.mp3`);
 
 /** Words per sound group to keep a clip of, and how much air around each word. */
 const WORDS_PER_SOUND = 2;
@@ -79,7 +71,7 @@ const WORD_MAX_MS = 1600;
  * Saves a short clip of single words where a sound came out differently (the clearest examples of each sound group),
  * so the accent check can play the user's own word next to the clear version.
  */
-export async function saveWordClips(sessionId: string, pcm: Buffer, words: AssessedWord[]): Promise<NonNullable<import("./types").SessionReport["wordClips"]>> {
+export async function saveWordClips(userId: string, sessionId: string, pcm: Buffer, words: AssessedWord[]): Promise<NonNullable<import("./types").SessionReport["wordClips"]>> {
   const saved: NonNullable<import("./types").SessionReport["wordClips"]> = [];
   for (const t of soundTallies(words)) {
     if (!t.bad || !SKILLS_BY_ID.get(t.skill)?.phonemes?.length) continue;
@@ -94,24 +86,24 @@ export async function saveWordClips(sessionId: string, pcm: Buffer, words: Asses
       const start = Math.round((startMs / 1000) * REQUIRED_SAMPLE_RATE) * 2;
       const end = Math.min(pcm.length, Math.round((endMs / 1000) * REQUIRED_SAMPLE_RATE) * 2);
       if (end - start < REQUIRED_SAMPLE_RATE * 0.4) continue; // too short to hear
-      const file = wordClipFile(sessionId, saved.length);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      await encodeMp3(pcm.subarray(start, end), file);
+      await store().put(wordClipKey(userId, sessionId, saved.length), await encodeMp3(pcm.subarray(start, end)), "audio/mpeg");
       saved.push({ skill: t.skill, word, startMs, endMs });
     }
   }
   return saved;
 }
 
-function encodeMp3(pcm: Buffer, file: string): Promise<void> {
+function encodeMp3(pcm: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const proc = spawn(/*turbopackIgnore: true*/ process.env.FFMPEG_PATH || "ffmpeg", [
       "-hide_banner", "-loglevel", "error", "-y",
       "-f", "s16le", "-ar", String(REQUIRED_SAMPLE_RATE), "-ac", "1", "-i", "pipe:0",
-      "-af", "loudnorm=I=-18:TP=-2", "-c:a", "libmp3lame", "-b:a", "48k", file,
+      "-af", "loudnorm=I=-18:TP=-2", "-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3", "pipe:1",
     ]);
+    const out: Buffer[] = [];
+    proc.stdout.on("data", (chunk: Buffer) => out.push(chunk));
     proc.on("error", reject);
-    proc.on("close", (code) => (code === 0 ? resolve() : reject(new Error("Couldn't save the clip."))));
+    proc.on("close", (code) => (code === 0 ? resolve(Buffer.concat(out)) : reject(new Error("Couldn't save the clip."))));
     proc.stdin.end(pcm);
   });
 }

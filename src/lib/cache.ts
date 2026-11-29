@@ -1,16 +1,24 @@
 import "server-only";
 import crypto from "node:crypto";
-import fs from "node:fs";
 import path from "node:path";
-import { dataPath } from "./paths";
+import { dataDir } from "./paths";
+import { cacheKey, store } from "./storage";
+import { fileStore, type Store } from "./storage/store";
 
 /**
  * Development cache for expensive calls (speech services, AI model). Enabled with ANALYSIS_CACHE=1.
  * Results are keyed by a hash of their inputs, so re-running the same test recording costs nothing.
- * Never enable this in production: it stores transcripts on disk.
+ * Kept in the audio store under cache/ (or <data dir>/cache/ on disk, where earlier runs left it; or ANALYSIS_CACHE_DIR).
+ * Never enable this in production: it stores transcripts.
  */
 const enabled = () => process.env.ANALYSIS_CACHE === "1";
-const dir = () => (process.env.ANALYSIS_CACHE_DIR ? path.resolve(/*turbopackIgnore: true*/ process.env.ANALYSIS_CACHE_DIR) : dataPath("cache"));
+
+function where(namespace: string, hash: string): { s: Store; key: string } {
+  const key = cacheKey(namespace, hash);
+  if (process.env.ANALYSIS_CACHE_DIR) return { s: fileStore(path.resolve(/*turbopackIgnore: true*/ process.env.ANALYSIS_CACHE_DIR)), key: key.slice("cache/".length) };
+  const s = store();
+  return s.kind === "s3" ? { s, key } : { s: fileStore(dataDir()), key };
+}
 
 export function hashKey(...parts: (string | Buffer)[]): string {
   const h = crypto.createHash("sha256");
@@ -20,10 +28,10 @@ export function hashKey(...parts: (string | Buffer)[]): string {
 
 export async function cached<T>(namespace: string, key: string, fn: () => Promise<T>): Promise<T> {
   if (!enabled()) return fn();
-  const file = path.join(dir(), namespace, `${key}.json`);
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8")) as T;
+  const { s, key: k } = where(namespace, key);
+  const hit = await s.get(k);
+  if (hit) return JSON.parse(hit.body.toString("utf8")) as T;
   const value = await fn();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(value));
+  await s.put(k, Buffer.from(JSON.stringify(value)), "application/json");
   return value;
 }

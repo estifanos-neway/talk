@@ -1,5 +1,5 @@
 # Garage: Talk's S3-compatible store for voice clips, waiting uploads and the analysis cache.
-# Single node. rpc_secret and admin_token come from the environment (GARAGE_RPC_SECRET, GARAGE_ADMIN_TOKEN).
+# Single node, IPv4 binds (works where containers have no IPv6). rpc_secret and admin_token come from the environment (GARAGE_RPC_SECRET, GARAGE_ADMIN_TOKEN).
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
 db_engine = "sqlite"

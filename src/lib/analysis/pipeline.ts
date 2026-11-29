@@ -13,12 +13,15 @@ import { getCoachFeedback } from "./coach";
 import { buildConversation, findLeakage } from "./conversation";
 import { computeFluency, fluencySkillScore } from "./metrics";
 import { withUsage } from "../usage";
+import { BUILT_IN_USER_ID } from "../user";
 import { endProgress, setStage, startProgress } from "./progress";
 
 /** Minimum words from the user before analysis is worthwhile. */
 const MIN_WORDS = 15;
 
 export interface RecordingInput {
+  /** Whose recording it is; until accounts exist, the built-in user. */
+  userId?: string;
   sessionId: string;
   source: SessionSource;
   topic: string | null;
@@ -40,7 +43,7 @@ export async function analyseRecording(input: RecordingInput) {
   return withUsage({ activity: "analysis", sessionId: input.sessionId }, () => analyse(input));
 }
 
-async function analyse({ sessionId, source, topic, mic, others }: RecordingInput) {
+async function analyse({ userId = BUILT_IN_USER_ID, sessionId, source, topic, mic, others }: RecordingInput) {
   startProgress(sessionId, mic.pcm);
   try {
     // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
@@ -108,12 +111,12 @@ async function analyse({ sessionId, source, topic, mic, others }: RecordingInput
     };
     setStage(sessionId, "moments");
     try {
-      report.clips = await saveClips(sessionId, mic.pcm, pronunciation.words, momentsFor(report));
+      report.clips = await saveClips(userId, sessionId, mic.pcm, pronunciation.words, momentsFor(report));
     } catch (err) {
       console.warn("Couldn't save clips:", err); // practice still works, reading the words back instead
     }
     try {
-      report.wordClips = await saveWordClips(sessionId, mic.pcm, pronunciation.words);
+      report.wordClips = await saveWordClips(userId, sessionId, mic.pcm, pronunciation.words);
     } catch (err) {
       console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
     }

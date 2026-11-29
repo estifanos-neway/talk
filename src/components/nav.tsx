@@ -61,7 +61,8 @@ export function NavView({ pathname }: { pathname: string | null }) {
     if (pathname) recordVisit(pathname + window.location.search);
   }, [pathname]);
 
-  if (pathname === "/login") {
+  // Signed-out pages: no menu, since everything in it needs a sign-in.
+  if (pathname === "/login" || pathname === "/privacy" || pathname === "/terms") {
     return (
       <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center px-6 lg:h-[88px] sm:px-8">
         <Wordmark />
@@ -119,6 +120,12 @@ export function NavView({ pathname }: { pathname: string | null }) {
                   {d.label}
                 </Link>
               ))}
+              <Link href="/privacy" onClick={() => dialog.current?.close()} className="text-[15px] text-muted underline underline-offset-[5px]">
+                Privacy
+              </Link>
+              <Link href="/terms" onClick={() => dialog.current?.close()} className="text-[15px] text-muted underline underline-offset-[5px]">
+                Terms
+              </Link>
               <form method="post" action="/api/logout">
                 <button className="text-[15px] text-muted underline underline-offset-[5px]">Sign out</button>
               </form>

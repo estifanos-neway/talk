@@ -6,7 +6,8 @@ import { FirstStep, Icons, RowLink } from "@/components/next-step";
 import { getAppState, getLessonStatuses, listDrills, listSessions } from "@/lib/db";
 import { levelFor, type LevelCode } from "@/lib/levels";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
-import { hasPendingAudio } from "@/lib/pending-audio";
+import { waitingUploadIds } from "@/lib/pending-audio";
+import { BUILT_IN_USER_ID } from "@/lib/user";
 import { buildProfile } from "@/lib/profile";
 import { getPathView, issuesSummary } from "@/lib/curriculum/service";
 
@@ -20,9 +21,9 @@ export default function TodayPage() {
 
 
 async function Today() {
-  const [sessions, drills, statuses] = await Promise.all([listSessions(), listDrills(), getLessonStatuses()]);
+  const [sessions, drills, statuses, waiting] = await Promise.all([listSessions(), listDrills(), getLessonStatuses(), waitingUploadIds(BUILT_IN_USER_ID)]);
   const profile = buildProfile(sessions, drills, statuses);
-  const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && hasPendingAudio(s.id)));
+  const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id)));
 
   if (profile.sessionCount === 0) return <Welcome pendingId={pending?.id} pendingNeedsYou={pending?.status === "needs_speaker"} />;
 

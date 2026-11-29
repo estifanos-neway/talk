@@ -43,6 +43,9 @@ describe.skipIf(!BASE)("reading PostgreSQL", () => {
       insert into desktop_keys (id, user_id, label, token_hash, last_used_at) values ('k1', 'u1', 'MacBook', 'hash', now());
       insert into sign_in_events (user_id, method, outcome, ip) values ('u1', 'password', 'ok', '1.1.1.1'), (null, 'password', 'failed', '9.9.9.9');
       insert into auth_session (id, user_id, token, expires_at, user_agent, ip_address) values ('as1', 'u1', 't1', now() + interval '1 day', 'Mozilla/5.0 (Macintosh) Chrome/131.0 Safari/537.36', '1.1.1.1');
+      insert into billing_plan (user_id, plan, period_start, period_end, status, cancel_at_period_end) values ('u1', 'pro', now() - interval '1 day', now() + interval '29 days', 'active', false);
+      insert into payments (id, user_id, kind, status, amount, currency, payment_intent, at) values ('in_1', 'u1', 'pro', 'paid', 999, 'usd', 'pi_1', now()), ('cs_1', 'u1', 'top-up', 'refunded', 500, 'usd', 'pi_2', now());
+      update payments set refunded = 500 where id = 'cs_1';
     `);
     await setup.end();
   });
@@ -71,6 +74,9 @@ describe.skipIf(!BASE)("reading PostgreSQL", () => {
     expect(a.desktopKeys[0].label).toBe("MacBook");
     expect(a.devices[0]).toMatchObject({ active: true, ip: "1.1.1.1" });
     expect(a.dbBytes).toBeGreaterThan(0);
+    expect(a.billing).toMatchObject({ plan: "pro", status: "active", cancelAtPeriodEnd: false });
+    expect(a.payments).toHaveLength(2);
+    expect(a.payments![0]).toMatchObject({ kind: "pro", status: "paid", amount: 999, livemode: false });
     expect(signIns).toHaveLength(2);
     expect(unattributedUsage).toHaveLength(1);
     expect(typeof a.sessions[0].at).toBe("string");

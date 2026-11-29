@@ -370,7 +370,48 @@ export const billingPlan = pgTable("billing_plan", {
   periodStart: at("period_start"),
   periodEnd: at("period_end"),
   updatedAt: at("updated_at").notNull().defaultNow(),
+  /** Stripe's subscription behind Pro (TAL-17), its status ("active", "past_due", "canceled"...) and whether it ends
+   * at the end of the paid period. Pro counts only from paid periods; these say why and what comes next. */
+  subscriptionId: text("subscription_id"),
+  status: text("status"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
 });
+
+/** The Stripe customer that holds a person's card and payments. One per account; guests never get one. */
+export const billingCustomers = pgTable("billing_customers", {
+  userId: userId().primaryKey(),
+  customerId: text("customer_id").notNull().unique(),
+  livemode: boolean("livemode").notNull().default(false),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Money in: one row per Pro invoice (id = Stripe invoice id) or top-up (id = Checkout session id), written by the
+ * Stripe webhook. Amounts in the currency's smallest unit (cents). Removed with the account; Stripe keeps its own
+ * records. The admin dashboard reads it for revenue.
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: text("id").primaryKey(),
+    userId: userId(),
+    /** "pro" or "top-up". */
+    kind: text("kind").notNull(),
+    /** "paid", "failed", "refunded" or "partly-refunded". */
+    status: text("status").notNull(),
+    amount: integer("amount").notNull(),
+    refunded: integer("refunded").notNull().default(0),
+    currency: text("currency").notNull(),
+    paymentIntent: text("payment_intent"),
+    livemode: boolean("livemode").notNull().default(false),
+    /** For Pro: the paid period. */
+    periodStart: at("period_start"),
+    periodEnd: at("period_end"),
+    at: at("at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("payments_user").on(t.userId), uniqueIndex("payments_intent").on(t.paymentIntent), index("payments_at").on(t.at)],
+);
 
 /** Extra minutes bought as a top-up (or given by hand). They don't expire; they are used after the plan's minutes. */
 export const minuteCredits = pgTable(

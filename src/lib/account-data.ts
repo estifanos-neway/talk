@@ -1,4 +1,5 @@
 import "server-only";
+import { billingEnabled, cancelBilling } from "./billing";
 import { deleteUserData, exportUserData } from "./db";
 import { deleteUserAudio, listUserAudio, store, userPrefix } from "./storage";
 import { POLICY_VERSION } from "./legal/site";
@@ -54,6 +55,15 @@ export class CannotDelete extends Error {}
  */
 export async function deleteAccount(userId: string): Promise<{ audioFiles: number }> {
   if (userId === BUILT_IN_USER_ID) throw new CannotDelete("The built-in user can't be deleted from the site.");
+  // Stop any Pro subscription first, so a deleted account is never charged again (src/lib/billing).
+  if (billingEnabled()) {
+    try {
+      await cancelBilling(userId);
+    } catch (err) {
+      console.error("[billing] cancel before delete:", err);
+      throw new CannotDelete("We couldn't stop your Pro subscription just now, so nothing was deleted. Please try again in a minute.");
+    }
+  }
   const audioFiles = await deleteUserAudio(userId);
   await deleteUserData(userId);
   return { audioFiles };

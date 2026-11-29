@@ -21,13 +21,10 @@ silences are cut. Never clips, days or recordings. Code: `src/lib/limits/`. Tabl
   first month, which starts when the account is made.
 - If Pro lapses, the free month counts from when Pro ended.
 
-## For the Stripe thread (TAL-17)
+## Payments
 
-```ts
-import { setBillingPlan, addMinuteCredits } from "@/lib/db";
-await setBillingPlan(userId, { plan: "pro", periodStart, periodEnd });          // on each paid period
-await addMinuteCredits(userId, { seconds: TOP_UP_SECONDS, source: "top-up", ref: paymentIntentId }); // idempotent by ref
-```
+Pro and top-ups are sold through Stripe: see `docs/billing.md`. The webhook writes `billing_plan` (Pro's paid period)
+and `minute_credits` (top-ups, idempotent by payment).
 
 `GET /api/limits` returns the caller's minutes (plan, used, left, top-ups, renew date, and the sentences shown on the
 record screens). Limit refusals have one shape everywhere: `{ error, limit: { code, action: { label, href } } }` with

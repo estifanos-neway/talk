@@ -77,6 +77,29 @@ export interface DeviceRow {
   active: boolean;
 }
 
+/** A payment through Stripe (the site's `payments` table). Amounts in cents. */
+export interface PaymentRow {
+  at: string;
+  /** "pro" or "top-up". */
+  kind: string;
+  /** "paid", "failed", "refunded" or "partly-refunded". */
+  status: string;
+  amount: number;
+  refunded: number;
+  currency: string;
+  /** False for Stripe test mode. */
+  livemode: boolean;
+}
+
+/** What the person pays for (the site's `billing_plan`): Pro counts while `proUntil` is in the future. */
+export interface BillingRow {
+  plan: string;
+  proUntil: string | null;
+  /** Stripe's subscription status: active, past_due, canceled... */
+  status: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
 /** owner: Estifanos (the built-in user or TALK_OWNER_EMAIL); member: a signed-up account; guest: no account yet. */
 export type Role = "owner" | "member" | "guest";
 
@@ -105,6 +128,9 @@ export interface AccountData {
   devices: DeviceRow[];
   /** Roughly how much room this person's rows take in the database. */
   dbBytes: number;
+  /** Their plan and payments (Stripe). Missing on older databases. */
+  billing?: BillingRow | null;
+  payments?: PaymentRow[];
 }
 
 /** The rows as the database gives them, one list per table, each tagged with its user id. */
@@ -125,6 +151,8 @@ export interface RawRows {
   signIns: SignInRow[];
   devices: (DeviceRow & { userId: string })[];
   bytes: { userId: string; bytes: number }[];
+  billing: (BillingRow & { userId: string })[];
+  payments: (PaymentRow & { userId: string })[];
 }
 
 export const emptyRaw = (): RawRows => ({
@@ -143,6 +171,8 @@ export const emptyRaw = (): RawRows => ({
   signIns: [],
   devices: [],
   bytes: [],
+  billing: [],
+  payments: [],
 });
 
 /** The id of the built-in user that holds the data from before accounts (src/lib/user.ts in the site). */
@@ -212,6 +242,8 @@ export function buildAccounts(raw: RawRows, opts: { ownerEmail?: string | null }
   const signIns = byUser(raw.signIns);
   const devices = byUser(raw.devices);
   const bytes = new Map(raw.bytes.map((b) => [b.userId, b.bytes]));
+  const billing = new Map((raw.billing ?? []).map(({ userId, ...b }) => [userId, b]));
+  const payments = byUser(raw.payments ?? []);
 
   const accounts = raw.users.map((u): AccountData => {
     const role = roleOf(u, ownerEmail);
@@ -247,6 +279,8 @@ export function buildAccounts(raw: RawRows, opts: { ownerEmail?: string | null }
       signIns: signIns.get(u.id) ?? [],
       devices: strip(devices.get(u.id)),
       dbBytes: bytes.get(u.id) ?? 0,
+      billing: billing.get(u.id) ?? null,
+      payments: strip(payments.get(u.id)),
     };
   });
 

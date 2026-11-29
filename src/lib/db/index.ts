@@ -836,6 +836,7 @@ export async function exportUserData(userId: string) {
     speakingMinutes: strip(await db.select().from(t.speechUsage).where(own(t.speechUsage))),
     plan: strip(await db.select().from(t.billingPlan).where(own(t.billingPlan))),
     minuteTopUps: strip(await db.select().from(t.minuteCredits).where(own(t.minuteCredits))),
+    payments: strip(await db.select().from(t.payments).where(own(t.payments))),
     signIns,
   };
 }
@@ -1093,7 +1094,10 @@ export async function getBillingPlan(userId: string): Promise<BillingPlanRow | n
 }
 
 /** Sets the person's plan (Stripe's webhook calls this with the billing period). */
-export async function setBillingPlan(userId: string, p: { plan: "free" | "pro"; periodStart: Date | null; periodEnd: Date | null }) {
+export async function setBillingPlan(
+  userId: string,
+  p: { plan: "free" | "pro"; periodStart: Date | null; periodEnd: Date | null; subscriptionId?: string | null; status?: string | null; cancelAtPeriodEnd?: boolean },
+) {
   await getDb()
     .insert(t.billingPlan)
     .values({ userId, ...p, updatedAt: now() })
@@ -1104,6 +1108,79 @@ export async function setBillingPlan(userId: string, p: { plan: "free" | "pro"; 
 export async function addMinuteCredits(userId: string, c: { seconds: number; source: string; ref: string | null }): Promise<boolean> {
   const rows = await getDb().insert(t.minuteCredits).values({ userId, ...c }).onConflictDoNothing().returning({ id: t.minuteCredits.id });
   return rows.length > 0;
+}
+
+/**
+ * Takes back the minutes of a refunded top-up: one negative credit per payment (ref "refund:<payment ref>"), set to
+ * the share refunded so far, so repeated or growing refunds never take back more than was bought.
+ */
+export async function setRefundedCredits(userId: string, ref: string, seconds: number) {
+  const value = -Math.abs(Math.round(seconds));
+  await getDb()
+    .insert(t.minuteCredits)
+    .values({ userId, seconds: value, source: "refund", ref: `refund:${ref}` })
+    .onConflictDoUpdate({ target: t.minuteCredits.ref, set: { seconds: value, at: now() } });
+}
+
+// --- Payments (Stripe, TAL-17) ---------------------------------------------------------------------------
+
+export type PaymentRow = typeof t.payments.$inferSelect;
+export type BillingCustomerRow = typeof t.billingCustomers.$inferSelect;
+
+export async function getBillingCustomer(userId: string): Promise<BillingCustomerRow | null> {
+  const [row] = await getDb().select().from(t.billingCustomers).where(eq(t.billingCustomers.userId, userId));
+  return row ?? null;
+}
+
+/** Remembers the person's Stripe customer. Returns the one stored, which is the earlier one if two requests raced. */
+export async function saveBillingCustomer(userId: string, customerId: string, livemode: boolean): Promise<string> {
+  await getDb().insert(t.billingCustomers).values({ userId, customerId, livemode }).onConflictDoNothing({ target: t.billingCustomers.userId });
+  return (await getBillingCustomer(userId))!.customerId;
+}
+
+/** Whose Stripe customer this is (webhooks only know the customer). Not user-scoped: the customer id is the key. */
+export async function userForCustomer(customerId: string): Promise<string | null> {
+  const [row] = await getDb().select({ userId: t.billingCustomers.userId }).from(t.billingCustomers).where(eq(t.billingCustomers.customerId, customerId));
+  return row?.userId ?? null;
+}
+
+/** Forgets a customer that Stripe no longer has (a test-mode customer after switching to live keys). */
+export async function forgetBillingCustomer(userId: string, customerId: string) {
+  await getDb().delete(t.billingCustomers).where(and(eq(t.billingCustomers.userId, userId), eq(t.billingCustomers.customerId, customerId)));
+}
+
+/** Records a payment, or updates it (a failed invoice that was paid later). Refunds are kept as they were. */
+export async function savePayment(userId: string, p: Omit<typeof t.payments.$inferInsert, "userId" | "updatedAt" | "refunded">) {
+  const { kind, amount, currency, livemode, periodStart, periodEnd } = p;
+  await getDb()
+    .insert(t.payments)
+    .values({ ...p, userId })
+    .onConflictDoUpdate({
+      target: t.payments.id,
+      set: { kind, amount, currency, livemode, periodStart, periodEnd, paymentIntent: sql`coalesce(excluded.payment_intent, ${t.payments.paymentIntent})`, status: sql`case when ${t.payments.refunded} > 0 then ${t.payments.status} else excluded.status end`, updatedAt: now() },
+    });
+}
+
+/** The payment made with a Stripe PaymentIntent (refunds name only that). Not user-scoped: the intent id is the key. */
+export async function paymentByIntent(paymentIntent: string): Promise<PaymentRow | null> {
+  const [row] = await getDb().select().from(t.payments).where(eq(t.payments.paymentIntent, paymentIntent));
+  return row ?? null;
+}
+
+export async function setPaymentRefund(userId: string, id: string, refunded: number) {
+  await getDb()
+    .update(t.payments)
+    .set({ refunded, status: sql`case when ${refunded}::int >= ${t.payments.amount} then 'refunded' when ${refunded}::int > 0 then 'partly-refunded' else ${t.payments.status} end`, updatedAt: now() })
+    .where(and(eq(t.payments.userId, userId), eq(t.payments.id, id)));
+}
+
+export async function getPayment(userId: string, id: string): Promise<PaymentRow | null> {
+  const [row] = await getDb().select().from(t.payments).where(and(eq(t.payments.userId, userId), eq(t.payments.id, id)));
+  return row ?? null;
+}
+
+export async function listPayments(userId: string, limit = 20): Promise<PaymentRow[]> {
+  return getDb().select().from(t.payments).where(eq(t.payments.userId, userId)).orderBy(desc(t.payments.at)).limit(limit);
 }
 
 /** Plan minutes used since `start` (not counting the part paid from top-ups), and the top-up minutes left. */

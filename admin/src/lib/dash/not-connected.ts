@@ -8,7 +8,5 @@ export const NEEDS = {
   serverState: "Needs the server's state folder (/var/lib/talk) mounted read-only into the dashboard (TALK_SERVER_STATE_DIR).",
   alerts: "Needs alert rules (daily spend, failures) and a way to reach your phone.",
   screens: "Needs the visit log to record which screens people open.",
-  revenue: "Needs plans and payments (Stripe).",
-  plans: "Needs plans (free or Pro) on each account.",
   audio: "Needs a private admin route that streams another account's clips.",
 } as const;

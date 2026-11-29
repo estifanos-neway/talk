@@ -3,6 +3,7 @@ import { PrimaryLink } from "@/components/gallery";
 import { AudioClip } from "@/components/audio-clip";
 import { PathBoard } from "@/components/path-board";
 import { getPathView } from "@/lib/curriculum/service";
+import { currentUserId } from "@/lib/current-user";
 
 export default function PathPage() {
   return (
@@ -13,7 +14,8 @@ export default function PathPage() {
 }
 
 async function Path() {
-  const view = await getPathView();
+  const userId = await currentUserId();
+  const view = await getPathView(userId);
   const hasPath = view.chapters.length > 0 || Boolean(view.quick);
 
   return (

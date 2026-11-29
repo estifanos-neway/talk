@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { setAppState } from "./db";
+import { BUILT_IN_USER_ID } from "./user";
 import { isValidSessionToken, passwordRequired, readCookie, SESSION_COOKIE } from "./session";
 
 /**
@@ -27,11 +28,10 @@ let lastNoted = 0;
 function noteDesktopSeen() {
   if (Date.now() - lastNoted < 60_000) return;
   lastNoted = Date.now();
-  try {
-    setAppState("desktop_last_seen", new Date().toISOString());
-  } catch {
+  // The shared desktop key belongs to the built-in user until accounts give each person their own key.
+  setAppState(BUILT_IN_USER_ID, "desktop_last_seen", new Date().toISOString()).catch(() => {
     // Never let bookkeeping block a request.
-  }
+  });
 }
 
 export const unauthorized = () => Response.json({ error: "Sign in, or send a valid desktop app key." }, { status: 401 });

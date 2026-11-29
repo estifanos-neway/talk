@@ -7,6 +7,7 @@ import { Voiceprint } from "@/components/voiceprint";
 import type { CoachFeedback } from "@/lib/analysis/coach-schema";
 import { getLessonStatuses, getSession } from "@/lib/db";
 import type { ConversationTurn, SessionRecord, SessionReport, SkillName } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 export default function DetailsPage({ params }: PageProps<"/sessions/[id]/details">) {
   return (
@@ -18,7 +19,8 @@ export default function DetailsPage({ params }: PageProps<"/sessions/[id]/detail
 
 async function SessionContent({ params }: { params: PageProps<"/sessions/[id]/details">["params"] }) {
   const { id } = await params;
-  const [session, statuses] = await Promise.all([getSession(id), getLessonStatuses()]);
+  const userId = await currentUserId();
+  const [session, statuses] = await Promise.all([getSession(userId, id), getLessonStatuses(userId)]);
   if (!session) notFound();
 
   return (

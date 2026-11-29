@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Artwork } from "@/components/gallery";
 import { getProgressView, type ProgressView } from "@/lib/curriculum/service";
 import { MIN_COMPARE_MINUTES, MIN_TO_COMPARE } from "@/lib/curriculum/skill-progress";
+import { currentUserId } from "@/lib/current-user";
 
 /** Proof you're improving: then and now for the skills on your path, from your own recordings. */
 export default function ProgressPage() {
@@ -14,7 +15,8 @@ export default function ProgressPage() {
 }
 
 async function Progress() {
-  const view = await getProgressView();
+  const userId = await currentUserId();
+  const view = await getProgressView(userId);
   const compared = view.skills.filter((s) => s.progress);
   const early = view.skills.filter((s) => !s.progress);
 

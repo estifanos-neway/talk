@@ -10,16 +10,19 @@ import { costOf, type PaidService } from "./pricing";
  */
 export type Activity = "analysis" | "upload" | "practice" | "exercises" | "goals" | "voice" | "other";
 
-const context = new AsyncLocalStorage<{ activity: Activity; sessionId?: string }>();
+type UsageContext = { userId: string | null; activity: Activity; sessionId?: string };
 
-export function withUsage<T>(ctx: { activity: Activity; sessionId?: string }, fn: () => Promise<T>): Promise<T> {
+const context = new AsyncLocalStorage<UsageContext>();
+
+/** Runs fn with paid calls inside it booked to this user and activity. */
+export function withUsage<T>(ctx: UsageContext, fn: () => Promise<T>): Promise<T> {
   return context.run(ctx, fn);
 }
 
 export function recordUsage(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number }, purpose?: string) {
   try {
     const ctx = context.getStore();
-    insertUsageEvent({
+    const saved = insertUsageEvent(ctx?.userId ?? null, {
       at: new Date().toISOString(),
       activity: ctx?.activity ?? "other",
       service,
@@ -28,6 +31,7 @@ export function recordUsage(service: PaidService, units: { seconds?: number; cha
       cost: costOf(service, units),
       sessionId: ctx?.sessionId ?? null,
     });
+    saved.catch((err) => console.warn("Couldn't record usage:", err));
   } catch (err) {
     console.warn("Couldn't record usage:", err); // never let bookkeeping break the real work
   }

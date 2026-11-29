@@ -9,6 +9,7 @@ import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { hasPendingAudio } from "@/lib/pending-audio";
 import { buildProfile } from "@/lib/profile";
 import { getPathView, issuesSummary } from "@/lib/curriculum/service";
+import { currentUserId } from "@/lib/current-user";
 
 export default function TodayPage() {
   return (
@@ -20,7 +21,8 @@ export default function TodayPage() {
 
 
 async function Today() {
-  const [sessions, drills, statuses] = await Promise.all([listSessions(), listDrills(), getLessonStatuses()]);
+  const userId = await currentUserId();
+  const [sessions, drills, statuses] = await Promise.all([listSessions(userId), listDrills(userId), getLessonStatuses(userId)]);
   const profile = buildProfile(sessions, drills, statuses);
   const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && hasPendingAudio(s.id)));
 
@@ -28,7 +30,7 @@ async function Today() {
 
   const level = levelFor(profile.level);
   // One way to learn: "Practise next" opens the path's next stop (a chapter, or quick fixes). The library is separate.
-  const [path, issues] = await Promise.all([getPathView(), issuesSummary()]);
+  const [path, issues] = await Promise.all([getPathView(userId), issuesSummary(userId)]);
   const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
   // Always the path first: its current stop is at the front, ready to tap.
   const quickDone = path.progress ? path.progress.done : 0;
@@ -45,7 +47,7 @@ async function Today() {
           progress: path.progress ? quickDone / Math.max(1, quickDone + path.progress.toGo) : null,
         }
       : { href: "/practice", detail: "Talk for two minutes about anything", progress: null };
-  const seen = getAppState(RECORDINGS_SEEN_KEY);
+  const seen = await getAppState(userId, RECORDINGS_SEEN_KEY);
   const done = sessions.filter((s) => s.status === "done");
   const fresh = seen ? done.filter((s) => s.createdAt > seen).length : 0;
 

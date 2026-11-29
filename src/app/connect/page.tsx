@@ -5,6 +5,7 @@ import { CopyField } from "@/components/copy-field";
 import { ForgetVoiceButton } from "@/components/forget-voice";
 import { getAppState, getVoiceProfile } from "@/lib/db";
 import { isVoiceRecognitionAvailable } from "@/lib/speech/voiceprint";
+import { currentUserId } from "@/lib/current-user";
 
 export default function ConnectPage() {
   return (
@@ -34,10 +35,11 @@ async function Connect() {
   const h = await headers();
   const server = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
   const token = process.env.TALK_API_TOKEN;
-  const lastSeen = getAppState("desktop_last_seen");
+  const userId = await currentUserId();
+  const lastSeen = await getAppState(userId, "desktop_last_seen");
   const connected = recentlySeen(lastSeen);
   const voiceReady = isVoiceRecognitionAvailable();
-  const profile = voiceReady ? getVoiceProfile() : null;
+  const profile = voiceReady ? await getVoiceProfile(userId) : null;
 
   return (
     <div className="screen flex flex-col gap-6 pt-2 lg:grid lg:grid-cols-2 lg:gap-20 lg:pt-4">

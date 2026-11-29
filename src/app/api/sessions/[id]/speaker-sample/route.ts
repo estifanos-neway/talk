@@ -4,6 +4,7 @@ import { loadPendingAudio } from "@/lib/pending-audio";
 import type { SpeakerSegment } from "@/lib/speech/diarize";
 import { wavFromPcm } from "@/lib/speech/fillers";
 import { REQUIRED_SAMPLE_RATE } from "@/lib/speech/wav";
+import { currentUserId } from "@/lib/current-user";
 
 /**
  * A few seconds of one speaker from an uploaded recording that's waiting for "Which voice is yours?",
@@ -13,9 +14,10 @@ const SAMPLE_SECONDS = 8;
 
 export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id]/speaker-sample">) {
   if (!isAuthorized(request)) return unauthorized();
+  const userId = await currentUserId();
   const { id } = await ctx.params;
   const speaker = new URL(request.url).searchParams.get("speaker");
-  const pending = getPending<{ segments: SpeakerSegment[] }>(id);
+  const pending = await getPending<{ segments: SpeakerSegment[] }>(userId, id);
   const pcm = loadPendingAudio(id);
   if (!pending || !pcm || !speaker) return Response.json({ error: "No sample available." }, { status: 404 });
 

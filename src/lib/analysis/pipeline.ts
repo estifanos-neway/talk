@@ -19,6 +19,8 @@ import { endProgress, setStage, startProgress } from "./progress";
 const MIN_WORDS = 15;
 
 export interface RecordingInput {
+  /** Whose recording it is. */
+  userId: string;
   sessionId: string;
   source: SessionSource;
   topic: string | null;
@@ -37,10 +39,10 @@ export interface RecordingInput {
  * 5. Combine into the tracked skill scores and save.
  */
 export async function analyseRecording(input: RecordingInput) {
-  return withUsage({ activity: "analysis", sessionId: input.sessionId }, () => analyse(input));
+  return withUsage({ userId: input.userId, activity: "analysis", sessionId: input.sessionId }, () => analyse(input));
 }
 
-async function analyse({ sessionId, source, topic, mic, others }: RecordingInput) {
+async function analyse({ userId, sessionId, source, topic, mic, others }: RecordingInput) {
   startProgress(sessionId, mic.pcm);
   try {
     // Paid speech services charge by audio length, so long silences are cut out first and times mapped back after.
@@ -117,20 +119,20 @@ async function analyse({ sessionId, source, topic, mic, others }: RecordingInput
     } catch (err) {
       console.warn("Couldn't save word clips:", err); // the accent check falls back to the clear version only
     }
-    completeSession(sessionId, report);
+    await completeSession(userId, sessionId, report);
     try {
-      recordObservations(sessionId);
+      await recordObservations(userId, sessionId);
     } catch (err) {
       console.warn("Couldn't record skill evidence (it will be rebuilt on the next read):", err);
     }
     try {
-      learnVoice(mic.pcm, pronunciation.segments);
+      await learnVoice(userId, mic.pcm, pronunciation.segments);
     } catch (err) {
       console.warn("Couldn't update the voice profile:", err);
     }
   } catch (err) {
     console.error(`Analysis failed for session ${sessionId}:`, err);
-    failSession(sessionId, err instanceof Error ? err.message : "Analysis failed.");
+    await failSession(userId, sessionId, err instanceof Error ? err.message : "Analysis failed.").catch((e) => console.error("Couldn't mark the session failed:", e));
   } finally {
     endProgress(sessionId);
   }

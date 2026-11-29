@@ -4,6 +4,7 @@ import path from "node:path";
 import { isAuthorized, unauthorized } from "@/lib/auth";
 import { dataPath } from "@/lib/paths";
 import { recordUsage, withUsage } from "@/lib/usage";
+import { currentUserId } from "@/lib/current-user";
 
 /**
  * Speaks a short sentence aloud (example answers, corrected sentences), so lessons can be heard rather than read.
@@ -14,6 +15,7 @@ const MODEL = "gpt-4o-mini-tts";
 
 export async function GET(request: Request) {
   if (!isAuthorized(request)) return unauthorized();
+  const userId = await currentUserId();
   const text = (new URL(request.url).searchParams.get("text") ?? "").trim();
   if (!text || text.length > 400) return Response.json({ error: "Send text of 1 to 400 characters." }, { status: 400 });
   if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Speech isn't set up on this server." }, { status: 503 });
@@ -33,7 +35,7 @@ export async function GET(request: Request) {
       }),
     });
     if (!res.ok) return Response.json({ error: "Couldn't create the audio." }, { status: 502 });
-    await withUsage({ activity: "voice" }, async () => recordUsage("openai-tts", { chars: text.length }, "example sentence"));
+    await withUsage({ userId, activity: "voice" }, async () => recordUsage("openai-tts", { chars: text.length }, "example sentence"));
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   }

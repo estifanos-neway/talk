@@ -3,6 +3,7 @@ import { insertChapterAttempt } from "@/lib/db";
 import { chapterStep } from "@/lib/curriculum/service";
 import { NotHeard, scoreAttempt } from "@/lib/curriculum/scoring";
 import { decodeAudio } from "@/lib/speech/decode";
+import { currentUserId } from "@/lib/current-user";
 
 /**
  * Scores one spoken attempt in a chapter step. Multipart form: audio (any format, at most 75 s) and step (its index).
@@ -11,13 +12,14 @@ import { decodeAudio } from "@/lib/speech/decode";
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/attempt">) {
   if (!isAuthorized(request)) return unauthorized();
+  const userId = await currentUserId();
   const { id } = await ctx.params;
   const form = await request.formData();
   const audio = form.get("audio");
   const index = Number(form.get("step"));
   if (!(audio instanceof File) || !Number.isInteger(index)) return Response.json({ error: "Send 'audio' and 'step'." }, { status: 400 });
 
-  const found = await chapterStep(id, index);
+  const found = await chapterStep(userId, id, index);
   if (!found || found.step.ui.type !== "speak") return Response.json({ error: "That step isn't spoken." }, { status: 404 });
 
   let decoded;
@@ -30,9 +32,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   if (decoded.durationSec > 75) return Response.json({ error: "Keep it under a minute." }, { status: 400 });
 
   try {
-    const { result, speech } = await scoreAttempt(found.step, found.skill, found.rule, decoded.pcm, decoded.durationSec);
+    const { result, speech } = await scoreAttempt(userId, found.step, found.skill, found.rule, decoded.pcm, decoded.durationSec);
     const stored = { ...result, words: undefined };
-    const attemptId = insertChapterAttempt({
+    const attemptId = await insertChapterAttempt(userId, {
       chapterId: id,
       stepIndex: index,
       skill: found.skill,

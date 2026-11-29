@@ -6,6 +6,7 @@ import type { SkillState } from "@/lib/curriculum/model";
 import { AXIS_LABEL, SKILL_LIST, type Axis } from "@/lib/curriculum/skills";
 import { listSessions, listUsageEvents } from "@/lib/db";
 import { estimateCost } from "@/lib/pricing";
+import { currentUserId } from "@/lib/current-user";
 
 /**
  * Behind the scenes: what the curriculum sees. Not linked from the menu; it's for checking the skill model and the
@@ -34,35 +35,37 @@ async function savePreferences(form: FormData) {
   const accentOk = String(form.get("accentOk") || "")
     .split(/[\s,]+/)
     .filter(Boolean);
-  setPreferences({ ...getPreferences(), focus, accentOk });
+  const userId = await currentUserId();
+  await setPreferences(userId, { ...(await getPreferences(userId)), focus, accentOk });
   revalidatePath("/lab");
 }
 
 async function prepareChapter(form: FormData) {
   "use server";
   const id = String(form.get("chapter"));
-  const { model, plan } = await getCurriculum();
+  const userId = await currentUserId();
+  const { model, plan } = await getCurriculum(userId);
   const chapter = plan?.chapters.find((c) => c.id === id);
-  if (chapter) await chapterContent(chapter, model);
+  if (chapter) await chapterContent(userId, chapter, model);
   revalidatePath("/lab");
 }
 
 async function saveGoal(form: FormData) {
   "use server";
   const text = String(form.get("goal") || "").trim();
-  if (text) await addGoal(text);
+  if (text) await addGoal(await currentUserId(), text);
   revalidatePath("/lab");
 }
 
 async function deleteGoal(form: FormData) {
   "use server";
-  removeGoal(String(form.get("id")));
+  await removeGoal(await currentUserId(), String(form.get("id")));
   revalidatePath("/lab");
 }
 
 async function refreshPath() {
   "use server";
-  requestReplan();
+  await requestReplan(await currentUserId());
   revalidatePath("/lab");
 }
 
@@ -77,7 +80,8 @@ function range(s: SkillState) {
 }
 
 async function Lab() {
-  const { model, plan, progress, preferences } = await getCurriculum();
+  const userId = await currentUserId();
+  const { model, plan, progress, preferences } = await getCurriculum(userId);
   const axes = Object.keys(AXIS_LABEL) as Axis[];
 
   return (
@@ -146,7 +150,7 @@ async function Lab() {
                     <p className="text-[13px] opacity-75">{c.state.replace("_", " ")}</p>
                   </div>
                   <p className="text-[14px] opacity-80">{c.line ?? c.reason}</p>
-                  {c.state !== "done" && <ChapterExercises id={c.id} light={c.state === "current"} />}
+                  {c.state !== "done" && <ChapterExercises userId={userId} id={c.id} light={c.state === "current"} />}
                   <p className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
                     {c.steps.map((st, i) => (
                       <span key={i} className={`rounded-full px-2.5 py-0.5 ${done.includes(i) ? "line-through opacity-60" : ""} ${c.state === "current" ? "bg-white/15" : "bg-paper"}`}>
@@ -280,8 +284,8 @@ async function Lab() {
   );
 }
 
-function ChapterExercises({ id, light }: { id: string; light: boolean }) {
-  const content = storedChapterContent(id);
+async function ChapterExercises({ userId, id, light }: { userId: string; id: string; light: boolean }) {
+  const content = await storedChapterContent(userId, id);
   if (!content)
     return (
       <form action={prepareChapter} className="mt-3">
@@ -353,7 +357,8 @@ function periods() {
 
 /** Spending: every paid call since the ledger started, plus estimates for recordings analysed before it. */
 async function Costs() {
-  const [events, sessions] = await Promise.all([listUsageEvents(), listSessions(15)]);
+  const userId = await currentUserId();
+  const [events, sessions] = await Promise.all([listUsageEvents(userId), listSessions(userId, 15)]);
   const usd = (v: number) => `$${v.toFixed(v < 1 ? 3 : 2)}`;
   const sum = (since: number) => events.filter((e) => new Date(e.at).getTime() >= since).reduce((n, e) => n + e.cost, 0);
   const p = periods();

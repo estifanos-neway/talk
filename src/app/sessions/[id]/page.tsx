@@ -10,6 +10,7 @@ import { getSession } from "@/lib/db";
 import { hasPendingAudio } from "@/lib/pending-audio";
 import { formatAt, momentsFor } from "@/lib/moments";
 import type { SessionRecord } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 const KIND = {
   meeting: "Meeting",
@@ -34,7 +35,8 @@ async function Review({
 }: Pick<PageProps<"/sessions/[id]">, "params" | "searchParams">) {
   const { id } = await params;
   const { m } = await searchParams;
-  const session = await getSession(id);
+  const userId = await currentUserId();
+  const session = await getSession(userId, id);
   if (!session) notFound();
   const meta = `${session.topic ?? "Untitled recording"} · ${KIND[session.source]} · ${formatDate(session.createdAt, false)}`;
 

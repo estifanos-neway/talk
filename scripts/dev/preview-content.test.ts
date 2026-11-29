@@ -3,7 +3,7 @@
 
 import { it } from "vitest";
 import fs from "node:fs";
-import { DatabaseSync } from "node:sqlite";
+import postgres from "postgres";
 import { extractObservations } from "../../src/lib/curriculum/evidence";
 import { buildModel, NO_PREFERENCES } from "../../src/lib/curriculum/model";
 import { buildPlan } from "../../src/lib/curriculum/planner";
@@ -13,10 +13,12 @@ import { createOpenAIModel } from "../../src/lib/llm/openai";
 for (const line of fs.readFileSync(".env.local", "utf8").split("\n")) { const m = line.match(/^([A-Z_]+)=(.*)$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; }
 
 it("content", async () => {
-  const db = new DatabaseSync(`${process.env.HOME}/.talk-test/talk.db`, { readOnly: true });
-  const rows = db.prepare("select * from sessions where status='done' and report is not null").all() as Record<string, string>[];
-  const reports = new Map(rows.map((r) => [r.id, JSON.parse(r.report)]));
-  const obs = rows.flatMap((r) => extractObservations({ id: r.id, createdAt: r.created_at, source: r.source as "meeting", topic: r.topic, report: JSON.parse(r.report) }));
+  // The test database (the test server's DATABASE_URL).
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const rows = await sql<{ id: string; created_at: Date; source: string; topic: string | null; report: never }[]>`select * from sessions where status='done' and report is not null`;
+  await sql.end();
+  const reports = new Map(rows.map((r) => [r.id, r.report]));
+  const obs = rows.flatMap((r) => extractObservations({ id: r.id, createdAt: r.created_at.toISOString(), source: r.source as "meeting", topic: r.topic, report: r.report }));
   const model = buildModel(obs, NO_PREFERENCES, new Date());
   const plan = buildPlan(model, null, {}, "first", new Date());
   const llm = createOpenAIModel();

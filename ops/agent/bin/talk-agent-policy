@@ -1,0 +1,21 @@
+#!/bin/sh
+# talk-agent-policy: gives Claude Code its locked rules, for the user talk-agent only.
+#
+# Named by /etc/claude-code/managed-settings.json as the policyHelper. Claude Code runs it at
+# start for every user on this server, so it must stay tiny and must never fail for anyone else:
+# every other user (the build threads, the other project) gets an empty answer, which means
+# "no rules from here", and their sessions behave exactly as before.
+#
+# For talk-agent it fails closed: without its rules the agent does not start.
+if [ "$(id -un)" != "talk-agent" ]; then
+  printf '{}\n'
+  exit 0
+fi
+rules=/etc/talk-agent/managed-settings.json
+if [ ! -r "$rules" ]; then
+  echo "talk-agent rules are missing: $rules" >&2
+  exit 1
+fi
+printf '{"managedSettings":'
+cat "$rules"
+printf '}\n'

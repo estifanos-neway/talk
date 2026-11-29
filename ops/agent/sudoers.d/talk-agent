@@ -1,0 +1,5 @@
+# /etc/sudoers.d/talk-agent (mode 440). Check with: visudo -cf /etc/sudoers.d/talk-agent
+# The server agent's only door to root: the talk-ops command, which is root-owned and decides
+# for itself what each word may do. No shell, no docker, no systemctl, no other user.
+Defaults:talk-agent !requiretty, env_reset, secure_path="/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"
+talk-agent ALL=(root) NOPASSWD: /usr/local/sbin/talk-ops

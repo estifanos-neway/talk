@@ -1,0 +1,3 @@
+#!/bin/sh
+# talk-ask --run "VERB ARGS" --why "..." --risk "...": ask the owner for a yes. See talk-say.
+exec talk-say approval "$@"

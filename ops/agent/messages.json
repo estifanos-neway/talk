@@ -1,0 +1,29 @@
+{
+  "timezone": "Africa/Addis_Ababa",
+  "quiet_hours": { "start": "22:00", "end": "09:00" },
+  "morning_summary": "09:00",
+  "max_chars": 3000,
+  "limits": {
+    "alerts_per_day": 6,
+    "same_message_again_after_hours": 6,
+    "outage_update_every_minutes": 30,
+    "deploy_lines_batched_within_minutes": 10
+  },
+  "approval_verbs": ["deploy-destructive", "restore-live", "delete-user", "delete-data", "major-upgrade", "reboot"],
+  "approval_expires_minutes": 60,
+  "kinds": {
+    "outage":        { "channel": "#talk-alerts", "quiet_hours": "send now", "counts_toward_limit": false },
+    "recovered":     { "channel": "#talk-alerts", "quiet_hours": "send now", "counts_toward_limit": false, "in_thread_of": "outage" },
+    "gave-up":       { "channel": "#talk-alerts", "quiet_hours": "send now", "counts_toward_limit": false },
+    "data-at-risk":  { "channel": "#talk-alerts", "quiet_hours": "send now", "counts_toward_limit": false },
+    "security":      { "channel": "#talk-alerts", "quiet_hours": "send now", "counts_toward_limit": false },
+    "approval":      { "channel": "#talk-alerts", "quiet_hours": "hold, unless an outage is open", "counts_toward_limit": true },
+    "needs-you":     { "channel": "#talk-alerts", "quiet_hours": "hold", "counts_toward_limit": true },
+    "deploy-failed": { "channel": "#talk-alerts", "quiet_hours": "hold", "counts_toward_limit": true },
+    "fixed":         { "channel": "#talk-ops", "quiet_hours": "hold" },
+    "deploy":        { "channel": "#talk-ops", "quiet_hours": "hold" },
+    "note":          { "channel": "#talk-ops", "quiet_hours": "hold" },
+    "summary":       { "channel": "#talk-ops", "quiet_hours": "send now" },
+    "answer":        { "channel": "where he asked", "quiet_hours": "send now" }
+  }
+}

@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""talk-say: hand a message for the owner to the bridge. The agent's only way to speak.
+
+  talk-say KIND --text "..." [--thread ID]
+  talk-ask --run "VERB ARGS" --why "..." --risk "..."      (same as: talk-say approval ...)
+
+It only writes a small file into the outbox. The bridge (a plain program, not a model, running as
+another user with the Slack tokens) decides the channel, applies quiet hours and limits from
+messages.json, and posts. The agent never holds a Slack token and cannot post anywhere else.
+
+Prints the message id. For an approval, that id is what `sudo talk-ops approved ID` takes later.
+"""
+import argparse
+import json
+import os
+import re
+import secrets
+import sys
+import time
+
+OUTBOX = os.environ.get("TALK_AGENT_OUTBOX", "/var/spool/talk-agent/outbox")
+RULES = os.environ.get("TALK_AGENT_MESSAGES", "/etc/talk-agent/messages.json")
+SECRET = re.compile(r"sk-ant-|sk_(live|test)_|rk_(live|test)_|xox[abpsr]-|xapp-|ghp_|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY")
+
+
+def main(argv):
+    with open(RULES) as f:
+        rules = json.load(f)
+    parser = argparse.ArgumentParser(prog="talk-say")
+    parser.add_argument("kind", choices=sorted(rules["kinds"]))
+    parser.add_argument("--text", default="")
+    parser.add_argument("--thread", default="")
+    parser.add_argument("--run", default="", help="approval only: the talk-ops command to approve")
+    parser.add_argument("--why", default="")
+    parser.add_argument("--risk", default="")
+    args = parser.parse_args(argv)
+
+    message = {"kind": args.kind, "text": args.text.strip(), "thread": args.thread}
+    if args.kind == "approval":
+        verb = args.run.split()[0] if args.run.split() else ""
+        if verb not in rules["approval_verbs"]:
+            sys.exit("Refused: --run must start with one of: %s" % ", ".join(rules["approval_verbs"]))
+        if not args.why.strip() or not args.risk.strip():
+            sys.exit("Refused: an approval needs --why and --risk in plain words.")
+        if re.search(r"[;&|`$<>\n]", args.run):
+            sys.exit("Refused: --run is one talk-ops command, nothing else.")
+        message.update(run=args.run.strip(), why=args.why.strip(), risk=args.risk.strip())
+    elif not message["text"]:
+        sys.exit("Refused: --text is empty.")
+    blob = json.dumps(message)
+    if len(blob) > rules["max_chars"]:
+        sys.exit("Refused: too long (%d characters, limit %d). Say less." % (len(blob), rules["max_chars"]))
+    if SECRET.search(blob):
+        sys.exit("Refused: this looks like it contains a key. Keys never go into a message.")
+
+    prefix = "apr" if args.kind == "approval" else "msg"
+    message.update(id="%s_%s" % (prefix, secrets.token_urlsafe(9)),
+                   created=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                   job=os.environ.get("TALK_AGENT_JOB", ""), agent_run=os.environ.get("TALK_AGENT_RUN_ID", ""))
+    tmp = os.path.join(OUTBOX, ".%s.tmp" % message["id"])
+    with open(tmp, "w") as f:
+        json.dump(message, f)
+    os.rename(tmp, os.path.join(OUTBOX, message["id"] + ".json"))
+    print(message["id"])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

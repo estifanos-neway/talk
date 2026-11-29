@@ -263,7 +263,7 @@ function Accent({ items }: { items: GoalsView["accent"] }) {
       </p>
       {open > 0 && (
         <Link href="/accent" className="group mt-2 flex items-center gap-3 py-2">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_4px_var(--olive-soft)]" aria-hidden>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white shadow-[0_0_0_4px_var(--tint)]" aria-hidden>
             <svg width="12" height="12" viewBox="0 0 16 16" className="translate-x-px fill-current">
               <path d="M3 1.5v13l11-6.5z" />
             </svg>

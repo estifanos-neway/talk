@@ -6,8 +6,10 @@ import {
   latestPlan,
   listPractisedMoments,
   listObservations,
+  listKeptChapterAttempts,
   listSessions,
   listStepProgress,
+  markMomentPractised,
   saveChapterContentRow,
   savePlan,
   saveStepProgress,
@@ -18,10 +20,11 @@ import { buildChapterContent, CONTENT_VERSION, type ChapterContent, type ClipRef
 import { cleanGoal, proposeGoal } from "./goals";
 import { withUsage } from "../usage";
 import { buildModel, issueReadiness, NO_PREFERENCES, pickTopIssues, type Goal, type LearnerModel, type Preferences, type SkillState } from "./model";
-import { momentsFor } from "../moments";
-import { buildPlan, chapterLine, replanTrigger, type Chapter, type ChapterProgress, type Plan } from "./planner";
+import { momentsFor, type Moment } from "../moments";
+import { buildPlan, chapterLine, replanTrigger, REVIEW_AFTER_MINUTES, KEPT_REST_MINUTES, type Chapter, type ChapterProgress, type Plan } from "./planner";
 import type { Measure } from "./judge";
-import { playerSteps, type PlayerStep } from "./player";
+import { momentSteps, playerSteps, type PlayerStep } from "./player";
+import { minutesFor, MOMENT_STEP_MINUTES, quickMinutes, STEP_MINUTES } from "./minutes";
 import { groupOf, type MomentGroup, type MomentLite } from "./moment-groups";
 import { soundWords } from "./sound-words";
 import { fineFrom, progressNeeds, skillProgress, skillSeries, type SkillProgress } from "./skill-progress";
@@ -180,14 +183,18 @@ export interface PathChapter {
   skill: string;
   axis: string;
   title: string;
+  /** The skill's short name, e.g. "Word forms", for places with little room (Today's Continue). */
+  label: string;
   line: string;
   state: "finished" | "current" | "next" | "upcoming";
   mastered: boolean;
   /** Finished by keeping a last-check score below the bar: it comes back soon. */
   kept: boolean;
-  /** Steps done and total, for the current chapter's ring. */
+  /** Steps done and total, for the current chapter's step bar. */
   done: number;
   total: number;
+  /** About how long it takes: what's left on a stop that's started, the whole stop otherwise. 0 when finished. */
+  minutes: number;
   /** Where tapping it goes: the chapter player. */
   href: string;
   /** "Easier after …" when a skill it builds on is still ahead on the path. */
@@ -204,7 +211,9 @@ export interface PathView {
   reason: string | null;
   recordings: number;
   /** One-off slips that no chapter covers yet, practised one by one ("Quick fixes"). */
-  quick: (MomentGroup & { href: string }) | null;
+  quick: (MomentGroup & { href: string; minutes: number }) | null;
+  /** Minutes of the user's own speech so far (recordings and lesson tries): a total that only goes up. */
+  spokenMinutes: number;
   /** How far along: moments from recent recordings practised, and still to go. */
   progress: { done: number; toGo: number } | null;
   /** The user's goals, with the skills each relies on, to filter the path by goal. */
@@ -241,12 +250,14 @@ export async function getPathView(userId: string): Promise<PathView> {
         skill: c.skill,
         axis: skill?.axis ?? "structure",
         title: c.title ?? skill?.action ?? c.skill,
+        label: skill?.label ?? c.title ?? c.skill,
         line: c.line ?? (s ? chapterLine(s) : ""),
         state: c.state === "done" ? "finished" : c.state === "current" ? "current" : c.state === "next" ? "next" : "upcoming",
         mastered: graduated.has(c.skill),
         kept: c.outcome === "kept",
         done: progress[c.id]?.done.length ?? 0,
         total: c.steps.length,
+        minutes: c.state === "done" ? 0 : minutesFor(c.steps.filter((_, i) => !progress[c.id]?.done.includes(i)).map((x) => x.kind)),
         href: chapterHref(c.id),
         easierAfter: pre && c.state !== "done" ? (pre.title ?? stateOf.get(pre.skill)?.skill.action ?? null) : null,
         moments: c.state === "done" ? null : groupOf(open.filter((m) => m.skill === c.skill && m.recency < CHAPTER_FROM_RECORDINGS)),
@@ -265,7 +276,8 @@ export async function getPathView(userId: string): Promise<PathView> {
     moment: currentState ? await momentFor(userId, currentState) : null,
     reason: plan && plan.version > 1 ? plan.reason : null,
     recordings: model.recordings,
-    quick: quick ? { ...quick, href: QUICK_HREF } : null,
+    quick: quick ? { ...quick, href: QUICK_HREF, minutes: quickMinutes(quick.count) } : null,
+    spokenMinutes: await spokenMinutes(userId),
     progress: recentProgress,
     goals: preferences.goals.map((g) => ({
       id: g.id,
@@ -288,6 +300,22 @@ export async function getPathView(userId: string): Promise<PathView> {
 // --- Moments on the path --------------------------------------------------------------------------
 
 export const QUICK_HREF = "/path/quick";
+
+/** A moment's lesson, in the same player as a chapter. "Quick fixes" adds ?from=quick so it goes on to the next slip. */
+export const momentHref = (sessionId: string, index: number, quick = false) =>
+  `/path/moments/${encodeURIComponent(sessionId)}/${index}${quick ? "?from=quick" : ""}`;
+
+/** Lessons on one moment share the chapter routes and tables under this id: `moment~<recording>~<index>`. */
+const MOMENT_ID = /^moment~([^~]+)~(\d+)$/;
+export const momentId = (sessionId: string, index: number) => `moment~${sessionId}~${index}`;
+export const isMomentId = (id: string) => MOMENT_ID.test(id);
+
+/** Minutes of the user's own speech: real recordings, plus the tries they kept in lessons. Only ever goes up. */
+export async function spokenMinutes(userId: string): Promise<number> {
+  const [observations, kept] = await Promise.all([listObservations(userId), listKeptChapterAttempts(userId)]);
+  const tries = kept.reduce((sum, a) => sum + (a.seconds ?? 0), 0) / 60;
+  return Math.round(issueReadiness(observations).minutes + tries);
+}
 /** Quick fixes look at the latest recordings only, so old one-off slips don't pile up. */
 const QUICK_FROM_RECORDINGS = 5;
 /** A chapter shows the moments on its skill from this many recent recordings (older ones are still covered by it). */
@@ -338,6 +366,7 @@ export async function momentLedger(userId: string, plan?: Plan | null): Promise<
 
 /** The next quick fix to practise, newest recording first, or null when there are none. */
 export async function nextQuickFix(userId: string): Promise<MomentRef | null> {
+  // Called after marking a moment practised too, so it always reads the ledger fresh.
   const { plan } = await getCurriculum(userId);
   const onPath = new Set((plan?.chapters ?? []).filter((c) => c.state !== "done" && c.state !== "set_aside").map((c) => c.skill));
   return (await momentLedger(userId, plan)).find((m) => !m.practised && !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS) ?? null;
@@ -406,6 +435,10 @@ export interface ChapterPlayerView {
   results: Record<number, SavedStep>;
   checkpointPassed: boolean;
   state: Chapter["state"];
+  /** Minutes each step takes (not rounded), for "about 6 min" and "3 min left" under the step bar. */
+  stepMinutes: number[];
+  /** A lesson on one moment from a recording rather than a chapter: which slip it is, and where it sits on the path. */
+  moment: { quick: boolean; position: string | null } | null;
 }
 
 /** A finished step's kept result. */
@@ -457,11 +490,71 @@ export async function getChapterPlayer(userId: string, id: string): Promise<Chap
     ),
     checkpointPassed: p?.checkpointPassed ?? false,
     state: chapter.state,
+    stepMinutes: chapter.steps.map((s) => STEP_MINUTES[s.kind]),
+    moment: null,
+  };
+}
+
+// --- A lesson on one moment (a quick fix, or "Practise this moment" in a recording) ------------------------------
+
+async function loadMoment(userId: string, sessionId: string, index: number): Promise<{ moment: Moment; clip: ClipRef | null; topic: string | null; at: string; all: Moment[] } | null> {
+  const session = await getSession(userId, sessionId);
+  if (!session?.report) return null;
+  const all = momentsFor(session.report);
+  const moment = all.find((m) => m.index === index);
+  if (!moment) return null;
+  const clip = session.report.clips?.[index] ? { url: `/api/sessions/${sessionId}/clips/${index}` } : null;
+  return { moment, clip, topic: session.topic, at: session.createdAt, all };
+}
+
+/** Where a moment sits on the path: the chapter on its skill when there is one, else "Quick fixes". */
+export async function momentStop(userId: string, skill: string): Promise<{ title: string; href: string | null }> {
+  const { plan } = await getCurriculum(userId);
+  const c = (plan?.chapters ?? []).find((x) => x.skill === skill && x.state !== "done" && x.state !== "set_aside");
+  return c ? { title: titleOf(c), href: chapterHref(c.id) } : { title: "Quick fixes", href: QUICK_HREF };
+}
+
+/** The player for one moment. `quick`: opened from "Quick fixes", so it says which slip of how many it is. */
+export async function getMomentPlayer(userId: string, sessionId: string, index: number, quick: boolean): Promise<ChapterPlayerView | null> {
+  const found = await loadMoment(userId, sessionId, index);
+  if (!found) return null;
+  const { moment, clip, topic, at } = found;
+  const from = topic ? `from “${topic.length > 50 ? topic.slice(0, 48).trimEnd() + "…" : topic}”` : `from your recording on ${dayName(at)}`;
+  const steps = momentSteps(moment, clip, from);
+  const stop = await momentStop(userId, moment.skill);
+  let position: string | null = null;
+  if (quick) {
+    const { plan } = await getCurriculum(userId);
+    const ledger = await momentLedger(userId, plan);
+    const onPath = new Set((plan?.chapters ?? []).filter((c) => c.state !== "done" && c.state !== "set_aside").map((c) => c.skill));
+    const open = ledger.filter((m) => !m.practised && !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS);
+    const at = open.findIndex((m) => m.sessionId === sessionId && m.index === index);
+    if (open.length > 1 && at >= 0) position = `slip ${at + 1} of ${open.length}`;
+  }
+  return {
+    id: momentId(sessionId, index),
+    skill: moment.skill,
+    title: quick ? "Quick fixes" : stop.title,
+    rule: moment.why,
+    source: null,
+    steps,
+    done: [],
+    results: {},
+    checkpointPassed: false,
+    state: "current",
+    stepMinutes: steps.map((s) => MOMENT_STEP_MINUTES[s.kind]),
+    moment: { quick, position },
   };
 }
 
 /** One step of a chapter, as the player shows it, for scoring an attempt on the server. */
 export async function chapterStep(userId: string, id: string, index: number): Promise<{ step: PlayerStep; skill: string; rule: string } | null> {
+  const m = id.match(MOMENT_ID);
+  if (m) {
+    const got = await loadMoment(userId, m[1], Number(m[2]));
+    const step = got && momentSteps(got.moment, got.clip, null)[index];
+    return step ? { step, skill: got.moment.skill, rule: got.moment.why } : null;
+  }
   const found = await findChapter(userId, id);
   const content = found && (await storedChapterContent(userId, id));
   if (!found || !content) return null;
@@ -482,34 +575,94 @@ function savedStep(raw: unknown): SavedStep {
 
 /** Saves a finished step. The checkpoint's outcome comes from the server-scored attempt the user kept. */
 export async function saveChapterStep(userId: string, id: string, index: number, result: Record<string, unknown>) {
+  // A moment's lesson is short and isn't resumed: only finishing it is kept (it marks the moment practised).
+  if (isMomentId(id)) return;
   await saveStepProgress(userId, id, index, result);
+}
+
+export interface FinishView {
+  finished: boolean;
+  kept: boolean;
+  next: { id: string; title: string; line: string; href: string; minutes: number } | null;
+  /** The one number that got better in this lesson: the first try against the last one. */
+  improved: { label: string; before: string; after: string } | null;
+  /** Totals that only go up. */
+  spokenMinutes: number;
+  addedMinutes: number;
+  stopsFinished: number;
+  /** When it comes back, in minutes of new speech (never days). Null for a moment, which doesn't come back. */
+  reviewAfterMinutes: number | null;
+  /** A quick fix with more slips to go: the player goes straight on to the next one. */
+  continueTo: string | null;
+}
+
+/** The next stop on the path to offer at the end of a lesson (not the one just done). */
+async function nextStop(userId: string, plan: Plan | null, progress: Record<string, ChapterProgress>, skip: string | null): Promise<FinishView["next"]> {
+  const c = plan?.chapters.find((x) => x.state === "current" && x.id !== skip) ?? plan?.chapters.find((x) => x.state === "next" && x.id !== skip);
+  if (c)
+    return {
+      id: c.id,
+      title: titleOf(c),
+      line: c.line ?? "",
+      href: chapterHref(c.id),
+      minutes: minutesFor(c.steps.filter((_, i) => !progress[c.id]?.done.includes(i)).map((x) => x.kind)),
+    };
+  const quick = await nextQuickFix(userId);
+  if (!quick) return null;
+  const view = await getPathView(userId);
+  return view.quick ? { id: "quick", title: "Quick fixes", line: `${view.quick.count} slip${view.quick.count === 1 ? "" : "s"}`, href: QUICK_HREF, minutes: view.quick.minutes } : null;
 }
 
 /**
  * After the last step: re-reads the curriculum (a passed checkpoint finishes the chapter and rebuilds the path) and
- * returns what's next on the path.
+ * returns what improved, the totals, and what's next on the path. A moment's lesson marks the moment practised.
  */
-export async function finishChapter(userId: string, id: string): Promise<{
-  finished: boolean;
-  kept: boolean;
-  next: { id: string; title: string; line: string; href: string } | null;
-}> {
+export async function finishChapter(userId: string, id: string, opts: { quick?: boolean } = {}): Promise<FinishView> {
+  const attempts = (await listKeptChapterAttempts(userId)).filter((a) => a.chapterId === id);
+  const added = Math.round(attempts.reduce((sum, a) => sum + (a.seconds ?? 0), 0) / 60);
+  const m = id.match(MOMENT_ID);
+  if (m) {
+    await markMomentPractised(userId, m[1], Number(m[2]));
+    const { plan, progress } = await getCurriculum(userId);
+    const next = opts.quick ? await nextQuickFix(userId) : null;
+    return {
+      finished: true,
+      kept: false,
+      next: next ? null : await nextStop(userId, plan, progress, null),
+      improved: null,
+      spokenMinutes: await spokenMinutes(userId),
+      addedMinutes: added,
+      stopsFinished: Object.values(progress).filter((p) => p.checkpointPassed || p.checkpointKept).length,
+      reviewAfterMinutes: null,
+      continueTo: next ? momentHref(next.sessionId, next.index, true) : null,
+    };
+  }
   const { plan, progress } = await getCurriculum(userId);
   const finished = Boolean(progress[id]?.checkpointPassed);
   const kept = !finished && Boolean(progress[id]?.checkpointKept);
-  const next = plan?.chapters.find((c) => c.state === "current" && c.id !== id) ?? plan?.chapters.find((c) => c.state === "next" && c.id !== id);
   return {
     finished,
     kept,
-    next: next
-      ? {
-          id: next.id,
-          title: titleOf(next),
-          line: next.line ?? "",
-          href: chapterHref(next.id),
-        }
-      : null,
+    next: await nextStop(userId, plan, progress, id),
+    improved: improvement(attempts),
+    spokenMinutes: await spokenMinutes(userId),
+    addedMinutes: added,
+    stopsFinished: Object.values(progress).filter((p) => p.checkpointPassed || p.checkpointKept).length,
+    reviewAfterMinutes: finished ? REVIEW_AFTER_MINUTES[0] : kept ? KEPT_REST_MINUTES : null,
+    continueTo: null,
   };
+}
+
+/** The first kept try against the last one, on the same measure (e.g. "clarity 62 → 84", "heard 1/3 → 3/3"). */
+function improvement(attempts: { result: unknown }[]): FinishView["improved"] {
+  const measures = attempts.map((a) => (a.result as { measure?: Measure } | null)?.measure).filter((x): x is Measure => Boolean(x));
+  const last = measures.at(-1);
+  const first = last && measures.find((x) => x.label === last.label);
+  if (!first || !last || first === last) return null;
+  const better = last.lower ? last.value < first.value : last.value > first.value;
+  if (!better) return null;
+  const show = (x: Measure) => (typeof x.target === "number" && x.label === "heard" ? `${x.value}/${x.target}` : String(Math.round(x.value)));
+  return { label: last.label.charAt(0).toUpperCase() + last.label.slice(1), before: show(first), after: show(last) };
 }
 
 /** The recording a chapter's material came from: a line to show, and what it was about (the task). */

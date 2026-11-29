@@ -31,7 +31,7 @@ async function Path() {
                 ? "Your path is built from how you speak. Record yourself or connect your meetings to start it."
                 : "A few more minutes of you speaking, from a recording or two, and your path will appear here."}
             </p>
-            <PrimaryLink href="/practice">Talk for two minutes</PrimaryLink>
+            <PrimaryLink href="/practice">Talk about something</PrimaryLink>
           </div>
         )}
       </div>

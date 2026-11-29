@@ -9,13 +9,14 @@ import { currentUserId } from "@/lib/current-user";
 /**
  * Marks a chapter step done: JSON { step, result?, attemptId? }. A spoken step needs the id of the scored try the user
  * moved on with: that try is kept (it joins the learner model) and its score becomes the step's result. On the last
- * check this finishes the chapter, passed or with the kept score, and returns what's next on the path.
+ * check this finishes the chapter, passed or with the kept score, and returns what's next on the path. Lessons on one
+ * moment from a recording (id `moment~<recording>~<index>`) use the same route; finishing one marks the moment practised.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[id]/steps">) {
   if (!isAuthorized(request)) return unauthorized();
   const userId = await currentUserId();
   const { id } = await ctx.params;
-  const body = (await request.json().catch(() => null)) as { step?: unknown; result?: unknown; attemptId?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { step?: unknown; result?: unknown; attemptId?: unknown; quick?: unknown } | null;
   const index = Number(body?.step);
   if (!Number.isInteger(index)) return Response.json({ error: "Send 'step'." }, { status: 400 });
   const found = await chapterStep(userId, id, index);
@@ -31,7 +32,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
     const kept = { ok: attempt.ok, attemptId: attempt.id, pills: r.pills ?? [], say: r.say ?? "", hits: r.hits ?? [], measure: r.measure };
     if (found.step.checkpoint) {
       await saveChapterStep(userId, id, index, { ...kept, checkpointPassed: attempt.ok, checkpointKept: !attempt.ok });
-      return Response.json(await finishChapter(userId, id));
+      return Response.json(await finishChapter(userId, id, { quick: body?.quick === true }));
     }
     await saveChapterStep(userId, id, index, kept);
     return Response.json({ saved: true });

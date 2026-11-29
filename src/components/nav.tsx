@@ -7,15 +7,13 @@ import { onPageTitles, pageName, pageTitleFor, previousPage, recordVisit } from 
 
 /** Main destinations, in the order of the index. */
 const DESTINATIONS = [
-  { href: "/", label: "Today", note: "Your level and next step" },
-  { href: "/sessions", label: "Recordings", note: "Meetings, uploads and practice" },
-  { href: "/lessons", label: "Learning", note: "Your lessons" },
-  { href: "/progress", label: "Progress", note: "Then and now, from your recordings" },
+  { href: "/", label: "Today", note: "Your level and what's next" },
+  { href: "/path", label: "Your path", note: "Every stop, in order" },
+  { href: "/sessions", label: "Recordings", note: "Meetings, uploads and talks" },
+  { href: "/progress", label: "Progress", note: "Minutes spoken and how you're doing" },
 ];
 const SECONDARY = [
-  { href: "/path", label: "Your path" },
   { href: "/goals", label: "Goals" },
-  { href: "/practice", label: "Practise" },
   { href: "/connect", label: "Connect" },
 ];
 
@@ -28,8 +26,7 @@ export function parentOf(pathname: string): string {
   let m;
   if ((m = p.match(/^\/sessions\/([^/]+)\/(moments\/[^/]+|details)$/))) return `/sessions/${m[1]}`;
   if (/^\/sessions\/[^/]+$/.test(p)) return "/sessions";
-  if (p.startsWith("/lessons/")) return "/lessons";
-  if (p.startsWith("/practice/sound/")) return "/practice";
+  if (p === "/practice") return "/sessions";
   if (p.startsWith("/path/") || p === "/goals") return "/path";
   if (p.startsWith("/accent")) return "/goals";
   return "/";
@@ -37,10 +34,8 @@ export function parentOf(pathname: string): string {
 
 export function sectionFor(pathname: string | null): string {
   if (!pathname || pathname === "/") return "Today";
-  if (pathname.startsWith("/sessions")) return "Recordings";
-  if (pathname.startsWith("/lessons")) return "Learning";
-  if (pathname.startsWith("/practice")) return "Practice";
-  if (pathname.startsWith("/connect")) return "Connect";
+  if (pathname.startsWith("/sessions") || pathname.startsWith("/practice") || pathname.startsWith("/connect")) return "Recordings";
+  if (pathname.startsWith("/path") || pathname.startsWith("/goals") || pathname.startsWith("/issues") || pathname.startsWith("/accent")) return "Your path";
   if (pathname.startsWith("/progress")) return "Progress";
   return "Talk";
 }

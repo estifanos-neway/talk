@@ -59,9 +59,9 @@ export function PathBoard({ view }: { view: PathView }) {
           <h1 className="serif text-[clamp(42px,11.5vw,56px)] italic lg:text-[84px]">
             Your path.
           </h1>
-          {view.recentMoments.length > 0 && (
-            <Link href="/progress" className="shrink-0 text-[14px] text-muted underline-offset-4 hover:underline">
-              <b className="font-semibold text-ink">{done}</b> done
+          {view.spokenMinutes > 0 && (
+            <Link href="/progress" className="shrink-0 text-[14px] text-muted underline-offset-4 hover:underline" title={`${done} moments practised`}>
+              <b className="font-semibold text-ink">{view.spokenMinutes} min</b> spoken
             </Link>
           )}
         </div>

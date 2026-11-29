@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRecorder } from "@/lib/audio/use-recorder";
 import type { ClipRef } from "@/lib/curriculum/content";
 import type { AttemptResult } from "@/lib/curriculum/judge";
@@ -11,7 +11,8 @@ import type {
   PlayerStep,
   StepUI,
 } from "@/lib/curriculum/player";
-import type { ChapterPlayerView, SavedStep } from "@/lib/curriculum/service";
+import type { ChapterPlayerView, FinishView, SavedStep } from "@/lib/curriculum/service";
+import { STEP_LABEL } from "@/lib/curriculum/minutes";
 import { setPageTitle } from "@/lib/nav-history";
 import { MicButton } from "./mic-button";
 import { ScoredSentence } from "./scored-sentence";
@@ -26,10 +27,9 @@ type Foot = {
   keep?: boolean;
   result?: Record<string, unknown>;
 };
-type Finish = {
+type Finish = Partial<Omit<FinishView, "finished" | "kept">> & {
   finished: boolean;
   kept: boolean;
-  next: { title: string; line: string; href: string } | null;
   pills: AttemptResult["pills"];
 };
 const EMPTY: Foot = { text: "", tone: "muted", ready: false };
@@ -42,6 +42,7 @@ const EMPTY: Foot = { text: "", tone: "muted", ready: false };
  */
 export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
   const pathname = usePathname();
+  const router = useRouter();
   useEffect(() => setPageTitle(pathname, view.title), [pathname, view.title]);
 
   const n = view.steps.length;
@@ -107,7 +108,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ step: cur, result, attemptId }),
+          body: JSON.stringify({ step: cur, result, attemptId, quick: view.moment?.quick ?? false }),
         },
       );
       const json = await res.json();
@@ -123,12 +124,13 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
         },
       }));
       if (step.checkpoint) {
-        setFinish({
-          finished: json.finished,
-          kept: json.kept,
-          next: json.next,
-          pills: lastPills.current,
-        });
+        const f = json as FinishView;
+        // Quick fixes go straight on to the next slip, in the same player.
+        if (f.continueTo) {
+          router.push(f.continueTo);
+          return;
+        }
+        setFinish({ ...f, pills: lastPills.current });
       } else {
         goTo(cur + 1);
       }
@@ -170,10 +172,12 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col pt-[22px] lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[72px] lg:pt-9">
+      {!finish && <StepLine view={view} cur={cur} done={done} />}
+
+      <div className="flex min-h-0 flex-1 flex-col pt-[18px] lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-[72px] lg:pt-9">
         <div className="flex min-h-0 flex-1 flex-col">
           {finish ? (
-            <Done title={view.title} finish={finish} />
+            <Done title={view.title} finish={finish} moment={Boolean(view.moment)} />
           ) : (
             <section key={cur} className="step-in flex min-h-0 flex-1 flex-col">
               <h1 className="serif mb-1.5 text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">
@@ -239,6 +243,27 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
   );
 }
 
+/**
+ * Under the step bar: the step's short name and where it is ("Hear yourself · step 1 of 6"), and on the right how
+ * long the lesson takes ("about 6 min" before starting, then "3 min left").
+ */
+function StepLine({ view, cur, done }: { view: ChapterPlayerView; cur: number; done: Set<number> }) {
+  const n = view.steps.length;
+  const started = done.size > 0 || cur > 0;
+  const left = view.stepMinutes.reduce((sum, m, i) => (i >= cur && !done.has(i) ? sum + m : sum), 0);
+  const total = view.stepMinutes.reduce((a, b) => a + b, 0);
+  const minutes = Math.max(1, Math.round(started ? left : total));
+  const where = view.moment?.position ? `${view.moment.position}, step ${cur + 1} of ${n}` : `step ${cur + 1} of ${n}`;
+  return (
+    <div className="mt-2.5 flex flex-none items-baseline justify-between gap-3 text-[13px] text-muted">
+      <span className="min-w-0 truncate">
+        <b className="font-semibold text-ink">{STEP_LABEL[view.steps[cur].kind]}</b> · {where}
+      </span>
+      <span className="shrink-0">{started ? `${minutes} min left` : `about ${minutes} min`}</span>
+    </div>
+  );
+}
+
 function SourceNote({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -273,6 +298,8 @@ function StepBody({
   switch (ui.type) {
     case "listen":
       return <Listen ui={ui} onFoot={onFoot} />;
+    case "compare":
+      return <Compare ui={ui} onFoot={onFoot} />;
     case "words":
       return <Words ui={ui} onFoot={onFoot} />;
     case "choose":
@@ -322,6 +349,20 @@ function Listen({
       tone: "muted",
       ready: true,
     });
+  // A moment from a recording: what was said, with the slip marked, and the user's own voice under it.
+  if (ui.mark !== undefined && ui.said)
+    return (
+      <>
+        {ui.question && <Bubble data={ui.question} />}
+        <div>
+          <div className="mb-1 text-[13px] text-muted">You said</div>
+          <p className="serif text-[clamp(24px,6.5vw,30px)] leading-[1.25] tracking-[-0.02em]">
+            “<Marked text={ui.said} part={ui.mark} tone="bad" />”
+          </p>
+        </div>
+        {ui.clip && <ClipPlayer clip={ui.clip} label="what you said" onEnded={played} />}
+      </>
+    );
   return (
     <>
       {ui.question && <Bubble data={ui.question} />}
@@ -363,6 +404,45 @@ function Listen({
           {ui.note}
         </p>
       )}
+    </>
+  );
+}
+
+/** "See why": the sentence as said and as it could be, each with the changed words marked, and the clear voice. */
+function Compare({ ui, onFoot }: { ui: UI<"compare">; onFoot: (f: Foot) => void }) {
+  useEffect(() => onFoot({ ...EMPTY, text: "Hear the clear voice" }), [onFoot]);
+  const played = () => onFoot({ text: "That's the change.", tone: "muted", ready: true });
+  const long = ui.better.length > 160;
+  return (
+    <>
+      <div>
+        <div className="mb-1 text-[13px] text-muted">You said</div>
+        <p className={`serif leading-[1.25] tracking-[-0.02em] ${long ? "text-[19px]" : "text-[clamp(22px,6vw,28px)]"}`}>
+          “<Marked text={ui.said} part={ui.wrong} tone="bad" />”
+        </p>
+      </div>
+      <div>
+        <div className="mb-1 text-[13px] text-muted">Say it like this</div>
+        <p className={`serif leading-[1.25] tracking-[-0.02em] ${long ? "text-[19px]" : "text-[clamp(22px,6vw,28px)]"}`}>
+          “<Marked text={ui.better} part={ui.right} tone="good" />”
+        </p>
+      </div>
+      <div>
+        <PlayPill clip={{ url: speech(ui.better) }} label="Clear voice" onEnded={played} />
+      </div>
+    </>
+  );
+}
+
+/** A sentence with one part marked: red for the slip, a quiet tint for the fix. Plain when the part isn't in it. */
+function Marked({ text, part, tone }: { text: string; part: string; tone: "bad" | "good" }) {
+  const i = part ? text.toLowerCase().indexOf(part.toLowerCase()) : -1;
+  if (i < 0 || part.length >= text.length) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <span className={`rounded-[6px] px-1 ${tone === "bad" ? "bg-bad-soft text-bad" : "bg-tint-strong"}`}>{text.slice(i, i + part.length)}</span>
+      {text.slice(i + part.length)}
     </>
   );
 }
@@ -529,7 +609,7 @@ function Order({ ui, onFoot }: { ui: UI<"order">; onFoot: (f: Foot) => void }) {
         {ui.order.map((pi, k) => (
           <div
             key={k}
-            className={`flex min-h-[54px] items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-[17px] ${k < placed ? "border-olive bg-olive-soft text-ink" : "border-dashed border-rule text-muted"}`}
+            className={`flex min-h-[54px] items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-[17px] ${k < placed ? "border-ink bg-white text-ink" : "border-dashed border-rule text-muted"}`}
           >
             <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-tint text-[13px] font-semibold text-muted">
               {k + 1}
@@ -758,7 +838,7 @@ function Speak({
                   className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive [animation-delay:150ms]"
                   aria-hidden
                 />
-                <span className="token-pop grid h-24 w-24 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_10px_var(--olive-soft)]">
+                <span className="token-pop grid h-24 w-24 place-items-center rounded-full bg-ink text-white shadow-[0_0_0_10px_var(--tint)]">
                   <svg
                     width="40"
                     height="40"
@@ -880,94 +960,91 @@ function MeasureView({
 
 const CHEERS = ["Nailed it.", "Lovely.", "That's it.", "Spot on."];
 
-function Done({ title, finish }: { title: string; finish: Finish }) {
+/**
+ * The ending: what got better, the totals that only go up, and the next stop ready to start. Right after a win is
+ * where people leave, so the next stop is already open.
+ */
+function Done({ title, finish, moment }: { title: string; finish: Finish; moment: boolean }) {
+  const heading = finish.finished ? "Finished." : finish.kept ? "On to the next." : "Nearly there.";
+  const note = finish.finished
+    ? finish.reviewAfterMinutes
+      ? `It comes back for a short review after ${finish.reviewAfterMinutes} more minutes of speech.`
+      : moment
+        ? "Talk will listen for it in your next recordings."
+        : "Talk will listen for it in your next meetings."
+    : finish.kept
+      ? `Score kept. “${title}” comes back for a short check after ${finish.reviewAfterMinutes ?? 3} more minutes of speech.`
+      : `Come back to “${title}” for the last check when you're ready.`;
   return (
-    <div className="step-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <div className="relative">
-        {finish.finished && (
-          <>
-            <span
-              className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive [animation-delay:300ms]"
-              aria-hidden
-            />
-            <span
-              className="celebrate-burst absolute inset-0 rounded-full border-2 border-olive [animation-delay:500ms]"
-              aria-hidden
-            />
-          </>
-        )}
-        <div
-          className={`token-pop grid h-[132px] w-[132px] place-items-center rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:360%_auto] bg-[45%_70%] text-white ${
-            finish.finished
-              ? "shadow-[0_0_0_8px_var(--paper),0_0_0_11px_var(--olive)]"
-              : "opacity-60 shadow-[0_0_0_8px_var(--paper),0_0_0_11px_var(--line)]"
-          }`}
-        >
-          {finish.finished && (
-            <svg
-              width="44"
-              height="44"
-              viewBox="0 0 24 24"
-              className="fill-none stroke-current stroke-[2.2]"
-              aria-hidden
-            >
-              <path className="tick-draw" d="m6 12.5 4 4 8-9" />
+    <div className="step-in flex flex-1 flex-col">
+      <h1 className="serif text-[clamp(38px,10vw,48px)] italic lg:text-[64px]">{heading}</h1>
+      {finish.improved ? (
+        <div className="mt-1">
+          <p className="text-[15px] text-muted">{finish.improved.label}</p>
+          <div className="mt-1 grid grid-cols-[auto_auto_auto] items-center justify-start gap-x-5">
+            <span className="serif text-[clamp(44px,12vw,60px)] leading-none text-muted">{finish.improved.before}</span>
+            <svg width="22" height="12" viewBox="0 0 22 12" className="fill-none stroke-muted stroke-[1.5]" aria-label="to">
+              <path d="M1 6h19m-5-5 5 5-5 5" />
             </svg>
-          )}
+            <span className="serif text-[clamp(44px,12vw,60px)] leading-none">{finish.improved.after}</span>
+            <span className="mt-1.5 text-[13px] text-muted">first try</span>
+            <span />
+            <span className="mt-1.5 text-[13px] text-muted">just now</span>
+          </div>
         </div>
-      </div>
-      <h1 className="serif mt-2 text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">
-        {finish.finished
-          ? "Chapter done."
-          : finish.kept
-            ? "On to the next."
-            : "Nearly there."}
-      </h1>
-      {(finish.finished || finish.kept) && finish.pills.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-2">
-          {finish.pills
-            .filter((p) => !/long pause/.test(p.text))
-            .map((p) => (
-              <span
-                key={p.text}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}
-              >
-                <PillText pill={p} />
-              </span>
-            ))}
-        </div>
-      )}
-      <p className="mt-1 max-w-[30ch] text-[15px] text-muted">
-        {finish.finished
-          ? "Talk will listen for it in your next meetings."
-          : finish.kept
-            ? `Score kept. “${title}” comes back for a short review in a few days.`
-            : `Come back to “${title}” for the last check when you're ready.`}
-      </p>
-      {(finish.finished || finish.kept) && finish.next ? (
-        <Link
-          href={finish.next.href}
-          className="mt-2 flex items-center gap-3.5 rounded-[14px] bg-tint px-4 py-3 text-left hover:bg-tint-strong"
-        >
-          <span
-            className="h-11 w-11 flex-none rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:360%_auto] bg-[62%_35%]"
-            aria-hidden
-          />
-          <span>
-            <span className="block text-[13px] text-muted">
-              Next on your path
-            </span>
-            <span className="text-[17px]">{finish.next.title}</span>
-          </span>
-        </Link>
       ) : (
-        <Link
-          href="/path"
-          className="mt-2 text-[15px] underline underline-offset-[5px]"
-        >
-          Back to your path
-        </Link>
+        finish.pills.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {finish.pills
+              .filter((p) => !/long pause/.test(p.text))
+              .map((p) => (
+                <span key={p.text} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] ${p.good ? "bg-tint-strong font-medium text-ink" : "bg-tint text-muted"}`}>
+                  <PillText pill={p} />
+                </span>
+              ))}
+          </div>
+        )
       )}
+      {finish.spokenMinutes !== undefined && (
+        <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4">
+          <div>
+            <span className="serif block text-[30px] leading-none">{finish.spokenMinutes} min</span>
+            <span className="mt-1.5 block text-[13px] text-muted">
+              spoken in total{finish.addedMinutes ? `, +${finish.addedMinutes}` : ""}
+            </span>
+          </div>
+          <div>
+            <span className="serif block text-[30px] leading-none">{finish.stopsFinished}</span>
+            <span className="mt-1.5 block text-[13px] text-muted">stop{finish.stopsFinished === 1 ? "" : "s"} finished</span>
+          </div>
+        </div>
+      )}
+      <p className="mt-4 max-w-[38ch] text-[14px] text-muted">{note}</p>
+
+      <div className="mt-auto flex flex-col gap-3 pt-8 lg:max-w-[460px]">
+        {finish.next ? (
+          <>
+            <span className="text-[13px] text-muted">Next on your path</span>
+            <Link href={finish.next.href} className="flex items-center gap-3.5 rounded-[14px] border border-line bg-white px-4 py-3 hover:border-rule">
+              <span className="h-11 w-11 flex-none rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:220%_auto] bg-[50%_72%]" aria-hidden />
+              <span className="min-w-0">
+                <span className="block truncate text-[17px]">{finish.next.title}</span>
+                <span className="block text-[13px] text-muted">about {finish.next.minutes} min</span>
+              </span>
+            </Link>
+            <Link href={finish.next.href} className="mt-1 flex min-h-[52px] items-center justify-center rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
+              Continue
+            </Link>
+            <Link href="/path" className="self-center py-1 text-[15px] underline underline-offset-[5px]">
+              Back to your path
+            </Link>
+          </>
+        ) : (
+          <Link href="/path" className="flex min-h-[52px] items-center justify-center rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
+            Back to your path
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
@@ -1007,7 +1084,7 @@ function ChoiceButton({
       disabled={disabled}
       className={`flex items-center gap-3.5 rounded-[14px] border-[1.5px] px-4 py-[15px] text-left text-[18px] transition-colors disabled:opacity-50 ${
         state === "right"
-          ? "border-olive bg-olive-soft"
+          ? "border-ink bg-white"
           : state === "wrong"
             ? "nudge border-bad bg-bad-soft"
             : "border-line bg-paper hover:border-rule"
@@ -1016,7 +1093,7 @@ function ChoiceButton({
       <span
         className={`grid h-[26px] w-[26px] flex-none place-items-center rounded-full border-[1.5px] text-[14px] text-white ${
           state === "right"
-            ? "border-olive bg-olive"
+            ? "border-ink bg-ink"
             : state === "wrong"
               ? "border-bad bg-bad"
               : "border-rule"

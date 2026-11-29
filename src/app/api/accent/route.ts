@@ -1,0 +1,41 @@
+import { isAuthorized, unauthorized } from "@/lib/auth";
+import { accentVerdict } from "@/lib/curriculum/accent-verdict";
+import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
+import { assessScripted } from "@/lib/speech/azure";
+import { decodeAudio } from "@/lib/speech/decode";
+import { withUsage } from "@/lib/usage";
+import { currentUserId } from "@/lib/current-user";
+
+/**
+ * One try on the accent page: multipart audio (a few seconds), skill (a sound skill) and word. Scores the word with
+ * the speech service and returns the verdict (what Talk heard, how clear, what to change, does it matter). The audio
+ * is only scored, never kept.
+ */
+export async function POST(request: Request) {
+  if (!isAuthorized(request)) return unauthorized();
+  const userId = await currentUserId();
+  const form = await request.formData();
+  const audio = form.get("audio");
+  const skill = SKILLS_BY_ID.get(String(form.get("skill") ?? ""));
+  const word = String(form.get("word") ?? "").trim();
+  if (!(audio instanceof File) || !skill?.phonemes?.length || !/^[a-zA-Z'-]{1,30}$/.test(word))
+    return Response.json({ error: "Send 'audio', a sound 'skill' and one 'word'." }, { status: 400 });
+
+  let decoded;
+  try {
+    decoded = await decodeAudio(Buffer.from(await audio.arrayBuffer()));
+  } catch (err) {
+    return Response.json({ error: (err as Error).message }, { status: 400 });
+  }
+  if (decoded.durationSec > 8) return Response.json({ error: "Just the one word, please." }, { status: 400 });
+
+  try {
+    const result = await withUsage({ userId, activity: "practice" }, () => assessScripted(decoded.pcm, word));
+    const verdict = accentVerdict(skill, word, result.words.find((w) => w.word.toLowerCase() === word.toLowerCase()) ?? result.words[0] ?? null);
+    if (!verdict) return Response.json({ error: "We couldn't hear the word. Try once more, a little closer to the mic." }, { status: 422 });
+    return Response.json(verdict);
+  } catch (err) {
+    console.error("Accent try failed:", err);
+    return Response.json({ error: "That didn't work this time. Try again." }, { status: 502 });
+  }
+}

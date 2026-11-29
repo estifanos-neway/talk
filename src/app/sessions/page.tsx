@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { Artwork, PageTitle, PrimaryLink, TextLink } from "@/components/gallery";
+import Link from "next/link";
+import { Artwork, PageTitle } from "@/components/gallery";
+import { Icons, RowLink } from "@/components/next-step";
 import { RecordingsList, type RecordingRow } from "@/components/recordings-list";
 import { listSessions, setAppState } from "@/lib/db";
 import { momentLedger } from "@/lib/curriculum/service";
@@ -63,11 +65,8 @@ async function Library() {
     return (
       <div className="max-w-md">
         <p className="text-[23px] font-medium tracking-[-0.025em]">Nothing here yet.</p>
-        <p className="mt-1 mb-6 text-muted">Add a meeting recording, or record yourself practising. Talk finds the moments worth another listen.</p>
-        <div className="flex flex-wrap items-center gap-5">
-          <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
-          <TextLink href="/practice">Practise instead</TextLink>
-        </div>
+        <p className="mt-1 mb-6 text-muted">Talk about anything for a minute, or add a meeting. Talk finds the moments worth another listen and adds them to your path.</p>
+        <AddActions />
       </div>
     );
   }
@@ -89,10 +88,26 @@ async function Library() {
   return (
     <>
       <RecordingsList rows={rows} />
-      <div className="mt-8 flex flex-wrap items-center gap-5 lg:mt-6">
-        <PrimaryLink href="/sessions/new">Add recording</PrimaryLink>
-        <TextLink href="/practice">Record a practice</TextLink>
+      <div className="mt-6">
+        <AddActions />
       </div>
     </>
+  );
+}
+
+/** The ways to add a recording: two quiet rows, and talking now as the one black button at the bottom. */
+function AddActions() {
+  return (
+    <div className="flex flex-col">
+      <RowLink href="/sessions/new" icon={Icons.upload} title="Upload a meeting" detail="A recording of a call you were in" />
+      <RowLink href="/connect" icon={Icons.computer} title="Record your meetings" detail="With the desktop app" />
+      <Link href="/practice" className="mt-5 flex min-h-[52px] items-center justify-center gap-2.5 rounded-[10px] bg-ink text-[17px] font-medium text-white hover:bg-[#41413e]">
+        <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]" aria-hidden>
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        </svg>
+        Talk about something
+      </Link>
+    </div>
   );
 }

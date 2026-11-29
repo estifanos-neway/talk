@@ -29,7 +29,7 @@ export function IssuesBoard({ view }: { view: IssuesView }) {
           )}
           {view.watching.length > 0 && <p className="text-[14px] text-muted">Watching: {view.watching.slice(0, 3).join(", ")}</p>}
           <div>
-            <PrimaryLink href="/practice">Talk for two minutes</PrimaryLink>
+            <PrimaryLink href="/practice">Talk about something</PrimaryLink>
           </div>
           <AccentNote items={view.accentOk} />
         </div>

@@ -144,7 +144,7 @@ const browser = await chromium.launch();
 
 async function pay(who, url, card, { expectDone = true } = {}) {
   const context = await browser.newContext({ locale: "en-US" });
-  await context.addCookies(who.cookies.filter((c) => c.includes("=")).map((c) => ({ name: c.slice(0, c.indexOf("=")), value: c.slice(c.indexOf("=") + 1), domain: "127.0.0.1", path: "/" })));
+  await context.addCookies(who.cookies.filter((c) => c.includes("=")).map((c) => ({ name: c.slice(0, c.indexOf("=")), value: c.slice(c.indexOf("=") + 1), domain: "127.0.0.1", path: "/", secure: c.startsWith("__Secure-") })));
   const page = await context.newPage();
   await page.goto(url);
   const accordion = page.locator('[data-testid="card-accordion-item-button"]');

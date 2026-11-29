@@ -68,7 +68,7 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/plan">["search
             </div>
           )}
           <p className="mt-3 text-[14px] text-muted">{minutesLine(view)}</p>
-          {renewLine(view) && <p className="text-[14px] text-muted">{renewLine(view)}</p>}
+          {renewLine(view) && !(pro && plan?.cancelAtPeriodEnd) && <p className="text-[14px] text-muted">{renewLine(view)}</p>}
           {pro && plan?.status === "past_due" && (
             <p className="mt-3 text-[14px] text-bad">Your last payment didn&apos;t go through. Update your card to keep Pro after {day(plan.periodEnd!)}.</p>
           )}

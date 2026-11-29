@@ -95,6 +95,9 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Every paid check of a learner's voice calls `checkCanAnalyse(userId, meter)` first (cut the audio to `leftSec`) and
   `chargeSpeech(...)` after scoring worked. Limits count speaking minutes, never clips or days. Details: `docs/limits.md`.
 - New paid API routes also call `guardRate(request, bucket, userId)` from `src/lib/limits/rate.ts`.
+- Payments: Stripe, `src/lib/billing/` and `docs/billing.md`. `/plan` (and the `checkout` form action) starts Checkout;
+  the webhook and `/plan/done` keep `billing_plan` in step with Stripe. Live = put the live `STRIPE_SECRET_KEY` on
+  the server and restart (the worker creates prices, portal and webhook). Account deletion must call `cancelBilling`.
 
 ## Audio storage
 

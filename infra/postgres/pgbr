@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run pgBackRest with the B2 settings from Talk's env file (B2_*), mapped to pgBackRest's names.
+# Used by archive_command, the backup timer and restores. Prints no key.
+set -e
+export PGBACKREST_REPO1_S3_KEY="$B2_KEY_ID"
+export PGBACKREST_REPO1_S3_KEY_SECRET="$B2_APPLICATION_KEY"
+export PGBACKREST_REPO1_S3_BUCKET="$B2_BUCKET"
+export PGBACKREST_REPO1_S3_ENDPOINT="${B2_S3_ENDPOINT:?B2_S3_ENDPOINT missing}"
+export PGBACKREST_REPO1_S3_REGION="${B2_S3_REGION:?B2_S3_REGION missing}"
+export PGBACKREST_REPO1_CIPHER_PASS="${PGBACKREST_CIPHER_PASS:?PGBACKREST_CIPHER_PASS missing}"
+export PGBACKREST_REPO1_PATH="${PGBACKREST_REPO_PATH:-/pgbackrest}"
+exec pgbackrest --stanza="${PGBACKREST_STANZA:-talk}" "$@"

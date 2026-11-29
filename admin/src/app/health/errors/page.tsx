@@ -3,7 +3,7 @@ import { healthSub, ProblemList } from "@/components/dash/health";
 import Link from "next/link";
 import { ago, int, Panel, Shell, when } from "@/components/dash/ui";
 import { adminContext, healthStats, rangeQuery, signInStats, STUCK_AFTER_MIN, timeZone } from "@/lib/dash";
-import { NEEDS } from "@/lib/dash/not-connected";
+import { readSiteErrors } from "@/lib/dash/db";
 
 /** Admin, health: errors grouped by kind, every failure and stuck job, and the server logs once they're kept. */
 export default function AdminErrors(props: PageProps<"/health/errors">) {
@@ -22,6 +22,7 @@ async function Page({ searchParams }: PageProps<"/health/errors">) {
   const max = Math.max(1, ...h.errorGroups.map((g) => g.count));
   const si = signInStats(signIns, accounts, range);
   const worker = h.analysis.problems;
+  const site = await readSiteErrors(range.from, range.to);
 
   return (
     <Shell range={range} active="/health" path="/health/errors" sub={healthSub("/health/errors")}>
@@ -125,8 +126,32 @@ async function Page({ searchParams }: PageProps<"/health/errors">) {
         </Panel>
       </div>
 
-      <Panel title="Site request errors" needs={NEEDS.serverErrors}>
-        <p className="text-[14px] text-muted">Errors from the site itself (pages and API calls) will show here.</p>
+      <Panel title="Site request errors" aside={site ? `${int(site.total)} in this period` : undefined} hint="Errors in the site's pages and API calls, newest first. The path is shown without its query string.">
+        {!site ? (
+          <p className="text-[14px] text-muted">The site hasn't recorded errors here yet (needs the app_errors migration).</p>
+        ) : site.rows.length === 0 ? (
+          <p className="text-[14px] text-muted">No site errors in this period.</p>
+        ) : (
+          <ul className="flex flex-col text-[14px]">
+            {site.rows.map((r, i) => (
+              <li key={`${r.at}-${i}`} className="flex flex-col gap-0.5 border-b border-line py-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate font-mono text-[13px]">
+                    {r.method ?? ""} {r.path ?? ""}
+                  </span>
+                  <span className="shrink-0 text-muted">{ago(r.at, now)}</span>
+                </div>
+                <span className="font-mono text-[13px] text-bad">{r.message}</span>
+                {(r.kind || r.digest) && (
+                  <span className="text-[12px] text-muted">
+                    {r.kind ?? ""}
+                    {r.digest ? ` · digest ${r.digest}` : ""}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
     </Shell>
   );

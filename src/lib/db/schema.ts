@@ -596,3 +596,25 @@ export const pushSubscriptions = pgTable(
   },
   (t) => [index("push_subscriptions_user").on(t.userId)],
 );
+
+/**
+ * Errors from the site itself (pages, API routes, server actions), written by `onRequestError` in
+ * src/instrumentation.ts and shown on the admin dashboard (Health, Errors). Paths are stored without their query
+ * string; no request bodies or headers are kept. Rows older than 30 days are removed by the retention job.
+ */
+export const appErrors = pgTable(
+  "app_errors",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    at: at("at").notNull().defaultNow(),
+    method: text("method"),
+    path: text("path"),
+    /** "render", "route", "action" or "proxy", from Next.js. */
+    kind: text("kind"),
+    message: text("message").notNull(),
+    /** Next.js's digest for the error, to match it with the server log. */
+    digest: text("digest"),
+    stack: text("stack"),
+  },
+  (t) => [index("app_errors_at").on(t.at)],
+);

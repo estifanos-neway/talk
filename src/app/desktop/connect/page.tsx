@@ -31,6 +31,21 @@ async function Confirm({ searchParams }: { searchParams: PageProps<"/desktop/con
       </p>
     );
   const account = await currentAccount();
+  // The desktop app signs in to a real account: a guest makes one first, and comes back here.
+  if (account?.isGuest) {
+    const back = `/desktop/connect?port=${encodeURIComponent(String(port))}&state=${encodeURIComponent(String(state))}`;
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-[16px] text-muted">Recording meetings needs an account. Make a free one and everything you&apos;ve done so far comes with you.</p>
+        <Link href={`/signup?next=${encodeURIComponent(back)}`} className="inline-flex min-h-12 items-center justify-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e]">
+          Make a free account
+        </Link>
+        <Link href={`/login?next=${encodeURIComponent(back)}`} className="self-start text-[15px] underline underline-offset-[5px]">
+          I have an account
+        </Link>
+      </div>
+    );
+  }
   return (
     <form action={connectDesktop} className="flex flex-col gap-4">
       <input type="hidden" name="port" value={port} />

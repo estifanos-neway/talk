@@ -604,6 +604,39 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
   });
 }
 
+// --- Guests signing up -------------------------------------------------------------------------------
+
+/**
+ * A guest asked for an account by email: remembers which guest it was, so their data can move into the account when
+ * the email link is opened, even in another browser (the same browser moves it at once, through Better Auth's
+ * anonymous plugin). Kept in Better Auth's verification table, which already holds short-lived tokens; one claim
+ * per address, the newest wins, and it lapses with the email link.
+ */
+export async function saveGuestClaim(email: string, guestUserId: string, expiresAt: Date) {
+  const identifier = `guest-claim:${email.trim().toLowerCase()}`;
+  await getDb().transaction(async (tx) => {
+    await tx.delete(t.authVerification).where(eq(t.authVerification.identifier, identifier));
+    await tx.insert(t.authVerification).values({ id: crypto.randomUUID(), identifier, value: guestUserId, expiresAt });
+  });
+}
+
+/** The guest waiting for this address, used once: null when none, it lapsed, or that user is no longer a guest. */
+export async function takeGuestClaim(email: string, now = new Date()): Promise<string | null> {
+  const identifier = `guest-claim:${email.trim().toLowerCase()}`;
+  const rows = await getDb().delete(t.authVerification).where(eq(t.authVerification.identifier, identifier)).returning();
+  const row = rows.find((r) => r.expiresAt > now);
+  if (!row) return null;
+  const [guest] = await getDb().select({ id: t.user.id }).from(t.user).where(and(eq(t.user.id, row.value), eq(t.user.isAnonymous, true)));
+  return guest?.id ?? null;
+}
+
+/** Removes a guest user that has nothing left (after its data moved into an account). */
+export async function deleteGuestUser(userId: string) {
+  await getDb()
+    .delete(t.user)
+    .where(and(eq(t.user.id, userId), eq(t.user.isAnonymous, true)));
+}
+
 // --- Daily goal -------------------------------------------------------------------------------------
 
 /** Minutes of practice towards the daily goal, from lesson steps and from recorded talks (never meetings). */

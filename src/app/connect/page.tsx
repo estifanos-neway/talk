@@ -6,7 +6,9 @@ import { ForgetVoiceButton } from "@/components/forget-voice";
 import { DesktopKeys } from "@/components/desktop-keys";
 import { getVoiceProfile, listDesktopKeys } from "@/lib/db";
 import { isVoiceRecognitionAvailable } from "@/lib/speech/voiceprint";
-import { currentUserId } from "@/lib/current-user";
+import { currentAccount, currentUserId } from "@/lib/current-user";
+import { NeedsAccount } from "@/components/needs-account";
+import { googleEnabled } from "@/lib/accounts/config";
 
 export default function ConnectPage() {
   return (
@@ -36,6 +38,7 @@ async function Connect() {
   const h = await headers();
   const server = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
   const userId = await currentUserId();
+  if ((await currentAccount())?.isGuest) return <NeedsAccount google={googleEnabled()} next="/connect" />;
   // Each connected computer has its own key; the app checks in every 5 minutes, which marks its key as used.
   const keys = await listDesktopKeys(userId);
   const lastSeen = keys.reduce<string | null>((latest, k) => (k.lastUsedAt && (!latest || k.lastUsedAt > latest) ? k.lastUsedAt : latest), null);

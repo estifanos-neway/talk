@@ -23,6 +23,11 @@ ENV NODE_ENV=production \
     TALK_DATA_DIR=/data \
     GIT_SHA=$GIT_SHA
 WORKDIR /app
+# ffmpeg cuts the short voice clips learners hear back ("Listen to this bit", issues) and decodes uploads that aren't WAV.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/* \
+ && ffmpeg -hide_banner -version > /dev/null
 RUN mkdir -p /data && chown node:node /data
 COPY --from=build --chown=node:node /app /app
 USER node

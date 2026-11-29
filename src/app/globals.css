@@ -240,3 +240,68 @@ dialog::backdrop {
   animation: mic-blob 2.6s ease-in-out infinite;
   will-change: transform, border-radius;
 }
+
+/* Rewards: the rays around a finished stop's picture burst out once, then rest. */
+@keyframes burst-rays {
+  from {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  60% {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+}
+.burst-rays {
+  transform-origin: 50px 50px;
+  animation: burst-rays 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) 0.1s both;
+}
+/* The goal ring closes. */
+@keyframes ring-close {
+  from {
+    stroke-dashoffset: var(--ring-from, 100.5);
+  }
+}
+.ring-close {
+  animation: ring-close 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 0.15s both;
+}
+.ring-tick {
+  stroke-dasharray: 24;
+  animation: tick-draw 0.35s ease-out 0.95s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst-rays,
+  .ring-close,
+  .ring-tick {
+    animation: none;
+  }
+}
+/* A new level: the painting brightens behind, and the ladder's dot climbs a rung. */
+@keyframes level-glow {
+  from {
+    filter: brightness(0.55) saturate(0.7);
+  }
+  to {
+    filter: brightness(1.05) saturate(1.05);
+  }
+}
+.level-glow {
+  animation: level-glow 1.6s ease-out both;
+}
+@keyframes level-climb {
+  from {
+    transform: translateY(var(--climb-from, 0px));
+  }
+}
+.level-climb {
+  animation: level-climb 1.1s cubic-bezier(0.3, 1.3, 0.5, 1) 0.4s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-glow,
+  .level-climb {
+    animation: none;
+  }
+}

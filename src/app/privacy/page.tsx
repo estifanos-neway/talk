@@ -66,7 +66,7 @@ const SECTIONS: LegalSection[] = [
             },
             {
               label: "Your account",
-              note: "Email address, name, how you sign in, your plan, your goal and reminder settings. If you use Talk without an account, a random ID in your browser instead.",
+              note: "Email address, name, how you sign in, your plan, your goal and reminder settings, and your time zone (so your daily goal follows your own day). If you use Talk without an account, a random ID in your browser instead.",
               value: "Details you give",
             },
             {

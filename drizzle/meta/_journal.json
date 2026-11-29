@@ -36,6 +36,13 @@
       "when": 1795954545503,
       "tag": "0004_pgboss",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795955099126,
+      "tag": "0005_daily_goal",
+      "breakpoints": true
     }
   ]
 }

@@ -117,9 +117,10 @@ describe.skipIf(!BASE)("consent, download, delete and clean-up", () => {
 
   it("downloads everything one person has, and nothing of anyone else's", async () => {
     await user("d1");
-    await user("d2");
+    // A name no random id can contain (a uuid may hold "d2").
+    await user("someone-else");
     const mine = await recording("d1", 2);
-    await recording("d2", 2);
+    const theirs = await recording("someone-else", 2);
     await db.recordConsent("d1", "recording", POLICY_VERSION);
     const { filename, body } = await data.buildExport("d1");
     expect(filename).toMatch(/^talk-data-\d{4}-\d\d-\d\d\.zip$/);
@@ -136,7 +137,8 @@ describe.skipIf(!BASE)("consent, download, delete and clean-up", () => {
     expect(json.recordings[0].userId).toBeUndefined();
     expect(json.consents[0].policyVersion).toBe(POLICY_VERSION);
     expect(json.evidence.length).toBeGreaterThan(0);
-    expect(JSON.stringify(json)).not.toContain("d2");
+    expect(JSON.stringify(json)).not.toContain("someone-else");
+    expect(JSON.stringify(json)).not.toContain(theirs);
   });
 
   it("deletes an account with every row and every clip, keeping spending totals without the person", async () => {

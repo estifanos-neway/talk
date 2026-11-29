@@ -25,17 +25,16 @@ interface Wait {
 const roughly = (sec: number) => (sec < 60 ? "less than a minute" : `about ${Math.ceil(sec / 60)} minute${Math.ceil(sec / 60) === 1 ? "" : "s"}`);
 
 /** What the line under the shape says, and the note at the bottom, from the honest wait the server reports. */
-function words(stage: Stage, wait: Wait | null): { says: string; note: string } {
-  if (!wait) return { says: SAYS[stage], note: "This takes about a minute. You can leave." };
+function words(stage: Stage, wait: Wait | null): { title: string; says: string; note: string } {
+  const title = "Checking your recording.";
+  if (!wait) return { title, says: SAYS[stage], note: "This takes about a minute. You can leave." };
   const note = `Ready in ${roughly(wait.doneInSec)}. You can leave.`;
-  if (wait.state === "retrying") return { says: "Something went wrong on our side. Trying again", note };
-  if (wait.state === "queued") {
-    return {
-      says: wait.ahead > 0 ? `Waiting for its turn: ${wait.ahead} recording${wait.ahead === 1 ? "" : "s"} ahead of yours` : "Starting in a moment",
-      note: wait.ahead > 0 ? `Starts in ${roughly(wait.startsInSec)}, ready in ${roughly(wait.doneInSec)}. You can leave.` : note,
-    };
+  if (wait.state === "retrying") return { title, says: "Something went wrong on our side. Trying again", note };
+  if (wait.state === "queued" && wait.ahead > 0) {
+    return { title: "Waiting for its turn.", says: `${wait.ahead} recording${wait.ahead === 1 ? " is" : "s are"} ahead of yours`, note };
   }
-  return { says: SAYS[stage], note };
+  if (wait.state === "queued") return { title, says: "Starting in a moment", note };
+  return { title, says: SAYS[stage], note };
 }
 
 /** A calm stand-in shape until the real one arrives (or if the server restarted). */
@@ -108,11 +107,11 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const { says, note } = words(stage, wait);
+  const { title, says, note } = words(stage, wait);
 
   return (
     <div className="screen-fixed flex flex-col pt-1">
-      <h1 className="serif text-[clamp(40px,11vw,56px)] italic lg:text-[72px]">Checking your recording.</h1>
+      <h1 className="serif text-[clamp(40px,11vw,56px)] italic lg:text-[72px]">{title}</h1>
       <div className="flex flex-1 flex-col justify-center gap-7 lg:max-w-[640px]">
         <div className="relative flex h-24 items-center gap-[3px]" aria-hidden>
           {peaks.map((h, i) => (

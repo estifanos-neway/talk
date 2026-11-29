@@ -597,6 +597,8 @@ export interface FinishView {
   continueTo: string | null;
   /** The daily goal after this lesson; justMet the first time it's reached today (the ring closes). Added by the steps route. */
   goal?: GoalStatus & { justMet: boolean };
+  /** For a guest after a win: the invite to create an account (src/lib/guest/invites.ts). Added by the steps route. */
+  invite?: "first-fix" | "first-stop" | "win" | null;
 }
 
 /** The next stop on the path to offer at the end of a lesson (not the one just done). */

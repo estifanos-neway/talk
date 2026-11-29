@@ -31,6 +31,8 @@ services:
       POSTGRES_DB: talk
       PGBACKREST_STANZA: ${TALK_PGBACKREST_STANZA:-talk}
       PGBACKREST_REPO_PATH: ${TALK_PGBACKREST_PATH:-/pgbackrest}
+      PGBACKREST_PG1_USER: talk
+      PGBACKREST_PG1_DATABASE: talk
     command:
       - postgres
       - -c
@@ -48,7 +50,7 @@ services:
       - -c
       - archive_mode=on
       - -c
-      - archive_command=${TALK_PG_ARCHIVE_COMMAND:-pgbr archive-push %p}
+      - archive_command=${TALK_PG_ARCHIVE_COMMAND:-pgbackrest-b2 archive-push %p}
       - -c
       - archive_timeout=300
       - -c
@@ -185,7 +187,9 @@ services:
     environment:
       PGBACKREST_STANZA: ${TALK_PGBACKREST_STANZA:-talk}
       PGBACKREST_REPO_PATH: ${TALK_PGBACKREST_PATH:-/pgbackrest}
-    entrypoint: ["pgbr"]
+      PGBACKREST_PG1_USER: talk
+      PGBACKREST_PG1_DATABASE: talk
+    entrypoint: ["pgbackrest-b2"]
     command: ["info"]
     volumes:
       - pgdata:/var/lib/postgresql

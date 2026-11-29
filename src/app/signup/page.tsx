@@ -37,5 +37,10 @@ async function Signup({ searchParams }: { searchParams: PageProps<"/signup">["se
       .
     </>
   );
-  return <SignUpForm next={next} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} minPassword={MIN_PASSWORD} note={note} />;
+  return (
+    <>
+      {account?.isGuest && <p className="-mt-2 text-[16px] text-muted">Everything you&apos;ve done so far comes with you: your path, your recordings and your minutes.</p>}
+      <SignUpForm next={next} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} minPassword={MIN_PASSWORD} note={note} />
+    </>
+  );
 }

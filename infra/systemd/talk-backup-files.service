@@ -1,0 +1,9 @@
+[Unit]
+Description=Talk file backup to Backblaze (restic)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/talk/infra/bin/talk-backup files
+Nice=10
+IOSchedulingClass=idle

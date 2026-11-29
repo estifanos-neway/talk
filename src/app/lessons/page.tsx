@@ -5,6 +5,7 @@ import { Icons, RowLink } from "@/components/next-step";
 import { getLessonStatuses, listSessions } from "@/lib/db";
 import { buildProfile, type LessonRef } from "@/lib/profile";
 import type { SkillName } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 export default function LearningPage({ searchParams }: PageProps<"/lessons">) {
   return (
@@ -28,7 +29,8 @@ const lessonHref = (l: LessonRef) => `/lessons/${l.sessionId}/${l.index}`;
 
 async function Learning({ searchParams }: { searchParams: PageProps<"/lessons">["searchParams"] }) {
   const showDone = (await searchParams).show === "done";
-  const [sessions, statuses] = await Promise.all([listSessions(), getLessonStatuses()]);
+  const userId = await currentUserId();
+  const [sessions, statuses] = await Promise.all([listSessions(userId), getLessonStatuses(userId)]);
   const profile = buildProfile(sessions, [], statuses);
   const todo = profile.lessons.filter((l) => l.status === "todo");
   const done = profile.lessons.filter((l) => l.status === "done");

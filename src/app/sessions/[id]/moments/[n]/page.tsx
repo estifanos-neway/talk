@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MomentPractice } from "@/components/moment-practice";
 import { getSession } from "@/lib/db";
 import { momentsFor } from "@/lib/moments";
+import { currentUserId } from "@/lib/current-user";
 
 export default function MomentPage({ params, searchParams }: PageProps<"/sessions/[id]/moments/[n]">) {
   return (
@@ -16,7 +17,8 @@ async function Practice({ params, searchParams }: Pick<PageProps<"/sessions/[id]
   const { id, n } = await params;
   // Opened from "Quick fixes" on the path: "Next" goes to the next quick fix, wherever it is.
   const fromQuick = (await searchParams).from === "quick";
-  const session = await getSession(id);
+  const userId = await currentUserId();
+  const session = await getSession(userId, id);
   if (!session?.report) notFound();
   const moments = momentsFor(session.report);
   const moment = moments.find((m) => m.index === Number(n));

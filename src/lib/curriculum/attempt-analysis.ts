@@ -15,16 +15,16 @@ const MIN_WORDS = 15;
  * fluency), so it counts for the user's other skills too, not just the chapter's. It reuses the transcript and word
  * scores from scoring the try; only the coach is a new, paid call (logged under "practice"). Never throws.
  */
-export async function analyseKeptAttempt(id: string) {
+export async function analyseKeptAttempt(userId: string, id: string) {
   try {
-    const attempt = getChapterAttempt(id);
+    const attempt = await getChapterAttempt(userId, id);
     const speech = attempt?.speech as AttemptSpeech | null | undefined;
     if (!attempt || !speech?.pronunciation || attempt.report) return;
     const pronunciation = speech.pronunciation;
     if (pronunciation.words.length < MIN_WORDS) return;
     const fluency = computeFluency(pronunciation.words, attempt.seconds, null);
     const model = getLanguageModel();
-    const coach = await withUsage({ activity: "practice" }, () =>
+    const coach = await withUsage({ userId, activity: "practice" }, () =>
       getCoachFeedback(model, { source: "practice", topic: speech.prompt, pronunciation, fluency, conversation: null }),
     );
     const report: SessionReport = {
@@ -44,7 +44,7 @@ export async function analyseKeptAttempt(id: string) {
         relevance: coach.scores.relevance,
       },
     };
-    setChapterAttemptReport(id, report);
+    await setChapterAttemptReport(userId, id, report);
   } catch (err) {
     console.warn("Couldn't analyse the kept chapter answer:", err);
   }

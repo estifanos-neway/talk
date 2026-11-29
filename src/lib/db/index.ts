@@ -1,0 +1,504 @@
+import "server-only";
+import { and, asc, desc, eq, gte, isNotNull, notExists, notInArray, sql } from "drizzle-orm";
+import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "../types";
+import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "../curriculum/evidence";
+import type { Plan } from "../curriculum/planner";
+import { getDb, type Db } from "./client";
+import * as t from "./schema";
+
+/**
+ * Talk's storage, on PostgreSQL. Every function takes the user whose data it reads or writes as its first argument
+ * and every query filters by it, so one person can never see another's rows. The tables are in ./schema.ts and are
+ * created by the migrations in drizzle/ (`npm run db:migrate`), never by the app.
+ */
+
+export { closeDb } from "./client";
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+type Exec = Db | Tx;
+
+const iso = (d: Date) => d.toISOString();
+const now = () => new Date();
+
+// --- Recordings -------------------------------------------------------------------------------------
+
+type SessionRow = typeof t.sessions.$inferSelect;
+type Pending = { speakers?: SessionRecord["speakers"]; match?: { speaker: string } | null };
+
+function toRecord(row: SessionRow): SessionRecord {
+  const pending = row.pending as Pending | null;
+  return {
+    id: row.id,
+    createdAt: iso(row.createdAt),
+    source: row.source as SessionSource,
+    topic: row.topic,
+    status: row.status as SessionStatus,
+    error: row.error,
+    durationSec: row.durationSec,
+    report: (row.report as SessionReport | null) ?? null,
+    speakers: pending ? (pending.speakers ?? null) : null,
+    suggestedSpeaker: pending?.match?.speaker ?? null,
+  };
+}
+
+const ownSession = (userId: string, id: string) => and(eq(t.sessions.userId, userId), eq(t.sessions.id, id));
+
+export async function createSession(userId: string, input: { source: SessionSource; topic: string | null; durationSec: number }): Promise<string> {
+  const id = crypto.randomUUID();
+  await getDb().insert(t.sessions).values({
+    id,
+    userId,
+    createdAt: now(),
+    source: input.source,
+    topic: input.topic,
+    status: "processing",
+    durationSec: input.durationSec,
+  });
+  return id;
+}
+
+export async function completeSession(userId: string, id: string, report: SessionReport) {
+  await getDb().update(t.sessions).set({ status: "done", error: null, pending: null, report }).where(ownSession(userId, id));
+}
+
+/** Parks an uploaded recording until the user says which voice is theirs. */
+export async function awaitSpeakerChoice(userId: string, id: string, pending: unknown) {
+  await getDb().update(t.sessions).set({ status: "needs_speaker", pending }).where(ownSession(userId, id));
+}
+
+export async function getPending<T>(userId: string, id: string): Promise<T | null> {
+  const [row] = await getDb().select({ pending: t.sessions.pending }).from(t.sessions).where(ownSession(userId, id));
+  return (row?.pending as T | null) ?? null;
+}
+
+export async function markProcessing(userId: string, id: string) {
+  await getDb().update(t.sessions).set({ status: "processing", error: null }).where(ownSession(userId, id));
+}
+
+export async function failSession(userId: string, id: string, error: string) {
+  await getDb().update(t.sessions).set({ status: "failed", error }).where(ownSession(userId, id));
+}
+
+export async function getSession(userId: string, id: string): Promise<SessionRecord | null> {
+  const [row] = await getDb().select().from(t.sessions).where(ownSession(userId, id));
+  return row ? toRecord(row) : null;
+}
+
+export async function listSessions(userId: string, limit = 100): Promise<SessionRecord[]> {
+  const rows = await getDb().select().from(t.sessions).where(eq(t.sessions.userId, userId)).orderBy(desc(t.sessions.createdAt)).limit(limit);
+  return rows.map(toRecord);
+}
+
+// --- Lessons and practice -------------------------------------------------------------------------
+
+export type LessonStatus = "todo" | "done";
+
+export async function setLessonStatus(userId: string, sessionId: string, lessonIndex: number, status: LessonStatus) {
+  const updatedAt = now();
+  await getDb()
+    .insert(t.lessonProgress)
+    .values({ userId, sessionId, lessonIndex, status, updatedAt })
+    .onConflictDoUpdate({ target: [t.lessonProgress.userId, t.lessonProgress.sessionId, t.lessonProgress.lessonIndex], set: { status, updatedAt } });
+}
+
+export async function getLessonStatuses(userId: string): Promise<Map<string, LessonStatus>> {
+  const rows = await getDb()
+    .select({ sessionId: t.lessonProgress.sessionId, lessonIndex: t.lessonProgress.lessonIndex, status: t.lessonProgress.status })
+    .from(t.lessonProgress)
+    .where(eq(t.lessonProgress.userId, userId));
+  return new Map(rows.map((r) => [`${r.sessionId}:${r.lessonIndex}`, r.status as LessonStatus]));
+}
+
+export interface DrillRecord {
+  id: string;
+  createdAt: string;
+  sessionId: string | null;
+  lessonIndex: number | null;
+  text: string;
+  score: number;
+}
+
+export async function saveDrill(
+  userId: string,
+  input: { sessionId: string | null; lessonIndex: number | null; text: string; score: number; result: unknown },
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await getDb()
+    .insert(t.drills)
+    .values({ id, userId, createdAt: now(), sessionId: input.sessionId, lessonIndex: input.lessonIndex, text: input.text, score: input.score, result: input.result ?? null });
+  return id;
+}
+
+export async function listDrills(userId: string, limit = 500): Promise<DrillRecord[]> {
+  const rows = await getDb()
+    .select({ id: t.drills.id, createdAt: t.drills.createdAt, sessionId: t.drills.sessionId, lessonIndex: t.drills.lessonIndex, text: t.drills.text, score: t.drills.score })
+    .from(t.drills)
+    .where(eq(t.drills.userId, userId))
+    .orderBy(desc(t.drills.createdAt))
+    .limit(limit);
+  return rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) }));
+}
+
+// --- Voice profile --------------------------------------------------------------------------------
+
+export async function getVoiceProfile(userId: string): Promise<{ embedding: number[]; recordings: number; updatedAt: string } | null> {
+  const [row] = await getDb().select().from(t.voiceProfile).where(eq(t.voiceProfile.userId, userId));
+  return row ? { embedding: row.embedding, recordings: row.recordings, updatedAt: iso(row.updatedAt) } : null;
+}
+
+export async function saveVoiceProfile(userId: string, embedding: number[], recordings: number) {
+  const updatedAt = now();
+  await getDb()
+    .insert(t.voiceProfile)
+    .values({ userId, embedding, recordings, updatedAt })
+    .onConflictDoUpdate({ target: t.voiceProfile.userId, set: { embedding, recordings, updatedAt } });
+}
+
+export async function deleteVoiceProfile(userId: string) {
+  await getDb().delete(t.voiceProfile).where(eq(t.voiceProfile.userId, userId));
+}
+
+// --- App state ------------------------------------------------------------------------------------
+
+export async function setAppState(userId: string, key: string, value: string) {
+  await getDb()
+    .insert(t.appState)
+    .values({ userId, key, value })
+    .onConflictDoUpdate({ target: [t.appState.userId, t.appState.key], set: { value } });
+}
+
+export async function getAppState(userId: string, key: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ value: t.appState.value })
+    .from(t.appState)
+    .where(and(eq(t.appState.userId, userId), eq(t.appState.key, key)));
+  return row?.value ?? null;
+}
+
+// --- Skill evidence ---------------------------------------------------------------------------------
+
+async function rescore(db: Exec, userId: string, sessionId: string) {
+  const [row] = await db.select().from(t.sessions).where(ownSession(userId, sessionId));
+  await db.delete(t.observations).where(and(eq(t.observations.userId, userId), eq(t.observations.sessionId, sessionId)));
+  if (!row || row.status !== "done" || !row.report) return;
+  const rec = toRecord(row);
+  const values = extractObservations({ id: rec.id, createdAt: rec.createdAt, source: rec.source, topic: rec.topic, report: rec.report! }).map((o) => ({
+    userId,
+    sessionId: o.sessionId,
+    skill: o.skill,
+    at: new Date(o.at),
+    source: o.source,
+    opportunities: o.opportunities,
+    errors: o.errors,
+    score: o.score,
+    weight: o.weight,
+    examples: o.examples,
+    extractorVersion: EXTRACTOR_VERSION,
+  }));
+  if (values.length) await db.insert(t.observations).values(values).onConflictDoNothing();
+}
+
+/** Re-scores one recording into per-skill evidence, replacing what was stored for it. */
+export async function recordObservations(userId: string, sessionId: string) {
+  await getDb().transaction((tx) => rescore(tx, userId, sessionId));
+}
+
+/**
+ * Makes sure every finished recording has evidence from the current rules: fills in recordings that have none and
+ * re-scores everything when the rules changed. It only reads stored reports, so it costs nothing.
+ */
+export async function ensureObservations(userId: string) {
+  const db = getDb();
+  const s = t.sessions;
+  const o = t.observations;
+  // Evidence left from recordings that were deleted or failed on a re-run.
+  const done = db.select({ id: s.id }).from(s).where(and(eq(s.userId, userId), eq(s.status, "done")));
+  await db.delete(o).where(and(eq(o.userId, userId), notInArray(o.sessionId, done)));
+  const stale = await db
+    .select({ id: s.id })
+    .from(s)
+    .where(
+      and(
+        eq(s.userId, userId),
+        eq(s.status, "done"),
+        isNotNull(s.report),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(o)
+            .where(and(eq(o.userId, userId), eq(o.sessionId, s.id), eq(o.extractorVersion, EXTRACTOR_VERSION))),
+        ),
+      ),
+    );
+  if (!stale.length) return;
+  await db.transaction(async (tx) => {
+    for (const { id } of stale) await rescore(tx, userId, id);
+  });
+}
+
+export async function listObservations(userId: string): Promise<Observation[]> {
+  await ensureObservations(userId);
+  const db = getDb();
+  const rows = await db
+    .select({ o: t.observations, durationSec: t.sessions.durationSec })
+    .from(t.observations)
+    .leftJoin(t.sessions, and(eq(t.sessions.id, t.observations.sessionId), eq(t.sessions.userId, userId)))
+    .where(eq(t.observations.userId, userId))
+    .orderBy(asc(t.observations.at));
+  const fromRecordings: Observation[] = rows.map(({ o, durationSec }) => ({
+    sessionId: o.sessionId,
+    skill: o.skill,
+    at: iso(o.at),
+    source: o.source as SessionSource,
+    opportunities: o.opportunities,
+    errors: o.errors,
+    score: o.score,
+    weight: o.weight,
+    examples: o.examples as Observation["examples"],
+    ...(durationSec ? { seconds: durationSec } : {}),
+  }));
+  // Kept chapter tries: one "chapter" source per chapter, so a chapter never counts as a recording.
+  const kept = await listKeptChapterAttempts(userId);
+  const fromChapters: Observation[] = kept
+    .filter((a) => a.opportunities !== null || a.score !== null)
+    .map((a) => ({
+      sessionId: `chapter:${a.chapterId}`,
+      skill: a.skill,
+      at: a.at,
+      source: "chapter",
+      opportunities: a.opportunities,
+      errors: a.errors,
+      score: a.score,
+      weight: Math.round(Math.min(1, a.seconds / 30) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000,
+      examples: [],
+    }));
+  // A kept free answer's analysis also counts for the other skills it shows (grammar, words, sounds...), at the same
+  // half weight. Re-extracted on every read, like recordings, so rule changes apply to it too.
+  const fromAnswers: Observation[] = kept.flatMap((a) =>
+    a.report
+      ? extractObservations({ id: `chapter:${a.chapterId}`, createdAt: a.at, source: "practice", topic: null, report: a.report })
+          .filter((o) => o.skill !== a.skill)
+          .map((o) => ({ ...o, source: "chapter" as const, weight: Math.round((o.weight / PRACTICE_FACTOR) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000 }))
+      : [],
+  );
+  // Read-aloud retries (lessons, moments, sound practice) count for the sounds in them, as practice evidence.
+  const drillRows = await db.select({ id: t.drills.id, createdAt: t.drills.createdAt, result: t.drills.result }).from(t.drills).where(eq(t.drills.userId, userId));
+  type Word = { word: string; errorType?: string; phonemes?: { phoneme: string; accuracy: number }[] };
+  const fromDrills: Observation[] = drillRows.flatMap((d) => {
+    const words = (d.result as { words?: Word[] } | null)?.words;
+    if (!Array.isArray(words)) return [];
+    const said = words.filter((w) => w.errorType !== "Omission" && w.errorType !== "Insertion");
+    const weight = Math.round(Math.min(1, said.length / 20) * CHAPTER_EVIDENCE_FACTOR * 1000) / 1000;
+    if (!weight) return [];
+    return soundTallies(said).map((tally) => ({
+      sessionId: `drill:${d.id}`,
+      skill: tally.skill,
+      at: iso(d.createdAt),
+      source: "chapter" as const,
+      opportunities: tally.n,
+      errors: tally.bad,
+      score: null,
+      weight,
+      examples: [],
+    }));
+  });
+  return [...fromRecordings, ...fromChapters, ...fromAnswers, ...fromDrills].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+// --- Path ------------------------------------------------------------------------------------------
+
+export async function latestPlan(userId: string): Promise<Plan | null> {
+  const [row] = await getDb().select({ plan: t.plans.plan }).from(t.plans).where(eq(t.plans.userId, userId)).orderBy(desc(t.plans.version)).limit(1);
+  return (row?.plan as Plan | undefined) ?? null;
+}
+
+/**
+ * Saves a new path version. Two requests can build the same version at once (a page reads the path in parallel);
+ * the first one wins and the other gets the stored plan back, so everyone sees the same path.
+ */
+export async function savePlan(userId: string, plan: Plan): Promise<Plan> {
+  const saved = await getDb()
+    .insert(t.plans)
+    .values({ userId, version: plan.version, createdAt: new Date(plan.createdAt), plan })
+    .onConflictDoNothing()
+    .returning({ version: t.plans.version });
+  return saved.length ? plan : ((await latestPlan(userId)) ?? plan);
+}
+
+export interface StepProgressRow {
+  chapterId: string;
+  stepIndex: number;
+  status: "done";
+  result: unknown;
+  updatedAt: string;
+}
+
+export async function listStepProgress(userId: string, chapterId?: string): Promise<StepProgressRow[]> {
+  const rows = await getDb()
+    .select()
+    .from(t.stepProgress)
+    .where(and(eq(t.stepProgress.userId, userId), chapterId === undefined ? undefined : eq(t.stepProgress.chapterId, chapterId)));
+  return rows.map((r) => ({ chapterId: r.chapterId, stepIndex: r.stepIndex, status: "done", result: r.result ?? null, updatedAt: iso(r.updatedAt) }));
+}
+
+export async function saveStepProgress(userId: string, chapterId: string, stepIndex: number, result: unknown) {
+  const updatedAt = now();
+  await getDb()
+    .insert(t.stepProgress)
+    .values({ userId, chapterId, stepIndex, status: "done", result: result ?? null, updatedAt })
+    .onConflictDoUpdate({
+      target: [t.stepProgress.userId, t.stepProgress.chapterId, t.stepProgress.stepIndex],
+      set: { result: result ?? null, updatedAt },
+    });
+}
+
+// --- Moments practised ------------------------------------------------------------------------------
+
+export async function markMomentPractised(userId: string, sessionId: string, momentIndex: number) {
+  await getDb().insert(t.momentPractice).values({ userId, sessionId, momentIndex, at: now() }).onConflictDoNothing();
+}
+
+/** "sessionId:index" for every moment practised on its own. */
+export async function listPractisedMoments(userId: string): Promise<Set<string>> {
+  const rows = await getDb()
+    .select({ sessionId: t.momentPractice.sessionId, momentIndex: t.momentPractice.momentIndex })
+    .from(t.momentPractice)
+    .where(eq(t.momentPractice.userId, userId));
+  return new Set(rows.map((r) => `${r.sessionId}:${r.momentIndex}`));
+}
+
+// --- Chapter attempts --------------------------------------------------------------------------------
+
+export interface ChapterAttemptRow {
+  id: string;
+  chapterId: string;
+  stepIndex: number;
+  skill: string;
+  at: string;
+  ok: boolean;
+  kept: boolean;
+  seconds: number;
+  opportunities: number | null;
+  errors: number | null;
+  score: number | null;
+  result: unknown;
+  speech?: unknown;
+  report?: SessionReport | null;
+}
+
+const toAttempt = (r: typeof t.chapterAttempts.$inferSelect): ChapterAttemptRow => ({
+  id: r.id,
+  chapterId: r.chapterId,
+  stepIndex: r.stepIndex,
+  skill: r.skill,
+  at: iso(r.at),
+  ok: r.ok,
+  kept: r.kept,
+  seconds: r.seconds,
+  opportunities: r.opportunities,
+  errors: r.errors,
+  score: r.score,
+  result: r.result,
+  speech: r.speech ?? null,
+  report: (r.report as SessionReport | null) ?? null,
+});
+
+const ownAttempt = (userId: string, id: string) => and(eq(t.chapterAttempts.userId, userId), eq(t.chapterAttempts.id, id));
+
+export async function insertChapterAttempt(userId: string, a: Omit<ChapterAttemptRow, "id" | "at" | "kept" | "report">): Promise<string> {
+  const id = crypto.randomUUID();
+  await getDb()
+    .insert(t.chapterAttempts)
+    .values({
+      id,
+      userId,
+      chapterId: a.chapterId,
+      stepIndex: a.stepIndex,
+      skill: a.skill,
+      at: now(),
+      ok: a.ok,
+      kept: false,
+      seconds: a.seconds,
+      opportunities: a.opportunities,
+      errors: a.errors,
+      score: a.score,
+      result: a.result ?? null,
+      speech: a.speech ?? null,
+    });
+  return id;
+}
+
+export async function setChapterAttemptReport(userId: string, id: string, report: SessionReport) {
+  await getDb().update(t.chapterAttempts).set({ report }).where(ownAttempt(userId, id));
+}
+
+export async function getChapterAttempt(userId: string, id: string): Promise<ChapterAttemptRow | null> {
+  const [row] = await getDb().select().from(t.chapterAttempts).where(ownAttempt(userId, id));
+  return row ? toAttempt(row) : null;
+}
+
+/** Marks the attempt the user moved on with; any earlier kept attempt at the same step is replaced. */
+export async function keepChapterAttempt(userId: string, id: string) {
+  await getDb().transaction(async (tx) => {
+    const [a] = await tx.select().from(t.chapterAttempts).where(ownAttempt(userId, id));
+    if (!a) return;
+    await tx
+      .update(t.chapterAttempts)
+      .set({ kept: false })
+      .where(and(eq(t.chapterAttempts.userId, userId), eq(t.chapterAttempts.chapterId, a.chapterId), eq(t.chapterAttempts.stepIndex, a.stepIndex)));
+    await tx.update(t.chapterAttempts).set({ kept: true }).where(ownAttempt(userId, id));
+  });
+}
+
+export async function listKeptChapterAttempts(userId: string): Promise<ChapterAttemptRow[]> {
+  const rows = await getDb()
+    .select()
+    .from(t.chapterAttempts)
+    .where(and(eq(t.chapterAttempts.userId, userId), eq(t.chapterAttempts.kept, true)))
+    .orderBy(asc(t.chapterAttempts.at));
+  return rows.map(toAttempt);
+}
+
+export async function getChapterContentRow<T>(userId: string, chapterId: string): Promise<T | null> {
+  const [row] = await getDb()
+    .select({ content: t.chapterContent.content })
+    .from(t.chapterContent)
+    .where(and(eq(t.chapterContent.userId, userId), eq(t.chapterContent.chapterId, chapterId)));
+  return (row?.content as T | undefined) ?? null;
+}
+
+export async function saveChapterContentRow(userId: string, chapterId: string, content: unknown) {
+  const createdAt = now();
+  await getDb()
+    .insert(t.chapterContent)
+    .values({ userId, chapterId, createdAt, content })
+    .onConflictDoUpdate({ target: [t.chapterContent.userId, t.chapterContent.chapterId], set: { content, createdAt } });
+}
+
+// --- Spending ---------------------------------------------------------------------------------------
+
+export interface UsageEvent {
+  at: string;
+  activity: string;
+  service: string;
+  purpose: string | null;
+  units: Record<string, number>;
+  cost: number;
+  sessionId: string | null;
+}
+
+/** userId is null for paid calls made outside anyone's request (none today, but jobs may add some). */
+export async function insertUsageEvent(userId: string | null, e: UsageEvent) {
+  await getDb()
+    .insert(t.usageEvents)
+    .values({ userId, at: new Date(e.at), activity: e.activity, service: e.service, purpose: e.purpose, units: e.units, cost: e.cost, sessionId: e.sessionId });
+}
+
+export async function listUsageEvents(userId: string, since?: string): Promise<UsageEvent[]> {
+  const rows = await getDb()
+    .select()
+    .from(t.usageEvents)
+    .where(and(eq(t.usageEvents.userId, userId), since ? gte(t.usageEvents.at, new Date(since)) : undefined))
+    .orderBy(desc(t.usageEvents.at));
+  return rows.map((r) => ({ at: iso(r.at), activity: r.activity, service: r.service, purpose: r.purpose, units: r.units, cost: r.cost, sessionId: r.sessionId }));
+}

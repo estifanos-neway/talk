@@ -8,9 +8,9 @@ import { SpeakerPicker } from "@/components/speaker-picker";
 import { formatDate } from "@/components/ui";
 import { getSession } from "@/lib/db";
 import { hasPendingAudio } from "@/lib/pending-audio";
-import { BUILT_IN_USER_ID } from "@/lib/user";
 import { formatAt, momentsFor } from "@/lib/moments";
 import type { SessionRecord } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 const KIND = {
   meeting: "Meeting",
@@ -35,9 +35,10 @@ async function Review({
 }: Pick<PageProps<"/sessions/[id]">, "params" | "searchParams">) {
   const { id } = await params;
   const { m } = await searchParams;
-  const session = await getSession(id);
+  const userId = await currentUserId();
+  const session = await getSession(userId, id);
   if (!session) notFound();
-  const waiting = session.status === "needs_speaker" && (await hasPendingAudio(BUILT_IN_USER_ID, session.id));
+  const waiting = session.status === "needs_speaker" && (await hasPendingAudio(userId, session.id));
   const meta = `${session.topic ?? "Untitled recording"} · ${KIND[session.source]} · ${formatDate(session.createdAt, false)}`;
 
   return (

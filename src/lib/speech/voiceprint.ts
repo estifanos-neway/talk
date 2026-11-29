@@ -86,14 +86,14 @@ const cosine = (a: ArrayLike<number>, b: ArrayLike<number>) => {
 };
 
 /** Adds the user's speech from this recording to their voice profile. */
-export function learnVoice(pcm: Buffer, segments: TranscriptSegment[]) {
+export async function learnVoice(userId: string, pcm: Buffer, segments: TranscriptSegment[]) {
   const e = embed(speechFrom(pcm, segments));
   if (!e) return;
-  const profile = getVoiceProfile();
-  if (!profile) return saveVoiceProfile(Array.from(e), 1);
+  const profile = await getVoiceProfile(userId);
+  if (!profile) return saveVoiceProfile(userId, Array.from(e), 1);
   const w = Math.min(profile.recordings, MAX_WEIGHT);
   const merged = normalise(Float32Array.from(profile.embedding.map((x, i) => (x * w + e[i]) / (w + 1))));
-  saveVoiceProfile(Array.from(merged), profile.recordings + 1);
+  await saveVoiceProfile(userId, Array.from(merged), profile.recordings + 1);
 }
 
 export interface SpeakerMatch {
@@ -106,9 +106,10 @@ export interface SpeakerMatch {
 }
 
 /** Finds which speaker in a diarized recording sounds like the user. Null without a voice profile or model. */
-export function matchSpeaker(pcm: Buffer, segments: { speaker: string; startMs: number; endMs: number }[]): SpeakerMatch | null {
-  const profile = getVoiceProfile();
-  if (!profile || !getExtractor()) return null;
+export async function matchSpeaker(userId: string, pcm: Buffer, segments: { speaker: string; startMs: number; endMs: number }[]): Promise<SpeakerMatch | null> {
+  if (!getExtractor()) return null;
+  const profile = await getVoiceProfile(userId);
+  if (!profile) return null;
   const scores: Record<string, number> = {};
   for (const speaker of new Set(segments.map((s) => s.speaker))) {
     const e = embed(speechFrom(pcm, segments.filter((s) => s.speaker === speaker)));

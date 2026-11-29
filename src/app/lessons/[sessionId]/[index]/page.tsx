@@ -6,6 +6,7 @@ import { LessonDoneButton } from "@/components/lesson-done";
 import { SectionTitle } from "@/components/ui";
 import { getLessonStatuses, getSession } from "@/lib/db";
 import { SKILLS } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 export default function LessonPage({ params }: PageProps<"/lessons/[sessionId]/[index]">) {
   return (
@@ -18,7 +19,8 @@ export default function LessonPage({ params }: PageProps<"/lessons/[sessionId]/[
 async function Lesson({ params }: { params: PageProps<"/lessons/[sessionId]/[index]">["params"] }) {
   const { sessionId, index: indexRaw } = await params;
   const index = Number(indexRaw);
-  const [session, statuses] = await Promise.all([getSession(sessionId), getLessonStatuses()]);
+  const userId = await currentUserId();
+  const [session, statuses] = await Promise.all([getSession(userId, sessionId), getLessonStatuses(userId)]);
   const lesson = session?.report?.coach.lessons[index];
   if (!session || !lesson) notFound();
   const done = statuses.get(`${sessionId}:${index}`) === "done";

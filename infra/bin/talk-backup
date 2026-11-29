@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Talk backups. Run as root by the systemd timers in infra/systemd (or by hand with sudo).
+#   talk-backup files          Garage metadata snapshot, then restic to Backblaze
+#   talk-backup db full|diff   pgBackRest backup of the production database
+#   talk-backup db-init        create the pgBackRest stanza (once)
+# Each success writes /var/lib/talk/backup-<kind>.ok, which talk-health checks for age.
+set -euo pipefail
+INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+DC=(docker compose -p talk -f "$INFRA/compose.yml")
+STATE=/var/lib/talk
+install -d -m 755 "$STATE"
+OLD_DATA="${TALK_OLD_DATA_DIR:-/home/hermes-admin/.talk}"
+
+case "${1:-}" in
+  files)
+    "${DC[@]}" exec -T garage /garage meta snapshot >/dev/null
+    TALK_OLD_DATA_DIR="$([ -d "$OLD_DATA" ] && echo "$OLD_DATA" || echo /var/empty)" \
+      "${DC[@]}" run --rm -T restic backup
+    date -u +%FT%TZ > "$STATE/backup-files.ok"
+    ;;
+  db)
+    type="${2:-diff}"
+    "${DC[@]}" run --rm -T pgbackrest backup --type="$type"
+    date -u +%FT%TZ > "$STATE/backup-db.ok"
+    ;;
+  db-init)
+    "${DC[@]}" run --rm -T pgbackrest stanza-create
+    "${DC[@]}" run --rm -T pgbackrest check
+    ;;
+  *)
+    sed -n '2,6p' "$0"; exit 2 ;;
+esac

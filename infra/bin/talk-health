@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Talk server health, as a plain script (run every minute by talk-health.timer, as root).
+# Writes /var/lib/talk/health.json and exits 1 when anything is wrong, so a later hook
+# (the server agent, TAL-15) can wake only on failure. Prints problems to the journal.
+set -uo pipefail
+STATE=/var/lib/talk
+install -d -m 755 "$STATE"
+problems=()
+now=$(date +%s)
+
+# 1. Containers of the production project: running, and healthy where a healthcheck exists.
+expected="${TALK_HEALTH_SERVICES:-postgres garage}"
+for svc in $expected; do
+  id=$(docker ps -q --filter "label=com.docker.compose.project=talk" --filter "label=com.docker.compose.service=$svc" | head -1)
+  if [ -z "$id" ]; then problems+=("container $svc is not running"); continue; fi
+  h=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id")
+  [ "$h" = "healthy" ] || [ "$h" = "none" ] || problems+=("container $svc is $h")
+done
+
+# 2. Memory: keep at least 1 GB available for the whole server.
+avail_mb=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
+[ "$avail_mb" -ge "${TALK_MIN_FREE_MB:-1024}" ] || problems+=("only ${avail_mb} MB memory available")
+swap_used_mb=$(awk '/SwapTotal/{t=$2}/SwapFree/{f=$2}END{print int((t-f)/1024)}' /proc/meminfo)
+
+# 3. Disk.
+disk_pct=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+[ "$disk_pct" -lt 90 ] || problems+=("disk ${disk_pct}% full")
+
+# 4. Backups not older than 26 hours (only checked once the first one has run).
+for kind in files db; do
+  f="$STATE/backup-$kind.ok"
+  if [ -f "$f" ]; then
+    age=$(( (now - $(stat -c %Y "$f")) / 3600 ))
+    [ "$age" -lt 26 ] || problems+=("last $kind backup is ${age}h old")
+  fi
+done
+
+# 5. The app's own health page, once the web container exists.
+if [ -n "${TALK_HEALTH_URL:-}" ]; then
+  code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$TALK_HEALTH_URL")
+  [ "$code" = "200" ] || problems+=("health page answered $code")
+fi
+
+status=ok; [ ${#problems[@]} -eq 0 ] || status=failing
+printf '{"checkedAt":"%s","status":"%s","memAvailableMb":%s,"swapUsedMb":%s,"diskUsedPct":%s,"problems":[%s]}\n' \
+  "$(date -u +%FT%TZ)" "$status" "$avail_mb" "$swap_used_mb" "$disk_pct" \
+  "$(printf '"%s",' "${problems[@]}" | sed 's/,$//; s/^""$//')" > "$STATE/health.json.tmp"
+mv "$STATE/health.json.tmp" "$STATE/health.json"
+
+if [ "$status" != ok ]; then
+  printf 'talk-health: %s\n' "${problems[@]}" >&2
+  exit 1
+fi

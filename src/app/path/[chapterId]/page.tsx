@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { ChapterPlayer } from "@/components/chapter-player";
 import { getChapterPlayer, type ChapterPlayerView } from "@/lib/curriculum/service";
+import { currentUserId } from "@/lib/current-user";
 
 export default function ChapterPage({ params }: PageProps<"/path/[chapterId]">) {
   return (
@@ -16,7 +17,8 @@ async function Chapter({ params }: { params: PageProps<"/path/[chapterId]">["par
   const { chapterId } = await params;
   let view: ChapterPlayerView | null;
   try {
-    view = await getChapterPlayer(decodeURIComponent(chapterId));
+    const userId = await currentUserId();
+    view = await getChapterPlayer(userId, decodeURIComponent(chapterId));
   } catch (err) {
     unstable_rethrow(err);
     console.error("Couldn't prepare the chapter:", err);

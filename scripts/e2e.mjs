@@ -5,7 +5,8 @@
  *
  *   E2E_URL=http://127.0.0.1:3100 npm run test:e2e [case ...]
  *
- * Use a server started with ANALYSIS_CACHE=1 and TALK_DATA_DIR=~/.talk-test so re-runs are free and don't touch real data.
+ * Use a server started with ANALYSIS_CACHE=1, TALK_DATA_DIR=~/.talk-test and a test database so re-runs are free and don't
+ * touch real data. Reports are read from that database: E2E_DATABASE_URL, else DATABASE_URL (the server's).
  * Full reports are written to test/results/<case>.json for inspection.
  */
 import fs from "node:fs";
@@ -18,7 +19,7 @@ const BASE = process.env.E2E_URL || "http://127.0.0.1:3100";
 const FIX = "test/fixtures";
 const OUT = "test/results";
 const TEST_DATA = path.resolve(process.env.TALK_TEST_DATA_DIR || path.join(os.homedir(), ".talk-test"));
-const DB = process.env.E2E_DB || path.join(TEST_DATA, "talk.db");
+const DB_URL = process.env.E2E_DATABASE_URL || process.env.DATABASE_URL;
 const headers = process.env.TALK_API_TOKEN ? { Authorization: `Bearer ${process.env.TALK_API_TOKEN}` } : {};
 
 const lower = (s) => (s ?? "").toLowerCase();
@@ -85,14 +86,20 @@ async function waitFor(id) {
   throw new Error("Timed out waiting for analysis");
 }
 
-/** Reads the finished report straight from the test database. */
-async function readReport(id) {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(DB, { readOnly: true });
-  const row = db.prepare("SELECT report FROM sessions WHERE id = ?").get(id);
-  db.close();
-  return JSON.parse(row.report);
+/** Reads one column of a recording straight from the test database. */
+async function readSession(id, column) {
+  if (!DB_URL) throw new Error("Set E2E_DATABASE_URL (or DATABASE_URL) to the test server's database.");
+  const { default: postgres } = await import("postgres");
+  const sql = postgres(DB_URL, { max: 1, onnotice: () => {} });
+  try {
+    const [row] = await sql`SELECT report, pending FROM sessions WHERE id = ${id}`;
+    return row?.[column] ?? null;
+  } finally {
+    await sql.end();
+  }
 }
+
+const readReport = (id) => readSession(id, "report");
 
 async function drillCheck() {
   const file = path.join(FIX, "drill/sentence.wav");
@@ -144,10 +151,7 @@ async function uploadCheck() {
   const checks = [["asked which voice is the user's", status.status === "needs_speaker"]];
   if (status.status !== "needs_speaker") return checks;
 
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(DB, { readOnly: true });
-  const { speakers } = JSON.parse(db.prepare("SELECT pending FROM sessions WHERE id = ?").get(id).pending);
-  db.close();
+  const { speakers } = await readSession(id, "pending");
   checks.push(["found 3 speakers", speakers.length === 3]);
   const me = speakers.find((s) => s.samples.some((t) => /onboarding|was looking|results is/i.test(t)));
   checks.push(["the user's samples identify them", Boolean(me)]);

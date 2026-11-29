@@ -1,0 +1,9 @@
+[Unit]
+Description=Talk server health check (infra/bin/talk-health)
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=TALK_HEALTH_SERVICES="postgres garage"
+EnvironmentFile=-/etc/talk/health.conf
+ExecStart=/opt/talk/infra/bin/talk-health

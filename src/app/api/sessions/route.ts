@@ -4,6 +4,7 @@ import { isAuthorized, unauthorized } from "@/lib/auth";
 import { createSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 const MAX_DURATION_SEC: Record<SessionSource, number> = { practice: 15 * 60, dictation: 30 * 60, meeting: 2 * 60 * 60 };
 const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
@@ -18,6 +19,7 @@ const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
  */
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) return unauthorized();
+  const userId = await currentUserId();
   const form = await request.formData();
 
   const sourceRaw = form.get("source");
@@ -40,9 +42,9 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: `Recordings of this type can be at most ${MAX_DURATION_SEC[source] / 60} minutes.` }, { status: 400 });
   }
 
-  const id = createSession({ source, topic, durationSec: mic.durationSec });
+  const id = await createSession(userId, { source, topic, durationSec: mic.durationSec });
   // Audio is only held in memory for analysis and never written to disk.
-  after(() => analyseRecording({ sessionId: id, source, topic, mic, others }));
+  after(() => analyseRecording({ userId, sessionId: id, source, topic, mic, others }));
 
   return Response.json({ id }, { status: 202 });
 }

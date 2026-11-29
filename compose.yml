@@ -20,6 +20,9 @@ x-app: &app
       required: true
   environment:
     TALK_DATA_DIR: /data
+    # This file is the local and CI stack, so the database is always the postgres service below. The production
+    # stack (infra/compose.yml) takes DATABASE_URL from /etc/talk/talk.env instead.
+    DATABASE_URL: postgres://talk:${POSTGRES_PASSWORD:-talk}@postgres:5432/talk
   volumes:
     - talk-data:/data
   depends_on:

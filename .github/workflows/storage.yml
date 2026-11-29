@@ -29,7 +29,7 @@ jobs:
           echo "S3_SECRET_ACCESS_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           docker run -d --name garage -p 127.0.0.1:3900:3900 \
             -e GARAGE_RPC_SECRET="$(openssl rand -hex 32)" -e GARAGE_ADMIN_TOKEN="$(openssl rand -hex 32)" \
-            -v "$PWD/infra/garage/garage.toml:/etc/garage.toml:ro" dxflrs/garage:v2.1.0
+            -v "$PWD/infra/garage/garage.toml:/etc/garage.toml:ro" dxflrs/garage:v2.5.0
       - name: Set up the node, key and bucket
         run: infra/garage/init.sh garage
       - run: npm run test:storage

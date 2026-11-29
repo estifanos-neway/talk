@@ -2,7 +2,7 @@
 
 Talk keeps voice clips, uploads waiting for "Which voice is yours?" and spoken example sentences in
 [Garage](https://garagehq.deuxfleurs.fr/), a small self-hosted S3-compatible store, running as the `garage` service in
-`compose.yml`. The app talks to it over the S3 standard (`src/lib/storage/`), so it could move to any S3 service by
+`infra/compose.yml` (image `dxflrs/garage:v2.5.0`, the production stack). The app talks to it over the S3 standard (`src/lib/storage/`), so it could move to any S3 service by
 changing the `S3_*` settings.
 
 ## Layout in the bucket
@@ -32,8 +32,8 @@ the bytes themselves when it isn't. An unsigned or expired link gets 403. CORS o
    `GARAGE_RPC_SECRET` (`openssl rand -hex 32`), `GARAGE_ADMIN_TOKEN` (`openssl rand -hex 32`),
    `S3_ACCESS_KEY_ID` (`echo GK$(openssl rand -hex 12)`), `S3_SECRET_ACCESS_KEY` (`openssl rand -hex 32`).
    Plus `S3_ENDPOINT=http://garage:3900`, `S3_BUCKET=talk-audio`, `S3_REGION=garage` for the app.
-2. `docker compose up -d garage`
-3. `infra/garage/init.sh` with the `S3_*` values in the environment (and `S3_ENDPOINT=http://127.0.0.1:3900` so it can
+2. `docker compose -f infra/compose.yml up -d garage`
+3. `COMPOSE_FILE=infra/compose.yml infra/garage/init.sh` (or `infra/garage/init.sh <container>`) with the `S3_*` values in the environment (and `S3_ENDPOINT=http://127.0.0.1:3900` so it can
    set CORS from the host). It assigns the node, imports the app key, creates the bucket and sets CORS. Safe to re-run.
 4. For direct playback links, route a host name to Garage's port 3900 (e.g. `audio.talk.estifanos.dev` in Caddy) and set
    `S3_PUBLIC_ENDPOINT` to it. Without that, audio streams through the app, which also works.
@@ -50,7 +50,7 @@ against a fresh Garage node in `.github/workflows/storage.yml`. Locally:
 ```bash
 export GARAGE_RPC_SECRET=$(openssl rand -hex 32) GARAGE_ADMIN_TOKEN=$(openssl rand -hex 32)
 docker run -d --name garage-dev -p 127.0.0.1:3900:3900 -e GARAGE_RPC_SECRET -e GARAGE_ADMIN_TOKEN \
-  -v "$PWD/infra/garage/garage.toml:/etc/garage.toml:ro" dxflrs/garage:v2.1.0
+  -v "$PWD/infra/garage/garage.toml:/etc/garage.toml:ro" dxflrs/garage:v2.5.0
 export S3_ENDPOINT=http://127.0.0.1:3900 S3_PUBLIC_ENDPOINT=http://127.0.0.1:3900 S3_BUCKET=talk-audio-dev \
   S3_ACCESS_KEY_ID=GK$(openssl rand -hex 12) S3_SECRET_ACCESS_KEY=$(openssl rand -hex 32)
 infra/garage/init.sh garage-dev && npm run test:storage

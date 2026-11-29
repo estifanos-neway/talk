@@ -1,11 +1,12 @@
-# Garage: Talk's self-hosted S3-compatible audio store (one node, one copy; backups go off-server separately).
-# Secrets are not in this file: GARAGE_RPC_SECRET and GARAGE_ADMIN_TOKEN come from the environment.
+# Garage: Talk's S3-compatible store for voice clips, waiting uploads and the analysis cache.
+# Single node, IPv4 binds (works where containers have no IPv6). rpc_secret and admin_token come from the environment (GARAGE_RPC_SECRET, GARAGE_ADMIN_TOKEN).
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
-db_engine = "lmdb"
+db_engine = "sqlite"
 metadata_auto_snapshot_interval = "6h"
 
 replication_factor = 1
+compression_level = 1
 
 rpc_bind_addr = "0.0.0.0:3901"
 rpc_public_addr = "127.0.0.1:3901"

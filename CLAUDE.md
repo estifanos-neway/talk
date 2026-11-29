@@ -46,7 +46,7 @@ Keys live in `.env.local` (git-ignored). Never print them.
 ## Audio storage
 
 - All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never
-  straight to disk. Production uses Garage (S3) in `compose.yml`; with no `S3_ENDPOINT` it falls back to
+  straight to disk. Production uses Garage (S3) in `infra/compose.yml`; with no `S3_ENDPOINT` it falls back to
   `<data dir>/store`. Keys live under `users/<userId>/...` so one prefix lists or deletes a person's audio.
   Setup, layout and tests: `infra/garage/README.md`. `npm run test:storage` (add `S3_*` to test against Garage).
 

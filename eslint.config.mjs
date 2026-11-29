@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     ".next-test/**",
     "out/**",
     "build/**",
+    // The bundled worker (scripts/build-worker.mjs).
+    "dist/**",
     "next-env.d.ts",
     // The desktop app is a separate Electron project with its own conventions (CommonJS).
     "desktop/**",

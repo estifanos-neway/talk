@@ -50,6 +50,13 @@ Keys live in `.env.local` (git-ignored). Never print them.
   `sudo talk-secret list` (names only) and, for Stripe, `sudo talk-secret check-stripe` (200 = works). It cannot read a
   value back and refuses live Stripe keys, which the owner places himself. Set up by `infra/server-secrets.sh`.
 
+## Privacy policy, terms and consent
+
+- The pages are `/privacy` and `/terms` (public, no sign-in). Their facts live in `src/lib/legal/`: retention numbers,
+  the list of outside companies, the consent wording and the policy version. `docs/legal.md` explains how to use them.
+- If your change sends personal data to a new outside service, keeps something longer, or collects something new,
+  update `src/lib/legal/` and the pages in the same pull request and bump `POLICY_VERSION`.
+
 ## When something blocks you
 
 Do not stop the run. If a permission check, a missing key or an account step blocks a task, file a Linear issue in team

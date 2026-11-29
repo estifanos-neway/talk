@@ -1,0 +1,97 @@
+# Talk's server stack. On a clean machine:
+#   cp .env.example .env            # fill in keys
+#   docker compose --profile caddy up -d
+# Then open http://localhost (Caddy) or http://localhost:3000 (web directly).
+#
+# On the Talk server the host's own Caddy stays the entry point, so the caddy profile is left off and web listens on
+# 127.0.0.1:3000 only. Point TALK_ENV_FILE at the root-only key file there (never read it):
+#   TALK_ENV_FILE=/etc/talk/talk.env TALK_IMAGE=ghcr.io/estifanos-neway/talk:sha-abc1234 docker compose -p talk up -d
+#
+# Images come from GitHub Actions (ghcr.io/estifanos-neway/talk:main and :sha-<short sha>). `docker compose build`
+# works for local tries, but never build on a server.
+
+x-app: &app
+  image: ${TALK_IMAGE:-ghcr.io/estifanos-neway/talk:main}
+  build: .
+  init: true
+  restart: unless-stopped
+  env_file:
+    - path: ${TALK_ENV_FILE:-.env}
+      required: true
+  environment:
+    TALK_DATA_DIR: /data
+    # This file is the local and CI stack, so the database is always the postgres service below. The production
+    # stack (infra/compose.yml) takes DATABASE_URL from /etc/talk/talk.env instead.
+    DATABASE_URL: postgres://talk:${POSTGRES_PASSWORD:-talk}@postgres:5432/talk
+  volumes:
+    - talk-data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  web:
+    <<: *app
+    ports:
+      - "${TALK_WEB_BIND:-127.0.0.1}:${TALK_WEB_PORT:-3000}:3000"
+    mem_limit: 1g
+
+  worker:
+    <<: *app
+    command: ["npm", "run", "worker"]
+    healthcheck:
+      disable: true
+    mem_limit: 1g
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["npm", "run", "db:migrate", "--if-present"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: talk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talk}
+      POSTGRES_DB: talk
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talk -d talk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 768m
+
+  # Garage (S3 audio store) runs in the production stack, infra/compose.yml. Without S3_ENDPOINT the app keeps
+  # audio under /data/store, so this local stack needs no Garage.
+
+  caddy:
+    profiles: ["caddy"]
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TALK_SITE_ADDRESS: ${TALK_SITE_ADDRESS:-:80}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+
+volumes:
+  talk-data:
+  pgdata:
+  caddy-data:
+  caddy-config:

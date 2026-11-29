@@ -6,10 +6,6 @@ yours and what you were asked. Recordings upload to your Talk server and appear 
 
 ## Install (test builds)
 
-> **One-time setup**: the build workflow is parked at `desktop/ci/desktop.yml` because the server's GitHub login
-> can't add workflows. To enable it, run `gh auth refresh -h github.com -s workflow` on the server, then move the file
-> to `.github/workflows/desktop.yml` and push.
-
 Builds come from GitHub Actions: open the repository's **Actions** tab, choose the latest **Desktop app** run, and
 download **Talk-mac** or **Talk-windows** from its Artifacts.
 

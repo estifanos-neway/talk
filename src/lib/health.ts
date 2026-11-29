@@ -24,8 +24,9 @@ async function timed(check: HealthCheck): Promise<CheckResult> {
 /** The checks that run on every call. Keep each one cheap: the page is polled every minute. */
 export const CHECKS: Record<string, HealthCheck> = {
   database: async () => {
-    const { getAppState } = await import("./db");
-    getAppState("health");
+    const { getDb } = await import("./db/client");
+    const { sql } = await import("drizzle-orm");
+    await getDb().execute(sql`select 1`);
   },
 };
 

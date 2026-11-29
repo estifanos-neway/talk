@@ -4,6 +4,6 @@ After=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/opt/talk/infra/bin/talk-backup files
+ExecStart=/srv/talk/repo/infra/bin/talk-backup files
 Nice=10
 IOSchedulingClass=idle

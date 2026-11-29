@@ -1,0 +1,11 @@
+#!/bin/sh
+# talk-agent-job INSTANCE: what talk-agent@INSTANCE.service runs. Root-owned at /usr/local/sbin.
+# Instances: incident, summary, backup, maintain, approved:<apr_id>, ask:<ask_id>.
+set -eu
+case "$1" in
+  incident)   exec /usr/local/sbin/talk-agent-run incident /var/lib/talk/incident.txt ;;
+  summary|backup|maintain) exec /usr/local/sbin/talk-agent-run "$1" ;;
+  approved:*) exec /usr/local/sbin/talk-agent-run approved "${1#approved:}" ;;
+  ask:*)      exec /usr/local/sbin/talk-agent-run ask "/var/spool/talk-agent/inbox/${1#ask:}.txt" ;;
+  *) echo "unknown job $1" >&2; exit 64 ;;
+esac

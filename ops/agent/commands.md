@@ -78,3 +78,11 @@ there, so the agent cannot approve itself. The record holds the exact command, w
 
 Deleting or shortening backups, anything in the backup bucket except adding, the audit log, the rule files, keys,
 users, the firewall, SSH, DNS, the other project. There is no word for them, so there is nothing to approve.
+
+## Built so far (2026-11-29)
+
+`ops/agent/bin/talk-ops` has every word above. These answer "not built yet" (exit 1) until the app or a script
+exists for them: `retry`, `pause`, `resume`, `suspend-user`, `unsuspend-user`, `recording --with-transcript`, and the
+ask-first `restore-live`, `delete-user`, `delete-data`, `major-upgrade`. `deploy` and `deploy-destructive` call
+`infra/bin/talk-deploy`; `backup-now` and `restore-drill` call `infra/bin/talk-backup` and `talk-restore-test`.
+`tests/test_talk_ops.py` checks the refusals and the approval rules.

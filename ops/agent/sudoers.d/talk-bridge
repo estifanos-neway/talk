@@ -1,0 +1,4 @@
+# /etc/sudoers.d/talk-bridge (mode 440). Check with: visudo -cf /etc/sudoers.d/talk-bridge
+# The Slack bridge may start an agent job for an approval or a question, through one fixed script. Nothing else.
+Defaults:talk-bridge !requiretty, env_reset, secure_path="/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"
+talk-bridge ALL=(root) NOPASSWD: /usr/local/sbin/talk-agent-start

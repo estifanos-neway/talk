@@ -1,0 +1,24 @@
+# The plain program between the agent and Slack (ops/agent/bridge/talk-bridge). Holds the Slack tokens.
+[Unit]
+Description=Talk server agent Slack bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=talk-bridge
+Group=talk-bridge
+EnvironmentFile=-/etc/talk/agent.env
+EnvironmentFile=-/etc/talk-agent/bridge.conf
+UnsetEnvironment=ANTHROPIC_API_KEY
+ExecStart=/usr/bin/python3 /usr/local/sbin/talk-bridge
+Restart=always
+RestartSec=10
+NoNewPrivileges=no
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=full
+MemoryMax=150M
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

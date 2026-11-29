@@ -1,0 +1,23 @@
+# One server-agent job. Started by talk-watch (incident), timers (summary, backup, maintain) and the bridge
+# (approved:<id>, ask:<id>) through talk-agent-start. talk-agent-run holds the one-job lock.
+[Unit]
+Description=Talk server agent job %i
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=talk-agent
+Group=talk-agent
+EnvironmentFile=-/etc/talk/agent.env
+# The agent gets its Anthropic key only. The Slack tokens belong to the bridge.
+UnsetEnvironment=SLACK_BOT_TOKEN SLACK_APP_TOKEN SLACK_OWNER_ID
+ExecStart=/usr/local/sbin/talk-agent-job %i
+ExecStopPost=/usr/local/sbin/talk-agent-after %i
+RuntimeDirectory=talk-agent
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=no
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=1200M
+TimeoutStartSec=2700
+SyslogIdentifier=talk-agent-run

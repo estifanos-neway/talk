@@ -1,0 +1,8 @@
+# The plain first responder, after each health check (talk-health.service has OnSuccess/OnFailure=talk-watch).
+[Unit]
+Description=Talk watcher: restart stopped containers, report, wake the agent
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/talk-watch
+TimeoutStartSec=600

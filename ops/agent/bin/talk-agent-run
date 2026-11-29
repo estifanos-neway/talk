@@ -74,6 +74,7 @@ if ! flock -w "$lock_wait" 9; then
 fi
 [[ "$job" == deploy && -f "$flag" ]] && hold_deploy
 run_id="$(date -u +%Y%m%dT%H%M%SZ)-$job-$$"
+ask_id=""; [[ "$job" == ask ]] && ask_id="$(basename "$arg" .txt)"   # the bridge answers in the thread this came from
 echo "$job ${arg##*/} since $(date -u +%FT%TZ) run $run_id" > "$RUN_DIR/job.current"
 trap 'rm -f "$RUN_DIR/job.current"' EXIT
 
@@ -99,7 +100,7 @@ run_model() {
   # A clean environment: the API key reaches the model process only. Slack tokens never do.
   env -i HOME="$STATE_DIR" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" LANG=C.UTF-8 \
     ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
-    TALK_AGENT_JOB="$job" TALK_AGENT_RUN_ID="$run_id" \
+    TALK_AGENT_JOB="$job" TALK_AGENT_RUN_ID="$run_id" TALK_AGENT_ASK="$ask_id" \
     CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
     CLAUDE_CODE_DISABLE_FILE_MENTIONS=1 DISABLE_AUTOUPDATER=1 \
     timeout --signal=INT --kill-after=30 "$run_limit" \

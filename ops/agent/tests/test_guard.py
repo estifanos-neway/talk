@@ -143,7 +143,7 @@ class Blocked(unittest.TestCase):
         for path in ["/etc/talk/talk.env", "/etc/talk/agent.env", "/proc/self/environ",
                      "/home/hermes-admin/luxodd/app.js", "/srv/talk/repo/.env.local",
                      "/var/log/talk-agent/audit.jsonl", "/root/.ssh/id_ed25519",
-                     "/etc/caddy/Caddyfile", "/var/lib/docker/volumes/talk_db/_data/x"]:
+                     "/etc/caddy/Caddyfile", "/var/lib/docker/volumes/talk_pgdata/_data/x"]:
             self.assertIsNotNone(guard.check("Read", {"file_path": path}), path)
             self.assertIsNotNone(guard.check("Grep", {"pattern": "KEY", "path": path}), path)
         for path in ["/srv/talk/repo/CLAUDE.md", "/etc/talk-agent/hooks/guard.py",

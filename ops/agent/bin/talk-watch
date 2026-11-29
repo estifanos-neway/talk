@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""talk-watch: the plain first responder. No model.
+
+Run as root by talk-watch.service after every talk-health run (installed at /usr/local/sbin/talk-watch).
+
+  - Healthy: if an outage was reported, report that it recovered. Otherwise nothing.
+  - A Talk container stopped: start it again with `talk-ops restart <service>` (journaled like the agent's own calls),
+    check health, and report what it did in #talk-ops. At most 3 restarts of one service an hour.
+  - Anything else, or a restart that did not help: report the outage once in #talk-alerts and wake the agent
+    (talk-agent@incident). The agent's run decides what to do; talk-agent-run limits how often it may try.
+
+It waits while a deploy is running: talk-deploy switches containers itself and rolls back by itself.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+STATE = "/var/lib/talk"
+WATCH = "/var/lib/talk-ops/watch.json"
+TALK_OPS = os.environ.get("TALK_OPS", "/usr/local/sbin/talk-ops")
+TALK_SAY = os.environ.get("TALK_SAY", "/usr/local/bin/talk-say")
+SERVICE_WORD = {"web": "web", "worker": "worker", "garage": "storage"}   # health names -> talk-ops restart words
+MAX_RESTARTS_PER_HOUR = 3
+
+
+def load(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def save(state):
+    os.makedirs(os.path.dirname(WATCH), exist_ok=True)
+    with open(WATCH + ".tmp", "w") as f:
+        json.dump(state, f)
+    os.replace(WATCH + ".tmp", WATCH)
+
+
+def say(kind, text):
+    p = subprocess.run([TALK_SAY, kind, "--text", text], capture_output=True, text=True, timeout=30)
+    log("said %s (%s): %s" % (kind, p.stdout.strip() or p.stderr.strip(), text))
+
+
+def log(text):
+    print(text, flush=True)
+
+
+def deploy_running():
+    return subprocess.run(["pgrep", "-f", "talk-deploy"], capture_output=True).returncode == 0
+
+
+def health():
+    p = subprocess.run([TALK_OPS, "health"], capture_output=True, text=True, timeout=180)
+    h = load(os.path.join(STATE, "health.json"), {})
+    return p.returncode == 0, h.get("problems") or []
+
+
+def main():
+    now = time.time()
+    state = load(WATCH, {"outage": None, "restarts": {}})
+    h = load(os.path.join(STATE, "health.json"), {})
+    problems = h.get("problems") or []
+
+    if h.get("status") == "ok":
+        if state.get("outage"):
+            mins = int((now - state["outage"]["since"]) / 60)
+            say("recovered", "Talk is healthy again after %d min. Was: %s." % (mins, "; ".join(state["outage"]["problems"])))
+            state["outage"] = None
+        save(state)
+        return 0
+
+    if deploy_running():
+        log("a deploy is running; it handles its own health and rollback. Waiting.")
+        return 0
+
+    fixed, unfixable = [], []
+    for p in problems:
+        m = re.match(r"^container (\w+) is not running$", p)
+        word = SERVICE_WORD.get(m.group(1)) if m else None
+        if not word:
+            unfixable.append(p)
+            continue
+        recent = [t for t in state["restarts"].get(word, []) if now - t < 3600]
+        if len(recent) >= MAX_RESTARTS_PER_HOUR:
+            unfixable.append("%s (restarted %d times in the last hour already)" % (p, len(recent)))
+            continue
+        state["restarts"][word] = recent + [now]
+        r = subprocess.run([TALK_OPS, "restart", word], capture_output=True, text=True, timeout=300)
+        log("talk-ops restart %s: exit %d %s" % (word, r.returncode, (r.stdout + r.stderr).strip()))
+        (fixed if r.returncode == 0 else unfixable).append(word if r.returncode == 0 else p)
+    save(state)
+
+    ok, left = health() if fixed else (False, problems)
+    if fixed and ok:
+        say("fixed", "The %s container had stopped. I started it again and Talk is healthy (checked %s)." % (
+            " and ".join(fixed), time.strftime("%H:%M UTC", time.gmtime())))
+        if state.get("outage"):
+            say("recovered", "Talk is healthy again. Was: %s." % "; ".join(state["outage"]["problems"]))
+            state["outage"] = None
+        save(state)
+        return 0
+
+    left = left or unfixable or problems
+    if not state.get("outage"):
+        state["outage"] = {"since": now, "problems": left}
+        tried = (" I restarted %s, but it did not help." % " and ".join(fixed)) if fixed else ""
+        say("outage", "Talk is not healthy: %s.%s The agent is looking into it." % ("; ".join(left), tried))
+    save(state)
+    incident = os.path.join(STATE, "incident.txt")
+    with open(incident, "w") as f:
+        f.write("talk-health at %s: %s\n" % (h.get("checkedAt"), "; ".join(left)))
+        if fixed:
+            f.write("talk-watch restarted %s; still unhealthy.\n" % ", ".join(fixed))
+    os.chmod(incident, 0o644)
+    subprocess.run(["systemctl", "start", "--no-block", "talk-agent@incident.service"], timeout=30)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

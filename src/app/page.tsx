@@ -36,8 +36,8 @@ async function Today() {
     ? {
         href: current.href,
         detail: current.done
-          ? `${current.title} · step ${Math.min(current.done + 1, current.total)} of ${current.total} · ${current.minutes} min left`
-          : `${current.title} · about ${current.minutes} min`,
+          ? `${current.label} · step ${Math.min(current.done + 1, current.total)} of ${current.total} · ${current.minutes} min left`
+          : `${current.label} · about ${current.minutes} min`,
         progress: current.done ? current.done / Math.max(1, current.total) : null,
       }
     : path.quick

@@ -206,7 +206,7 @@ function Sound({
                   ? current === "accent"
                     ? "You chose: it's your accent. Say it again any time to hear how it went."
                     : "You chose: coach me. It's on your path."
-                  : `In your talk the ${item.label} sound in this word came out differently. Say it once and I'll tell you whether people would notice.`)}
+                  : "In your talk, the underlined sound came out differently. Say it once and I'll tell you whether people would notice.")}
           </p>
         </div>
         {current && <Choices current={current} suggest={null} pending={pending} choose={choose} />}

@@ -184,15 +184,13 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
                 {step.title}
               </h1>
               <p className="text-[15px] text-muted">{step.hint}</p>
-              {/* What's expected here, without giving the answer away. */}
-              {step.expect && <p className="mt-1.5 text-[14px] font-medium text-ink">{step.expect}</p>}
               {/* Where the material came from, for anyone who wants it. */}
               {view.source && (step.kind === "hear" || step.kind === "spot" || step.kind === "fix" || step.kind === "say") ? (
                 <SourceNote text={view.source} />
               ) : (
                 <div className="mb-4" />
               )}
-              <div className="flex min-h-0 flex-1 flex-col justify-center gap-3.5 overflow-y-auto lg:max-w-[560px] lg:justify-start lg:pt-[18px]">
+              <div className="flex min-h-0 flex-1 flex-col justify-start gap-3.5 overflow-y-auto pt-1 lg:max-w-[560px] lg:pt-[18px]">
                 <StepBody
                   chapterId={view.id}
                   index={cur}
@@ -204,6 +202,8 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
                     lastMeasure.current = m;
                   }}
                 />
+                {/* What Talk listens for here, without giving the answer away. */}
+                {step.expect && <ExpectNote text={step.expect} />}
               </div>
               <div className="flex min-h-16 flex-none items-center justify-between gap-3.5 pt-2.5 lg:max-w-[560px]">
                 {foot.keep && !error ? (
@@ -261,6 +261,18 @@ function StepLine({ view, cur, done }: { view: ChapterPlayerView; cur: number; d
       </span>
       <span className="shrink-0">{started ? `${minutes} min left` : `about ${minutes} min`}</span>
     </div>
+  );
+}
+
+function ExpectNote({ text }: { text: string }) {
+  return (
+    <p className="flex flex-none items-start gap-2.5 rounded-[12px] bg-tint px-3.5 py-3 text-[14px] leading-snug">
+      <svg width="15" height="15" viewBox="0 0 24 24" className="mt-px flex-none fill-none stroke-current stroke-[1.8] text-muted" aria-hidden>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 7.5v.5" />
+      </svg>
+      {text}
+    </p>
   );
 }
 
@@ -410,7 +422,8 @@ function Listen({
 
 /** "See why": the sentence as said and as it could be, each with the changed words marked, and the clear voice. */
 function Compare({ ui, onFoot }: { ui: UI<"compare">; onFoot: (f: Foot) => void }) {
-  useEffect(() => onFoot({ ...EMPTY, text: "Hear the clear voice" }), [onFoot]);
+  // Reading it is enough to go on; the clear voice is there to hear it said.
+  useEffect(() => onFoot({ text: "", tone: "muted", ready: true }), [onFoot]);
   const played = () => onFoot({ text: "That's the change.", tone: "muted", ready: true });
   const long = ui.better.length > 160;
   return (

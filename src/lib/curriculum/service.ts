@@ -183,6 +183,8 @@ export interface PathChapter {
   skill: string;
   axis: string;
   title: string;
+  /** The skill's short name, e.g. "Word forms", for places with little room (Today's Continue). */
+  label: string;
   line: string;
   state: "finished" | "current" | "next" | "upcoming";
   mastered: boolean;
@@ -248,6 +250,7 @@ export async function getPathView(userId: string): Promise<PathView> {
         skill: c.skill,
         axis: skill?.axis ?? "structure",
         title: c.title ?? skill?.action ?? c.skill,
+        label: skill?.label ?? c.title ?? c.skill,
         line: c.line ?? (s ? chapterLine(s) : ""),
         state: c.state === "done" ? "finished" : c.state === "current" ? "current" : c.state === "next" ? "next" : "upcoming",
         mastered: graduated.has(c.skill),

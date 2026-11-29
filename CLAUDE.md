@@ -52,8 +52,8 @@ Keys live in `.env.local` (git-ignored). Never print them.
   `talk-postgres` from `infra/postgres/Dockerfile` when that exists. Images are built in GitHub Actions, never on a server.
 - `compose.yml` (repo root) is the whole stack for a clean machine: `cp .env.example .env && docker compose --profile
   caddy up -d`, then open http://localhost. Services: `migrate` (one-off `npm run db:migrate`), `web`, `worker`,
-  `postgres`, `caddy` (profile), and `garage` from the audio storage work. `TALK_ENV_FILE` picks the env file and
-  `TALK_IMAGE` the image tag. The production server's own compose file is `infra/compose.yml`.
+  `postgres` and `caddy` (profile); audio falls back to `/data/store`. `TALK_ENV_FILE` picks the env file and
+  `TALK_IMAGE` the image tag. The production stack, with Garage, is `infra/compose.yml`.
 - The image keeps production dependencies only, so anything a runtime script needs must be in `dependencies`.
 
 ## Deployment
@@ -66,12 +66,26 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
 
+## Audio storage
+
+- All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never
+  straight to disk. Production uses Garage (S3) in `infra/compose.yml`; with no `S3_ENDPOINT` it falls back to
+  `<data dir>/store`. Keys live under `users/<userId>/...` so one prefix lists or deletes a person's audio.
+  Setup, layout and tests: `infra/garage/README.md`. `npm run test:storage` (add `S3_*` to test against Garage).
+
 ## Keys on the server
 
 - Production and staging keys live in `/etc/talk/talk.env` and `/etc/talk/staging.env` (root only). Never read them.
 - To save a key you were given: `printf '%s' "$VALUE" | sudo talk-secret set NAME [--file staging]`. Check with
   `sudo talk-secret list` (names only) and, for Stripe, `sudo talk-secret check-stripe` (200 = works). It cannot read a
   value back and refuses live Stripe keys, which the owner places himself. Set up by `infra/server-secrets.sh`.
+
+## Privacy policy, terms and consent
+
+- The pages are `/privacy` and `/terms` (public, no sign-in). Their facts live in `src/lib/legal/`: retention numbers,
+  the list of outside companies, the consent wording and the policy version. `docs/legal.md` explains how to use them.
+- If your change sends personal data to a new outside service, keeps something longer, or collects something new,
+  update `src/lib/legal/` and the pages in the same pull request and bump `POLICY_VERSION`.
 
 ## When something blocks you
 

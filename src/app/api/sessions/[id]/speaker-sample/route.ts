@@ -1,6 +1,8 @@
 import { isAuthorized, unauthorized } from "@/lib/auth";
 import { getPending } from "@/lib/db";
 import { loadPendingAudio } from "@/lib/pending-audio";
+import { isValidId } from "@/lib/storage";
+import { BUILT_IN_USER_ID } from "@/lib/user";
 import type { SpeakerSegment } from "@/lib/speech/diarize";
 import { wavFromPcm } from "@/lib/speech/fillers";
 import { REQUIRED_SAMPLE_RATE } from "@/lib/speech/wav";
@@ -15,8 +17,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id
   if (!isAuthorized(request)) return unauthorized();
   const { id } = await ctx.params;
   const speaker = new URL(request.url).searchParams.get("speaker");
+  if (!isValidId(id)) return Response.json({ error: "No sample available." }, { status: 404 });
   const pending = getPending<{ segments: SpeakerSegment[] }>(id);
-  const pcm = loadPendingAudio(id);
+  const pcm = pending ? await loadPendingAudio(BUILT_IN_USER_ID, id) : null;
   if (!pending || !pcm || !speaker) return Response.json({ error: "No sample available." }, { status: 404 });
 
   // Their longest stretches first: easiest to recognise.

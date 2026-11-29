@@ -7,7 +7,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/sessions/[i
   if (!isAuthorized(request)) return unauthorized();
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { speaker?: string } | null;
-  const run = body?.speaker ? chooseSpeaker(id, body.speaker) : null;
+  const run = body?.speaker ? await chooseSpeaker(id, body.speaker) : null;
   if (!run) return Response.json({ error: "This recording isn't waiting for a speaker choice, or that speaker doesn't exist." }, { status: 400 });
   after(run);
   return Response.json({ ok: true }, { status: 202 });

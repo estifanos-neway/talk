@@ -68,7 +68,8 @@ services:
       retries: 20
     mem_limit: 768m
 
-  # Garage (S3-compatible audio store) is added by the audio storage work (infra/garage/).
+  # Garage (S3 audio store) runs in the production stack, infra/compose.yml. Without S3_ENDPOINT the app keeps
+  # audio under /data/store, so this local stack needs no Garage.
 
   caddy:
     profiles: ["caddy"]

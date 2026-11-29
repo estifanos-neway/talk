@@ -9,9 +9,10 @@ import type {
 } from "@/lib/curriculum/service";
 
 /**
- * The path, top to bottom like episodes: finished chapters folded at the top, the current one (large, with a
- * progress ring; tap it to continue), then what's ahead in full colour, each open to start. Every moment from the
- * user's recordings sits in a chapter on its skill, or in one "Quick fixes" stop for one-off slips.
+ * The path, top to bottom like episodes: finished chapters folded at the top, the current one (large, with its step
+ * bar; tap it to continue), then what's ahead, each open to start. Every moment from the user's recordings sits in a
+ * chapter on its skill, or in one "Quick fixes" stop for one-off slips. Every title fits on one line, and the minutes
+ * lead the line under it: minutes left on the current stop, minutes ahead on the rest, nothing on finished ones.
  */
 export function PathLevels({
   chapters,
@@ -100,17 +101,23 @@ export function PathLevels({
             href={current.href}
             className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 hover:bg-tint"
           >
-            <span className="serif block text-[26px] leading-[1.1] text-olive lg:text-[32px]">
-              <Title lines={3}>{current.title}</Title>
+            <span className="serif block text-[23px] leading-[1.15] text-olive lg:text-[28px]">
+              <Title>{current.title}</Title>
             </span>
-            <Line>
-              {current.moments ? momentsLine(current.moments) : current.line}
-              {current.total
-                ? current.done
-                  ? ` · ${current.done} of ${current.total} steps done`
-                  : ` · ${current.total} short steps`
-                : ""}
+            <Line minutes={current.done ? `${current.minutes} min left` : `${current.minutes} min`}>
+              {current.done
+                ? `step ${Math.min(current.done + 1, current.total)} of ${current.total}`
+                : current.moments
+                  ? momentsLine(current.moments)
+                  : current.line}
             </Line>
+            {current.total > 0 && (
+              <span className="mt-2 flex max-w-[220px] gap-1" aria-label={`${current.done} of ${current.total} steps done`}>
+                {Array.from({ length: current.total }, (_, i) => (
+                  <i key={i} className={`h-[3px] flex-1 rounded-full ${i < current.done ? "bg-ink" : "bg-line"}`} />
+                ))}
+              </span>
+            )}
           </Link>
         </div>
       ),
@@ -132,7 +139,7 @@ export function PathLevels({
             className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 text-[18px] hover:bg-tint"
           >
             <Title>{c.title}</Title>
-            <Line>
+            <Line minutes={`${c.minutes} min`}>
               {c.easierAfter
                 ? `Easier after “${c.easierAfter}”`
                 : c.moments
@@ -171,14 +178,14 @@ export function PathLevels({
             className="-mx-2.5 -my-1.5 block min-w-0 rounded-[10px] px-2.5 py-1.5 hover:bg-tint"
           >
             {lead ? (
-              <span className="serif block text-[26px] leading-[1.1] text-olive lg:text-[32px]">
+              <span className="serif block text-[23px] leading-[1.15] text-olive lg:text-[28px]">
                 Quick fixes
               </span>
             ) : (
               <span className="block text-[18px]">Quick fixes</span>
             )}
-            <Line>
-              {quick.count} one-off slip{quick.count === 1 ? "" : "s"} from{" "}
+            <Line minutes={`${quick.minutes} min`}>
+              {quick.count} slip{quick.count === 1 ? "" : "s"} from{" "}
               {quick.from
                 ? quick.from
                 : `your last ${quick.recordings} recordings`}
@@ -230,25 +237,17 @@ function momentsLine(g: MomentGroup): string {
   return `${g.count} moment${g.count === 1 ? "" : "s"} from ${g.from ?? `${g.recordings} recordings`}`;
 }
 
-function Title({
-  children,
-  lines = 2,
-}: {
-  children: React.ReactNode;
-  lines?: 2 | 3;
-}) {
-  return (
-    <span
-      className={`block leading-[1.2] ${lines === 3 ? "line-clamp-3" : "line-clamp-2"}`}
-    >
-      {children}
-    </span>
-  );
+/** A stop's title: always one line (titles are written to fit; a long one is cut rather than wrapped). */
+function Title({ children }: { children: React.ReactNode }) {
+  return <span className="block truncate leading-[1.25]">{children}</span>;
 }
 
-function Line({ children }: { children: React.ReactNode }) {
+/** The small line under a title, led by the minutes when the stop isn't finished. */
+function Line({ children, minutes }: { children: React.ReactNode; minutes?: string }) {
   return (
     <span className="mt-0.5 block truncate font-sans text-[13px] tracking-normal text-muted">
+      {minutes && <b className="font-semibold text-ink">{minutes}</b>}
+      {minutes && children ? " · " : ""}
       {children}
     </span>
   );
@@ -330,7 +329,7 @@ const GROW = [
   {
     href: "/practice",
     label: "Talk",
-    detail: "2 minutes, any topic",
+    detail: "a minute, any topic",
     icon: (
       <>
         <rect x="9" y="3" width="6" height="11" rx="3" />
@@ -368,19 +367,19 @@ function GrowCard({ open: startOpen }: { open: boolean }) {
       </button>
     );
   return (
-    <div className="rounded-[16px] bg-tint px-4 py-3.5">
+    <div className="rounded-[16px] border border-line bg-white px-4 py-3.5">
       <p className="serif text-[21px] leading-[1.15] tracking-[-0.02em]">
         Grow your path.
       </p>
       <p className="mt-0.5 text-[13px] text-muted">
-        Talk builds chapters from how you speak.
+        Talk builds new stops from how you speak.
       </p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {GROW.map((g) => (
           <Link
             key={g.href}
             href={g.href}
-            className="rounded-[12px] bg-paper px-2 py-2.5 text-center text-[13px] hover:bg-white"
+            className="rounded-[12px] border border-line px-2 py-2.5 text-center text-[13px] hover:border-rule"
           >
             <span className="mx-auto mb-1.5 grid h-9 w-9 place-items-center rounded-full bg-tint">
               <svg

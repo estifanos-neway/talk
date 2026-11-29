@@ -29,24 +29,24 @@ async function Today() {
   if (profile.sessionCount === 0) return <Welcome pendingId={pending?.id} pendingNeedsYou={pending?.status === "needs_speaker"} />;
 
   const level = levelFor(profile.level);
-  // One way to learn: "Practise next" opens the path's next stop (a chapter, or quick fixes). The library is separate.
+  // One way to learn: Continue always opens the next stop on the path itself (a chapter, or quick fixes).
   const [path, issues] = await Promise.all([getPathView(userId), issuesSummary(userId)]);
   const current = path.chapters.find((c) => c.state === "current") ?? path.chapters.find((c) => c.state === "next");
-  // Always the path first: its current stop is at the front, ready to tap.
-  const quickDone = path.progress ? path.progress.done : 0;
   const practise = current
     ? {
-        href: "/path",
-        detail: current.done ? `${current.title} · ${current.done} of ${current.total} steps` : `${current.title} · ${current.total} short steps`,
-        progress: current.done / Math.max(1, current.total),
+        href: current.href,
+        detail: current.done
+          ? `${current.label} · step ${Math.min(current.done + 1, current.total)} of ${current.total} · ${current.minutes} min left`
+          : `${current.label} · about ${current.minutes} min`,
+        progress: current.done ? current.done / Math.max(1, current.total) : null,
       }
     : path.quick
       ? {
-          href: "/path",
-          detail: `Quick fixes · ${path.quick.count} moment${path.quick.count === 1 ? "" : "s"} to go`,
-          progress: path.progress ? quickDone / Math.max(1, quickDone + path.progress.toGo) : null,
+          href: path.quick.href,
+          detail: `Quick fixes · ${path.quick.count} slip${path.quick.count === 1 ? "" : "s"} · about ${path.quick.minutes} min`,
+          progress: null,
         }
-      : { href: "/practice", detail: "Talk for two minutes about anything", progress: null };
+      : { href: "/practice", detail: "Talk for a minute about anything, and your path grows", progress: null };
   const seen = await getAppState(userId, RECORDINGS_SEEN_KEY);
   const done = sessions.filter((s) => s.status === "done");
   const fresh = seen ? done.filter((s) => s.createdAt > seen).length : 0;
@@ -62,7 +62,7 @@ async function Today() {
 
   const actions = (
     <div className="flex flex-col">
-      <FirstStep href={practise.href} action="Practise next" detail={practise.detail} progress={practise.progress} />
+      <FirstStep href={practise.href} action={current || path.quick ? "Continue" : "Talk about something"} detail={practise.detail} progress={practise.progress} />
       <RowLink href="/issues" icon={Icons.knot} title="What's holding you back" detail={issues} />
       {pending ? (
         <RowLink

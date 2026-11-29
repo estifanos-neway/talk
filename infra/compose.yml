@@ -132,7 +132,10 @@ services:
   worker:
     image: ghcr.io/estifanos-neway/talk:${TALK_IMAGE_TAG:-main}
     <<: [*env, *logging]
-    command: ["npm", "run", "worker"]
+    init: true
+    # The worker finishes running analyses before it stops (up to 100 s; see src/worker/index.ts).
+    command: ["node", "dist/worker.mjs"]
+    stop_grace_period: 2m
     environment:
       TALK_DATA_DIR: /data
     volumes:

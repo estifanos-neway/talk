@@ -81,6 +81,13 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
 
+## Background worker
+
+- Analysis runs in the worker (`src/worker/`, `npm run worker:dev`), never inside a request: routes queue a job with
+  `src/lib/jobs/enqueue.ts` (pg-boss on the same PostgreSQL). Don't use `after()` for paid or heavy work.
+- Job state, times and failure reasons are in `analysis_jobs`. Throw `LearnerError` for problems with the recording;
+  anything else is retried. Details: `docs/worker.md`.
+
 ## Audio storage
 
 - All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never

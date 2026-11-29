@@ -9,7 +9,7 @@ import { userIdFromHeaders } from "./auth";
 /**
  * Whose data this request reads and writes: the signed-in person (or guest). Pages that call it send signed-out
  * visitors to the sign-in page. Awaiting it also marks the request as dynamic, so pages never bake in someone's data.
- * Background work (after()) can't call this: pass the user id along from the request instead.
+ * Background work (the worker) can't call this: the job carries the user id from the request instead.
  */
 export async function currentUserId(): Promise<string> {
   const id = await resolve();

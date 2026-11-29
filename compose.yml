@@ -40,7 +40,9 @@ services:
 
   worker:
     <<: *app
-    command: ["npm", "run", "worker"]
+    # The worker finishes running analyses before it stops (up to 100 s; see src/worker/index.ts).
+    command: ["node", "dist/worker.mjs"]
+    stop_grace_period: 2m
     healthcheck:
       disable: true
     mem_limit: 1g

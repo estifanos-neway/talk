@@ -11,6 +11,8 @@ import { hasPendingAudio } from "@/lib/pending-audio";
 import { formatAt, momentsFor } from "@/lib/moments";
 import type { SessionRecord } from "@/lib/types";
 import { currentUserId } from "@/lib/current-user";
+import { momentHref, momentStop } from "@/lib/curriculum/service";
+import { quickMinutes } from "@/lib/curriculum/minutes";
 
 const KIND = {
   meeting: "Meeting",
@@ -61,23 +63,27 @@ async function Review({
         )}
       {session.status === "failed" && <Failed session={session} meta={meta} />}
       {session.status === "done" && session.report && (
-        <Moments session={session} meta={meta} selected={Number(m ?? 0)} />
+        <Moments session={session} meta={meta} selected={Number(m ?? 0)} userId={userId} />
       )}
     </div>
   );
 }
 
-function Moments({
+async function Moments({
   session,
   meta,
   selected,
+  userId,
 }: {
   session: SessionRecord;
   meta: string;
   selected: number;
+  userId: string;
 }) {
   const moments = momentsFor(session.report!);
   const moment = moments.find((x) => x.index === selected) ?? moments[0];
+  // The side door: the moment opens the same lesson player, and counts on the path where its skill sits.
+  const stop = moment ? await momentStop(userId, moment.skill) : null;
 
   if (!moment) {
     return (
@@ -141,13 +147,20 @@ function Moments({
         </div>
 
         {/* The actions sit at the bottom of the screen on phones. */}
-        <div className="mt-auto flex flex-wrap items-center gap-6 pt-2 lg:mt-0 lg:pt-0">
-          <PrimaryLink href={`/sessions/${session.id}/moments/${moment.index}`}>
-            Practise this moment
-          </PrimaryLink>
-          <TextLink href={`/sessions/${session.id}/details`}>
-            A closer listen
-          </TextLink>
+        <div className="mt-auto pt-2 lg:mt-0 lg:pt-0">
+          {stop && (
+            <p className="mb-3 flex items-center gap-2.5 text-[14px] text-muted">
+              <span className="h-6 w-6 flex-none rounded-full bg-[url(/art/sky-and-fields.png)] bg-[length:220%_auto] bg-[50%_72%]" aria-hidden />
+              <span className="min-w-0 truncate">
+                On your path in <span className="text-ink">{stop.title}</span>
+              </span>
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-6">
+            <PrimaryLink href={momentHref(session.id, moment.index)}>Practise this moment</PrimaryLink>
+            <TextLink href={`/sessions/${session.id}/details`}>A closer listen</TextLink>
+          </div>
+          <p className="mt-2.5 text-[13px] text-muted">Opens the lesson at this moment · about {quickMinutes(1)} min</p>
         </div>
       </div>
     </div>
@@ -188,7 +201,7 @@ function Failed({ session, meta }: { session: SessionRecord; meta: string }) {
       <p className="max-w-md text-[17px]">{session.error}</p>
       <div className="mt-8 flex flex-wrap items-center gap-6">
         <PrimaryLink href="/sessions/new">Try another recording</PrimaryLink>
-        <TextLink href="/practice">Practise instead</TextLink>
+        <TextLink href="/practice">Talk about something</TextLink>
       </div>
     </>
   );

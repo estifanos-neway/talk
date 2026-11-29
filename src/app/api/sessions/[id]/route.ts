@@ -1,18 +1,21 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
-import { getProgress } from "@/lib/analysis/progress";
 import { deleteSession, getSession } from "@/lib/db";
+import { analysisStatus } from "@/lib/jobs/enqueue";
 import { deletePendingAudio } from "@/lib/pending-audio";
 import { sessionClipsPrefix, store } from "@/lib/storage";
 
-/** Status of one session: { status: "processing" | "done" | "failed", error }, and while processing, its stage and voice shape. */
+/**
+ * Status of one session: { status: "processing" | "needs_speaker" | "done" | "failed", error }, and while processing,
+ * its stage, voice shape and wait: { state: "queued" | "running" | "retrying", ahead, startsInSec, doneInSec }.
+ */
 export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id]">) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
   const { id } = await ctx.params;
   const session = await getSession(userId, id);
   if (!session) return Response.json({ error: "Not found" }, { status: 404 });
-  const progress = session.status === "processing" ? getProgress(id) : null;
-  return Response.json({ status: session.status, error: session.error, stage: progress?.stage ?? null, peaks: progress?.peaks ?? null });
+  const progress = session.status === "processing" ? await analysisStatus(userId, id).catch(() => null) : null;
+  return Response.json({ status: session.status, error: session.error, stage: progress?.stage ?? null, peaks: progress?.peaks ?? null, wait: progress?.wait ?? null });
 }
 
 /** Deletes one recording: its row and everything from it, its clips, and its upload if one is still waiting. */

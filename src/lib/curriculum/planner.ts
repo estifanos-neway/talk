@@ -30,9 +30,9 @@ const ABANDON_AFTER_MINUTES = 30;
 /** After a chapter is finished, its skill stays off the path until this much new speech shows whether it stuck. */
 const REST_MINUTES = 10;
 /** When the user moved on with a score below the bar, the skill rests only briefly before coming back. */
-const KEPT_REST_MINUTES = 3;
+export const KEPT_REST_MINUTES = 3;
 /** Short reviews after a chapter is finished: minutes of new speech after the chapter, then after each review. */
-const REVIEW_AFTER_MINUTES = [5, 15, 40];
+export const REVIEW_AFTER_MINUTES = [5, 15, 40];
 /** Mastered: this many minutes of clean real speech after the chapter, from at least this many recordings. */
 const GRADUATE_MINUTES = 15;
 const GRADUATE_RECORDINGS = 2;

@@ -19,7 +19,8 @@ export interface Bubble {
 }
 
 export type StepUI =
-  | { type: "listen"; question?: Bubble; clip?: ClipRef | null; said?: string; example?: string; note?: string }
+  | { type: "listen"; question?: Bubble; clip?: ClipRef | null; said?: string; example?: string; note?: string; mark?: string }
+  | { type: "compare"; said: string; better: string; wrong: string; right: string }
   | { type: "words"; words: { text: string; clip: ClipRef | null }[] }
   | { type: "choose"; question?: Bubble; sentence?: string; options: string[]; answer: number; explain: string }
   | { type: "tap"; tokens: string[]; targets: number[]; clip?: ClipRef | null; explain: string }
@@ -278,6 +279,76 @@ function fluency(skill: Skill, c: FluencyContent): Built[] {
     retell(45, "Again, in 45.", "Same story, fewer words"),
     retell(30, "And in 30.", "Just the heart of it"),
     check,
+  ];
+}
+
+// --- A one-off slip (a "moment" from a recording): hear it, see why, pick the fix, say it ---------------------------
+
+/** What the moment lesson needs from a recording's moment (see lib/moments.ts). */
+export interface MomentInput {
+  kind: "answer" | "grammar" | "words";
+  title: string;
+  context: string | null;
+  said: string;
+  better: string;
+  why: string;
+  choice: { wrong: string; right: string };
+}
+
+const MAX_SAY_CHARS = 280;
+
+/** What to say at the end: the improved sentence, trimmed to a comfortable length to read aloud. */
+export function sayText(better: string): string {
+  if (better.length <= MAX_SAY_CHARS) return better;
+  let out = "";
+  for (const s of better.split(/(?<=[.!?])\s+/)) {
+    if ((out + " " + s).trim().length > MAX_SAY_CHARS) break;
+    out = (out + " " + s).trim();
+  }
+  return out || better.slice(0, MAX_SAY_CHARS);
+}
+
+/**
+ * The same player and frame as a chapter, with four steps: a one-off slip doesn't need free talk, so the lesson
+ * ends after saying it right. The last step closes the lesson (like a chapter's checkpoint).
+ */
+export function momentSteps(m: MomentInput, clip: ClipRef | null, from: string | null): PlayerStep[] {
+  const answer = m.kind === "answer";
+  const asked: Bubble | undefined = m.context && answer ? { who: "You were asked", text: m.context } : undefined;
+  const choice = shuffledChoice([m.choice.right, m.choice.wrong], 0, seed(m.said, 3));
+  const blank = answer ? null : swap(m.said, m.choice.wrong, "____");
+  const say = sayText(m.better);
+  return [
+    {
+      kind: "hear",
+      title: "This is how it sounded.",
+      hint: from ? `The moment you picked, ${from}.` : "The moment you picked.",
+      expect: answer ? "Listen to how your answer began." : "Listen for the marked words. Next you'll see why.",
+      ui: { type: "listen", question: asked, clip, said: m.said, mark: answer ? undefined : m.choice.wrong },
+      checkpoint: false,
+    },
+    {
+      kind: "spot",
+      title: answer ? "Main point first." : `${m.title}.`,
+      hint: m.why || "One small change makes it clearer.",
+      ui: { type: "compare", said: m.said, better: m.better, wrong: m.choice.wrong, right: m.choice.right },
+      checkpoint: false,
+    },
+    {
+      kind: "fix",
+      title: answer ? "Which answer is clearer?" : "Pick the right words.",
+      hint: "Tap one",
+      ui: { type: "choose", question: asked, sentence: blank && blank.includes("____") ? blank : undefined, ...choice, explain: m.why || `“${m.choice.right}”` },
+      checkpoint: false,
+    },
+    {
+      kind: "say",
+      title: "Now say it.",
+      hint: "Read it out at your normal speed",
+      expect: answer ? "We'll listen for your main point, said clearly" : `We'll listen for “${m.choice.right}”, said clearly`,
+      ui: { type: "speak", score: { mode: "read", text: say, focus: words(m.choice.right).slice(0, 6) }, question: asked, read: say, cues: [], showCues: false, limitSec: 45 },
+      checkpoint: true,
+    },
   ];
 }
 

@@ -18,14 +18,14 @@ export function NextStep({ href, action, detail }: { href: string; action: strin
 }
 
 /**
- * The first of Today's rows: what to practise next. Same shape as the rows under it, led by an olive play circle
- * (olive marks "now"), with a thin bar under the text for how far into it you are.
+ * The first of Today's rows: Continue, straight into the next stop. Same shape as the rows under it, led by a black play
+ * circle, with a thin bar under the text for how far into the stop you are.
  */
 export function FirstStep({ href, action, detail, progress }: { href: string; action: string; detail?: string; progress?: number | null }) {
   return (
     <Link href={href} className="group flex items-center gap-3.5 border-y border-line py-3.5">
       <span
-        className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-olive text-white shadow-[0_0_0_5px_var(--olive-soft)] transition-transform group-hover:scale-105"
+        className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-ink text-white shadow-[0_0_0_5px_var(--tint)] transition-transform group-hover:scale-105"
         aria-hidden
       >
         <svg width="15" height="15" viewBox="0 0 16 16" className="translate-x-px fill-current">
@@ -37,7 +37,7 @@ export function FirstStep({ href, action, detail, progress }: { href: string; ac
         {detail && <span className="block truncate text-[13px] text-muted">{detail}</span>}
         {progress != null && (
           <span className="mt-1.5 block h-[3px] rounded-full bg-tint-strong" aria-label={`${Math.round(progress * 100)}% done`}>
-            <span className="block h-[3px] rounded-full bg-olive" style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }} />
+            <span className="block h-[3px] rounded-full bg-ink" style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }} />
           </span>
         )}
       </span>
@@ -103,6 +103,16 @@ export const Icons = {
   book: (
     <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
       <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5ZM8 3v16" />
+    </svg>
+  ),
+  upload: (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
+      <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+    </svg>
+  ),
+  computer: (
+    <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-current stroke-[1.8]">
+      <path d="M5 5h14v10H5zM3 19h18" />
     </svg>
   ),
   check: (

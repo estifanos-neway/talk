@@ -42,10 +42,10 @@ export function SpeakerPicker({ sessionId, speakers, suggested, meta }: { sessio
         {speakers.map((s, i) => {
           const selected = choice === s.speaker;
           return (
-            <li key={s.speaker} className={`rounded-[9px] px-4 py-3 ${selected ? "bg-olive-soft" : "bg-tint"}`}>
+            <li key={s.speaker} className={`rounded-[9px] px-4 py-3 ${selected ? "bg-white shadow-[inset_0_0_0_1.5px_var(--ink)]" : "bg-tint"}`}>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <button role="radio" aria-checked={selected} onClick={() => setChoice(s.speaker)} className="flex flex-1 items-center gap-3 text-left">
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] ${selected ? "border-olive bg-olive" : "border-[#9b988f]"}`} aria-hidden>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] ${selected ? "border-ink bg-ink" : "border-[#9b988f]"}`} aria-hidden>
                     {selected && (
                       <svg width="10" height="8" viewBox="0 0 10 8" className="fill-none stroke-white stroke-2">
                         <path d="m1 4 3 3 5-6" />

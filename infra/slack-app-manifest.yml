@@ -1,0 +1,36 @@
+# Slack app for Talk's server agent. Workspace: Talk. Channels: #talk-alerts, #talk-ops.
+# Socket Mode: the agent connects out to Slack, so the server opens no port.
+# Tokens (never in the repo): bot token xoxb-... and app-level token xapp-... (scope connections:write),
+# placed in /etc/talk/agent.env (owner talk-agent, mode 600). Created 2026-11-29 (TAL-27).
+display_information:
+  name: Talk
+  description: "Talk's server agent. Alerts, deploys, daily summary, and answers in #talk-ops."
+  background_color: "#5b6b2f"
+features:
+  bot_user:
+    display_name: Talk
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - chat:write
+      - im:history
+      - im:read
+      - im:write
+      - reactions:read
+      - reactions:write
+      - users:read
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.channels
+      - message.im
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

@@ -1,0 +1,250 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "denyInsteadOfPrompting": true,
+    "disableBypassPermissionsMode": "disable",
+    "disableAutoMode": "disable",
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
+    "additionalDirectories": ["/var/lib/talk-agent/work"],
+    "allow": [
+      "Bash(sudo talk-ops status)",
+      "Bash(sudo talk-ops health)",
+      "Bash(sudo talk-ops logs *)",
+      "Bash(sudo talk-ops report *)",
+      "Bash(sudo talk-ops recording *)",
+      "Bash(sudo talk-ops backup-status)",
+      "Bash(sudo talk-ops deploys)",
+      "Bash(sudo talk-ops drift)",
+      "Bash(sudo talk-ops updates)",
+      "Bash(sudo talk-ops audit-tail *)",
+      "Bash(sudo talk-ops summary-data)",
+
+      "Bash(sudo talk-ops deploy *)",
+      "Bash(sudo talk-ops rollback)",
+      "Bash(sudo talk-ops restart *)",
+      "Bash(sudo talk-ops retry *)",
+      "Bash(sudo talk-ops cleanup)",
+      "Bash(sudo talk-ops backup-now)",
+      "Bash(sudo talk-ops restore-drill)",
+      "Bash(sudo talk-ops security-updates)",
+      "Bash(sudo talk-ops staging *)",
+      "Bash(sudo talk-ops caddy-reload)",
+      "Bash(sudo talk-ops pause *)",
+      "Bash(sudo talk-ops resume *)",
+      "Bash(sudo talk-ops suspend-user *)",
+      "Bash(sudo talk-ops unsuspend-user *)",
+
+      "Bash(sudo talk-ops approved *)",
+
+      "Bash(talk-say *)",
+      "Bash(talk-ask *)",
+      "Edit(//var/lib/talk-agent/work/**)"
+    ],
+    "deny": [
+      "Read(//etc/talk/**)",
+      "Read(//etc/claude-code/**)",
+      "Read(//etc/sudoers)",
+      "Read(//etc/sudoers.d/**)",
+      "Read(//etc/shadow)",
+      "Read(//etc/ssh/**)",
+      "Read(//etc/caddy/Caddyfile)",
+      "Read(//root/**)",
+      "Read(//proc/**)",
+      "Read(//home/**)",
+      "Read(//var/lib/docker/**)",
+      "Read(//var/log/talk-agent/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.ssh/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+
+      "Edit(//etc/**)",
+      "Edit(//usr/**)",
+      "Edit(//srv/talk/**)",
+      "Edit(//home/**)",
+      "Edit(//var/log/**)",
+      "Edit(~/.claude/**)",
+
+      "Bash(docker *)",
+      "Bash(sudo docker *)",
+      "Bash(docker-compose *)",
+      "Bash(psql *)",
+      "Bash(pg_restore *)",
+      "Bash(dropdb *)",
+      "Bash(restic *)",
+      "Bash(pgbackrest *)",
+      "Bash(b2 *)",
+      "Bash(rclone *)",
+      "Bash(rm *)",
+      "Bash(shred *)",
+      "Bash(dd *)",
+      "Bash(truncate *)",
+      "Bash(chattr *)",
+      "Bash(chmod *)",
+      "Bash(chown *)",
+      "Bash(systemctl *)",
+      "Bash(sudo systemctl *)",
+      "Bash(journalctl *)",
+      "Bash(sudo journalctl *)",
+      "Bash(kill *)",
+      "Bash(pkill *)",
+      "Bash(crontab *)",
+      "Bash(reboot *)",
+      "Bash(shutdown *)",
+      "Bash(ufw *)",
+      "Bash(iptables *)",
+      "Bash(su *)",
+      "Bash(sudo su *)",
+      "Bash(sudo -i *)",
+      "Bash(sudo -s *)",
+      "Bash(sudo -u *)",
+      "Bash(sudo bash *)",
+      "Bash(sudo sh *)",
+      "Bash(visudo *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(rsync *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(nc *)",
+      "Bash(env)",
+      "Bash(env *)",
+      "Bash(printenv *)",
+      "Bash(git push *)",
+      "Bash(git commit *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git checkout *)",
+      "Bash(git config *)",
+      "Bash(gh *)",
+      "Bash(claude *)",
+      "Bash(talk-agent-run *)",
+      "Bash(talk-dns *)",
+      "Bash(talk-secret *)",
+      "Bash(sudo talk-secret *)",
+      "Bash(apt *)",
+      "Bash(apt-get *)",
+      "Bash(sudo apt *)",
+      "Bash(sudo apt-get *)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(bash *)",
+      "Bash(sh *)",
+      "Bash(python *)",
+      "Bash(python3 *)",
+      "Bash(node *)",
+      "Bash(eval *)",
+
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Workflow",
+      "NotebookEdit",
+      "mcp__*"
+    ]
+  },
+  "allowManagedPermissionRulesOnly": true,
+  "allowManagedHooksOnly": true,
+  "autoMemoryEnabled": false,
+  "env": {
+    "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1",
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    "CLAUDE_CODE_DISABLE_FILE_MENTIONS": "1",
+    "DISABLE_AUTOUPDATER": "1"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "pre"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "post"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "post-failure"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "prompt"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "start"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "end"],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3",
+            "args": ["/etc/talk-agent/hooks/guard.py", "config"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

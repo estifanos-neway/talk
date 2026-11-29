@@ -1,0 +1,25 @@
+name: agent-rules
+
+# The server agent's rulebook: the hook's block list, the lock, and that the settings file,
+# the hook and the command list still name the same commands.
+on:
+  pull_request:
+    paths: ["ops/agent/**", ".github/workflows/agent-rules.yml"]
+  push:
+    branches: [main]
+    paths: ["ops/agent/**", ".github/workflows/agent-rules.yml"]
+
+jobs:
+  agent-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hook and settings tests
+        run: python3 -W error -m unittest discover -s ops/agent/tests -v
+      - name: Lock tests
+        run: bash ops/agent/tests/test_lock.sh
+      - name: Settings and message rules are valid JSON
+        run: python3 -c "import json; [json.load(open(f)) for f in ('ops/agent/managed-settings.json', 'ops/agent/messages.json')]"
+      - name: Shell syntax
+        run: bash -n ops/agent/bin/talk-agent-run && sh -n ops/agent/bin/talk-agent-policy && sh -n ops/agent/bin/talk-ask

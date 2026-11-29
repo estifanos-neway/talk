@@ -143,6 +143,34 @@ services:
     mem_limit: ${TALK_WORKER_MEM:-768m}
     restart: unless-stopped
 
+  # The admin dashboard (admin/): its own image, its own sign-in, read-only database login, no site keys.
+  # Its settings live in /etc/talk/admin.env (TALK_ADMIN_PASSWORD, ADMIN_DATABASE_URL with the talk_admin login).
+  admin:
+    image: ghcr.io/estifanos-neway/talk-admin:${TALK_IMAGE_TAG:-main}
+    <<: *logging
+    env_file:
+      - path: /etc/talk/admin.env
+        required: true
+    environment:
+      PORT: "3300"
+      HOSTNAME: 0.0.0.0
+      TALK_SERVER_STATE_DIR: /state
+      TALK_SITE_URL: ${TALK_ADMIN_SITE_URL:-http://web:3000}
+    volumes:
+      # The minutely health check and the backups leave their results here (infra/bin/talk-health, talk-backup).
+      - /var/lib/talk:/state:ro
+    ports:
+      - "127.0.0.1:${TALK_ADMIN_PORT:-3310}:3300"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: ${TALK_ADMIN_MEM:-256m}
+    restart: unless-stopped
+
   # ---- Jobs (profile "ops"): started by the systemd timers in infra/systemd, or by hand. ----
 
   # Database backups: pgBackRest inside the same image as Postgres, sharing its data and socket.

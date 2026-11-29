@@ -1,0 +1,9 @@
+# Talk admin dashboard (container "admin" in infra/compose.yml). Managed from infra/caddy/admin.caddy in the repo.
+# Until the switch (TAL-18) the old dashboard on 3300 keeps serving this address.
+admin.talk.estifanos.dev {
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3310
+}

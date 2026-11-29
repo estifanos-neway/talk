@@ -1,4 +1,4 @@
-import type { AccountData, InviteRow, SessionRow } from "./data";
+import { jobTimes, type AccountData, type SessionRow, type SignInRow } from "./data";
 import { bucketIndex, localDay, localHourAndWeekday, type DateRange } from "./range";
 
 /**
@@ -81,7 +81,10 @@ export interface Stat {
 
 export interface PeopleStats {
   accountsTotal: number;
-  signedUp: Stat | null; // null until accounts are switched on
+  /** Accounts made in the range (guests not counted). */
+  signedUp: Stat;
+  /** People who started as guests (no account) in the range. */
+  guests: Stat;
   didSomething: Stat;
   practised: Stat;
   recordedMeeting: Stat;
@@ -93,12 +96,11 @@ export interface PeopleStats {
   desktopSetUp: number;
   funnel: { joined: number; recorded: number; practised: number; cameBack: number };
   retention: { cohort: string; size: number; weeks: (number | null)[] }[];
-  invites: { made: number; used: number } | null;
 }
 
 export const RETENTION_WEEKS = [1, 2, 4, 8];
 
-export function peopleStats(accounts: AccountData[], range: DateRange, now: Date, multiUser: boolean, invites: InviteRow[]): PeopleStats {
+export function peopleStats(accounts: AccountData[], range: DateRange, now: Date): PeopleStats {
   const inR = within(range);
   const from = range.from.getTime();
   const end = Math.min(range.to.getTime(), now.getTime());
@@ -112,6 +114,14 @@ export function peopleStats(accounts: AccountData[], range: DateRange, now: Date
     const count = accounts.filter((a) => times(a).some((x) => x >= from && x < range.to.getTime())).length;
     return { count, trend };
   };
+
+  const joinedStat = (list: AccountData[]): Stat => ({
+    count: list.filter((a) => a.joinedAt && inR(a.joinedAt)).length,
+    trend: countPerBucket(
+      range,
+      list.filter((a) => a.joinedAt).map((a) => t(a.joinedAt!)),
+    ),
+  });
 
   const active = accounts.filter((a) => acts.get(a.id)!.some((x) => x >= from && x < range.to.getTime()));
   const newPeople = active.filter((a) => (joinedAt(a) ?? 0) >= from).length;
@@ -170,9 +180,8 @@ export function peopleStats(accounts: AccountData[], range: DateRange, now: Date
 
   return {
     accountsTotal: existing.length,
-    signedUp: multiUser
-      ? { count: accounts.filter((a) => a.joinedAt && inR(a.joinedAt)).length, trend: countPerBucket(range, accounts.filter((a) => a.joinedAt).map((a) => t(a.joinedAt!))) }
-      : null,
+    signedUp: joinedStat(accounts.filter((a) => a.role !== "guest")),
+    guests: joinedStat(accounts.filter((a) => a.role === "guest")),
     didSomething: stat((a) => acts.get(a.id)!),
     practised: stat(practiceTimes),
     recordedMeeting: stat(sourceTimes("meeting")),
@@ -184,7 +193,6 @@ export function peopleStats(accounts: AccountData[], range: DateRange, now: Date
     desktopSetUp: accounts.filter((a) => a.desktopKeys.length > 0 || a.desktopLastSeen).length,
     funnel,
     retention,
-    invites: multiUser ? { made: invites.filter((i) => inR(i.createdAt)).length, used: invites.filter((i) => i.usedAt && inR(i.usedAt)).length } : null,
   };
 }
 
@@ -385,6 +393,140 @@ export interface HealthStats {
   failures: Problem[];
   errorGroups: { message: string; count: number }[];
   trend: { ok: number[]; failed: number[] };
+  analysis: AnalysisStats;
+}
+
+/** The background worker's jobs (analysis_jobs): how long people wait and how long analysis takes. */
+export interface AnalysisStats {
+  /** Jobs ever recorded; 0 means the worker hasn't run yet (or the database predates it). */
+  everRecorded: number;
+  finished: number;
+  failed: number;
+  retried: number;
+  /** Waiting or running right now. */
+  waiting: number;
+  running: number;
+  avgRunSec: number | null;
+  p90RunSec: number | null;
+  avgWaitSec: number | null;
+  /** Average whole wait for a learner: queued to finished. */
+  avgTotalSec: number | null;
+  /** Analysis seconds per second of audio. */
+  perAudioSec: number | null;
+  trend: { runSec: (number | null)[]; waitSec: (number | null)[] };
+  /** Failed or retried jobs in the range, newest first, with their technical detail. */
+  problems: { accountId: string; email: string; id: string; kind: string; status: string; at: string; attempts: number; error: string | null; detail: string | null }[];
+}
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+function quantile(xs: number[], q: number): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(q * s.length))];
+}
+
+export function analysisStats(accounts: AccountData[], range: DateRange): AnalysisStats {
+  const inR = within(range);
+  const all = accounts.flatMap((a) => a.jobs.map((j) => ({ j, a })));
+  const ranged = all.filter(({ j }) => inR(j.queuedAt));
+  const done = ranged.filter(({ j }) => j.status === "done").map(({ j }) => ({ j, ...jobTimes(j) }));
+  const runs = done.map((d) => d.runSec).filter((x): x is number => x !== null);
+  const waits = done.map((d) => d.waitSec).filter((x): x is number => x !== null);
+  const totals = done.filter((d) => d.j.finishedAt).map((d) => (t(d.j.finishedAt!) - t(d.j.queuedAt)) / 1000);
+  const audio = done.filter((d) => d.runSec !== null && d.j.audioSec > 0);
+  const perBucket = (pick: (d: (typeof done)[number]) => number | null) =>
+    range.buckets.map((_, i) => mean(done.filter((d) => bucketIndex(range.buckets, t(d.j.queuedAt)) === i).map(pick).filter((x): x is number => x !== null)));
+  return {
+    everRecorded: all.length,
+    finished: done.length,
+    failed: ranged.filter(({ j }) => j.status === "failed").length,
+    retried: ranged.filter(({ j }) => j.attempts > 1 || j.status === "retrying").length,
+    waiting: all.filter(({ j }) => j.status === "queued" || j.status === "retrying").length,
+    running: all.filter(({ j }) => j.status === "running").length,
+    avgRunSec: mean(runs),
+    p90RunSec: quantile(runs, 0.9),
+    avgWaitSec: mean(waits),
+    avgTotalSec: mean(totals),
+    perAudioSec: audio.length ? audio.reduce((n, d) => n + d.runSec!, 0) / audio.reduce((n, d) => n + d.j.audioSec, 0) : null,
+    trend: { runSec: perBucket((d) => d.runSec), waitSec: perBucket((d) => d.waitSec) },
+    problems: ranged
+      .filter(({ j }) => j.status === "failed" || j.status === "retrying" || j.attempts > 1)
+      .map(({ j, a }) => ({ accountId: a.id, email: a.email, id: j.id, kind: j.kind, status: j.status, at: j.queuedAt, attempts: j.attempts, error: j.error, detail: j.detail }))
+      .sort((x, y) => y.at.localeCompare(x.at)),
+  };
+}
+
+/** Sign-in attempts in the range: how many worked, failed or were blocked, and where failures came from. */
+export interface SignInStats {
+  ok: number;
+  failed: number;
+  blocked: number;
+  unverified: number;
+  trend: { ok: number[]; failed: number[] };
+  byMethod: { key: string; count: number }[];
+  /** Failed and blocked attempts per network address, most first. */
+  failedByIp: { ip: string; count: number; accounts: number; last: string }[];
+  /** Failed and blocked attempts per account (when the email matched one), most first. */
+  failedByAccount: { id: string; email: string; count: number; last: string }[];
+}
+
+/** Different people who signed in successfully, in the range and per step. */
+export function distinctSignedIn(signIns: SignInRow[], range: DateRange): Stat {
+  const inR = within(range);
+  const ok = signIns.filter((s) => s.outcome === "ok" && s.userId);
+  const trend = range.buckets.map(() => new Set<string>());
+  for (const s of ok) {
+    const i = bucketIndex(range.buckets, t(s.at));
+    if (i >= 0) trend[i].add(s.userId!);
+  }
+  return { count: new Set(ok.filter((s) => inR(s.at)).map((s) => s.userId)).size, trend: trend.map((x) => x.size) };
+}
+
+export function signInStats(signIns: SignInRow[], accounts: AccountData[], range: DateRange): SignInStats {
+  const inR = within(range);
+  const rows = signIns.filter((s) => inR(s.at));
+  const bad = rows.filter((s) => s.outcome === "failed" || s.outcome === "blocked");
+  const ips = new Map<string, { count: number; users: Set<string>; last: string }>();
+  for (const s of bad) {
+    const k = s.ip ?? "unknown";
+    const g = ips.get(k) ?? { count: 0, users: new Set<string>(), last: s.at };
+    g.count++;
+    if (s.userId) g.users.add(s.userId);
+    if (s.at > g.last) g.last = s.at;
+    ips.set(k, g);
+  }
+  const email = new Map(accounts.map((a) => [a.id, a.email]));
+  const perAccount = new Map<string, { count: number; last: string }>();
+  for (const s of bad) {
+    if (!s.userId) continue;
+    const g = perAccount.get(s.userId) ?? { count: 0, last: s.at };
+    g.count++;
+    if (s.at > g.last) g.last = s.at;
+    perAccount.set(s.userId, g);
+  }
+  const methods = new Map<string, number>();
+  for (const s of rows.filter((r) => r.outcome === "ok")) methods.set(s.method, (methods.get(s.method) ?? 0) + 1);
+  return {
+    ok: rows.filter((s) => s.outcome === "ok").length,
+    failed: rows.filter((s) => s.outcome === "failed").length,
+    blocked: rows.filter((s) => s.outcome === "blocked").length,
+    unverified: rows.filter((s) => s.outcome === "unverified").length,
+    trend: {
+      ok: countPerBucket(
+        range,
+        rows.filter((s) => s.outcome === "ok").map((s) => t(s.at)),
+      ),
+      failed: countPerBucket(
+        range,
+        bad.map((s) => t(s.at)),
+      ),
+    },
+    byMethod: [...methods].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count),
+    failedByIp: [...ips].map(([ip, g]) => ({ ip, count: g.count, accounts: g.users.size, last: g.last })).sort((a, b) => b.count - a.count),
+    failedByAccount: [...perAccount]
+      .map(([id, g]) => ({ id, email: email.get(id) ?? id, count: g.count, last: g.last }))
+      .sort((a, b) => b.count - a.count),
+  };
 }
 
 /** Groups similar errors: the text before the first colon or bracket, without numbers and ids. */
@@ -420,6 +562,7 @@ export function healthStats(accounts: AccountData[], range: DateRange, now: Date
       .sort((a, b) => b.at.localeCompare(a.at)),
     failures: failedRows.map(toProblem).sort((a, b) => b.at.localeCompare(a.at)),
     errorGroups: [...groups.entries()].map(([message, count]) => ({ message, count })).sort((a, b) => b.count - a.count),
+    analysis: analysisStats(accounts, range),
     trend: {
       ok: countPerBucket(
         range,
@@ -499,11 +642,13 @@ export function sortPeople(rows: PersonRow[], sort: SortKey, q: string): PersonR
 
 export interface TimelineItem {
   at: string;
-  kind: "recording" | "practice" | "read-aloud" | "step" | "lesson" | "moment" | "joined";
+  kind: "recording" | "practice" | "read-aloud" | "step" | "lesson" | "moment" | "joined" | "sign-in";
   text: string;
   detail?: string;
   tone?: "bad" | "warn";
 }
+
+export const SIGN_IN_METHOD: Record<string, string> = { password: "password", google: "Google", desktop: "desktop app", "sign-up": "sign-up", reset: "password reset" };
 
 const SOURCE_NAME: Record<string, string> = { meeting: "Meeting", dictation: "Dictation", practice: "Practice recording" };
 
@@ -524,7 +669,15 @@ export function timeline(a: AccountData, range: DateRange, limit = 150): Timelin
     ...a.steps.map((x): TimelineItem => ({ at: x.at, kind: "step", text: `Finished step ${x.stepIndex + 1} of a chapter` })),
     ...a.lessonsDone.map((x): TimelineItem => ({ at: x.at, kind: "lesson", text: "Finished a lesson" })),
     ...a.moments.map((x): TimelineItem => ({ at: x.at, kind: "moment", text: "Practised a moment from a recording" })),
-    ...(a.joinedAt ? [{ at: a.joinedAt, kind: "joined" as const, text: "Signed up" }] : []),
+    ...(a.joinedAt ? [{ at: a.joinedAt, kind: "joined" as const, text: a.role === "guest" ? "Started as a guest" : "Signed up" }] : []),
+    ...a.signIns.map(
+      (x): TimelineItem => ({
+        at: x.at,
+        kind: "sign-in",
+        text: x.outcome === "ok" ? `Signed in (${SIGN_IN_METHOD[x.method] ?? x.method})` : `Sign-in ${x.outcome} (${SIGN_IN_METHOD[x.method] ?? x.method})`,
+        tone: x.outcome === "failed" || x.outcome === "blocked" ? "bad" : x.outcome === "unverified" ? "warn" : undefined,
+      }),
+    ),
   ];
   return items
     .filter((i) => inR(i.at))

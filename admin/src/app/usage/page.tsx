@@ -15,8 +15,8 @@ export default function AdminUsage(props: PageProps<"/usage">) {
 }
 
 async function Page({ searchParams }: PageProps<"/usage">) {
-  const { range, now, accounts, multiUser, invites, labels } = await adminContext(searchParams);
-  const active = peopleStats(accounts, range, now, multiUser, invites).didSomething.count;
+  const { range, now, accounts, labels } = await adminContext(searchParams);
+  const active = peopleStats(accounts, range, now).didSomething.count;
   const u = usageStats(accounts, range, active);
   const totalMin = u.speechMinutes.recordings + u.speechMinutes.practice;
   const sign = (v: number | null) => (v === null ? "–" : `${v > 0 ? "+" : ""}${v}`);

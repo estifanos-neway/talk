@@ -5,4 +5,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && install -d -o postgres -g postgres -m 750 /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest /tmp/pgbackrest
 COPY pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
-COPY --chmod=755 pgbr /usr/local/bin/pgbr
+# pgbackrest-b2: the name must contain "pgbackrest", which pgBackRest checks for in archive_command.
+COPY --chmod=755 pgbr /usr/local/bin/pgbackrest-b2
+RUN ln -s pgbackrest-b2 /usr/local/bin/pgbr

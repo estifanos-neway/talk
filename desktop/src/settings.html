@@ -25,6 +25,8 @@
       [hidden] { display: none !important; }
 
       /* Connect: three pictured steps, then one field, the key. */
+      .more-ways { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 14px; }
+      #connect .primary { margin-top: 6px; }
       .steps { display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr; align-items: start; margin: 4px 0 20px; padding: 0; list-style: none; }
       .steps li { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; line-height: 1.25; text-align: center; }
       .steps .dot { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--tint); }
@@ -86,40 +88,30 @@
       <!-- Not connected yet: paste one key. -->
       <section id="connect" hidden>
         <h1>Let calls come to you.</h1>
-        <p class="lead">Connect once, then Talk listens in the background.</p>
-        <ol class="steps" aria-label="Three steps">
-          <li>
-            <button type="button" class="steplink" id="stepOpen" aria-label="Open the Connect page in Talk"><span class="dot"><b>1</b>
-              <!-- A browser window -->
-              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18" /><circle cx="6" cy="7" r=".6" fill="#292929" /><circle cx="8.2" cy="7" r=".6" fill="#292929" /></svg>
-            </span>Open Talk</button>
-          </li>
-          <li class="arrow" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 6 6-6 6" /></svg></li>
-          <li>
-            <span class="dot"><b>2</b>
-              <!-- A key -->
-              <svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3M21 12v2" /></svg>
-            </span>Copy your key
-          </li>
-          <li class="arrow" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 6 6-6 6" /></svg></li>
-          <li>
-            <span class="dot"><b>3</b>
-              <!-- Paste into a field -->
-              <svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="2" /><path d="M12 3v8M8.5 7.5 12 11l3.5-3.5" /></svg>
-            </span>Paste it below
-          </li>
-        </ol>
-        <form id="connectForm">
-          <label class="small" for="token">Your key</label>
+        <p class="lead">Sign in once, then Talk listens in the background.</p>
+        <!-- The main way: sign in in the browser, where you're probably signed in already. -->
+        <button class="primary" id="browserSignIn" type="button">Sign in with Talk</button>
+        <p class="hint" id="browserHint">Opens Talk in your browser. Confirm there and come back.</p>
+        <div id="waiting" hidden>
+          <p class="hint on">Waiting for you in the browser… <button class="link" id="cancelWait" type="button">Cancel</button></p>
+        </div>
+
+
+        <!-- For advanced setups: a key from the Connect page. -->
+        <form id="connectForm" hidden>
+          <label class="small" for="token">Key from Talk's Connect page</label>
           <input id="token" type="password" placeholder="Paste it here" autocomplete="off" required />
-          <div id="serverBox" hidden>
-            <label class="small" for="serverUrl">Server address</label>
-            <input id="serverUrl" type="text" />
-          </div>
           <button class="primary" id="connectButton" type="submit">Connect</button>
         </form>
-        <button class="link" id="openConnect" type="button">Open the Connect page</button>
-        <button class="link" id="showServer" type="button" style="margin-left: 14px">Different server?</button>
+
+        <div id="serverBox" hidden>
+          <label class="small" for="serverUrl">Server address</label>
+          <input id="serverUrl" type="text" />
+        </div>
+        <div class="more-ways">
+          <button class="link" id="showKey" type="button">Use a key</button>
+          <button class="link" id="showServer" type="button">Different server?</button>
+        </div>
         <p id="status" role="status"></p>
       </section>
 

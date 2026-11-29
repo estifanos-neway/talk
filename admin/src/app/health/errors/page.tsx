@@ -128,7 +128,7 @@ async function Page({ searchParams }: PageProps<"/health/errors">) {
 
       <Panel title="Site request errors" aside={site ? `${int(site.total)} in this period` : undefined} hint="Errors in the site's pages and API calls, newest first. The path is shown without its query string.">
         {!site ? (
-          <p className="text-[14px] text-muted">The site hasn't recorded errors here yet (needs the app_errors migration).</p>
+          <p className="text-[14px] text-muted">The site has not recorded errors here yet (needs the app_errors migration).</p>
         ) : site.rows.length === 0 ? (
           <p className="text-[14px] text-muted">No site errors in this period.</p>
         ) : (

@@ -6,6 +6,8 @@ import type { AttemptResult } from "@/lib/curriculum/judge";
 import { chapterStep, finishChapter, isMomentId, saveChapterStep, type FinishView } from "@/lib/curriculum/service";
 import { MOMENT_STEP_MINUTES, STEP_MINUTES } from "@/lib/curriculum/minutes";
 import { creditStep, getGoalStatus, takeGoalCelebration } from "@/lib/goal/service";
+import { currentAccount } from "@/lib/current-user";
+import { takeInvite } from "@/lib/guest/invites";
 
 /**
  * Marks a chapter step done: JSON { step, result?, attemptId? }. A spoken step needs the id of the scored try the user
@@ -39,7 +41,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
     if (found.step.checkpoint) {
       await saveChapterStep(userId, id, index, { ...kept, checkpointPassed: attempt.ok, checkpointKept: !attempt.ok });
       await credit();
-      return Response.json(await withGoal(userId, await finishChapter(userId, id, { quick: body?.quick === true })));
+      return Response.json(await withInvite(userId, id, await withGoal(userId, await finishChapter(userId, id, { quick: body?.quick === true }))));
     }
     await saveChapterStep(userId, id, index, kept);
     await credit();
@@ -58,4 +60,18 @@ async function withGoal(userId: string, finish: FinishView): Promise<FinishView>
   const status = await getGoalStatus(userId);
   const justMet = finish.continueTo ? false : await takeGoalCelebration(userId, status);
   return { ...finish, goal: { ...status, justMet } };
+}
+
+/**
+ * A guest who just won something is invited to keep it: after their first full stop, then at most once a day after a
+ * stop or the daily goal. Never for a single slip from a recording, and never while quick fixes go straight on.
+ */
+async function withInvite(userId: string, id: string, finish: FinishView): Promise<FinishView> {
+  if (finish.continueTo) return finish;
+  const stop = finish.finished && !isMomentId(id);
+  const win = finish.goal?.justMet;
+  if (!stop && !win) return finish;
+  const account = await currentAccount().catch(() => null);
+  const invite = await takeInvite(userId, Boolean(account?.isGuest && account.id === userId), stop ? "stop" : "win");
+  return { ...finish, invite };
 }

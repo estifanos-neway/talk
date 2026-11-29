@@ -16,6 +16,10 @@ import { GoalRing } from "@/components/goal-ring";
 import { chosenGoal, getGoalStatus, takeGoalCelebration } from "@/lib/goal/service";
 import type { GoalStatus } from "@/lib/goal/daily";
 import { takeNewLevel } from "@/lib/rewards/service";
+import { needsStart } from "@/lib/onboarding/service";
+import { guestStatus } from "@/lib/guest/status";
+import { GuestLimit } from "@/components/guest-cards";
+import { googleEnabled } from "@/lib/accounts/config";
 
 export default function TodayPage() {
   return (
@@ -26,8 +30,21 @@ export default function TodayPage() {
 }
 
 
+/** Until Talk has heard this many recordings, the level is called a first estimate. */
+const FIRM_AFTER = 3;
+
 async function Today() {
   const userId = await currentUserId();
+  // Someone new (a guest, or a fresh account) gets to know Talk first.
+  if (await needsStart(userId)) redirect("/start");
+  const guest = await guestStatus(userId);
+  if (guest.out) {
+    return (
+      <div className="screen flex flex-col">
+        <GuestLimit google={googleEnabled()} />
+      </div>
+    );
+  }
   const [sessions, drills, statuses, waiting, goalChoice, account] = await Promise.all([
     listSessions(userId),
     listDrills(userId),
@@ -110,7 +127,7 @@ async function Today() {
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_76px] items-stretch gap-4 lg:contents">
         <div className="flex flex-col justify-center lg:self-stretch lg:py-4">
-          <LevelScale current={(level?.code as LevelCode) ?? null} />
+          <LevelScale current={(level?.code as LevelCode) ?? null} note={profile.sessionCount < FIRM_AFTER ? "First estimate" : undefined} />
         </div>
         <Artwork className="h-full min-h-[216px] lg:h-auto lg:min-h-0" sizes="(min-width: 1024px) 360px, 76px" priority position="40% 50%" />
       </div>

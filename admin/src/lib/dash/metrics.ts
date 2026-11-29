@@ -293,6 +293,8 @@ export function usageStats(accounts: AccountData[], range: DateRange, activeCoun
 
 export interface CostStats {
   total: number;
+  /** What people without an account (guests) cost in the period. Guests who sign up take their history with them. */
+  guests: { cost: number; people: number };
   trendByService: Record<string, number[]>;
   callsByService: Record<string, number[]>;
   byService: { key: string; cost: number; calls: number }[];
@@ -343,8 +345,10 @@ export function costStats(accounts: AccountData[], range: DateRange, now: Date, 
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const dayOfMonth = Number(today.slice(8, 10));
 
+  const guestCosts = accounts.filter((a) => a.role === "guest").map((a) => a.usage.filter((u) => inR(u.at)).reduce((n, u) => n + u.cost, 0));
   return {
     total,
+    guests: { cost: guestCosts.reduce((a, b) => a + b, 0), people: guestCosts.filter((c) => c > 0).length },
     trendByService,
     callsByService,
     byService: group(events.map((e) => ({ key: e.service, cost: e.cost }))),

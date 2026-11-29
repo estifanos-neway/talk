@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { onPageTitles, pageName, pageTitleFor, previousPage, recordVisit } from "@/lib/nav-history";
+import { authClient } from "@/lib/accounts/client";
 import { setSoundsOn, soundsOn, subscribeSounds } from "@/lib/rewards/sound";
 import { saveTimeZone } from "@/app/goal/actions";
 
@@ -20,6 +21,9 @@ const SECONDARY = [
   { href: "/connect", label: "Connect" },
   { href: "/settings", label: "Settings" },
 ];
+
+/** Pages with their own header (the first screen, "Getting to know you"): no site header at all. */
+const OWN_HEADER_PAGES = ["/welcome", "/start"];
 
 /** Pages people see before signing in (or while connecting the desktop app): the wordmark only, no menu. */
 const SIGNED_OUT_PAGES = ["/login", "/signup", "/check-email", "/forgot-password", "/reset-password", "/desktop/connect", "/privacy", "/terms"];
@@ -57,6 +61,9 @@ export function NavView({ pathname }: { pathname: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const section = sectionFor(pathname);
   const isHome = !pathname || pathname === "/";
+  // A guest (someone using Talk without an account) gets a small "Sign in" beside the menu and a box in the menu.
+  const session = authClient.useSession();
+  const guest = Boolean((session.data?.user as { isAnonymous?: boolean | null } | undefined)?.isAnonymous);
 
   // Once per tab: tell Talk the browser's time zone, so the daily goal's day ends at the learner's midnight.
   useEffect(() => {
@@ -76,6 +83,8 @@ export function NavView({ pathname }: { pathname: string | null }) {
     if (pathname) recordVisit(pathname + window.location.search);
   }, [pathname]);
 
+  if (pathname && OWN_HEADER_PAGES.includes(pathname)) return null;
+
   // Signed-out pages: no menu, since everything in it needs a sign-in.
   if (pathname && SIGNED_OUT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return (
@@ -89,7 +98,14 @@ export function NavView({ pathname }: { pathname: string | null }) {
     <>
       <header className="mx-auto flex h-[72px] w-full max-w-[640px] lg:max-w-[1240px] lg:px-12 items-center justify-between px-6 lg:h-[88px] sm:px-8">
         {isHome ? <Wordmark /> : <BackTitle pathname={pathname!} />}
-        <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
+        <div className="flex items-center gap-5">
+          {guest && (
+            <Link href={`/login?next=${encodeURIComponent(pathname ?? "/")}`} className="text-[15px] text-muted underline underline-offset-[5px] hover:text-ink">
+              Sign in
+            </Link>
+          )}
+          <MenuButton label="Open menu" onClick={() => dialog.current?.showModal()} expanded={false} />
+        </div>
       </header>
 
       <dialog
@@ -129,6 +145,7 @@ export function NavView({ pathname }: { pathname: string | null }) {
                 })}
               </ul>
             </nav>
+            {guest && <GuestBox onGo={() => dialog.current?.close()} />}
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
               {SECONDARY.map((d) => (
                 <Link key={d.href} href={d.href} onClick={() => dialog.current?.close()} className="text-[15px] underline underline-offset-[5px]">
@@ -142,14 +159,35 @@ export function NavView({ pathname }: { pathname: string | null }) {
               <Link href="/terms" onClick={() => dialog.current?.close()} className="text-[15px] text-muted underline underline-offset-[5px]">
                 Terms
               </Link>
-              <form method="post" action="/api/logout">
-                <button className="text-[15px] text-muted underline underline-offset-[5px]">Sign out</button>
-              </form>
+              {/* A guest who signs out can't get back to their work, so they have no Sign out. */}
+              {!guest && (
+                <form method="post" action="/api/logout">
+                  <button className="text-[15px] text-muted underline underline-offset-[5px]">Sign out</button>
+                </form>
+              )}
             </div>
           </div>
         </div>
       </dialog>
     </>
+  );
+}
+
+/** In the menu, for a guest: what that means, and the two ways to an account. */
+function GuestBox({ onGo }: { onGo: () => void }) {
+  return (
+    <div className="mt-8 rounded-[14px] bg-tint p-4 sm:max-w-[420px]">
+      <p className="font-medium">You&apos;re using Talk without an account</p>
+      <p className="mt-0.5 text-[14px] text-muted">Everything you do is kept. Make a free account to keep it safe and use it on any device.</p>
+      <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+        <Link href="/signup" onClick={onGo} className="inline-flex min-h-11 items-center justify-center rounded-[7px] bg-ink px-4 text-[15px] font-medium text-white hover:bg-[#41413e]">
+          Create account
+        </Link>
+        <Link href="/login" onClick={onGo} className="inline-flex min-h-11 items-center justify-center rounded-[7px] border border-[#b9b6ae] px-4 text-[15px] font-medium hover:bg-paper">
+          Sign in
+        </Link>
+      </div>
+    </div>
   );
 }
 

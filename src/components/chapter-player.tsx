@@ -16,6 +16,7 @@ import { STEP_LABEL } from "@/lib/curriculum/minutes";
 import { setPageTitle } from "@/lib/nav-history";
 import { playReward } from "@/lib/rewards/sound";
 import { GoalRing } from "./goal-ring";
+import { InviteSheet } from "./guest-cards";
 import { MicButton } from "./mic-button";
 import { ScoredSentence } from "./scored-sentence";
 
@@ -1001,6 +1002,8 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
       : `Come back to “${title}” for the last check when you're ready.`;
   return (
     <div className="step-in flex flex-1 flex-col">
+      {/* A guest's win: after the reward has played, the invite to keep it (closable). */}
+      {finish.invite && <InviteSheet kind={finish.invite} delayMs={1800} />}
       {goal ? (
         <div className="flex flex-col items-start gap-1">
           <GoalRing minutes={goal.today} goal={goal.goal} size={88} animate />

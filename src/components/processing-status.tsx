@@ -50,7 +50,7 @@ const fallback = (seed: string) => {
  * saying what's happening. While it waits its turn the line stays at the start and it says how many are ahead and
  * how long it should take. Polls and re-renders the page when it's ready.
  */
-export function ProcessingStatus({ id }: { id: string; meta?: string }) {
+export function ProcessingStatus({ id, title: ownTitle, onDone }: { id: string; meta?: string; /** Instead of "Checking your recording." */ title?: string; /** Instead of reloading the page when it's ready. */ onDone?: () => void }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>("sounds");
   const [peaks, setPeaks] = useState<number[]>(() => fallback(id));
@@ -58,6 +58,10 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
   const [wait, setWait] = useState<Wait | null>(null);
   const stageRef = useRef<Stage>("sounds");
   const movingRef = useRef(true);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +73,8 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
         if (cancelled) return;
         if (json.status !== "processing") {
           setPos(1);
-          router.refresh();
+          if (onDoneRef.current) onDoneRef.current();
+          else router.refresh();
           return;
         }
         if (json.stage) {
@@ -107,10 +112,12 @@ export function ProcessingStatus({ id }: { id: string; meta?: string }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const { title, says, note } = words(stage, wait);
+  const said = words(stage, wait);
+  const { says, note } = said;
+  const title = ownTitle && said.title === "Checking your recording." ? ownTitle : said.title;
 
   return (
-    <div className="screen-fixed flex flex-col pt-1">
+    <div className={`${onDone ? "flex-1" : "screen-fixed"} flex flex-col pt-1`}>
       <h1 className="serif text-[clamp(40px,11vw,56px)] italic lg:text-[72px]">{title}</h1>
       <div className="flex flex-1 flex-col justify-center gap-7 lg:max-w-[640px]">
         <div className="relative flex h-24 items-center gap-[3px]" aria-hidden>

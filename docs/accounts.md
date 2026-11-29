@@ -39,13 +39,23 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
 ## Guests (people without an account)
 
 Better Auth's anonymous plugin is on: `POST /api/auth/sign-in/anonymous` makes a guest user with a session, and
-every table keys on the user id, so a guest is an ordinary user. When a guest signs up or signs in, `moveEverything`
-moves all their rows and audio into the account in one step, then the empty guest is removed. Nothing removes a guest
-on a timer. Where both have the same row (a setting, a voice, a chapter's content or step) the account's wins; the
-path moves only when the account has none. The screens that start someone as a guest come with TAL-38.
+every table keys on the user id, so a guest is an ordinary user with limits. Nothing removes a guest on a timer.
 
-One gap for TAL-38: with the email check on, the move happens when the email link is opened in the same browser the
-guest used. Opened elsewhere, the guest data stays with the guest until they sign in from their first browser.
+- **Starting.** Opening Talk without a session shows `/welcome` ("I'm new here" / "I have an account"). "I'm new
+  here" makes a guest (Turnstile when its keys are set; at most `TALK_GUESTS_PER_NETWORK_DAILY`, default 8, new
+  guests per network a day) and goes to `/start`, "Getting to know you" (`src/lib/onboarding/`): why you're here,
+  a warm-up talk, a second ask if needed, one fix in your own voice, your level, then the path. New accounts with no
+  recordings go through the same steps. The reason picked becomes the first goal, without an AI call.
+- **While a guest.** A small "Sign in" beside the menu and a box in the menu (no Sign out: they couldn't get back).
+  Invite card after the first fix, after the first full stop, then at most once a day after a win
+  (`src/lib/guest/invites.ts`). Uploads work; the desktop app needs an account (`/connect` and `/desktop/connect`
+  say so, and desktop codes are refused for guests). Limits: 5 speaking minutes, 15 a day per network
+  (`docs/limits.md`); when they're used, Today and the path show "You've come a long way".
+- **Signing up or in.** `moveEverything` moves all their rows and audio into the account in one step, then the
+  empty guest is removed. Where both have the same row (a setting, a voice, a chapter's content or step) the
+  account's wins; the path moves only when the account has none. Google and password sign-in move at once. An
+  email sign-up remembers which guest asked (`saveGuestClaim`, in `auth_verification`, lapses with the link), so the
+  move also happens when the email link is opened in another browser.
 
 ## The data from before accounts
 

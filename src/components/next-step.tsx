@@ -49,7 +49,7 @@ export function FirstStep({ href, action, detail, progress }: { href: string; ac
 }
 
 /** A compact, tappable row: an icon, a title, a quiet detail and a chevron. */
-export function RowLink({ href, icon, title, detail }: { href: string; icon: React.ReactNode; title: string; detail: string }) {
+export function RowLink({ href, icon, title, detail, badge }: { href: string; icon: React.ReactNode; title: string; detail: string; /** A small label before the chevron, e.g. "Account". */ badge?: React.ReactNode }) {
   return (
     <Link href={href} className="group flex items-center gap-3.5 border-b border-line py-3">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint text-ink" aria-hidden>
@@ -59,6 +59,7 @@ export function RowLink({ href, icon, title, detail }: { href: string; icon: Rea
         <span className="block truncate text-[16px] font-medium group-hover:underline group-hover:underline-offset-4">{title}</span>
         <span className="block truncate text-[13px] text-muted">{detail}</span>
       </span>
+      {badge}
       <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
         <path d="m1.5 1.5 5 5-5 5" />
       </svg>

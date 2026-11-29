@@ -172,6 +172,41 @@ describe.skipIf(!BASE)("accounts", () => {
     expect(await db.getUser(guest)).toBeNull();
   });
 
+  it("signs a guest in to the account they made by email, in the same browser, with their data", async () => {
+    const b = new Browser();
+    expect((await b.call("/sign-in/anonymous", {})).status).toBe(200);
+    const guest = (await b.userId())!;
+    const sid = await db.createSession(guest, { source: "practice", topic: "Guest warm-up", durationSec: 30 });
+
+    expect((await b.call("/sign-up/email", { email: "grace@example.test", password: "guest made this", name: "grace" })).status).toBe(200);
+    const link = lastLink();
+    const verified = await b.call(link.pathname.replace("/api/auth", "") + link.search);
+    expect(verified.status).toBe(302);
+
+    // Signed in as the new account (not signed out), with the guest's work, and the guest gone.
+    const grace = await b.userId();
+    expect(grace).toBeTruthy();
+    expect(grace).not.toBe(guest);
+    expect((await db.getSession(grace!, sid))?.topic).toBe("Guest warm-up");
+    expect(await db.getUser(guest)).toBeNull();
+  });
+
+  it("moves a guest's data when the email link is opened in another browser", async () => {
+    const b = new Browser();
+    expect((await b.call("/sign-in/anonymous", {})).status).toBe(200);
+    const guest = (await b.userId())!;
+    const sid = await db.createSession(guest, { source: "practice", topic: "Guest on the phone", durationSec: 30 });
+    expect((await b.call("/sign-up/email", { email: "hopper@example.test", password: "guest made this", name: "hopper" })).status).toBe(200);
+
+    const laptop = new Browser();
+    const link = lastLink();
+    expect((await laptop.call(link.pathname.replace("/api/auth", "") + link.search)).status).toBe(302);
+    const hopper = await laptop.userId();
+    expect(hopper).toBeTruthy();
+    expect((await db.getSession(hopper!, sid))?.topic).toBe("Guest on the phone");
+    expect(await db.getUser(guest)).toBeNull();
+  });
+
   it("keeps the account's own row when both have one", async () => {
     await sql`INSERT INTO "user" (id, name, email) VALUES ('from-u', 'f', 'f@example.test'), ('to-u', 't', 't@example.test')`;
     await db.setAppState("from-u", "k", "guest");

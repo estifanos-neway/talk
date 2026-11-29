@@ -94,9 +94,9 @@ function build() {
           link: { label: "Confirm and start", url },
         });
       },
-      afterEmailVerification: async (user) => {
+      afterEmailVerification: async (user, request) => {
         await claimBuiltInData(user);
-        await claimGuestData(user);
+        await claimGuestData(user, request);
       },
     },
     socialProviders: google ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, prompt: "select_account" } } : {},
@@ -189,12 +189,18 @@ export async function moveEverything(fromUserId: string, toUserId: string) {
   await moveUserAudio(fromUserId, toUserId);
 }
 
-/** The email link was opened: if a guest asked for this account, their data moves in and the empty guest goes. */
-async function claimGuestData(user: { id: string; email: string }) {
+/**
+ * The email link was opened: if a guest asked for this account, their data moves in and the empty guest goes.
+ * When the link is opened in the guest's own browser, the guest is left for the anonymous plugin to remove after it
+ * signs the account in: deleting it here would delete the session that browser still presents, and Better Auth then
+ * clears the new account's cookie along with it, leaving the person signed out on /welcome.
+ */
+async function claimGuestData(user: { id: string; email: string }, request?: Request) {
   const guest = await takeGuestClaim(user.email);
   if (!guest || guest === user.id) return;
   await moveEverything(guest, user.id);
-  await deleteGuestUser(guest);
+  const sameBrowser = request ? (await auth().api.getSession({ headers: request.headers }).catch(() => null))?.user.id === guest : false;
+  if (!sameBrowser) await deleteGuestUser(guest);
 }
 
 async function claimBuiltInData(user: { id: string; email: string; emailVerified?: boolean }) {

@@ -1,0 +1,196 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { anonymous } from "better-auth/plugins/anonymous";
+import { captcha } from "better-auth/plugins/captcha";
+import { getDb } from "../db/client";
+import * as schema from "../db/schema";
+import { findUserIdByEmail, logSignIn, moveUserData } from "../db";
+import { RETENTION } from "../legal/retention";
+import { moveUserAudio } from "../storage";
+import { BUILT_IN_USER_ID } from "../user";
+import { sendEmail } from "./email";
+import { googleEnabled, MAX_PASSWORD, MIN_PASSWORD, turnstileKeys } from "./config";
+
+/**
+ * Accounts, on Better Auth with sessions in PostgreSQL (tables in src/lib/db/schema.ts, migration drizzle/0002).
+ *
+ * - Email and password, with an email check before the first sign-in and password reset by email.
+ * - Google, when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set (the button hides otherwise).
+ * - Guests: Better Auth's anonymous plugin. A visitor can be a user without an account; when they sign up or sign in,
+ *   all their data moves into the account (moveUserData) and the empty guest is removed. Nothing removes a guest on
+ *   a timer. The start-without-an-account flow itself is built on top of this later (TAL-38).
+ * - The built-in user: until accounts, everything belonged to "owner". When the address in TALK_OWNER_EMAIL is
+ *   checked (email link or Google), that data moves into the owner's real account, once.
+ * - Turnstile bot check on sign-up, sign-in and reset requests when TURNSTILE_SECRET_KEY is set.
+ * - Every sign-in attempt is written to sign_in_events for the admin dashboard.
+ *
+ * Built lazily so `next build` never needs the secret.
+ */
+function build() {
+  const secret = process.env.BETTER_AUTH_SECRET || process.env.TALK_SESSION_SECRET;
+  if (!secret && process.env.NODE_ENV === "production" && process.env.TALK_ALLOW_OPEN !== "1") {
+    throw new Error("BETTER_AUTH_SECRET is not set. Generate one with `openssl rand -base64 32`.");
+  }
+  const turnstile = turnstileKeys();
+  const google = googleEnabled();
+
+  return betterAuth({
+    appName: "Talk",
+    secret: secret || "talk-development-secret-not-for-production",
+    baseURL: process.env.BETTER_AUTH_URL || undefined,
+    trustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean),
+    database: drizzleAdapter(getDb(), {
+      provider: "pg",
+      schema: { user: schema.user, session: schema.authSession, account: schema.authAccount, verification: schema.authVerification },
+    }),
+    user: { additionalFields: {} },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30, // 30 days, as before
+      updateAge: 60 * 60 * 24,
+    },
+    account: {
+      // Signing in with Google to an email that already has a password joins the two (Google checked the address).
+      accountLinking: { enabled: true, trustedProviders: ["google"] },
+    },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      minPasswordLength: MIN_PASSWORD,
+      maxPasswordLength: MAX_PASSWORD,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      sendResetPassword: async ({ user, url }) => {
+        await sendEmail({
+          to: user.email,
+          subject: "Choose a new Talk password",
+          text: "Someone asked to reset the password for your Talk account. If it was you, choose a new one below. The link works for an hour.\n\nIf it wasn't you, ignore this email: your password stays the same.",
+          link: { label: "Choose a new password", url },
+        });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: async ({ user, url }) => {
+        // Land on the check-email page, which says what happened (or that the link expired) and sends them on.
+        const link = new URL(url);
+        const back = link.searchParams.get("callbackURL");
+        if (!back || back === "/") link.searchParams.set("callbackURL", "/check-email?verified=1");
+        url = link.toString();
+        await sendEmail({
+          to: user.email,
+          subject: "Check your email for Talk",
+          text: "Tap the button to confirm this is your email address, and you're in. The link works for a day.\n\nIf you didn't make a Talk account, ignore this email.",
+          link: { label: "Confirm and start", url },
+        });
+      },
+      afterEmailVerification: async (user) => {
+        await claimBuiltInData(user);
+      },
+    },
+    socialProviders: google ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, prompt: "select_account" } } : {},
+    databaseHooks: {
+      user: {
+        create: {
+          // Google accounts arrive already checked.
+          after: async (user) => {
+            if (user.emailVerified) await claimBuiltInData(user);
+          },
+        },
+      },
+    },
+    rateLimit: {
+      enabled: process.env.NODE_ENV === "production",
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/email": { window: 600, max: 10 },
+        "/sign-up/email": { window: 3600, max: 10 },
+        "/request-password-reset": { window: 3600, max: 5 },
+        "/send-verification-email": { window: 3600, max: 5 },
+        "/sign-in/anonymous": { window: 3600, max: 20 },
+      },
+    },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
+      useSecureCookies: process.env.NODE_ENV === "production" && process.env.TALK_ALLOW_OPEN !== "1",
+    },
+    hooks: { after: createAuthMiddleware(async (ctx) => recordAttempt(ctx)) },
+    plugins: [
+      anonymous({
+        onLinkAccount: async ({ anonymousUser, newUser }) => {
+          await moveEverything(anonymousUser.user.id, newUser.user.id);
+        },
+      }),
+      ...(turnstile
+        ? [captcha({ provider: "cloudflare-turnstile", secretKey: turnstile.secret, endpoints: ["/sign-up/email", "/sign-in/email", "/request-password-reset"] })]
+        : []),
+      nextCookies(), // last: lets server actions set the session cookie
+    ],
+  });
+}
+
+type Auth = ReturnType<typeof build>;
+const g = globalThis as unknown as { talkAuth?: Auth };
+
+export function auth(): Auth {
+  return (g.talkAuth ??= build());
+}
+
+/** For tests: build again (after changing the environment). */
+export function resetAuth() {
+  g.talkAuth = undefined;
+}
+
+/** Moves one user's data and audio into another (a guest into their account, or the built-in user into the owner). */
+export async function moveEverything(fromUserId: string, toUserId: string) {
+  await moveUserData(fromUserId, toUserId);
+  await moveUserAudio(fromUserId, toUserId);
+}
+
+async function claimBuiltInData(user: { id: string; email: string; emailVerified?: boolean }) {
+  const owner = process.env.TALK_OWNER_EMAIL?.trim().toLowerCase();
+  if (!owner || user.email.toLowerCase() !== owner || user.id === BUILT_IN_USER_ID) return;
+  await moveEverything(BUILT_IN_USER_ID, user.id);
+}
+
+// --- Sign-in log --------------------------------------------------------------------------------------
+
+const METHODS: Record<string, string> = {
+  "/sign-in/email": "password",
+  "/sign-up/email": "sign-up",
+  "/verify-email": "email-link",
+  "/reset-password": "reset",
+};
+
+type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+
+async function recordAttempt(ctx: HookCtx) {
+  const path = ctx.path ?? "";
+  const method = METHODS[path] ?? (path.startsWith("/callback/") ? path.slice("/callback/".length) : null);
+  if (!method) return;
+  const returned = ctx.context.returned;
+  const newSession = ctx.context.newSession;
+  let outcome = "ok";
+  let userId: string | null = newSession?.user.id ?? null;
+  // Redirects (email links, Google's callback) arrive as a 302 "error"; they worked when a session was made.
+  const redirected = isAPIError(returned) && returned.statusCode === 302;
+  if (redirected) outcome = newSession ? "ok" : "failed";
+  else if (isAPIError(returned)) {
+    const code = (returned as { body?: { code?: string } }).body?.code;
+    outcome = code === "EMAIL_NOT_VERIFIED" ? "unverified" : returned.statusCode === 429 ? "blocked" : "failed";
+  } else if (!newSession && method !== "sign-up" && method !== "reset") {
+    outcome = "failed";
+  }
+  if (!userId && method !== "reset") {
+    const email = typeof (ctx.body as { email?: unknown } | undefined)?.email === "string" ? (ctx.body as { email: string }).email : null;
+    userId = email ? await findUserIdByEmail(email).catch(() => null) : null;
+  }
+  const ip = ctx.request?.headers.get("x-forwarded-for")?.split(",")[0].trim() || ctx.request?.headers.get("x-real-ip") || null;
+  await logSignIn({ userId, method, outcome, ip }, RETENTION.logDays).catch((err) => console.error("[accounts] could not log a sign-in:", (err as Error).message));
+}

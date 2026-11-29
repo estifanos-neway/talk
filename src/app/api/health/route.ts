@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { isAuthorized } from "@/lib/auth";
+import { requestUserId } from "@/lib/auth";
 import { runHealthChecks } from "@/lib/health";
 
 /**
@@ -11,7 +11,7 @@ import { runHealthChecks } from "@/lib/health";
  */
 export async function GET(request: Request) {
   await connection(); // always answer live, never from a prerendered copy
-  if (request.headers.get("authorization") && !isAuthorized(request)) {
+  if (request.headers.get("authorization") && !(await requestUserId(request))) {
     return Response.json({ ok: false, error: "Invalid key" }, { status: 401 });
   }
   const health = await runHealthChecks();

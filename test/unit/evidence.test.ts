@@ -1,59 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractObservations, grammarSkillFor, paceScore } from "../../src/lib/curriculum/evidence";
-import type { SessionReport } from "../../src/lib/types";
-
-const word = (w: string, phonemes: [string, number][], offsetMs = 0, issues?: string[]) => ({
-  word: w,
-  offsetMs,
-  durationMs: 300,
-  accuracy: Math.min(...phonemes.map((p) => p[1])),
-  errorType: "None",
-  issues,
-  phonemes: phonemes.map(([phoneme, accuracy]) => ({ phoneme, accuracy })),
-});
-
-function report(overrides: Partial<SessionReport> = {}): SessionReport {
-  return {
-    pronunciation: {
-      transcript: "this sheet",
-      segments: [],
-      words: [word("this", [["dh", 90], ["ih", 40], ["s", 95]], 0, []), word("sheet", [["sh", 90], ["iy", 85], ["t", 30]], 400, ["Monotone"])],
-      scores: { pronunciation: 80, accuracy: 80, fluency: 70, prosody: 75 },
-      weakPhonemes: [],
-    },
-    fluency: { durationSec: 60, speakingTimeSec: 60, wordCount: 160, wordsPerMinute: 160, fillerCount: 8, fillersPerMinute: 8, fillers: [{ word: "um", count: 8 }], longPauseCount: 2, lexicalDiversity: 0.62 },
-    coach: {
-      summary: "",
-      strengths: [],
-      estimatedLevel: "B2",
-      scores: { grammar: 70, vocabulary: 70, clarity: 55, relevance: 65 },
-      grammarIssues: [
-        { original: "he go", corrected: "he goes", explanation: "", category: "subject-verb agreement", skill: "gram.agreement" },
-        { original: "yesterday I go", corrected: "yesterday I went", explanation: "", category: "verb tense" } as never,
-      ],
-      vocabularySuggestions: [
-        { original: "do a decision", better: "make a decision", why: "", issue: "unnatural" },
-        { original: "good", better: "strong", why: "", issue: "upgrade" },
-      ],
-      overusedWords: ["basically"],
-      clarityFeedback: "",
-      conversationFeedback: {
-        overall: "",
-        moments: [
-          { context: "When?", whatYouSaid: "Well, so...", verdict: "partly answered", feedback: "", strongerAnswer: "Friday.", mainPointFirst: false, concise: true },
-          { context: "Who?", whatYouSaid: "Sam.", verdict: "answered well", feedback: "", strongerAnswer: "", mainPointFirst: true, concise: true },
-        ],
-      },
-      betterVersion: "",
-      lessons: [],
-    },
-    skills: { pronunciation: 80, fluency: 70, prosody: 75, grammar: 70, vocabulary: 70, clarity: 55, relevance: 65 },
-    conversation: [{ speaker: "others", startMs: 0, endMs: 100, text: "When?" }],
-    leakageRemoved: 0,
-    model: "test",
-    ...overrides,
-  };
-}
+import { sampleReport as report } from "./helpers";
 
 const extract = (r = report()) => extractObservations({ id: "s1", createdAt: "2026-11-20T10:00:00Z", source: "meeting", topic: null, report: r });
 const get = (id: string, obs = extract()) => obs.find((o) => o.skill === id);

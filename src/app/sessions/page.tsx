@@ -5,8 +5,8 @@ import { listSessions, setAppState } from "@/lib/db";
 import { momentLedger } from "@/lib/curriculum/service";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { waitingUploadIds } from "@/lib/pending-audio";
-import { BUILT_IN_USER_ID } from "@/lib/user";
 import type { SessionRecord } from "@/lib/types";
+import { currentUserId } from "@/lib/current-user";
 
 export default function SessionsPage() {
   return (
@@ -49,10 +49,11 @@ function dayGroup(iso: string, now: Date): string {
 }
 
 async function Library() {
-  const sessions = await listSessions(500);
+  const userId = await currentUserId();
+  const sessions = await listSessions(userId, 500);
   // Visiting the library counts as having seen what's new (for "3 new since your last visit" on Today).
-  setAppState(RECORDINGS_SEEN_KEY, new Date().toISOString());
-  const [ledger, waiting] = await Promise.all([momentLedger(), waitingUploadIds(BUILT_IN_USER_ID)]);
+  await setAppState(userId, RECORDINGS_SEEN_KEY, new Date().toISOString());
+  const [ledger, waiting] = await Promise.all([momentLedger(userId), waitingUploadIds(userId)]);
   const momentsOf = (id: string) => {
     const mine = ledger.filter((m) => m.sessionId === id);
     return { open: mine.filter((m) => !m.practised).length, total: mine.length };

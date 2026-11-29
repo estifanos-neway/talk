@@ -3,6 +3,7 @@ import { Drill } from "@/components/drill";
 import { SectionTitle } from "@/components/ui";
 import { listSessions } from "@/lib/db";
 import { describePhoneme } from "@/lib/phonemes";
+import { currentUserId } from "@/lib/current-user";
 
 export default function SoundPage({ params }: PageProps<"/practice/sound/[phoneme]">) {
   return (
@@ -15,7 +16,8 @@ export default function SoundPage({ params }: PageProps<"/practice/sound/[phonem
 async function Sound({ params }: { params: PageProps<"/practice/sound/[phoneme]">["params"] }) {
   const phoneme = decodeURIComponent((await params).phoneme);
   const guide = describePhoneme(phoneme);
-  const sessions = await listSessions(30);
+  const userId = await currentUserId();
+  const sessions = await listSessions(userId, 30);
 
   // Words where this sound was weak, and practice sentences from pronunciation lessons that use them.
   const words = new Set<string>();

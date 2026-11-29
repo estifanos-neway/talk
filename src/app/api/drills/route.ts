@@ -4,6 +4,7 @@ import { markMomentPractised, saveDrill } from "@/lib/db";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
 import { withUsage } from "@/lib/usage";
+import { currentUserId } from "@/lib/current-user";
 
 /**
  * Read-aloud practice: scores one sentence the user read out.
@@ -12,6 +13,7 @@ import { withUsage } from "@/lib/usage";
  */
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) return unauthorized();
+  const userId = await currentUserId();
   const form = await request.formData();
   const audio = form.get("audio");
   const text = String(form.get("text") ?? "").trim();
@@ -27,17 +29,17 @@ export async function POST(request: NextRequest) {
   if (decoded.durationSec > 30) return Response.json({ error: "Keep practice recordings under 30 seconds." }, { status: 400 });
 
   try {
-    const result = await withUsage({ activity: "practice" }, () => assessScripted(decoded.pcm, text));
+    const result = await withUsage({ userId, activity: "practice" }, () => assessScripted(decoded.pcm, text));
     if (!result.words.length || !result.recognizedText) {
       return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });
     }
     const sessionId = String(form.get("sessionId") ?? "") || null;
     const lessonIndexRaw = form.get("lessonIndex");
     const lessonIndex = lessonIndexRaw === null || lessonIndexRaw === "" ? null : Number(lessonIndexRaw);
-    const id = saveDrill({ sessionId, lessonIndex, text, score: result.scores.pronunciation, result });
+    const id = await saveDrill(userId, { sessionId, lessonIndex, text, score: result.scores.pronunciation, result });
     // Saying a moment again counts as practising it (its recording loses its "not practised" dot).
     const momentIndex = Number(form.get("momentIndex") ?? NaN);
-    if (sessionId && Number.isInteger(momentIndex)) markMomentPractised(sessionId, momentIndex);
+    if (sessionId && Number.isInteger(momentIndex)) await markMomentPractised(userId, sessionId, momentIndex);
     return Response.json({ id, ...result });
   } catch (err) {
     console.error("Drill scoring failed:", err);

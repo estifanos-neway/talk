@@ -33,6 +33,20 @@ npm run test:e2e                     # upload fixtures to a running server and c
 
 Keys live in `.env.local` (git-ignored). Never print them.
 
+## Database
+
+- PostgreSQL 18 through Drizzle. The tables are in `src/lib/db/schema.ts`; every query lives in `src/lib/db/index.ts`.
+  Nothing else opens the database, and nothing uses SQLite any more.
+- Every table that holds a person's data has `user_id`, and every db function takes the user id as its first argument
+  and filters by it. Pages and API routes get it from `currentUserId()` (`src/lib/current-user.ts`); background work
+  is handed it from the request. Until accounts land, everyone is the built-in user `owner` (`src/lib/user.ts`).
+- Schema changes go through migrations only: edit `schema.ts`, run `npm run db:generate -- --name <what>`, commit the
+  SQL in `drizzle/`. Apply with `npm run db:migrate` (reads `DATABASE_URL`). The app never creates tables itself.
+  Never edit a migration that has been merged; add a new one. Each thread adds its own tables in its own migration.
+- Local database: `docker run -d --name pg -e POSTGRES_USER=talk -e POSTGRES_PASSWORD=talk -p 5432:5432 postgres:18`,
+  then `DATABASE_URL=postgres://talk:talk@127.0.0.1:5432/talk npm run db:migrate`. `npm test` runs the database tests
+  when `DATABASE_URL` is set (in a scratch database it creates and drops) and skips them otherwise.
+
 ## Deployment
 
 - Live at https://talk.estifanos.dev: Caddy (`/etc/caddy/Caddyfile`) proxies to `next start` on 127.0.0.1:3000, run by
@@ -106,9 +120,9 @@ carry on with work that does not depend on it. Never work around a safety check.
 - Headless Chromium + Playwright for the web UI; fake mic from a WAV file:
   `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-audio-capture=<file.wav>`.
 - Desktop app: Electron under `xvfb-run`, with PulseAudio null sinks as virtual mic / call audio.
-- Runtime data lives in `~/.talk` (real) and `~/.talk-test` (tests), outside the project. Test server:
-  `TALK_PASSWORD= TALK_DATA_DIR=~/.talk-test ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100` (empty password = no
-  sign-in, for screenshots). Only one `next dev` per project.
+- Runtime files live in `~/.talk` (real) and `~/.talk-test` (tests), outside the project; tests use their own database
+  (`talk_test`). Test server: `scripts/test-server.sh`, or `DATABASE_URL=<test db> TALK_PASSWORD= TALK_DATA_DIR=~/.talk-test
+  ANALYSIS_CACHE=1 npx next dev -H 127.0.0.1 -p 3100` (empty password = no sign-in, for screenshots). Only one `next dev` per project.
 - Dev-server quirk: for ~10 seconds after `next dev` starts, the first page opened reloads repeatedly (Turbopack
   sends "restart" for a chunk while warming up). Wait it out before screenshots; production builds are unaffected.
 - `ANALYSIS_CACHE=1` caches Azure and model results by audio hash in `<data dir>/cache/`, so repeated test runs cost nothing.

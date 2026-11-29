@@ -68,11 +68,11 @@ for _ in $(seq 1 90); do
 done
 echo "$STATUS" | grep -q '"done"' || { echo "$STATUS"; tail -20 "$LOG"; exit 1; }
 
+# The finished report, read from the test server's database (E2E_DATABASE_URL, else DATABASE_URL).
+ROW=$(psql "${E2E_DATABASE_URL:-$DATABASE_URL}" -tAc "SELECT row_to_json(s) FROM (SELECT source, topic, duration_sec, report FROM sessions WHERE id = '$SESSION') s")
 node -e '
-const { DatabaseSync } = require("node:sqlite");
-const db = new DatabaseSync(process.argv[1], { readOnly: true });
-const row = db.prepare("SELECT source, topic, duration_sec, report FROM sessions WHERE id = ?").get(process.argv[2]);
-const r = JSON.parse(row.report);
+const row = JSON.parse(process.argv[1]);
+const r = row.report;
 const checks = [
   ["saved as dictation (weaker evidence than a meeting)", row.source === "dictation"],
   ["topic names the app and the hour", /^Dictation in Notes, \d\d:00$/.test(row.topic || "")],
@@ -83,5 +83,5 @@ let failed = 0;
 for (const [label, ok] of checks) { console.log(`  ${ok ? "PASS" : "FAIL"}  ${label}`); if (!ok) failed++; }
 console.log(`  topic: ${row.topic}; ${Math.round(row.duration_sec)}s; words: ${r.pronunciation.words.length}`);
 process.exit(failed ? 1 : 0);
-' "${TALK_TEST_DATA_DIR:-$HOME/.talk-test}/talk.db" "$SESSION" 2>/dev/null
+' "$ROW" 2>/dev/null
 echo "Dictation end-to-end test passed"

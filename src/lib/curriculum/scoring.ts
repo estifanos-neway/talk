@@ -29,11 +29,11 @@ export interface AttemptSpeech {
   pronunciation: PronunciationResult;
 }
 
-export async function scoreAttempt(step: PlayerStep, skillId: string, rule: string, pcm: Buffer, seconds: number): Promise<{ result: AttemptResult; speech: AttemptSpeech | null }> {
+export async function scoreAttempt(userId: string, step: PlayerStep, skillId: string, rule: string, pcm: Buffer, seconds: number): Promise<{ result: AttemptResult; speech: AttemptSpeech | null }> {
   if (step.ui.type !== "speak") throw new Error("This step isn't spoken.");
   const { score } = step.ui;
   let speech: AttemptSpeech | null = null;
-  const result = await withUsage({ activity: "practice" }, async () => {
+  const result = await withUsage({ userId, activity: "practice" }, async () => {
     const { cues } = step.ui as Extract<PlayerStep["ui"], { type: "speak" }>;
     if (score.mode === "read") {
       const r = await assessScripted(pcm, score.text);

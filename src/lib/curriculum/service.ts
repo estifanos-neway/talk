@@ -36,8 +36,8 @@ import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 const PREFERENCES_KEY = "curriculum_preferences";
 const REPLAN_REQUESTED_KEY = "curriculum_replan_requested";
 
-export function getPreferences(): Preferences {
-  const raw = getAppState(PREFERENCES_KEY);
+export async function getPreferences(userId: string): Promise<Preferences> {
+  const raw = await getAppState(userId, PREFERENCES_KEY);
   if (!raw) return NO_PREFERENCES;
   try {
     return { ...NO_PREFERENCES, ...(JSON.parse(raw) as Partial<Preferences>) };
@@ -47,9 +47,9 @@ export function getPreferences(): Preferences {
 }
 
 /** Saving preferences re-weights the path, so the next read refreshes it. Progress is never touched. */
-export function setPreferences(prefs: Preferences) {
-  setAppState(PREFERENCES_KEY, JSON.stringify(prefs));
-  setAppState(REPLAN_REQUESTED_KEY, "preferences");
+export async function setPreferences(userId: string, prefs: Preferences) {
+  await setAppState(userId, PREFERENCES_KEY, JSON.stringify(prefs));
+  await setAppState(userId, REPLAN_REQUESTED_KEY, "preferences");
 }
 
 /** At most this many goals, so the path's goal row stays short. */
@@ -59,36 +59,36 @@ export const MAX_GOALS = 5;
  * What Talk takes from a goal in the user's own words (a few cents of AI time), without saving it: the user confirms
  * it first. Null when it isn't about speaking.
  */
-export async function previewGoal(text: string): Promise<Omit<Goal, "id"> | null> {
-  const proposal = await withUsage({ activity: "goals" }, () => proposeGoal(getLanguageModel(), text));
+export async function previewGoal(userId: string, text: string): Promise<Omit<Goal, "id"> | null> {
+  const proposal = await withUsage({ userId, activity: "goals" }, () => proposeGoal(getLanguageModel(), text));
   if (!proposal.speakingGoal || !Object.keys(proposal.skills).length) return null;
   const { speakingGoal: _, ...goal } = proposal;
   return goal;
 }
 
 /** Keeps a confirmed goal (checked again, since it comes back from the page). False when there's nothing to keep. */
-export function keepGoal(input: { text: unknown; skills: unknown; situations: unknown }): boolean {
+export async function keepGoal(userId: string, input: { text: unknown; skills: unknown; situations: unknown }): Promise<boolean> {
   const goal = cleanGoal(input);
-  const prefs = getPreferences();
+  const prefs = await getPreferences(userId);
   if (!goal.text || !Object.keys(goal.skills).length || prefs.goals.length >= MAX_GOALS) return false;
-  setPreferences({ ...prefs, goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal, by: "you" }] });
+  await setPreferences(userId, { ...prefs, goals: [...prefs.goals, { id: crypto.randomUUID(), ...goal, by: "you" }] });
   return true;
 }
 
 /** Adds a goal in the user's own words without a confirm step (the behind-the-scenes page). False when it isn't about speaking. */
-export async function addGoal(text: string): Promise<boolean> {
-  const goal = await previewGoal(text);
-  return goal ? keepGoal(goal) : false;
+export async function addGoal(userId: string, text: string): Promise<boolean> {
+  const goal = await previewGoal(userId, text);
+  return goal ? keepGoal(userId, goal) : false;
 }
 
-export function removeGoal(id: string) {
-  const prefs = getPreferences();
-  setPreferences({ ...prefs, goals: prefs.goals.filter((g) => g.id !== id) });
+export async function removeGoal(userId: string, id: string) {
+  const prefs = await getPreferences(userId);
+  await setPreferences(userId, { ...prefs, goals: prefs.goals.filter((g) => g.id !== id) });
 }
 
 /** The user added a recording to refresh their path (or changed what they focus on). */
-export function requestReplan() {
-  setAppState(REPLAN_REQUESTED_KEY, "1");
+export async function requestReplan(userId: string) {
+  await setAppState(userId, REPLAN_REQUESTED_KEY, "1");
 }
 
 export interface Curriculum {
@@ -98,27 +98,30 @@ export interface Curriculum {
   preferences: Preferences;
 }
 
-export async function getCurriculum(at?: Date): Promise<Curriculum> {
-  const observations = await listObservations(); // awaits the request first, so "now" is the request time
+export async function getCurriculum(userId: string, at?: Date): Promise<Curriculum> {
+  const [observations, preferences, progress, latest, requested] = await Promise.all([
+    listObservations(userId),
+    getPreferences(userId),
+    progressByChapter(userId),
+    latestPlan(userId),
+    getAppState(userId, REPLAN_REQUESTED_KEY),
+  ]);
   const now = at ?? new Date();
-  const preferences = getPreferences();
   const model = buildModel(observations, preferences, now);
-  const progress = progressByChapter();
-  let plan = latestPlan();
-  const requested = getAppState(REPLAN_REQUESTED_KEY);
+  let plan = latest;
   const userAsked = requested === "preferences" ? "preferences" : requested === "1";
   const trigger = replanTrigger(plan, model, progress, userAsked);
   if (trigger) {
     plan = buildPlan(model, plan, progress, trigger, now, observations);
-    savePlan(plan);
-    if (requested && requested !== "0") setAppState(REPLAN_REQUESTED_KEY, "0");
+    plan = await savePlan(userId, plan);
+    if (requested && requested !== "0") await setAppState(userId, REPLAN_REQUESTED_KEY, "0");
   }
   return { model, plan, progress, preferences };
 }
 
-function progressByChapter(): Record<string, ChapterProgress> {
+async function progressByChapter(userId: string): Promise<Record<string, ChapterProgress>> {
   const out: Record<string, ChapterProgress> = {};
-  for (const row of listStepProgress()) {
+  for (const row of await listStepProgress(userId)) {
     const p = (out[row.chapterId] ??= {
       done: [],
       lastActivity: null,
@@ -137,36 +140,36 @@ function progressByChapter(): Record<string, ChapterProgress> {
 }
 
 /** The chapter's exercises if they were already made. */
-export function storedChapterContent(chapterId: string): ChapterContent | null {
-  const c = getChapterContentRow<ChapterContent>(chapterId);
+export async function storedChapterContent(userId: string, chapterId: string): Promise<ChapterContent | null> {
+  const c = await getChapterContentRow<ChapterContent>(userId, chapterId);
   return c && c.version === CONTENT_VERSION ? c : null;
 }
 
 /** The chapter's exercises, made once from the user's recordings (a few cents of AI time) and then kept. */
-export async function chapterContent(chapter: Chapter, model: LearnerModel): Promise<ChapterContent> {
-  const stored = storedChapterContent(chapter.id);
+export async function chapterContent(userId: string, chapter: Chapter, model: LearnerModel): Promise<ChapterContent> {
+  const stored = await storedChapterContent(userId, chapter.id);
   if (stored) return stored;
   const state = model.states.find((s) => s.skill.id === chapter.skill);
   if (!state) throw new Error(`Unknown skill ${chapter.skill}`);
-  const recent = (await listSessions(5)).filter((s) => s.status === "done" && s.report);
+  const recent = (await listSessions(userId, 5)).filter((s) => s.status === "done" && s.report);
   const topics = recent
     .map((s) => s.topic ?? s.report!.coach.summary.split(/(?<=\.)\s/)[0])
     .filter(Boolean)
     .slice(0, 3)
     .join(" / ");
   // Exercises are set in the situations of the user's goals when they have any, else in their recent recordings.
-  const { goals } = getPreferences();
+  const { goals } = await getPreferences(userId);
   const goalText = goals.map((g) => `${g.text} (e.g. ${g.situations.slice(0, 3).join("; ")})`).join(". ");
   const context =
     [goalText && `Their goals: ${goalText}.`, topics && `Recent recordings: ${topics}.`].filter(Boolean).join(" ") || "general office work";
-  const content = await withUsage({ activity: "exercises" }, () =>
+  const content = await withUsage({ userId, activity: "exercises" }, () =>
     buildChapterContent(chapter, state, {
       model: getLanguageModel(),
-      report: async (id) => (await getSession(id))?.report ?? null,
+      report: async (id) => (await getSession(userId, id))?.report ?? null,
       context,
     }),
   );
-  saveChapterContentRow(chapter.id, content);
+  await saveChapterContentRow(userId, chapter.id, content);
   return content;
 }
 
@@ -212,13 +215,13 @@ export interface PathView {
   recentMoments: { skill: string; practised: boolean }[];
 }
 
-export async function getPathView(): Promise<PathView> {
-  const { model, plan, progress, preferences } = await getCurriculum();
+export async function getPathView(userId: string): Promise<PathView> {
+  const { model, plan, progress, preferences } = await getCurriculum(userId);
   const stateOf = new Map(model.states.map((s) => [s.skill.id, s]));
   const graduated = new Set(plan?.graduated ?? []);
   const visible = (plan?.chapters ?? []).filter((c) => c.state !== "set_aside");
   const ahead = visible.filter((c) => c.state === "next" || c.state === "upcoming");
-  const ledger = await momentLedger(plan);
+  const ledger = await momentLedger(userId, plan);
   const open = ledger.filter((m) => !m.practised);
   const recent = ledger.filter((m) => m.recency < CHAPTER_FROM_RECORDINGS);
   const recentProgress = recent.length
@@ -259,7 +262,7 @@ export async function getPathView(): Promise<PathView> {
   return {
     goal: preferences.goals[0]?.text ?? null,
     chapters,
-    moment: currentState ? await momentFor(currentState) : null,
+    moment: currentState ? await momentFor(userId, currentState) : null,
     reason: plan && plan.version > 1 ? plan.reason : null,
     recordings: model.recordings,
     quick: quick ? { ...quick, href: QUICK_HREF } : null,
@@ -306,10 +309,10 @@ export interface MomentRef {
  * Every moment in the user's recordings, and whether it's been practised: on its own (said again), or by finishing
  * a chapter on its skill after the recording was made.
  */
-export async function momentLedger(plan?: Plan | null): Promise<MomentRef[]> {
-  const sessions = (await listSessions(500)).filter((s) => s.status === "done" && s.report);
-  const practised = listPractisedMoments();
-  const finished = (plan === undefined ? latestPlan() : plan)?.chapters.filter((c) => c.state === "done" && c.finishedAt) ?? [];
+export async function momentLedger(userId: string, plan?: Plan | null): Promise<MomentRef[]> {
+  const sessions = (await listSessions(userId, 500)).filter((s) => s.status === "done" && s.report);
+  const practised = await listPractisedMoments(userId);
+  const finished = (plan === undefined ? await latestPlan(userId) : plan)?.chapters.filter((c) => c.state === "done" && c.finishedAt) ?? [];
   const out: MomentRef[] = [];
   let recency = 0;
   for (const s of sessions) {
@@ -334,17 +337,17 @@ export async function momentLedger(plan?: Plan | null): Promise<MomentRef[]> {
 }
 
 /** The next quick fix to practise, newest recording first, or null when there are none. */
-export async function nextQuickFix(): Promise<MomentRef | null> {
-  const { plan } = await getCurriculum();
+export async function nextQuickFix(userId: string): Promise<MomentRef | null> {
+  const { plan } = await getCurriculum(userId);
   const onPath = new Set((plan?.chapters ?? []).filter((c) => c.state !== "done" && c.state !== "set_aside").map((c) => c.skill));
-  return (await momentLedger(plan)).find((m) => !m.practised && !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS) ?? null;
+  return (await momentLedger(userId, plan)).find((m) => !m.practised && !onPath.has(m.skill) && m.recency < QUICK_FROM_RECORDINGS) ?? null;
 }
 
 /** The user's own moment behind a skill: what they said, what led up to it, and their clip if one was saved. */
-async function momentFor(s: SkillState): Promise<PathView["moment"]> {
+async function momentFor(userId: string, s: SkillState): Promise<PathView["moment"]> {
   const ex = s.examples.find((e) => e.text.split(/\s+/).length >= 3) ?? s.examples[0];
   if (!ex) return null;
-  const found = await findMoment(s);
+  const found = await findMoment(userId, s);
   if (found)
     return {
       said: found.moment.said,
@@ -358,7 +361,7 @@ async function momentFor(s: SkillState): Promise<PathView["moment"]> {
   };
 }
 
-async function findMoment(s: SkillState) {
+async function findMoment(userId: string, s: SkillState) {
   const kind = s.skill.axis === "grammar" ? "grammar" : s.skill.axis === "vocabulary" ? "words" : s.skill.axis === "structure" ? "answer" : null;
   if (!kind) return null;
   const norm = (t: string) =>
@@ -368,7 +371,7 @@ async function findMoment(s: SkillState) {
       .replace(/\s+/g, " ")
       .trim();
   for (const ex of s.examples) {
-    const session = await getSession(ex.sessionId);
+    const session = await getSession(userId, ex.sessionId);
     if (!session?.report) continue;
     const moment = momentsFor(session.report).find(
       (m) => m.kind === kind && (norm(m.choice.wrong) === norm(ex.text) || norm(m.said).includes(norm(ex.text))),
@@ -415,22 +418,22 @@ export interface SavedStep {
 }
 
 /** A chapter on the path that can be played (finished and set-aside ones can be replayed too). */
-export async function findChapter(id: string): Promise<{ chapter: Chapter; curriculum: Curriculum } | null> {
-  const curriculum = await getCurriculum();
+export async function findChapter(userId: string, id: string): Promise<{ chapter: Chapter; curriculum: Curriculum } | null> {
+  const curriculum = await getCurriculum(userId);
   const chapter = curriculum.plan?.chapters.find((c) => c.id === id);
   return chapter ? { chapter, curriculum } : null;
 }
 
 /** Everything the chapter player needs. Makes the exercises the first time (a few seconds and cents of AI time). */
-export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | null> {
-  const found = await findChapter(id);
+export async function getChapterPlayer(userId: string, id: string): Promise<ChapterPlayerView | null> {
+  const found = await findChapter(userId, id);
   if (!found) return null;
   const { chapter, curriculum } = found;
-  const content = await chapterContent(chapter, curriculum.model);
+  const content = await chapterContent(userId, chapter, curriculum.model);
   const p = curriculum.progress[id];
   const clip = "moment" in content ? content.moment.clip : "spot" in content ? content.spot.clip : null;
   const src = clip
-    ? await sourceOf(clip.url)
+    ? await sourceOf(userId, clip.url)
     : await (async () => {
         // No saved clip: name the recording the chapter's example came from instead.
         const said = ("spot" in content ? content.spot.said : "moment" in content ? content.moment.said : "").toLowerCase();
@@ -438,7 +441,7 @@ export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | 
           (e) => !e.sessionId.startsWith("chapter:"),
         );
         const sid = (own.find((e) => said && said.includes(e.text.toLowerCase())) ?? own[0])?.sessionId;
-        return sid ? sourceOf(`/api/sessions/${sid}/`) : null;
+        return sid ? sourceOf(userId, `/api/sessions/${sid}/`) : null;
       })();
   return {
     id,
@@ -450,9 +453,7 @@ export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | 
 
     done: p?.done ?? [],
     results: Object.fromEntries(
-      listStepProgress()
-        .filter((r) => r.chapterId === id)
-        .map((r) => [r.stepIndex, savedStep(r.result)]),
+      (await listStepProgress(userId, id)).map((r) => [r.stepIndex, savedStep(r.result)]),
     ),
     checkpointPassed: p?.checkpointPassed ?? false,
     state: chapter.state,
@@ -460,9 +461,9 @@ export async function getChapterPlayer(id: string): Promise<ChapterPlayerView | 
 }
 
 /** One step of a chapter, as the player shows it, for scoring an attempt on the server. */
-export async function chapterStep(id: string, index: number): Promise<{ step: PlayerStep; skill: string; rule: string } | null> {
-  const found = await findChapter(id);
-  const content = found && storedChapterContent(id);
+export async function chapterStep(userId: string, id: string, index: number): Promise<{ step: PlayerStep; skill: string; rule: string } | null> {
+  const found = await findChapter(userId, id);
+  const content = found && (await storedChapterContent(userId, id));
   if (!found || !content) return null;
   const step = playerSteps(found.chapter, content)[index];
   return step ? { step, skill: found.chapter.skill, rule: content.rule } : null;
@@ -480,20 +481,20 @@ function savedStep(raw: unknown): SavedStep {
 }
 
 /** Saves a finished step. The checkpoint's outcome comes from the server-scored attempt the user kept. */
-export function saveChapterStep(id: string, index: number, result: Record<string, unknown>) {
-  saveStepProgress(id, index, result);
+export async function saveChapterStep(userId: string, id: string, index: number, result: Record<string, unknown>) {
+  await saveStepProgress(userId, id, index, result);
 }
 
 /**
  * After the last step: re-reads the curriculum (a passed checkpoint finishes the chapter and rebuilds the path) and
  * returns what's next on the path.
  */
-export async function finishChapter(id: string): Promise<{
+export async function finishChapter(userId: string, id: string): Promise<{
   finished: boolean;
   kept: boolean;
   next: { id: string; title: string; line: string; href: string } | null;
 }> {
-  const { plan, progress } = await getCurriculum();
+  const { plan, progress } = await getCurriculum(userId);
   const finished = Boolean(progress[id]?.checkpointPassed);
   const kept = !finished && Boolean(progress[id]?.checkpointKept);
   const next = plan?.chapters.find((c) => c.state === "current" && c.id !== id) ?? plan?.chapters.find((c) => c.state === "next" && c.id !== id);
@@ -512,9 +513,9 @@ export async function finishChapter(id: string): Promise<{
 }
 
 /** The recording a chapter's material came from: a line to show, and what it was about (the task). */
-async function sourceOf(clipUrl: string): Promise<{ line: string; topic: string | null } | null> {
+async function sourceOf(userId: string, clipUrl: string): Promise<{ line: string; topic: string | null } | null> {
   const id = clipUrl.match(/^\/api\/sessions\/([^/]+)\//)?.[1];
-  const session = id ? await getSession(id) : null;
+  const session = id ? await getSession(userId, id) : null;
   if (!session) return null;
   const at = new Date(session.createdAt);
   const days = (Date.now() - at.getTime()) / 86_400_000;
@@ -544,9 +545,9 @@ export const isAccentOk = (s: Skill, accentOk: string[]) => accentOk.includes(s.
 
 const rate = (s: SkillState) => (s.opportunities ? s.errors / s.opportunities : 0);
 
-export async function getGoalsView(): Promise<GoalsView> {
-  const { preferences } = await getCurriculum();
-  const accent = await getAccentItems();
+export async function getGoalsView(userId: string): Promise<GoalsView> {
+  const { preferences } = await getCurriculum(userId);
+  const accent = await getAccentItems(userId);
   return {
     goals: preferences.goals.map((g) => ({
       id: g.id,
@@ -563,14 +564,14 @@ export async function getGoalsView(): Promise<GoalsView> {
   };
 }
 
-export function setFocus(focus: Axis[]) {
+export async function setFocus(userId: string, focus: Axis[]) {
   const valid = focus.filter((a) => a in AXIS_LABEL);
-  setPreferences({ ...getPreferences(), focus: [...new Set(valid)] });
+  await setPreferences(userId, { ...(await getPreferences(userId)), focus: [...new Set(valid)] });
 }
 
 /** Marks or unmarks a sound as "just my accent". Clears older per-sound marks for it too. */
-export function setAccentOk(skillId: string, on: boolean) {
-  setAccentChoice(skillId, on ? "accent" : null);
+export async function setAccentOk(userId: string, skillId: string, on: boolean) {
+  await setAccentChoice(userId, skillId, on ? "accent" : null);
 }
 
 // --- Your accent: sounds Talk heard differently, and what the user decided about each -------------------
@@ -589,13 +590,13 @@ export interface AccentItem {
 }
 
 /** Records the user's choice for a sound ("it's my accent" or "coach me"), or clears it. Re-weights the path. */
-export function setAccentChoice(skillId: string, choice: AccentChoice | null) {
+export async function setAccentChoice(userId: string, skillId: string, choice: AccentChoice | null) {
   const s = SKILLS_BY_ID.get(skillId);
   if (!s?.phonemes?.length) return;
-  const prefs = getPreferences();
+  const prefs = await getPreferences(userId);
   const accentOk = prefs.accentOk.filter((x) => x !== s.id && !s.phonemes!.includes(x));
   const accentCoach = (prefs.accentCoach ?? []).filter((x) => x !== s.id);
-  setPreferences({ ...prefs, accentOk: choice === "accent" ? [...accentOk, s.id] : accentOk, accentCoach: choice === "coach" ? [...accentCoach, s.id] : accentCoach });
+  await setPreferences(userId, { ...prefs, accentOk: choice === "accent" ? [...accentOk, s.id] : accentOk, accentCoach: choice === "coach" ? [...accentCoach, s.id] : accentCoach });
 }
 
 const dayName = (iso: string) => {
@@ -608,9 +609,9 @@ const dayName = (iso: string) => {
  * The accent list: every sound Talk heard differently in the user's recordings (and any they already decided on),
  * undecided ones first. Each comes with the newest saved clip of the user saying a word with that sound.
  */
-export async function getAccentItems(): Promise<AccentItem[]> {
-  const { model, preferences } = await getCurriculum();
-  const sessions = (await listSessions(60)).filter((x) => x.status === "done" && x.report?.wordClips?.length);
+export async function getAccentItems(userId: string): Promise<AccentItem[]> {
+  const { model, preferences } = await getCurriculum(userId);
+  const sessions = (await listSessions(userId, 60)).filter((x) => x.status === "done" && x.report?.wordClips?.length);
   const choiceOf = (s: SkillState): AccentChoice | null =>
     isAccentOk(s.skill, preferences.accentOk) ? "accent" : (preferences.accentCoach ?? []).includes(s.skill.id) ? "coach" : null;
   return model.states
@@ -684,8 +685,8 @@ export interface IssuesView {
   minutes: number;
 }
 
-export async function getIssuesView(): Promise<IssuesView> {
-  const [{ model, plan, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+export async function getIssuesView(userId: string): Promise<IssuesView> {
+  const [{ model, plan, preferences }, observations] = await Promise.all([getCurriculum(userId), listObservations(userId)]);
   const ready = issueReadiness(observations);
   const marked = (s: SkillState) => isAccentOk(s.skill, preferences.accentOk);
   const undecidedSound = (s: SkillState) => Boolean(s.skill.phonemes?.length) && !marked(s) && !(preferences.accentCoach ?? []).includes(s.skill.id);
@@ -701,7 +702,7 @@ export async function getIssuesView(): Promise<IssuesView> {
         axis: s.skill.axis,
         why: WHY[s.skill.axis],
         seen: s.persistence > 0 ? `In ${Math.round(s.persistence * Math.min(5, s.recordings))} of your last ${Math.min(5, s.recordings)} recordings` : `Across ${s.recordings} recordings`,
-        examples: await Promise.all(own.slice(0, 3).map((e) => issueExample(s, e))),
+        examples: await Promise.all(own.slice(0, 3).map((e) => issueExample(userId, s, e))),
         accent: Boolean(s.skill.phonemes?.length),
         chapter: c ? { href: chapterHref(c.id), title: titleOf(c), done: c.state === "done" } : null,
         // A sound nobody has decided about yet may just be an accent: check that first, then coach it.
@@ -733,9 +734,9 @@ function topWithEarlySigns(states: SkillState[], count = 3): SkillState[] {
 }
 
 /** One example of an issue in the user's own words, with their voice when a saved clip covers it. */
-async function issueExample(s: SkillState, e: SkillState["examples"][number]): Promise<IssueView["examples"][number]> {
+async function issueExample(userId: string, s: SkillState, e: SkillState["examples"][number]): Promise<IssueView["examples"][number]> {
   const base = { said: e.text, better: e.better ?? null, detail: e.detail ?? null, clip: null as ClipRef | null };
-  const session = await getSession(e.sessionId);
+  const session = await getSession(userId, e.sessionId);
   const report = session?.report;
   if (!report) return base;
   const kind = s.skill.axis === "grammar" ? "grammar" : s.skill.axis === "vocabulary" ? "words" : s.skill.axis === "structure" ? "answer" : null;
@@ -752,8 +753,8 @@ async function issueExample(s: SkillState, e: SkillState["examples"][number]): P
 }
 
 /** A one-line summary of the top issues, for Today's row: their names, or what Talk still needs. */
-export async function issuesSummary(): Promise<string> {
-  const [{ model, preferences }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+export async function issuesSummary(userId: string): Promise<string> {
+  const [{ model, preferences }, observations] = await Promise.all([getCurriculum(userId), listObservations(userId)]);
   const top = topWithEarlySigns(model.states.filter((s) => !isAccentOk(s.skill, preferences.accentOk)));
   if (top.length) return top.map((s) => s.skill.label).join(", ");
   const r = issueReadiness(observations);
@@ -784,8 +785,8 @@ export interface ProgressView {
   }[];
 }
 
-export async function getProgressView(): Promise<ProgressView> {
-  const [{ plan, progress }, observations] = await Promise.all([getCurriculum(), listObservations()]);
+export async function getProgressView(userId: string): Promise<ProgressView> {
+  const [{ plan, progress }, observations] = await Promise.all([getCurriculum(userId), listObservations(userId)]);
   const ready = issueReadiness(observations);
   const graduated = new Set(plan?.graduated ?? []);
   const ids = [...new Set([...(plan?.chapters ?? []).filter((c) => c.state !== "set_aside").map((c) => c.skill), ...graduated])];

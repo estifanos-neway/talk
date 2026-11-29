@@ -146,19 +146,51 @@ async function pay(who, url, card, { expectDone = true } = {}) {
   const context = await browser.newContext({ locale: "en-US" });
   await context.addCookies(who.cookies.filter((c) => c.includes("=")).map((c) => ({ name: c.slice(0, c.indexOf("=")), value: c.slice(c.indexOf("=") + 1), domain: "127.0.0.1", path: "/", secure: c.startsWith("__Secure-") })));
   const page = await context.newPage();
-  await page.goto(url);
-  const accordion = page.locator('[data-testid="card-accordion-item-button"]');
-  if (await accordion.isVisible({ timeout: 8000 }).catch(() => false)) await accordion.click();
-  await page.locator("#cardNumber").fill(card);
-  await page.locator("#cardExpiry").fill("12 / 34");
-  await page.locator("#cardCvc").fill("123");
-  const name = page.locator("#billingName");
-  if (await name.isVisible().catch(() => false)) await name.fill("Test Learner");
-  const zip = page.locator("#billingPostalCode");
-  if (await zip.isVisible().catch(() => false)) await zip.fill("10001");
-  const save = page.locator("#enableStripePass");
-  if (await save.isChecked().catch(() => false)) await save.uncheck();
-  await page.locator('[data-testid="hosted-payment-submit-button"]').click();
+  await page.goto(url, { waitUntil: "networkidle" }).catch(() => page.goto(url));
+  try {
+    // Checkout may draw the payment column in the page or inside an iframe: find the frame that holds the card number
+    // and look up every field and the pay button there.
+    const accordion = '[data-testid="card-accordion-item-button"], button[aria-label*="Card" i]';
+    const cardSel = '#cardNumber, input[name="cardnumber"], input[name="number"], input[autocomplete="cc-number"]';
+    let form = null;
+    for (let i = 0; i < 40 && !form; i++) {
+      for (const f of page.frames()) {
+        const acc = f.locator(accordion).first();
+        if (await acc.isVisible().catch(() => false)) await acc.click().catch(() => {});
+        if (await f.locator(cardSel).first().isVisible().catch(() => false)) {
+          form = f;
+          break;
+        }
+      }
+      if (!form) await page.waitForTimeout(500);
+    }
+    if (!form) throw new Error("no card field on Stripe's page");
+    await form.locator(cardSel).first().fill(card);
+    await form.locator('#cardExpiry, input[name="exp-date"], input[name="expiry"], input[autocomplete="cc-exp"]').first().fill("12 / 34");
+    await form.locator('#cardCvc, input[name="cvc"], input[autocomplete="cc-csc"]').first().fill("123");
+    // Name, postcode, Link and the pay button can sit in the card's frame or in the page around it.
+    const find = async (sel) => {
+      for (const f of [form, page.mainFrame(), ...page.frames()]) {
+        const l = f.locator(sel).first();
+        if (await l.isVisible().catch(() => false)) return l;
+      }
+      return null;
+    };
+    const name = await find('#billingName, input[name="billingName"], input[autocomplete="cc-name"]');
+    if (name) await name.fill("Test Learner");
+    const zip = await find('#billingPostalCode, input[name="billingPostalCode"], input[autocomplete="postal-code"]');
+    if (zip) await zip.fill("10001");
+    const save = await find("#enableStripePass");
+    if (save && (await save.isChecked().catch(() => false))) await save.uncheck();
+    const submit = await find('[data-testid="hosted-payment-submit-button"], button.SubmitButton, button[type="submit"]');
+    if (!submit) throw new Error("no pay button on Stripe's page");
+    await submit.click();
+  } catch (e) {
+    const shot = `/tmp/stripe-e2e-${Date.now()}.png`;
+    await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
+    await context.close();
+    throw new Error(`${e.message} (screenshot ${shot})`);
+  }
   let outcome;
   if (expectDone) {
     await page.waitForURL(`${BASE}/plan/done**`, { timeout: 90_000 });

@@ -150,14 +150,18 @@ async function pay(who, url, card, { expectDone = true } = {}) {
   try {
     // Checkout may draw the payment column in the page or inside an iframe: find the frame that holds the card number
     // and look up every field and the pay button there.
-    const accordion = '[data-testid="card-accordion-item-button"], button[aria-label*="Card" i]';
+    const accordion = '[data-testid="card-accordion-item-button"], button[aria-label*="Card" i], [data-testid="card-accordion-item"] button, [role="radio"]:has-text("Card"), label:has-text("Card"), button:has-text("Card")';
     const cardSel = '#cardNumber, input[name="cardnumber"], input[name="number"], input[autocomplete="cc-number"]';
     let form = null;
     for (let i = 0; i < 40 && !form; i++) {
       for (const f of page.frames()) {
-        const acc = f.locator(accordion).first();
-        if (await acc.isVisible().catch(() => false)) await acc.click().catch(() => {});
-        if (await f.locator(cardSel).first().isVisible().catch(() => false)) {
+        // The first match of a selector list can be a hidden element (the real radio input): keep visible ones only.
+        if (!(await f.locator(cardSel).filter({ visible: true }).first().isVisible().catch(() => false))) {
+          const acc = f.locator(accordion).filter({ visible: true }).first();
+          if (await acc.isVisible().catch(() => false)) await acc.click().catch(() => {});
+          else await f.getByText("Card", { exact: true }).filter({ visible: true }).first().click({ timeout: 1000 }).catch(() => {});
+        }
+        if (await f.locator(cardSel).filter({ visible: true }).first().isVisible().catch(() => false)) {
           form = f;
           break;
         }
@@ -165,13 +169,13 @@ async function pay(who, url, card, { expectDone = true } = {}) {
       if (!form) await page.waitForTimeout(500);
     }
     if (!form) throw new Error("no card field on Stripe's page");
-    await form.locator(cardSel).first().fill(card);
-    await form.locator('#cardExpiry, input[name="exp-date"], input[name="expiry"], input[autocomplete="cc-exp"]').first().fill("12 / 34");
-    await form.locator('#cardCvc, input[name="cvc"], input[autocomplete="cc-csc"]').first().fill("123");
+    await form.locator(cardSel).filter({ visible: true }).first().fill(card);
+    await form.locator('#cardExpiry, input[name="exp-date"], input[name="expiry"], input[autocomplete="cc-exp"]').filter({ visible: true }).first().fill("12 / 34");
+    await form.locator('#cardCvc, input[name="cvc"], input[autocomplete="cc-csc"]').filter({ visible: true }).first().fill("123");
     // Name, postcode, Link and the pay button can sit in the card's frame or in the page around it.
     const find = async (sel) => {
       for (const f of [form, page.mainFrame(), ...page.frames()]) {
-        const l = f.locator(sel).first();
+        const l = f.locator(sel).filter({ visible: true }).first();
         if (await l.isVisible().catch(() => false)) return l;
       }
       return null;
@@ -198,7 +202,9 @@ async function pay(who, url, card, { expectDone = true } = {}) {
     outcome = (await page.locator("h1").innerText()).trim();
   } else {
     await page.waitForTimeout(8000);
-    outcome = (await page.locator("body").innerText()).slice(0, 4000);
+    // Stripe's error message sits in the payment frame, so read the text of every frame.
+    const texts = await Promise.all(page.frames().map((f) => f.locator("body").innerText().catch(() => "")));
+    outcome = texts.join("\n").slice(0, 8000);
   }
   await context.close();
   return outcome;

@@ -1,5 +1,5 @@
 # Talk admin dashboard (container "admin" in infra/compose.yml). Managed from infra/caddy/admin.caddy in the repo.
-# Until the switch (TAL-18) the old dashboard on 3300 keeps serving this address.
+# Took over from the old dashboard (port 3300, block in /etc/caddy/Caddyfile) at the switch (TAL-18).
 admin.talk.estifanos.dev {
 	header {
 		X-Robots-Tag "noindex, nofollow"

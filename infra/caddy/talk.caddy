@@ -1,0 +1,10 @@
+# The live site (container "web" in infra/compose.yml). Managed from infra/caddy/talk.caddy in the repo; installed by
+# infra/bin/install-server. Took over from the talk.estifanos.dev block in /etc/caddy/Caddyfile at the switch (TAL-18).
+talk.estifanos.dev {
+	header {
+		Strict-Transport-Security "max-age=86400"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3010
+}

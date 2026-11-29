@@ -81,7 +81,7 @@ const SECTIONS: LegalSection[] = [
             },
             {
               label: "Technical records",
-              note: "IP address, browser and device type, times of requests and errors, and how many minutes of analysis you have used.",
+              note: "IP address, browser and device type, times of requests and errors, and how many minutes of analysis you have used. Without an account, the minutes are stored with a scrambled form of your network address, so the free minutes can't be claimed again and again from one place.",
               value: "Logs",
             },
           ]}

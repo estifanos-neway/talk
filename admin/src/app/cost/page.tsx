@@ -19,10 +19,10 @@ export default function AdminCost(props: PageProps<"/cost">) {
 const TARGET_PER_MINUTE = 0.045;
 
 async function Page({ searchParams }: PageProps<"/cost">) {
-  const { range, now, accounts, multiUser, invites, labels } = await adminContext(searchParams);
-  const active = peopleStats(accounts, range, now, multiUser, invites).didSomething.count;
+  const { range, now, accounts, spenders, labels } = await adminContext(searchParams);
+  const active = peopleStats(accounts, range, now).didSomething.count;
   const u = usageStats(accounts, range, active);
-  const c = costStats(accounts, range, now, u.speechMinutes.recordings + u.speechMinutes.practice, active);
+  const c = costStats(spenders, range, now, u.speechMinutes.recordings + u.speechMinutes.practice, active);
   const azurePct = Math.min(100, (c.month.azureMinutes / AZURE_FREE_MINUTES) * 100);
   const q = rangeQuery(range);
 

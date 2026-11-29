@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, pgView, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /**
  * Talk's tables. Every table that holds a person's data has `user_id`, and every query filters by it.
@@ -351,6 +351,138 @@ export const analysisJobs = pgTable(
   ],
 );
 
+/*
+ * Plans and limits (see src/lib/limits/ and docs/limits.md). Free accounts get 60 speaking minutes in their first
+ * month, then 15 a month; Pro gets 150 a billing period; top-ups add minutes that never run out. Speaking minutes are
+ * minutes of the learner's own voice sent for scoring, after silences are cut.
+ */
+
+/**
+ * The plan a person pays for. No row means the free plan. Stripe (TAL-17) writes it; the period is Stripe's billing
+ * period, and the plan counts as Pro only while the period lasts.
+ */
+export const billingPlan = pgTable("billing_plan", {
+  userId: userId().primaryKey(),
+  /** "free" or "pro". */
+  plan: text("plan").notNull().default("free"),
+  periodStart: at("period_start"),
+  periodEnd: at("period_end"),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
+
+/** Extra minutes bought as a top-up (or given by hand). They don't expire; they are used after the plan's minutes. */
+export const minuteCredits = pgTable(
+  "minute_credits",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: userId(),
+    at: at("at").notNull().defaultNow(),
+    seconds: integer("seconds").notNull(),
+    /** "top-up", "gift"... */
+    source: text("source").notNull(),
+    /** Where it came from (a Stripe payment id), so the same purchase is never added twice. */
+    ref: text("ref"),
+  },
+  (t) => [index("minute_credits_user").on(t.userId), uniqueIndex("minute_credits_ref").on(t.ref)],
+);
+
+/**
+ * Speaking minutes used: one row per analysed recording, practice sentence or chapter try, written once its scoring
+ * worked. `fromCredits` is the part paid from top-up minutes. Guests' rows carry a one-way hash of their network so
+ * free minutes without an account can't be claimed again and again from one place.
+ */
+export const speechUsage = pgTable(
+  "speech_usage",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: userId(),
+    at: at("at").notNull().defaultNow(),
+    /** "recording", "drill", "attempt" or "accent". */
+    kind: text("kind").notNull(),
+    /** The recording, drill or attempt id. */
+    ref: text("ref").notNull(),
+    seconds: real("seconds").notNull(),
+    fromCredits: real("from_credits").notNull().default(0),
+    /** True when it was used without an account. Stays true after the guest's data moves into an account. */
+    guest: boolean("guest").notNull().default(false),
+    network: text("network"),
+  },
+  (t) => [
+    uniqueIndex("speech_usage_ref").on(t.kind, t.ref),
+    index("speech_usage_user_at").on(t.userId, t.at),
+    index("speech_usage_guest_network").on(t.network, t.at).where(sql`${t.guest}`),
+  ],
+);
+
+/** Request counters for rate limits: one row per key and time window. Old windows are pruned as new ones start. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: at("window_start").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] }), index("rate_limits_window").on(t.windowStart)],
+);
+
+/**
+ * Spending warnings (a daily cap nearly reached, a provider's monthly limit close), at most one of each kind per
+ * period. The health page names today's, so the server agent and the admin dashboard see them.
+ */
+export const limitAlerts = pgTable(
+  "limit_alerts",
+  {
+    /** The day (or month, for provider limits) it is about, e.g. "2026-11-29" or "2026-11". */
+    period: text("period").notNull(),
+    kind: text("kind").notNull(),
+    at: at("at").notNull().defaultNow(),
+    spent: real("spent").notNull(),
+    cap: real("cap").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.period, t.kind] })],
+);
+
+/**
+ * Minutes and spending per account, for the admin dashboard (TAL-16): one row per person with their plan, speaking
+ * minutes and cost today (UTC) and over the last 30 days, and top-up minutes left. Read-only; no words, no emails
+ * beyond the account's own.
+ */
+export const accountUsage = pgView("account_usage", {
+  userId: text("user_id").notNull(),
+  email: text("email").notNull(),
+  isAnonymous: boolean("is_anonymous").notNull(),
+  createdAt: at("created_at").notNull(),
+  plan: text("plan").notNull(),
+  speechMinToday: real("speech_min_today").notNull(),
+  speechMin30d: real("speech_min_30d").notNull(),
+  spendToday: real("spend_today").notNull(),
+  spend30d: real("spend_30d").notNull(),
+  creditsMinLeft: real("credits_min_left").notNull(),
+}).as(sql`
+  select u.id as user_id, u.email, u.is_anonymous, u.created_at,
+         case when u.is_anonymous then 'guest' when p.plan = 'pro' and p.period_end > now() then 'pro' else 'free' end as plan,
+         coalesce(s.today, 0) / 60 as speech_min_today,
+         coalesce(s.month, 0) / 60 as speech_min_30d,
+         coalesce(e.today, 0) as spend_today,
+         coalesce(e.month, 0) as spend_30d,
+         greatest(coalesce(c.bought, 0) - coalesce(s.from_credits, 0), 0) / 60 as credits_min_left
+    from "user" u
+    left join billing_plan p on p.user_id = u.id
+    left join (
+      select user_id,
+             sum(seconds) filter (where at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc') as today,
+             sum(seconds) filter (where at >= now() - interval '30 days') as month,
+             sum(from_credits) as from_credits
+        from speech_usage group by user_id
+    ) s on s.user_id = u.id
+    left join (
+      select user_id,
+             sum(cost) filter (where at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc') as today,
+             sum(cost) filter (where at >= now() - interval '30 days') as month
+        from usage_events where at >= now() - interval '30 days' group by user_id
+    ) e on e.user_id = u.id
+    left join (select user_id, sum(seconds) as bought from minute_credits group by user_id) c on c.user_id = u.id
+`);
 /**
  * Minutes of practice towards the daily goal (see src/lib/goal/daily.ts): one row per lesson step finished, with the
  * minutes that step is worth on the path. Recorded talks count straight from `sessions`, so they have no rows here.

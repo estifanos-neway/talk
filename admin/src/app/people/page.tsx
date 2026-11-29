@@ -22,17 +22,21 @@ const COLUMNS: { key: SortKey; label: string; right?: boolean }[] = [
 ];
 
 async function Page({ searchParams }: PageProps<"/people">) {
-  const { params, range, now, accounts, multiUser } = await adminContext(searchParams);
+  const { params, range, now, accounts } = await adminContext(searchParams);
   const tz = timeZone();
   const one = (k: string) => (Array.isArray(params[k]) ? params[k][0] : params[k]) ?? "";
   const sort = (one("sort") || "last") as SortKey;
   const q = one("q");
   const status = one("status");
-  const all = accounts.map((a) => personRow(a, range, now));
+  const who = one("who");
+  const everyone = accounts.map((a) => personRow(a, range, now));
+  const all = everyone.filter((r) => !who || (who === "guests" ? r.role === "guest" : r.role !== "guest"));
   const rows = sortPeople(all, sort, q).filter((r) => !status || r.status === status);
+  const guests = everyone.filter((r) => r.role === "guest").length;
+  const unverified = new Set(accounts.filter((a) => a.role === "member" && !a.emailVerified).map((a) => a.id));
   const base = `/people?${rangeQuery(range)}`;
   const link = (extra: Record<string, string>) => {
-    const p = new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), sort, ...extra });
+    const p = new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(who ? { who } : {}), sort, ...extra });
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `${base}&${p.toString()}`;
   };
@@ -42,7 +46,7 @@ async function Page({ searchParams }: PageProps<"/people">) {
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <form action="/people" className="flex flex-1 flex-wrap items-center gap-2">
-            {Object.entries({ range: range.key, from: range.fromDay, to: range.toDay, day: range.fromDay, sort, status }).map(([k, v]) =>
+            {Object.entries({ range: range.key, from: range.fromDay, to: range.toDay, day: range.fromDay, sort, status, who }).map(([k, v]) =>
               v ? <input key={k} type="hidden" name={k} value={v} /> : null,
             )}
             <input
@@ -56,8 +60,19 @@ async function Page({ searchParams }: PageProps<"/people">) {
             <button className="border border-ink bg-ink px-4 py-2 text-[14px] font-medium text-white">Search</button>
           </form>
           <p className="text-[13px] text-muted">
-            {int(rows.length)} of {int(all.length)} {multiUser ? "accounts" : "account (accounts aren't switched on yet)"}
+            {int(rows.length)} shown · {int(everyone.length - guests)} with an account, {int(guests)} guest{guests === 1 ? "" : "s"}
           </p>
+        </div>
+        <div className="flex flex-wrap gap-1 text-[13px]">
+          {[
+            { k: "", label: "Accounts and guests" },
+            { k: "accounts", label: "Accounts" },
+            { k: "guests", label: "Guests" },
+          ].map((w) => (
+            <Link key={w.k} href={link({ who: w.k })} className={`border px-3 py-1 ${who === w.k ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+              {w.label}
+            </Link>
+          ))}
         </div>
         <div className="flex flex-wrap gap-1 text-[13px]">
           <Link href={link({ status: "" })} className={`border px-3 py-1 ${!status ? "border-olive bg-olive text-white" : "border-line hover:border-ink"}`}>
@@ -92,6 +107,8 @@ async function Page({ searchParams }: PageProps<"/people">) {
                       {r.email}
                     </Link>
                     {r.role === "owner" && <span className="ml-2 text-[12px] text-muted">owner</span>}
+                    {r.role === "guest" && <span className="ml-2 text-[12px] text-muted">no account yet</span>}
+                    {unverified.has(r.id) && <span className="ml-2 text-[12px] text-warn">email not checked</span>}
                   </td>
                   <td className="py-2 pr-3 text-muted">{r.joinedAt ? when(r.joinedAt, tz).split(",")[0] : "–"}</td>
                   <td className="py-2 pr-3 text-muted" title={when(r.lastActivity, tz)}>

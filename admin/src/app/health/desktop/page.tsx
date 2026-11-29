@@ -15,13 +15,13 @@ export default function AdminDesktop(props: PageProps<"/health/desktop">) {
 }
 
 async function Page({ searchParams }: PageProps<"/health/desktop">) {
-  const { range, now, accounts, multiUser } = await adminContext(searchParams);
+  const { range, now, accounts } = await adminContext(searchParams);
   const tz = timeZone();
   const q = rangeQuery(range);
   type Row = { a: (typeof accounts)[number]; label: string; created: string | null; last: string | null };
   const rows = accounts.flatMap((a): Row[] => {
     const keys: Row[] = a.desktopKeys.map((k) => ({ a, label: k.label, created: k.createdAt, last: k.lastUsedAt }));
-    if (!keys.length && a.desktopLastSeen) return [{ a, label: multiUser ? "Server key" : "Desktop app", created: null, last: a.desktopLastSeen }];
+    if (!keys.length && a.desktopLastSeen) return [{ a, label: "Desktop app (old key)", created: null, last: a.desktopLastSeen }];
     return keys;
   });
   rows.sort((x, y) => (y.last ?? "").localeCompare(x.last ?? ""));

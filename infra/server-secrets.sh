@@ -12,9 +12,9 @@ sudo install -o root -g root -m 755 /dev/stdin /usr/local/sbin/talk-secret <<'PY
 #!/usr/bin/env python3
 """talk-secret: save keys into Talk's settings files without anyone reading them back.
 
-  printf '%s' "$VALUE" | sudo talk-secret set NAME [--file talk|staging] [--replace]
-  sudo talk-secret list [--file talk|staging]
-  sudo talk-secret check-stripe [--file talk|staging]
+  printf '%s' "$VALUE" | sudo talk-secret set NAME [--file talk|staging|admin] [--replace]
+  sudo talk-secret list [--file talk|staging|admin]
+  sudo talk-secret check-stripe [--file talk|staging|admin]
 
 set           reads the value from stdin and writes NAME=value. It refuses to replace
               a value that is already set unless --replace is given, and it never
@@ -23,7 +23,7 @@ list          shows each name and whether it has a value. Never the values.
 check-stripe  asks Stripe whether STRIPE_SECRET_KEY works and prints only the HTTP
               status (200 means it works).
 
-The files are /etc/talk/talk.env (production, the default) and /etc/talk/staging.env.
+The files are /etc/talk/talk.env (production, the default), /etc/talk/staging.env and /etc/talk/admin.env (the admin dashboard).
 There is no get and no delete on purpose.
 """
 import base64
@@ -34,7 +34,7 @@ import tempfile
 import urllib.error
 import urllib.request
 
-FILES = {"talk": "/etc/talk/talk.env", "staging": "/etc/talk/staging.env"}
+FILES = {"talk": "/etc/talk/talk.env", "staging": "/etc/talk/staging.env", "admin": "/etc/talk/admin.env"}
 NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 LIVE_PREFIXES = ("sk_live_", "rk_live_")
 
@@ -54,7 +54,7 @@ def parse(argv):
             rest.append(argv[i])
             i += 1
     if flags["file"] not in FILES:
-        sys.exit("Refused: --file must be talk or staging.")
+        sys.exit("Refused: --file must be talk, staging or admin.")
     return rest, flags
 
 

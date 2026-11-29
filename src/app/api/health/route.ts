@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { requestUserId } from "@/lib/auth";
 import { runHealthChecks } from "@/lib/health";
+import { overview } from "@/lib/limits";
 
 /**
  * Public health page: 200 when every dependency answers, 503 otherwise. Used by the outside uptime check and the
@@ -15,5 +16,8 @@ export async function GET(request: Request) {
     return Response.json({ ok: false, error: "Invalid key" }, { status: 401 });
   }
   const health = await runHealthChecks();
-  return Response.json({ ...health, app: "talk" }, { status: health.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+  // Spending warnings by name only (e.g. "free-accounts-near"), never amounts: the server agent reads these. They
+  // never make the page fail.
+  const notices = health.ok ? await overview().then((o) => o.alerts.map((a) => a.kind), () => []) : [];
+  return Response.json({ ...health, notices, app: "talk" }, { status: health.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }

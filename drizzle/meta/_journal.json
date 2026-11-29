@@ -40,8 +40,15 @@
     {
       "idx": 5,
       "version": "7",
-      "when": 1795955099126,
-      "tag": "0005_daily_goal",
+      "when": 1795955193058,
+      "tag": "0005_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795956030710,
+      "tag": "0006_daily_goal",
       "breakpoints": true
     }
   ]

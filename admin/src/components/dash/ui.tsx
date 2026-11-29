@@ -50,6 +50,13 @@ export function when(at: string | null, timeZone: string): string {
   return new Date(at).toLocaleString("en-GB", { timeZone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+/** "42 s", "3 min", or "–" when unknown. */
+export function secs(sec: number | null): string {
+  if (sec === null) return "–";
+  if (sec < 90) return `${Math.round(sec)} s`;
+  return `${Math.round(sec / 60)} min`;
+}
+
 export function bytes(n: number) {
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
   if (n < 1024 ** 3) return `${(n / 1024 / 1024).toFixed(1)} MB`;

@@ -3,12 +3,50 @@ const $ = (id) => document.getElementById(id);
 const DEFAULT_SERVER = "https://talk.estifanos.dev";
 let current = null;
 let optOut = [];
+/** The consent question on screen ("call", "dictation") or null. */
+let asking = null;
 
 const serverOf = () => ($("serverUrl").value.trim() || DEFAULT_SERVER).replace(/\/+$/, "");
 
 function show(connected) {
   $("connect").hidden = connected;
-  $("settings").hidden = !connected;
+  $("settings").hidden = !connected || Boolean(asking);
+  $("askCall").hidden = !connected || asking !== "call";
+  $("askDictation").hidden = !connected || asking !== "dictation";
+  document.body.classList.toggle("asking", connected && Boolean(asking));
+}
+
+/** The next set-up question still to ask, as in consent.cjs nextQuestion. */
+function nextQuestion(s) {
+  if (!s.serverUrl || !s.token) return null;
+  if (!s.callConsentAsked) return "call";
+  if (!s.dictationAsked) return "dictation";
+  return null;
+}
+
+function ask(question) {
+  asking = question;
+  if (question === "call") {
+    $("callCheck").checked = false;
+    $("callAgree").disabled = true;
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+/** Fills the questions' words from consent.cjs (the app's copy of the site's wording). */
+async function fillTexts() {
+  const texts = await window.talk.consentTexts();
+  const get = (path) => path.split(".").reduce((o, k) => o?.[k], texts);
+  for (const el of document.querySelectorAll("[data-text]")) el.textContent = get(el.dataset.text) ?? "";
+  for (const ul of document.querySelectorAll("[data-list]")) {
+    ul.innerHTML = "";
+    for (const line of get(ul.dataset.list) ?? []) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    }
+  }
 }
 
 function setStatus(message, bad = false) {
@@ -72,10 +110,10 @@ function render() {
   const s = current;
   show(Boolean(s.serverUrl && s.token));
   $("serverName").textContent = s.serverUrl.replace(/^https?:\/\//, "");
-  $("autoRecord").checked = s.autoRecord;
+  $("autoRecord").checked = Boolean(s.autoRecord && s.callConsent);
   $("recordCallAudio").checked = s.recordCallAudio;
-  $("recordCallAudio").disabled = !s.autoRecord;
-  $("dictation").checked = s.dictation;
+  $("recordCallAudio").disabled = !(s.autoRecord && s.callConsent);
+  $("dictation").checked = Boolean(s.dictation && s.dictationConsent);
   const paused = s.dictationPausedUntil > Date.now();
   $("dictationSub").textContent = paused
     ? `Paused until ${new Date(s.dictationPausedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
@@ -112,6 +150,8 @@ $("connectForm").addEventListener("submit", async (e) => {
   setStatus("");
   await save(values, "Connected. Talk is ready.");
   loadDevices();
+  const next = nextQuestion(current);
+  if (next) ask(next);
 });
 
 $("showServer").addEventListener("click", () => {
@@ -133,6 +173,8 @@ $("browserSignIn").addEventListener("click", async () => {
   if (!r.ok) return r.cancelled ? undefined : setStatus(r.message, true);
   await save({ serverUrl: serverOf(), token: r.token }, "Connected. Talk is ready.");
   loadDevices();
+  const next = nextQuestion(current);
+  if (next) ask(next);
 });
 $("cancelWait").addEventListener("click", () => window.talk.cancelSignIn());
 
@@ -151,9 +193,41 @@ $("disconnect").addEventListener("click", () => {
 
 // --- Switches and more ---
 
-$("autoRecord").addEventListener("change", (e) => save({ autoRecord: e.target.checked }, e.target.checked ? "Talk will record your calls." : "Calls won't be recorded."));
+$("autoRecord").addEventListener("change", (e) => {
+  if (e.target.checked && !current.callConsent) return ask("call");
+  save({ autoRecord: e.target.checked }, e.target.checked ? "Talk will record your calls." : "Calls won't be recorded.");
+});
 $("recordCallAudio").addEventListener("change", (e) => save({ recordCallAudio: e.target.checked }));
-$("dictation").addEventListener("change", (e) => save({ dictation: e.target.checked }, e.target.checked ? "Talk will learn from your dictation." : "Dictation is off."));
+$("dictation").addEventListener("change", (e) => {
+  if (e.target.checked && !current.dictationConsent) return ask("dictation");
+  save({ dictation: e.target.checked }, e.target.checked ? "Talk will learn from your dictation." : "Dictation is off.");
+});
+
+// --- The consent questions ---
+
+$("callCheck").addEventListener("change", (e) => ($("callAgree").disabled = !e.target.checked));
+$("callAgree").addEventListener("click", async () => {
+  if (!$("callCheck").checked) return;
+  asking = null;
+  await save({ callConsent: true, callConsentAsked: true, autoRecord: true }, "Talk will record your calls. It reminds you each time.");
+  const next = nextQuestion(current);
+  if (next) ask(next);
+});
+$("callDecline").addEventListener("click", async () => {
+  asking = null;
+  await save({ callConsentAsked: true }, "Calls won't be recorded. Turn it on here when you're ready.");
+  const next = nextQuestion(current);
+  if (next) ask(next);
+});
+$("dictationAgree").addEventListener("click", async () => {
+  asking = null;
+  await save({ dictation: true, dictationConsent: true, dictationAsked: true }, "Talk will learn from your dictation.");
+});
+$("dictationDecline").addEventListener("click", async () => {
+  asking = null;
+  await save({ dictation: false, dictationAsked: true }, "Dictation stays off.");
+});
+window.talk.onAsk((question) => ask(question));
 $("micLabel").addEventListener("change", (e) => save({ micLabel: e.target.value }));
 $("callAudioDeviceLabel").addEventListener("change", (e) => save({ callAudioDeviceLabel: e.target.value }));
 $("optOutAdd").addEventListener("click", () => {
@@ -168,7 +242,9 @@ window.talk.onSettingsChanged((s) => {
 });
 
 (async () => {
+  await fillTexts();
   current = await window.talk.getSettings();
+  asking = await window.talk.pendingQuestion();
   $("serverUrl").value = current.serverUrl && current.serverUrl !== DEFAULT_SERVER ? current.serverUrl : "";
   $("serverBox").hidden = !$("serverUrl").value;
   $("showServer").hidden = !$("serverBox").hidden;

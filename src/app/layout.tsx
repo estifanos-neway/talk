@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Newsreader } from "next/font/google";
 import { Suspense } from "react";
 import { Nav, NavView } from "@/components/nav";
+import { RecordingConsent } from "@/components/recording-consent";
 import "./globals.css";
 
 const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"] });
@@ -29,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         {/* Phones and tablets: one centred column. Desktop (lg): each page lays out its own wider composition. */}
         <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col px-6 sm:px-8 lg:max-w-[1240px] lg:px-12 lg:pb-8">{children}</main>
+        {/* "Before you record": opens itself before the first recording or upload. */}
+        <RecordingConsent />
       </body>
     </html>
   );

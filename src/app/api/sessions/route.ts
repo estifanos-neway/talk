@@ -7,6 +7,7 @@ import { guardRate } from "@/lib/limits/rate";
 import { createSession, failSession } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
 import type { SessionSource } from "@/lib/types";
+import { recordingConsentRequired } from "@/lib/consent";
 
 const MAX_DURATION_SEC: Record<SessionSource, number> = { practice: 15 * 60, dictation: 30 * 60, meeting: 2 * 60 * 60 };
 const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
@@ -22,6 +23,8 @@ const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
 export async function POST(request: NextRequest) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const noConsent = await recordingConsentRequired(request, userId);
+  if (noConsent) return noConsent;
   const limited = await guardRate(request, "recording", userId);
   if (limited) return limited;
   // Say so before reading the upload when no minutes are left (a recording longer than what's left is cut in the worker).

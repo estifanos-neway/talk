@@ -4,6 +4,7 @@ import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
 import { assessScripted } from "@/lib/speech/azure";
 import { decodeAudio } from "@/lib/speech/decode";
 import { withUsage } from "@/lib/usage";
+import { recordingConsentRequired } from "@/lib/consent";
 import { chargeSpeech, checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
 import { cutToSpeech } from "@/lib/limits/clip";
 import { guardRate } from "@/lib/limits/rate";
@@ -16,6 +17,8 @@ import { guardRate } from "@/lib/limits/rate";
 export async function POST(request: Request) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
+  const noConsent = await recordingConsentRequired(request, userId);
+  if (noConsent) return noConsent;
   const limited = await guardRate(request, "drill", userId);
   if (limited) return limited;
   const meter = meterFrom(request.headers);

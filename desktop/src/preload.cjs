@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld("talk", {
   signInWithBrowser: (serverUrl) => ipcRenderer.invoke("signin:browser", serverUrl),
   cancelSignIn: () => ipcRenderer.invoke("signin:cancel"),
   onSettingsChanged: (fn) => ipcRenderer.on("settings:changed", (_e, s) => fn(s)),
+  consentTexts: () => ipcRenderer.invoke("consent:texts"),
+  pendingQuestion: () => ipcRenderer.invoke("consent:pending"),
+  onAsk: (fn) => ipcRenderer.on("consent:ask", (_e, question) => fn(question)),
   listAudioInputs: async () => {
     const devices = await navigator.mediaDevices.enumerateDevices();
     return devices.filter((d) => d.kind === "audioinput").map((d) => d.label).filter(Boolean);

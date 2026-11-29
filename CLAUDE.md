@@ -116,6 +116,9 @@ Keys live in `.env.local` (git-ignored). Never print them.
   the list of outside companies, the consent wording and the policy version. `docs/legal.md` explains how to use them.
 - If your change sends personal data to a new outside service, keeps something longer, or collects something new,
   update `src/lib/legal/` and the pages in the same pull request and bump `POLICY_VERSION`.
+- Any new route that takes someone's audio from the browser calls `recordingConsentRequired` (`src/lib/consent.ts`),
+  and any new way to record or upload in the browser calls `ensureRecordingConsent()` first. Any new table with a person's data needs `user_id`
+  with `ON DELETE CASCADE` (account deletion relies on it) and a place in `exportUserData` and `moveUserData`.
 
 ## Server agent (ops)
 

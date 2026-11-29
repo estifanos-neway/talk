@@ -33,6 +33,29 @@ npm run test:e2e                     # upload fixtures to a running server and c
 
 Keys live in `.env.local` (git-ignored). Never print them.
 
+## Branches, checks and merging
+
+- `main` is the trunk. Branch from it, open pull requests against it, keep them small.
+- The `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request: `checks` (lint, `next typegen` + `tsc`,
+  `db:migrate` if present, vitest with a PostgreSQL 18 service at `DATABASE_URL`, production build), `admin` (same for
+  `admin/`) and `docker` (image builds, compose file is valid). Run the same locally before pushing:
+  `npm run lint && npx next typegen && npx tsc --noEmit && npm test && npm run build`.
+  The type check needs `next typegen` first, or `PageProps` is missing.
+- Merge your own pull request once every check is green. Never skip or disable a test to get green.
+- Tests that need PostgreSQL read `DATABASE_URL` and skip when it is unset.
+
+## Containers
+
+- `Dockerfile` builds one image for web, worker and migrations (Node 22 on Debian trixie: sherpa-onnx needs its newer
+  libstdc++). Data lives in `/data` (`TALK_DATA_DIR`).
+- Every merge to `main` pushes `ghcr.io/estifanos-neway/talk:main` and `:sha-<short sha>` (`image.yml`), plus
+  `talk-postgres` from `infra/postgres/Dockerfile` when that exists. Images are built in GitHub Actions, never on a server.
+- `compose.yml` (repo root) is the whole stack for a clean machine: `cp .env.example .env && docker compose --profile
+  caddy up -d`, then open http://localhost. Services: `migrate` (one-off `npm run db:migrate`), `web`, `worker`,
+  `postgres`, `caddy` (profile), and `garage` from the audio storage work. `TALK_ENV_FILE` picks the env file and
+  `TALK_IMAGE` the image tag. The production server's own compose file is `infra/compose.yml`.
+- The image keeps production dependencies only, so anything a runtime script needs must be in `dependencies`.
+
 ## Deployment
 
 - Live at https://talk.estifanos.dev: Caddy (`/etc/caddy/Caddyfile`) proxies to `next start` on 127.0.0.1:3000, run by

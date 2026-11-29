@@ -10,7 +10,8 @@
     "fixtures": "node scripts/make-fixtures.mjs",
     "test:e2e": "node scripts/e2e.mjs",
     "voice-model": "node scripts/download-voice-model.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "worker": "node scripts/worker.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

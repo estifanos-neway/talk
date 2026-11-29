@@ -155,6 +155,34 @@ export interface RawRows {
   payments: (PaymentRow & { userId: string })[];
 }
 
+/**
+ * Leaves test accounts (`user.is_test`: release proofs, load tests) and everything they did out of the rows, so every
+ * number on the dashboard counts real people only. Rows with no user (a failed sign-in, a guest's spending) stay.
+ */
+export function withoutTestAccounts(raw: RawRows, testIds: Set<string>): RawRows {
+  if (testIds.size === 0) return raw;
+  const keep = <T extends { userId: string | null }>(rows: T[]) => rows.filter((r) => r.userId === null || !testIds.has(r.userId));
+  return {
+    users: raw.users.filter((u) => !testIds.has(u.id)),
+    sessions: keep(raw.sessions),
+    usage: keep(raw.usage),
+    attempts: keep(raw.attempts),
+    drills: keep(raw.drills),
+    steps: keep(raw.steps),
+    lessonsDone: keep(raw.lessonsDone),
+    moments: keep(raw.moments),
+    appState: keep(raw.appState),
+    plans: keep(raw.plans),
+    desktopKeys: keep(raw.desktopKeys),
+    jobs: keep(raw.jobs),
+    signIns: keep(raw.signIns),
+    devices: keep(raw.devices),
+    bytes: keep(raw.bytes),
+    billing: keep(raw.billing),
+    payments: keep(raw.payments),
+  };
+}
+
 export const emptyRaw = (): RawRows => ({
   users: [],
   sessions: [],

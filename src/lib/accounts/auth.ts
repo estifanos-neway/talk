@@ -7,7 +7,7 @@ import { anonymous } from "better-auth/plugins/anonymous";
 import { captcha } from "better-auth/plugins/captcha";
 import { getDb } from "../db/client";
 import * as schema from "../db/schema";
-import { deleteGuestUser, findUserIdByEmail, logSignIn, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
+import { deleteGuestUser, findUserIdByEmail, logSignIn, markTestUser, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
 import { meterFrom } from "../limits/meter";
 import { rateLimit } from "../limits/rate";
 import { RETENTION } from "../legal/retention";
@@ -16,6 +16,7 @@ import { BUILT_IN_USER_ID } from "../user";
 import { sendEmail } from "./email";
 import { googleEnabled, MAX_PASSWORD, MIN_PASSWORD, turnstileKeys } from "./config";
 import { checkSignUp } from "./signup-guard";
+import { isTestEmail } from "./test-accounts";
 
 /**
  * Accounts, on Better Auth with sessions in PostgreSQL (tables in src/lib/db/schema.ts, migration drizzle/0002).
@@ -104,6 +105,7 @@ function build() {
         create: {
           // Google accounts arrive already checked.
           after: async (user) => {
+            if (isTestEmail(user.email)) await markTestUser(user.id);
             if (user.emailVerified) await claimBuiltInData(user);
           },
         },

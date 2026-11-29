@@ -52,3 +52,7 @@ services:
     <<: *env
     mem_limit: 384m
     restart: "no"
+
+  # The admin dashboard runs only in production.
+  admin:
+    profiles: ["never"]

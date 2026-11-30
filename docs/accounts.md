@@ -22,7 +22,9 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
   them to Today, where someone new sees the first steps. Passwords: 8 to 128 characters, hashed by Better Auth.
 - **Password reset.** `/forgot-password` sends a link that works for an hour; it looks the same whether or not the
   address has an account. Saving a new password signs that account out everywhere.
-- **Google.** Shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Callback URL:
+- **Google.** Shown only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set and the ID looks like a client ID
+  (`<number>-<letters>.apps.googleusercontent.com`; a `GOCSPX-` secret saved as the ID hides the button and logs an
+  error, since it would otherwise go out in the address bar). Callback URL:
   `<BETTER_AUTH_URL>/api/auth/callback/google`. A Google sign-in to an address that already has a password joins the
   two. The Google app stays in Testing (only listed test users) until it's published, which needs the live `/privacy`.
 - **Desktop app.** "Sign in with Talk" in the app opens `/desktop/connect` in the browser; one tap sends a one-time

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Artwork } from "./gallery";
+import { PageArtwork } from "./gallery";
 
 /**
  * Sign-in, sign-up and the other account screens: the painting fills the page, and the short form sits on a paper
@@ -10,9 +10,7 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
   const stop = /[.?]$/.test(title) ? title.slice(-1) : "";
   return (
     <section className="screen relative flex flex-col justify-end pb-2 lg:items-center lg:justify-center">
-      <div className="fixed inset-0 -z-10" aria-hidden>
-        <Artwork className="h-full w-full" sizes="100vw" priority position="40% 45%" />
-      </div>
+      <PageArtwork />
       <div className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-5 rounded-[20px] bg-paper/95 p-6 shadow-[0_24px_48px_-24px_rgba(0,0,0,0.55)] backdrop-blur-sm sm:mx-0 sm:w-full lg:max-w-[440px] lg:p-8">
         <h1 className="serif text-[clamp(38px,10vw,46px)] italic lg:text-[52px]">
           {stop ? title.slice(0, -1) : title}

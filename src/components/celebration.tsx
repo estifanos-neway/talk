@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, type LevelCode } from "@/lib/levels";
 import { playReward } from "@/lib/rewards/sound";
+import { PAINTING_TOP } from "./gallery";
 import { GoalRing } from "./goal-ring";
 
 const BAND_AT: Partial<Record<LevelCode, string>> = { C2: "Advanced", B2: "Independent", A1: "Starting" };
@@ -26,6 +27,15 @@ export function Celebration(props: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [props.kind]);
+  // The new level fills the screen with the painting: while it shows, the status bar takes the sky colour too.
+  useEffect(() => {
+    if (!open || props.kind !== "level") return;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const before = meta.content;
+    meta.content = PAINTING_TOP;
+    return () => void (meta.content = before);
+  }, [open, props.kind]);
   if (!open) return null;
 
   if (props.kind === "goal")

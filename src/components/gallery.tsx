@@ -2,6 +2,28 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+/**
+ * The sky colour along the painting's top edge (as cropped on a phone). Full-painting pages use it as their
+ * theme colour, so the iPhone status bar above them is sky, not a paper strip.
+ */
+export const PAINTING_TOP = "#89a7c1";
+
+/** For pages where the painting fills the screen: the status bar (installed app, older Safari) takes the sky colour. */
+export const paintingViewport = { themeColor: PAINTING_TOP };
+
+/**
+ * The painting behind a whole page. Its top edge fades into the sky colour, so where the phone draws a flat
+ * status bar above the page, bar and painting meet without a seam.
+ */
+export function PageArtwork() {
+  return (
+    <div className="fixed inset-0 -z-10" aria-hidden>
+      <Artwork className="h-full w-full" sizes="100vw" priority position="40% 45%" />
+      <div className="absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+28px)]" style={{ background: `linear-gradient(${PAINTING_TOP}, transparent)` }} />
+    </div>
+  );
+}
+
 /** The painted sky-and-fields artwork, cropped to fit its frame. */
 export function Artwork({ className = "", sizes, priority = false, position = "center" }: { className?: string; sizes: string; priority?: boolean; position?: string }) {
   return (

@@ -64,8 +64,12 @@ export function SignInForm({ next, google, turnstileSite, notice }: Common & { n
       <div className="flex flex-wrap justify-between gap-x-6 gap-y-1">
         <AltLine>
           New here?{" "}
+          <Link href="/welcome" className="text-ink underline underline-offset-[5px]">
+            Try Talk first
+          </Link>{" "}
+          or{" "}
           <Link href={next !== "/" ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="text-ink underline underline-offset-[5px]">
-            Make an account
+            make an account
           </Link>
         </AltLine>
         <AltLine>

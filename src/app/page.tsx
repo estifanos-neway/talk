@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Artwork, PrimaryLink, SecondaryLink } from "@/components/gallery";
+import { Artwork } from "@/components/gallery";
 import { LevelScale } from "@/components/level-scale";
 import { FirstStep, Icons, RowLink } from "@/components/next-step";
 import { getAppState, getLessonStatuses, listDrills, listSessions } from "@/lib/db";
@@ -60,7 +60,8 @@ async function Today() {
   const profile = buildProfile(sessions, drills, statuses);
   const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id)));
 
-  if (profile.sessionCount === 0) return <Welcome pendingId={pending?.id} pendingNeedsYou={pending?.status === "needs_speaker"} />;
+  // Nothing analysed yet: Your path says how it starts (record, or connect meetings) and shows a recording on its way.
+  if (profile.sessionCount === 0) redirect("/path");
 
   const level = levelFor(profile.level);
   const [goal, levelUp] = await Promise.all([getGoalStatus(userId), takeNewLevel(userId, profile.level)]);
@@ -143,33 +144,5 @@ function GoalLine({ goal }: { goal: GoalStatus }) {
         <span className="text-muted">{note}</span>
       </span>
     </Link>
-  );
-}
-
-/** First visit: no recordings yet. */
-function Welcome({ pendingId, pendingNeedsYou }: { pendingId?: string; pendingNeedsYou: boolean }) {
-  return (
-    <section className="screen grid grid-cols-[1fr_96px] items-stretch gap-6 pt-2 lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-4">
-      <div className="flex flex-col justify-between gap-8">
-        <h1 className="serif text-[clamp(48px,12vw,64px)] italic lg:text-[104px]">
-          Find your
-          <br />
-          clearer voice.
-        </h1>
-        <div>
-          <p className="mb-6 text-[17px] text-muted lg:text-[19px]">Learn from how you speak.</p>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <PrimaryLink href="/practice">Get started</PrimaryLink>
-            <SecondaryLink href="/connect">Connect your meetings</SecondaryLink>
-          </div>
-          {pendingId && (
-            <Link href={`/sessions/${pendingId}`} className="mt-5 block text-[15px] text-muted underline underline-offset-4">
-              {pendingNeedsYou ? "A recording needs you: pick your voice" : "Listening to your first recording…"}
-            </Link>
-          )}
-        </div>
-      </div>
-      <Artwork className="h-full min-h-[300px]" sizes="(min-width: 1024px) 420px, 96px" priority position="35% 50%" />
-    </section>
   );
 }

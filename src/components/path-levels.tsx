@@ -55,10 +55,17 @@ export function PathLevels({
     for (const c of finished)
       rows.push({
         key: c.id,
+        // Finished stops open again: the same chapter, with what was kept at each step.
         node: (
           <div className="grid grid-cols-[64px_1fr] items-center gap-4">
-            <Token chapter={c} size={48} dim badge="tick" />
-            <span className="min-w-0 text-[18px] text-muted">
+            <Link href={c.href} aria-label={`Open again: ${c.title}`} className="justify-self-center">
+              <Token chapter={c} size={48} dim badge="tick" />
+            </Link>
+            <Link
+              href={c.href}
+              className="-mx-2.5 -my-1.5 flex min-w-0 items-center gap-3 rounded-[10px] px-2.5 py-1.5 text-[18px] text-muted hover:bg-tint"
+            >
+              <span className="min-w-0 flex-1">
               <Title>{c.title}</Title>
               <Line>
                 {c.mastered
@@ -67,7 +74,11 @@ export function PathLevels({
                     ? "Score kept, coming back soon"
                     : "Finished, coming back for a short review"}
               </Line>
-            </span>
+              </span>
+              <svg width="8" height="14" viewBox="0 0 8 14" className="shrink-0 fill-none stroke-current stroke-[1.6]" aria-hidden>
+                <path d="m1 1 6 6-6 6" />
+              </svg>
+            </Link>
           </div>
         ),
       });

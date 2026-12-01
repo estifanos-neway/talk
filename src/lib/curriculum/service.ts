@@ -520,8 +520,10 @@ export async function getMomentPlayer(userId: string, sessionId: string, index: 
   const found = await loadMoment(userId, sessionId, index);
   if (!found) return null;
   const { moment, clip, topic, at } = found;
-  const from = topic ? `from “${topic.length > 50 ? topic.slice(0, 48).trimEnd() + "…" : topic}”` : `from your recording on ${dayName(at)}`;
-  const steps = momentSteps(moment, clip, from);
+  // The topic's own full stop goes, so the hint doesn't end in ".”."
+  const name = topic?.trim().replace(/[.!?]+$/, "");
+  const from = name ? `from “${name.length > 50 ? name.slice(0, 48).trimEnd() + "…" : name}”` : `from your recording on ${dayName(at)}`;
+  const steps = momentSteps(moment, clip, from, !quick);
   const stop = await momentStop(userId, moment.skill);
   let position: string | null = null;
   if (quick) {

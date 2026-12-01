@@ -312,7 +312,11 @@ export function sayText(better: string): string {
  * The same player and frame as a chapter, with four steps: a one-off slip doesn't need free talk, so the lesson
  * ends after saying it right. The last step closes the lesson (like a chapter's checkpoint).
  */
-export function momentSteps(m: MomentInput, clip: ClipRef | null, from: string | null): PlayerStep[] {
+/**
+ * `from` names the recording ("from “Walk through…”"); `picked` is false when Talk chose the moment (Quick fixes), so
+ * the first screen doesn't say the learner picked it.
+ */
+export function momentSteps(m: MomentInput, clip: ClipRef | null, from: string | null, picked = true): PlayerStep[] {
   const answer = m.kind === "answer";
   const asked: Bubble | undefined = m.context && answer ? { who: "You were asked", text: m.context } : undefined;
   const choice = shuffledChoice([m.choice.right, m.choice.wrong], 0, seed(m.said, 3));
@@ -322,7 +326,7 @@ export function momentSteps(m: MomentInput, clip: ClipRef | null, from: string |
     {
       kind: "hear",
       title: "This is how it sounded.",
-      hint: from ? `The moment you picked, ${from}.` : "The moment you picked.",
+      hint: picked ? (from ? `The moment you picked, ${from}.` : "The moment you picked.") : from ? `A slip Talk found, ${from}.` : "A slip Talk found in a recent recording.",
       expect: answer ? "Listen to how your answer began." : "Listen for the marked words. Next you'll see why.",
       ui: { type: "listen", question: asked, clip, said: m.said, mark: answer ? undefined : m.choice.wrong },
       checkpoint: false,

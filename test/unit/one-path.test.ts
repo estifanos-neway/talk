@@ -33,6 +33,11 @@ describe("a moment as a lesson in the same player", () => {
     expect(say.ui.type === "speak" && say.ui.score.mode === "read" && say.ui.score.text).toBe(grammarMoment.better);
   });
 
+  it("says the learner picked the moment only when they did", () => {
+    expect(momentSteps(grammarMoment, null, "from “Stand-up”")[0].hint).toBe("The moment you picked, from “Stand-up”.");
+    expect(momentSteps(grammarMoment, null, "from “Stand-up”", false)[0].hint).toBe("A slip Talk found, from “Stand-up”.");
+  });
+
   it("is stable between the page and the scoring route", () => {
     expect(momentSteps(grammarMoment, null, null)[3]).toEqual(momentSteps(grammarMoment, null, "from x")[3]);
   });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LegalPage, Mail, Points, Rows, type LegalSection } from "@/components/legal";
-import { PROCESSORS } from "@/lib/legal/processors";
+import { PROCESSORS, TURNSTILE_PRIVACY_URL } from "@/lib/legal/processors";
 import { RETENTION, days, hours } from "@/lib/legal/retention";
 import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
 
@@ -127,6 +127,13 @@ const SECTIONS: LegalSection[] = [
           train their models on data sent this way. They may hold it for a short time, up to about 30 days, to check for misuse.
         </p>
         <Rows rows={PROCESSORS.map((p) => ({ label: p.name, note: `${p.does}. Gets: ${p.gets}. Where: ${p.where}.` }))} />
+        <p>
+          Cloudflare&apos;s bot check runs in the background without showing you anything. How Cloudflare handles the data it collects for that check is set out in its{" "}
+          <a href={TURNSTILE_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={link}>
+            Turnstile Privacy Addendum
+          </a>
+          .
+        </p>
         <p>
           This means your data leaves your country and is handled in the United States and the European Union, among other places. Data may also be shared when the law requires it, and only as far as it
           requires.

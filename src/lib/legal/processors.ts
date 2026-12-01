@@ -11,6 +11,12 @@ export interface Processor {
   where: string;
 }
 
+/**
+ * Cloudflare's Turnstile Privacy Addendum. The bot check runs in Invisible mode, and Cloudflare's condition for that
+ * mode is that the privacy policy links this page.
+ */
+export const TURNSTILE_PRIVACY_URL = "https://www.cloudflare.com/turnstile-privacy-policy/";
+
 export const PROCESSORS: Processor[] = [
   {
     name: "Microsoft Azure Speech",

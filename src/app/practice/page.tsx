@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Practice } from "@/components/practice";
+import { freshPromptIndex } from "@/lib/practice-prompts";
 
 export default function PracticePage({ searchParams }: PageProps<"/practice">) {
   return (
@@ -10,6 +11,8 @@ export default function PracticePage({ searchParams }: PageProps<"/practice">) {
 }
 
 async function PracticeWithTopic({ searchParams }: { searchParams: PageProps<"/practice">["searchParams"] }) {
-  const topic = (await searchParams).topic;
-  return <Practice initialTopic={typeof topic === "string" ? topic.slice(0, 300) : undefined} />;
+  const { topic, after } = await searchParams;
+  // "Talk about something else" (after a clean recording) starts on a different prompt from the one just spoken about.
+  const startAt = typeof after === "string" ? freshPromptIndex(after) : 0;
+  return <Practice initialTopic={typeof topic === "string" ? topic.slice(0, 300) : undefined} startAt={startAt} />;
 }

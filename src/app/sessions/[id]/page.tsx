@@ -108,10 +108,21 @@ async function Moments({
         <p className="max-w-md text-[17px] text-muted">
           {session.report!.coach.summary}
         </p>
-        <div className="mt-8">
-          <TextLink href={`/sessions/${session.id}/details`}>
-            A closer listen
-          </TextLink>
+        {/* A clean recording still leads somewhere: a new topic gives Talk more to learn from. */}
+        <div className="mt-auto pt-8 lg:mt-8">
+          <p className="mb-3 max-w-md text-[15px]">
+            Talk learns most from new topics. Try one you haven&rsquo;t spoken about yet.
+          </p>
+          <div className="flex flex-wrap items-center gap-6">
+            <PrimaryLink href={`/practice?after=${encodeURIComponent(session.topic ?? "")}`}>Talk about something else</PrimaryLink>
+            <TextLink href="/path">Back to your path</TextLink>
+          </div>
+          <p className="mt-2.5 text-[13px] text-muted">
+            A new prompt to talk about · about 1 min ·{" "}
+            <Link href={`/sessions/${session.id}/details`} className="underline underline-offset-4 hover:text-ink">
+              A closer listen
+            </Link>
+          </p>
         </div>
       </>
     );

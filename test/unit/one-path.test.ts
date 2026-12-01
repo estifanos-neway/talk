@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { accentVerdict } from "../../src/lib/curriculum/accent-verdict";
 import { minutesFor, quickMinutes, MOMENT_KINDS } from "../../src/lib/curriculum/minutes";
 import { momentSteps, sayText } from "../../src/lib/curriculum/player";
+import { continueTarget } from "../../src/lib/curriculum/continue";
+import type { PathView } from "../../src/lib/curriculum/service";
 import { stepsFor } from "../../src/lib/curriculum/planner";
 import { SKILLS_BY_ID } from "../../src/lib/curriculum/skills";
 
@@ -99,5 +101,17 @@ describe("the accent verdict", () => {
   it("gives no verdict when the word wasn't said", () => {
     expect(accentVerdict(vwb, "working", null)).toBeNull();
     expect(accentVerdict(vwb, "working", { ...word(0, 0), errorType: "Omission" })).toBeNull();
+  });
+});
+
+describe("Continue", () => {
+  const chapter = { state: "current", href: "/path/c1", label: "Pauses", minutes: 6, done: 1, total: 6 } as unknown as PathView["chapters"][number];
+  it("always opens Your path, whatever the next stop is", () => {
+    expect(continueTarget({ chapters: [chapter], quick: null }).href).toBe("/path");
+    expect(continueTarget({ chapters: [], quick: { href: "/path/quick", count: 8, minutes: 10 } as PathView["quick"] }).href).toBe("/path");
+    expect(continueTarget({ chapters: [], quick: null }).href).toBe("/path");
+  });
+  it("still names the stop", () => {
+    expect(continueTarget({ chapters: [chapter], quick: null }).stop?.label).toBe("Pauses");
   });
 });

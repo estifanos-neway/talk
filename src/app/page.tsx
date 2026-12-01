@@ -66,7 +66,7 @@ async function Today() {
   const [goal, levelUp] = await Promise.all([getGoalStatus(userId), takeNewLevel(userId, profile.level)]);
   // A new level is the big moment; otherwise the goal's, when a recorded talk met it (a lesson shows it on its ending).
   const goalDone = !levelUp && (await takeGoalCelebration(userId, goal));
-  // One way to learn: Continue always opens the next stop on the path itself (a chapter, or quick fixes).
+  // One way to learn: Continue names the next stop on the path and always opens Your path.
   const [path, issues] = await Promise.all([getPathView(userId), issuesSummary(userId)]);
   const practise = continueTarget(path);
   const seen = await getAppState(userId, RECORDINGS_SEEN_KEY);

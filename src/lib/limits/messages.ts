@@ -40,5 +40,6 @@ export const MESSAGES = {
     action: { label: "Create a free account", href: "/signup" },
   },
   daily: { message: "You've practised a lot today. To keep Talk fair for everyone, new checks pause until tomorrow. Your minutes are safe." },
-  busy: { message: "Talk has reached today's limit for free checks. Please try again tomorrow. Your minutes are safe." },
+  // A provider's month is fully spent. The owner was told at 50%, 80% and now; no promise of a day we can't keep.
+  busy: { message: "Free checks are paused for the moment. We've been told and are looking into it. Your minutes are safe." },
 } as const;

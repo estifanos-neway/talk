@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     return Response.json({ ok: false, error: "Invalid key" }, { status: 401 });
   }
   const health = await runHealthChecks();
-  // Spending warnings by name only (e.g. "free-accounts-near"), never amounts: the server agent reads these. They
+  // Spending warnings by name only (e.g. "openai-month-80", "azure-fast"), never amounts: the server agent reads these. They
   // never make the page fail.
   const notices = health.ok ? await overview().then((o) => o.alerts.map((a) => a.kind), () => []) : [];
   return Response.json({ ...health, notices, app: "talk" }, { status: health.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });

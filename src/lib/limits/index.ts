@@ -12,6 +12,7 @@ import {
 } from "../db";
 import { LearnerError } from "../jobs/errors";
 import { BUILT_IN_USER_ID } from "../user";
+import { sendSpendAlert, type SpendAlert } from "./alerts";
 import { caps, MIN_USEFUL_SECONDS, type Caps } from "./config";
 import type { Meter } from "./meter";
 import { MESSAGES, minutesMessage, type LimitAction, type LimitCode } from "./messages";
@@ -98,7 +99,7 @@ async function statusOf(userId: string, a: Allowance): Promise<MinutesStatus> {
 /**
  * Checks that this person may have their voice checked now, and returns how many seconds of speech are left (the
  * caller cuts longer audio to that). Throws LimitError when a limit stops them: their minutes, the guest minutes on
- * their network, their own daily spending, or what all free accounts (or all guests) may spend today.
+ * their network, their own daily spending, or (free and guest checks only) a provider's month being fully spent.
  */
 export async function checkCanAnalyse(userId: string, meter: Meter | null, now = new Date()): Promise<{ leftSec: number; status: MinutesStatus }> {
   const a = await allowance(userId, now);
@@ -123,10 +124,8 @@ export async function checkCanAnalyse(userId: string, meter: Meter | null, now =
 
   if (a.plan === "free" || a.plan === "guest") {
     const o = await overview(now);
-    const stop =
-      (a.plan === "free" ? o.today.free >= c.freeDaily : o.today.guest >= c.guestDaily) ||
-      o.month.openai >= c.openaiMonthly * c.providerStopAt ||
-      o.month.azure >= c.azureMonthly * c.providerStopAt;
+    // No daily pool: the only wall for free use as a whole is a provider's month being fully spent.
+    const stop = o.month.openai >= c.openaiMonthly || o.month.azure >= c.azureMonthly;
     if (stop) throw new LimitError("busy", MESSAGES.busy.message, a.plan === "guest" ? null : { label: "See plans", href: "/pricing" });
   }
   return { leftSec, status };
@@ -159,6 +158,8 @@ export interface LimitsOverview {
   today: { free: number; guest: number; other: number };
   /** This month (UTC) so far, per provider. */
   month: { openai: number; azure: number };
+  /** The last hour, per provider. */
+  hour: { openai: number; azure: number };
   /** Warnings recorded today and this month. */
   alerts: { period: string; kind: string; at: string; spent: number; cap: number }[];
 }
@@ -180,28 +181,38 @@ function providerTotals(byService: Record<string, number>) {
 let cached: { at: number; value: LimitsOverview } | null = null;
 const CACHE_MS = 20_000;
 
-/** Today's and this month's spending against the caps, recording a warning the first time one is near or reached. */
+/**
+ * Today's and this month's spending against the provider limits. The first time a provider's month passes 50%, 80%
+ * or 100% of its limit, or one hour spends unusually fast, the warning is stored and sent to the owner (./alerts.ts).
+ */
 export async function overview(now = new Date(), fresh = false): Promise<LimitsOverview> {
   if (!fresh && cached && now.getTime() - cached.at < CACHE_MS) return cached.value;
   const c = caps();
-  const [day, month] = await Promise.all([spendBreakdown(dayStart(now), ownerEmail()), spendBreakdown(monthStart(now), ownerEmail())]);
+  const [day, month, lastHour] = await Promise.all([
+    spendBreakdown(dayStart(now), ownerEmail()),
+    spendBreakdown(monthStart(now), ownerEmail()),
+    spendBreakdown(new Date(now.getTime() - 3600_000), ownerEmail()),
+  ]);
   const providers = providerTotals(month.byService);
-  const checks: [string, string, number, number][] = [
-    [dayKey(now), "free-accounts", day.free, c.freeDaily],
-    [dayKey(now), "guests", day.guest, c.guestDaily],
-    [monthKey(now), "openai-month", providers.openai, c.openaiMonthly],
-    [monthKey(now), "azure-month", providers.azure, c.azureMonthly],
-  ];
-  for (const [period, kind, spent, cap] of checks) {
+  const hour = providerTotals(lastHour.byService);
+  const checks: { period: string; kind: string; spent: number; cap: number; alert: Pick<SpendAlert, "provider" | "level"> }[] = [];
+  for (const provider of ["openai", "azure"] as const) {
+    const cap = provider === "openai" ? c.openaiMonthly : c.azureMonthly;
     if (cap <= 0) continue;
-    for (const [level, share] of [["near", c.warnAt], ["reached", 1]] as const) {
-      if (spent < cap * share) continue;
-      const first = await recordLimitAlert({ period, kind: `${kind}-${level}`, spent, cap }).catch(() => false);
-      if (first) console.warn(`[limits] ALERT ${kind} ${level}: $${spent.toFixed(2)} of $${cap.toFixed(2)} (${period})`);
+    for (const share of c.alertAt) {
+      if (providers[provider] >= cap * share) checks.push({ period: monthKey(now), kind: `${provider}-month-${Math.round(share * 100)}`, spent: providers[provider], cap, alert: { provider, level: share } });
     }
+    // At most once a day per provider, however long the fast spell lasts.
+    if (c.fastHourShare > 0 && hour[provider] >= cap * c.fastHourShare) checks.push({ period: dayKey(now), kind: `${provider}-fast`, spent: hour[provider], cap, alert: { provider, level: "fast" } });
+  }
+  for (const { period, kind, spent, cap, alert } of checks) {
+    const first = await recordLimitAlert({ period, kind, spent, cap }).catch(() => false);
+    if (!first) continue;
+    console.warn(`[limits] ALERT ${kind}: $${spent.toFixed(2)} of $${cap.toFixed(2)} (${period})`);
+    await sendSpendAlert({ ...alert, spent, cap, monthSpent: providers[alert.provider] }).catch((err) => console.error("[limits] alert not sent:", (err as Error).message));
   }
   const alerts = await listLimitAlerts([dayKey(now), monthKey(now)]);
-  const value: LimitsOverview = { caps: c, today: { free: day.free, guest: day.guest, other: day.other }, month: providers, alerts };
+  const value: LimitsOverview = { caps: c, today: { free: day.free, guest: day.guest, other: day.other }, month: providers, hour, alerts };
   cached = { at: now.getTime(), value };
   return value;
 }

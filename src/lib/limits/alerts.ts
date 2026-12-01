@@ -1,0 +1,63 @@
+import "server-only";
+import { sendEmail } from "../accounts/email";
+
+/**
+ * Tells the owner about spending: by email to TALK_OWNER_EMAIL, and in Slack when TALK_ALERT_SLACK_WEBHOOK (an
+ * incoming-webhook address for #talk-alerts) is set. Called once per warning by overview() in ./index.ts.
+ * The messages carry provider names and dollar amounts only, never anything about a learner.
+ */
+export interface SpendAlert {
+  provider: "openai" | "azure";
+  /** The share of the month's limit that was passed (0.5, 0.8, 1), or "fast" for an unusually fast hour. */
+  level: number | "fast";
+  /** What the warning is about: the month so far, or the last hour for "fast". */
+  spent: number;
+  /** The provider's monthly limit as Talk knows it. */
+  cap: number;
+  /** The provider's month so far. */
+  monthSpent: number;
+}
+
+const NAME = { openai: "OpenAI", azure: "Azure Speech" } as const;
+const ENV = { openai: "TALK_OPENAI_MONTHLY_USD", azure: "TALK_AZURE_MONTHLY_USD" } as const;
+const usd = (v: number) => `$${v.toFixed(2)}`;
+
+/** The words of a warning: a one-line subject and a few plain lines. */
+export function spendAlertWords(a: SpendAlert): { subject: string; text: string } {
+  const name = NAME[a.provider];
+  const raise = `If this is natural growth, raise the monthly limit at ${name} and set ${ENV[a.provider]} on the server to the same number. If it looks wrong, the admin dashboard's Cost page shows who is spending.`;
+  if (a.level === "fast") {
+    return {
+      subject: `Talk: ${name} spending is unusually fast`,
+      text: `Talk spent ${usd(a.spent)} on ${name} in the last hour. The limit for the whole month is ${usd(a.cap)}, and ${usd(a.monthSpent)} of it is used so far.\n\nNothing is stopped.\n\n${raise}`,
+    };
+  }
+  const pct = Math.round(a.level * 100);
+  if (a.level >= 1) {
+    return {
+      subject: `Talk: ${name} has reached this month's limit`,
+      text: `Talk has spent ${usd(a.spent)} on ${name} this month, the full limit of ${usd(a.cap)}.\n\nFree and guest voice checks are paused until the limit is raised or the month ends. Pro learners carry on while ${name} still accepts requests.\n\n${raise}`,
+    };
+  }
+  return {
+    subject: `Talk: ${name} is at ${pct}% of this month's limit`,
+    text: `Talk has spent ${usd(a.spent)} on ${name} this month, ${pct}% of the ${usd(a.cap)} limit.\n\nNothing is stopped. Free checks pause only at 100%.\n\n${raise}`,
+  };
+}
+
+export async function sendSpendAlert(a: SpendAlert): Promise<void> {
+  const { subject, text } = spendAlertWords(a);
+  const jobs: Promise<unknown>[] = [];
+  const to = process.env.TALK_OWNER_EMAIL?.trim();
+  if (to) jobs.push(sendEmail({ to, subject, text }));
+  const hook = process.env.TALK_ALERT_SLACK_WEBHOOK?.trim();
+  if (hook) {
+    jobs.push(
+      fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: `*${subject}*\n${text}` }), signal: AbortSignal.timeout(10_000) }).then((res) => {
+        if (!res.ok) throw new Error(`Slack answered HTTP ${res.status}`);
+      }),
+    );
+  }
+  const failed = (await Promise.allSettled(jobs)).filter((r) => r.status === "rejected");
+  if (failed.length) throw new Error(`${failed.length} of ${jobs.length} ways failed`);
+}

@@ -16,7 +16,7 @@ const SHORT = [
   "Talk records your voice only when you record, upload, or have the desktop app set up to record your calls.",
   `The full recording is deleted once it has been analysed. Short clips of your own voice stay for ${days(RETENTION.voiceClipDays)}, and transcripts and scores for ${days(RETENTION.transcriptDays)}.`,
   "Your speech is sent to Microsoft and OpenAI to be turned into text and scored. They do not train their models on it.",
-  "The person who runs Talk can hear your clips and read your transcripts, to fix problems and make the coaching better.",
+  "The people who run Talk can hear your clips and read your transcripts, to fix problems and make the coaching better.",
   "No advertising, no selling of data, no tracking across other sites.",
   "You can download or delete everything at any time.",
 ];
@@ -28,8 +28,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Talk is a speaking coach run by {OPERATOR.name}, an independent developer in {OPERATOR.country}. He is responsible for your data (in legal words, the data controller). There is no company or advertising
-          network behind it.
+          Talk is a speaking coach based in {OPERATOR.country}. Talk is responsible for your data (in legal words, the data controller). There is no advertising network behind it.
         </p>
         <p>
           Questions and requests go to <Mail address={CONTACT_EMAIL} />. A person reads that inbox and answers within {days(RETENTION.requestDays)}.
@@ -141,7 +140,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You can. The person who runs Talk can too: he can listen to your voice clips and read your transcripts, scores and feedback through a private admin page. He does this to fix problems, answer your
+          You can. The people who run Talk can too: they can listen to your voice clips and read your transcripts, scores and feedback through a private admin page. They do this to fix problems, answer your
           questions and check that the coaching is right. Nobody else is given access, and your recordings are never made public.
         </p>
         <p>The other people who were on a call cannot see anything in your Talk account.</p>
@@ -256,7 +255,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Everything travels over encrypted connections. Voice clips are private files reached only through short-lived links made for you. Backups are encrypted before they leave the server. Access to the server
-        and the admin page is limited to the person who runs Talk and the tools he uses to operate it. No system is perfectly safe: if something goes wrong that puts your data at risk, Talk will tell you and
+        and the admin page is limited to the people who run Talk and the tools they use to operate it. No system is perfectly safe: if something goes wrong that puts your data at risk, Talk will tell you and
         the authorities who must be told, without delay.
       </p>
     ),

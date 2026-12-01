@@ -26,7 +26,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          These terms are the agreement between you and {OPERATOR.name}, who runs Talk. By using Talk, on the web, on a phone or through the desktop app, you accept them. If you do not accept them, please do
+          These terms are the agreement between you and Talk. By using Talk, on the web, on a phone or through the desktop app, you accept them. If you do not accept them, please do
           not use Talk.
         </p>
         <p>

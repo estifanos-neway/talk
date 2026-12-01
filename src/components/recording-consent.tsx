@@ -5,23 +5,20 @@ import Link from "next/link";
 import { RECORDING_CONSENT } from "@/lib/legal/consent";
 import { registerConsentStep } from "@/lib/consent-client";
 
-/** One drawn icon per point, in the order of RECORDING_CONSENT.points: mic, two services, clock, download. */
-const ICONS = [
-  <path key="m" d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />,
-  <path key="s" d="M4 8h9M10 5l3 3-3 3M20 16h-9M14 13l-3 3 3 3" />,
-  <path key="c" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" />,
-  <path key="d" d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
-];
+const MIC = <path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />;
 
 /**
  * "Before you record": shown once, before the first recording or upload, and again only when the policy version
  * changes. Mounted once in the root layout; opened by ensureRecordingConsent(). The wording is
- * src/lib/legal/consent.ts, shown as it is. Nothing is ticked in advance; "Not now" records nothing.
+ * src/lib/legal/consent.ts, shown as it is. A short sheet (bottom of the screen on phones): one checkbox
+ * linking to /privacy and /terms, and the buttons. The box is never ticked in advance and the agree button stays off
+ * until it is; "Not now" records nothing.
  */
 export function RecordingConsent() {
   const dialog = useRef<HTMLDialogElement>(null);
   const answer = useRef<((yes: boolean) => void) | null>(null);
   const [declinedBefore, setDeclinedBefore] = useState(false);
+  const [ticked, setTicked] = useState(false);
 
   useEffect(() => {
     registerConsentStep(
@@ -30,6 +27,7 @@ export function RecordingConsent() {
           answer.current?.(false);
           answer.current = resolve;
           setDeclinedBefore(declined);
+          setTicked(false);
           dialog.current?.showModal();
         }),
     );
@@ -44,6 +42,7 @@ export function RecordingConsent() {
   };
 
   const c = RECORDING_CONSENT;
+  const [before, after] = c.checkbox.split(c.checkboxLink);
   return (
     <dialog
       ref={dialog}
@@ -52,85 +51,59 @@ export function RecordingConsent() {
         e.preventDefault();
         close(false);
       }}
-      className="m-auto max-h-[100dvh] w-full max-w-[520px] overflow-y-auto bg-paper p-0 text-ink backdrop:bg-ink/40 max-sm:h-dvh max-sm:max-w-none sm:rounded-[14px]"
+      className="m-auto w-full max-w-[460px] bg-paper p-0 text-ink backdrop:bg-ink/40 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-t-[16px] sm:rounded-[14px]"
     >
-      <div className="flex min-h-full flex-col px-6 pt-[max(20px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:pt-8 sm:pb-6">
+      <div className="flex flex-col px-6 pt-7 pb-[max(16px,env(safe-area-inset-bottom))] sm:px-8 sm:pt-8 sm:pb-6">
         <span className="grid h-9 w-9 place-items-center rounded-full bg-olive" aria-hidden>
           <svg width="17" height="17" viewBox="0 0 24 24" className="fill-none stroke-white stroke-[1.7]">
-            {ICONS[0]}
+            {MIC}
           </svg>
         </span>
-        <h2 id="consent-title" className="serif mt-3 text-[34px] leading-[1.05] italic sm:text-[44px]">
+        <h2 id="consent-title" className="serif mt-3 text-[34px] leading-[1.05] italic sm:text-[40px]">
           {c.title}
         </h2>
-        {declinedBefore && <p className="mt-2 text-[15px] text-muted">{c.declinedNote}</p>}
+        {declinedBefore && <p className="mt-2 text-[15px] text-ink">{c.declinedNote}</p>}
 
-        <ul className="mt-3 flex flex-col sm:mt-5">
-          {c.points.map((point, i) => (
-            <li key={i} className="flex gap-3.5 border-b border-line py-2.5 last:border-b-0 sm:py-3.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint" aria-hidden>
-                <svg width="16" height="16" viewBox="0 0 24 24" className="fill-none stroke-ink stroke-[1.6]">
-                  {ICONS[i]}
-                </svg>
-              </span>
-              <span className="pt-1 text-[15px] leading-snug sm:text-[16px]">{point}</span>
-            </li>
-          ))}
-        </ul>
+        <label className="mt-4 flex cursor-pointer items-start gap-3 py-2 text-[16px] leading-snug">
+          <input
+            type="checkbox"
+            checked={ticked}
+            onChange={(e) => setTicked(e.target.checked)}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden
+            className="mt-px grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[5px] border-[1.5px] border-ink bg-white peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+          >
+            {ticked && (
+              <svg width="14" height="14" viewBox="0 0 24 24" className="fill-none stroke-white stroke-[3]">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            )}
+          </span>
+          <span>
+            {before}
+            <Link href="/privacy" target="_blank" className="underline underline-offset-4" onClick={(e) => e.stopPropagation()}>
+              {c.checkboxLink}
+            </Link>
+            {after}
+          </span>
+        </label>
 
-        <details className="group mt-1 border-t border-line">
-          <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-[15px] font-medium">
-            {c.moreLabel}
-            <svg width="14" height="9" viewBox="0 0 14 9" className="fill-none stroke-ink stroke-[1.5] transition-transform group-open:rotate-180" aria-hidden>
-              <path d="m1 1 6 6 6-6" />
-            </svg>
-          </summary>
-          <ul className="flex flex-col gap-2 pb-3 text-[15px] text-muted">
-            {c.more.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
-        </details>
-
-        <div className="mt-auto flex flex-col gap-1 pt-3">
+        <div className="mt-3 flex flex-col gap-1">
           <button
             type="button"
-            autoFocus
+            disabled={!ticked}
             onClick={() => close(true)}
-            className="inline-flex min-h-12 items-center justify-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e]"
+            className="inline-flex min-h-12 items-center justify-center rounded-[7px] bg-ink px-[22px] font-medium text-white hover:bg-[#41413e] disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
           >
             {c.agree}
           </button>
           <button type="button" onClick={() => close(false)} className="min-h-10 text-[15px] text-muted underline underline-offset-[5px] hover:text-ink">
             {c.decline}
           </button>
-          <p className="text-center text-[12px] leading-snug text-muted sm:text-[13px]">
-            <Footnote />
-          </p>
         </div>
       </div>
     </dialog>
-  );
-}
-
-/** The footnote with "privacy policy" and "terms" as links, wherever they fall in the sentence. */
-function Footnote() {
-  const parts = RECORDING_CONSENT.footnote.split(/(privacy policy|terms)/);
-  return (
-    <>
-      {parts.map((part, i) =>
-        part === "privacy policy" ? (
-          <Link key={i} href="/privacy" target="_blank" className="underline underline-offset-4">
-            privacy policy
-          </Link>
-        ) : part === "terms" ? (
-          <Link key={i} href="/terms" target="_blank" className="underline underline-offset-4">
-            terms
-          </Link>
-        ) : (
-          part
-        ),
-      )}
-    </>
   );
 }

@@ -44,7 +44,7 @@ Consequences worth knowing:
 
 | What | Where |
 | --- | --- |
-| "Before you record" step (web and phone) | `src/components/recording-consent.tsx`, opened by `ensureRecordingConsent()` in `src/lib/consent-client.ts` from the recorder (`use-recorder.ts`) and both upload forms |
+| "Before you record" step (web and phone): one unticked checkbox "I agree to the privacy policy and terms" (links to /privacy), Continue off until ticked | `src/components/recording-consent.tsx`, opened by `ensureRecordingConsent()` in `src/lib/consent-client.ts` from the recorder (`use-recorder.ts`) and both upload forms |
 | Server check: no audio without consent to the current `POLICY_VERSION` | `src/lib/consent.ts`, in `/api/sessions`, `/api/uploads`, `/api/drills`, `/api/chapters/[id]/attempt`, `/api/accent` (a new route that takes audio must call it too). Desktop-key requests are let through: the app asks on the computer. |
 | Consent records | `consents` table (user, kind, policy version, date), `/api/consent` (GET, POST agree, DELETE withdraw). Moves with a guest's data. |
 | Settings page (download, delete, withdraw, privacy links) | `/settings`, `src/components/account-actions.tsx` |
@@ -82,7 +82,7 @@ exercises (made again when opened) and finished analysis jobs (they hold the tit
 ## Open points for the owner (TAL-31)
 
 - `CONTACT_EMAIL` is `hello@talk.estifanos.dev`. It must be a working inbox before people are invited.
-- The policy names him and Ethiopia as the operator and the governing law.
-- Minimum age is 16.
+- The pages name "Talk" as the operator, never the owner personally, and name no country or governing law (his call, 2026-12-01). The contact address still carries his name in the domain until the domain move.
+- Minimum age is 16. It is in the terms; the consent checkbox no longer repeats it (his call, 2026-12-01).
 - Hostinger is named as the server host, without a country.
 - Which countries the first users are in. Until he says, the policy gives everyone the same GDPR-style rights.

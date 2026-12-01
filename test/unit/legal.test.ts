@@ -38,14 +38,8 @@ describe("wording", () => {
     for (const s of all) expect(s).not.toMatch(/[—–]|\p{Extended_Pictographic}/u);
   });
 
-  it("fits the first-recording step on one screen: four short points", () => {
-    expect(RECORDING_CONSENT.points).toHaveLength(4);
-    for (const p of RECORDING_CONSENT.points) expect(p.length).toBeLessThanOrEqual(200);
-  });
-
-  it("states the retention numbers from the one source", () => {
-    expect(RECORDING_CONSENT.points.join(" ")).toContain(days(RETENTION.voiceClipDays));
-    expect(RECORDING_CONSENT.points.join(" ")).toContain(days(RETENTION.transcriptDays));
+  it("keeps the first-recording step to one checkbox that links to the detail", () => {
+    expect(RECORDING_CONSENT.checkbox).toContain(RECORDING_CONSENT.checkboxLink);
   });
 
   it("names every company that receives speech", () => {

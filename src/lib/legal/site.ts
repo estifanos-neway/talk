@@ -3,11 +3,10 @@
  * Careful drafts, not legal advice: the owner reads them (Linear TAL-31). See docs/legal.md.
  */
 
-/** Who is responsible for people's data ("data controller"). */
-export const OPERATOR = {
-  name: "Estifanos Neway",
-  country: "Ethiopia",
-};
+/*
+ * The pages name the service ("Talk"), never the owner personally: no name, no "he", no country or address
+ * (owner's call, 2026-12-01).
+ */
 
 /** Where privacy questions and requests go. Must be an inbox someone reads. */
 export const CONTACT_EMAIL = "hello@talk.estifanos.dev";
@@ -20,7 +19,7 @@ export const MINIMUM_AGE = 16;
  * the terms or the consent step changes, not for spelling fixes. The consent step saves this with the date, and
  * asks again when it no longer matches.
  */
-export const POLICY_VERSION = "2026-11-29";
+export const POLICY_VERSION = "2026-12-01";
 
 /** POLICY_VERSION as shown on the pages: "29 November 2026". */
 export function policyDate(version: string = POLICY_VERSION): string {

@@ -98,19 +98,19 @@ body {
  * its status bar from the page background (not the theme colour), so this keeps the strip above the painting sky.
  * Keep in step with PAINTING_TOP in components/gallery.tsx.
  */
-html:has([data-painting-page]) {
+html.painting-page {
   background: #89a7c1;
 }
 /* The body must stay see-through here: a painted body would cover the painting, which sits behind it (z-index -10). */
-html:has([data-painting-page]) body {
+html.painting-page body {
   background: transparent;
 }
 
-/* The welcome painting drifts in and out: visible within the first seconds, since people only stay a moment. */
+/* The welcome painting drifts in and out at one even pace, visible within the first seconds (people only stay a moment). */
 @media (prefers-reduced-motion: no-preference) {
   .painting-drift {
     transform-origin: 55% 40%;
-    animation: painting-drift 9s ease infinite alternate;
+    animation: painting-drift 22s linear infinite alternate;
     will-change: transform;
   }
 }

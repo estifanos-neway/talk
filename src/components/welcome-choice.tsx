@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/accounts/client";
@@ -16,9 +16,22 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
   const [error, setError] = useState("");
   const [token, setToken] = useState("");
   const [resetKey, setResetKey] = useState(0);
+  const [asking, setAsking] = useState(false);
+  // Tapped before Cloudflare's check finished: say so, and carry on by itself once it has.
+  const [tapped, setTapped] = useState(false);
   const waiting = Boolean(turnstileSite) && !token;
 
+  useEffect(() => {
+    if (tapped && token && !busy) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tapped, token]);
+
   async function start() {
+    if (waiting) {
+      setTapped(true);
+      return;
+    }
+    setTapped(false);
     setBusy(true);
     setError("");
     const { error } = await authClient.signIn.anonymous(turnstileSite ? { fetchOptions: { headers: { "x-captcha-response": token } } } : undefined);
@@ -35,7 +48,12 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
   const button = "inline-flex min-h-[52px] w-full items-center justify-center rounded-[7px] px-[22px] text-[17px] font-medium";
   return (
     <div className="flex flex-col gap-3">
-      {turnstileSite && <Turnstile siteKey={turnstileSite} onToken={setToken} resetKey={resetKey} />}
+      {asking && (
+        <p className="rounded-[7px] bg-paper/95 px-4 py-3 text-[15px] text-ink">
+          One tap to show you&apos;re a person. It keeps bots from using up the free practice minutes.
+        </p>
+      )}
+      {turnstileSite && <Turnstile siteKey={turnstileSite} onToken={setToken} resetKey={resetKey} onAsk={setAsking} />}
       {error && (
         <p className="rounded-[7px] bg-paper/95 px-4 py-3 text-[15px] text-ink" role="alert">
           {error}{" "}
@@ -44,8 +62,8 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
           </Link>
         </p>
       )}
-      <button onClick={start} disabled={busy || waiting} className={`${button} bg-ink text-white hover:bg-[#41413e] disabled:opacity-60`}>
-        {busy ? "Starting…" : "I'm new here"}
+      <button onClick={start} disabled={busy || (tapped && waiting)} aria-live="polite" className={`${button} bg-ink text-white hover:bg-[#41413e] disabled:opacity-80`}>
+        {busy ? "Starting…" : tapped && waiting ? (asking ? "Tick the box above to start" : "Getting ready…") : "I'm new here"}
       </button>
       <Link href={next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={`${button} bg-paper text-ink hover:bg-white`}>
         I have an account

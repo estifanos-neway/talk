@@ -138,34 +138,76 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     expect(err.status).toBe(429);
   });
 
-  it("pauses free accounts when all of them together reach today's cap, and warns first", async () => {
+  it("has no daily pool: many free accounts spending in one day stop nobody", async () => {
     await makeUser("f-a");
     await makeUser("f-b");
-    const cap = (await import("../../src/lib/limits/config")).caps().freeDaily;
-    await spend("f-a", cap * 0.85);
+    for (let i = 0; i < 4; i++) {
+      await makeUser(`f-many${i}`);
+      await spend(`f-many${i}`, 1.1); // $4.40 today across free accounts, far past the old $0.30 pool
+    }
     limits.resetLimitsCache();
     expect((await limits.checkCanAnalyse("f-b", null)).leftSec).toBe(3600);
+  });
+
+  it("tells the owner at 50%, 80% and 100% of a provider's month, once each, and pauses free checks only at 100%", async () => {
+    const { sentToLog } = await import("../../src/lib/accounts/email");
+    sentToLog.length = 0;
+    const old = new Date(Date.now() - 2 * 3600_000).toISOString(); // not in the last hour, so no "fast" warning
+    const spendOld = (cost: number) => sql`INSERT INTO usage_events (user_id, at, activity, service, units, cost) VALUES (null, ${old}, 'analysis', 'openai-transcribe', '{}'::jsonb, ${cost})`;
+    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+    if (new Date(old) < monthStart) return; // the first two hours of a month: the old spend would fall in last month
+    await makeUser("f-c");
+    await spendOld(5.2);
     let o = await limits.overview(new Date(), true);
-    expect(o.alerts.map((a) => a.kind)).toEqual(["free-accounts-near"]);
-    await spend("f-a", cap * 0.2);
-    limits.resetLimitsCache();
-    const err = await limits.checkCanAnalyse("f-b", null).catch((e) => e);
-    expect(err.code).toBe("busy");
+    expect(o.alerts.map((a) => a.kind)).toEqual(["openai-month-50"]);
+    expect(sentToLog.map((e) => e.subject)).toEqual(["Talk: OpenAI is at 50% of this month's limit"]);
+    expect(sentToLog[0].to).toBe("boss@example.test");
+    expect(sentToLog[0].text).toContain("$5.20");
+    expect(sentToLog[0].text).toContain("TALK_OPENAI_MONTHLY_USD");
+    // Looking again sends nothing new.
+    await limits.overview(new Date(), true);
+    expect(sentToLog).toHaveLength(1);
+    await spendOld(3);
     o = await limits.overview(new Date(), true);
-    expect(o.alerts.map((a) => a.kind)).toEqual(["free-accounts-near", "free-accounts-reached"]);
-    // Pro isn't paused by the free cap.
+    expect(o.alerts.map((a) => a.kind).sort()).toEqual(["openai-month-50", "openai-month-80"]);
+    expect((await limits.checkCanAnalyse("f-c", null)).leftSec).toBe(3600); // 82%: still open
+    await spendOld(2);
+    limits.resetLimitsCache();
+    const err = await limits.checkCanAnalyse("f-c", null).catch((e) => e);
+    expect(err.code).toBe("busy");
+    expect(err.message).not.toContain("tomorrow");
+    expect(sentToLog.map((e) => e.subject)).toContain("Talk: OpenAI has reached this month's limit");
+    expect(sentToLog).toHaveLength(3);
+    // Pro isn't paused.
     await makeUser("pro2");
     await db.setBillingPlan("pro2", { plan: "pro", periodStart: new Date(NOW.getTime() - 86400_000), periodEnd: new Date(NOW.getTime() + 86400_000) });
     expect((await limits.checkCanAnalyse("pro2", null)).leftSec).toBe(9000);
   });
 
-  it("stops free use when a provider's month is nearly spent", async () => {
-    await makeUser("f-c");
-    await spend(null, 9.6, "openai-transcribe"); // OpenAI: $9.60 of $10 this month
-    limits.resetLimitsCache();
-    expect(await limits.checkCanAnalyse("f-c", null).catch((e) => e.code)).toBe("busy");
-    const o = await limits.overview(new Date(), true);
-    expect(o.alerts.map((a) => a.kind)).toContain("openai-month-near");
+  it("tells the owner once a day when an hour spends unusually fast, and posts to Slack when a webhook is set", async () => {
+    const { sentToLog } = await import("../../src/lib/accounts/email");
+    sentToLog.length = 0;
+    const posts: { url: string; body: string }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      posts.push({ url: String(url), body: String(init.body) });
+      return new Response("ok");
+    }) as typeof fetch;
+    process.env.TALK_ALERT_SLACK_WEBHOOK = "https://hooks.slack.test/abc";
+    try {
+      await spend(null, 0.6, "azure-pronunciation"); // $0.60 in the last hour: 6% of Azure's $10 month
+      const o = await limits.overview(new Date(), true);
+      expect(o.alerts.map((a) => a.kind)).toEqual(["azure-fast"]);
+      await spend(null, 0.6, "azure-pronunciation");
+      await limits.overview(new Date(), true);
+      expect(sentToLog.map((e) => e.subject)).toEqual(["Talk: Azure Speech spending is unusually fast"]);
+      expect(posts).toHaveLength(1);
+      expect(posts[0].url).toBe("https://hooks.slack.test/abc");
+      expect(JSON.parse(posts[0].body).text).toContain("unusually fast");
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.TALK_ALERT_SLACK_WEBHOOK;
+    }
   });
 
   it("counts requests for rate limits", async () => {

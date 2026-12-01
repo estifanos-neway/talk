@@ -28,22 +28,16 @@ const num = (name: string, fallback: number) => {
 };
 
 /**
- * Spending caps, in US dollars. The providers' own monthly limits are the hard stop (owner's settings: OpenAI $10,
- * Azure $10 to start). Talk's daily caps sit under them so free use can't spend a month's budget in a day:
- * by default free accounts together may spend 45% of a day's share, guests together 15%, and the rest is left for
- * Pro and the owner. Raising a provider limit is spending money, so the owner raises these env values with it.
+ * Spending settings, in US dollars. The limit on free use as a whole is the month's limit the owner sets at each
+ * provider, mirrored here (owner's settings: OpenAI $10, Azure $10 to start). Talk has no daily pool of its own
+ * (owner's decision, 1 December 2026): it warns him as the month's spending climbs (./alerts.ts) and pauses free and
+ * guest checks only when a provider's month is fully spent. When he raises a limit at a provider, he raises the
+ * value here too.
  */
 export function caps() {
-  const openaiMonthly = num("TALK_OPENAI_MONTHLY_USD", 10);
-  const azureMonthly = num("TALK_AZURE_MONTHLY_USD", 10);
-  const daily = (openaiMonthly + azureMonthly) / 30;
   return {
-    openaiMonthly,
-    azureMonthly,
-    /** What all free accounts together may cost in one day (UTC). */
-    freeDaily: num("TALK_FREE_DAILY_CAP_USD", round(daily * 0.45)),
-    /** What all guests together may cost in one day (UTC). */
-    guestDaily: num("TALK_GUEST_DAILY_CAP_USD", round(daily * 0.15)),
+    openaiMonthly: num("TALK_OPENAI_MONTHLY_USD", 10),
+    azureMonthly: num("TALK_AZURE_MONTHLY_USD", 10),
     /** What one account may cost in one day, by plan. Catches a runaway account long before the plan's minutes. */
     perAccountDaily: {
       guest: num("TALK_GUEST_ACCOUNT_DAILY_USD", 0.4),
@@ -52,13 +46,11 @@ export function caps() {
     },
     /** Guest minutes per network per day, all guests on it together. */
     guestNetworkDailySeconds: num("TALK_GUEST_NETWORK_DAILY_MIN", 15) * MIN,
-    /** Warn at this share of a cap. */
-    warnAt: 0.8,
-    /** Stop free and guest analysis when a provider's month reaches this share, so paying people keep working. */
-    providerStopAt: 0.95,
+    /** The owner is told when a provider's month reaches each of these shares of its limit. */
+    alertAt: [0.5, 0.8, 1] as const,
+    /** "Unusually fast": one hour that spends this share of a provider's whole month (36 times the even pace). */
+    fastHourShare: num("TALK_FAST_HOUR_SHARE", 0.05),
   };
 }
 
 export type Caps = ReturnType<typeof caps>;
-
-const round = (v: number) => Math.round(v * 100) / 100;

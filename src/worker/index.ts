@@ -13,6 +13,7 @@ import { bossOptions } from "@/lib/jobs/boss";
 import { cleanUp } from "@/lib/jobs/cleanup";
 import { QUEUES } from "@/lib/jobs/config";
 import { isLearnerError } from "@/lib/jobs/errors";
+import { overview } from "@/lib/limits";
 import { runJob } from "@/lib/jobs/run";
 import { forkExecutor, startWorking, type Outcome } from "@/lib/jobs/worker";
 import { goalNoteAfterRecording, runReminders } from "@/lib/reminders/service";
@@ -44,6 +45,8 @@ async function main() {
     async () => {
       const r = await cleanUp();
       if (Object.values(r).some(Boolean)) console.log("Clean-up:", JSON.stringify(r));
+      // Spending warnings to the owner (docs/limits.md). The health page looks too; whoever sees it first sends it.
+      await overview(new Date(), true).catch((err) => console.error("[limits] spending not checked:", (err as Error).message));
     },
     {
       reminders: async () => {

@@ -28,7 +28,7 @@ and `minute_credits` (top-ups, idempotent by payment).
 
 `GET /api/limits` returns the caller's minutes (plan, used, left, top-ups, renew date, and the sentences shown on the
 record screens). Limit refusals have one shape everywhere: `{ error, limit: { code, action: { label, href } } }` with
-status 402 (minutes), 429 (daily or rate) or 503 (today's free cap). Buttons point to `/pricing` (TAL-35) or `/signup`;
+status 402 (minutes), 429 (daily or rate) or 503 (free checks paused: a provider's month is spent). Buttons point to `/pricing` (TAL-35) or `/signup`;
 for minutes, `action.buy` (`{ item, label }`) names what the site's button buys straight away.
 
 ## What learners see (TAL-35)
@@ -45,22 +45,29 @@ for minutes, `action.buy` (`{ item, label }`) names what the site's button buys 
   Checkout (`limit.action.buy`) and "See plans". Nothing dead-ends.
 - **After paying** Stripe returns to `/plan/done?next=<path>`, whose "Keep going" button goes back to that page.
 
-## Spending caps
+## Spending limits and alerts
 
-From the usage log (`usage_events`), in US dollars, per UTC day. Defaults sit under the providers' monthly limits
-(`TALK_OPENAI_MONTHLY_USD`, `TALK_AZURE_MONTHLY_USD`, both 10 to start):
+There is no daily pool shared by free accounts or guests (owner's decision, 1 December 2026: a busy hour or a wave of
+sign-ups must not lock everyone out). The limit on spending as a whole is the monthly limit the owner sets at each
+provider, mirrored in `TALK_OPENAI_MONTHLY_USD` and `TALK_AZURE_MONTHLY_USD` (both 10 to start). Spending comes from
+the usage log (`usage_events`), in US dollars.
 
-| Cap | Default | Env |
+| What | When | Env |
 | --- | --- | --- |
-| All free accounts together, per day | 45% of a day's share of the provider limits ($0.30) | `TALK_FREE_DAILY_CAP_USD` |
-| All guests together, per day | 15% ($0.10) | `TALK_GUEST_DAILY_CAP_USD` |
-| One account per day | guest $0.40, free $1.50, Pro $4 | `TALK_GUEST_ACCOUNT_DAILY_USD`, `TALK_FREE_ACCOUNT_DAILY_USD`, `TALK_PRO_ACCOUNT_DAILY_USD` |
-| A provider's month | free and guest checks stop at 95% | |
+| The owner is told | a provider's month passes 50%, 80% and 100% of its limit, once each | `TALK_OPENAI_MONTHLY_USD`, `TALK_AZURE_MONTHLY_USD` |
+| The owner is told | one hour spends 5% of a provider's month (36 times the even pace), at most once a day | `TALK_FAST_HOUR_SHARE` |
+| Free and guest checks pause | a provider's month is at 100% | |
+| One account stops for the day | guest $0.40, free $1.50, Pro $4 | `TALK_GUEST_ACCOUNT_DAILY_USD`, `TALK_FREE_ACCOUNT_DAILY_USD`, `TALK_PRO_ACCOUNT_DAILY_USD` |
 
-At 80% of a cap, and when it is reached, a warning is stored once (`limit_alerts`), logged as `[limits] ALERT`, and
-named in `/api/health` under `notices` (names only, no amounts) so the server agent sees it. Pro and the owner are
-never stopped by the free caps. **These defaults are tiny on purpose: raise the provider limits and these env values
-together before inviting people** (raising a limit is spending money, so the owner does it).
+- Warnings go by email to `TALK_OWNER_EMAIL` and, when `TALK_ALERT_SLACK_WEBHOOK` is set, to Slack (#talk-alerts).
+  Code: `src/lib/limits/alerts.ts`. Each is stored once (`limit_alerts`), logged as `[limits] ALERT`, and named in
+  `/api/health` under `notices` (names only, such as `openai-month-80` or `azure-fast`). The worker checks every 10
+  minutes and the health page whenever it is read.
+- Pro and the owner are never paused by Talk. At 100% the provider itself may start refusing requests.
+- **Raising a limit** (spending money, so the owner does it): raise it at OpenAI or Azure, then set the matching
+  `TALK_*_MONTHLY_USD` on the server with `sudo talk-secret set` and restart web and worker.
+- What still bounds abuse: each person's speaking minutes, one account's daily spending, guest minutes per network,
+  and the rate and sign-up limits below.
 
 ## Rate limits and sign-up
 

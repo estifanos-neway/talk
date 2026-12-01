@@ -31,29 +31,32 @@ export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
   }, [rows, query]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-col">
       <label htmlFor="recording-search" className="sr-only">
         Search recordings
       </label>
-      <div className="relative">
-        <svg className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 fill-none stroke-muted stroke-[1.6]" viewBox="0 0 24 24" aria-hidden>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
-        <input
-          id="recording-search"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search recordings"
-          autoComplete="off"
-          className="w-full rounded-[7px] bg-tint py-3 pr-4 pl-11 text-[16px] outline-none placeholder:text-muted focus:bg-tint-strong"
-        />
+      {/* The search sticks to the top of the screen once the title has scrolled away. */}
+      <div className="sticky top-0 z-10 -mx-6 bg-paper px-6 py-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+        <div className="relative">
+          <svg className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 fill-none stroke-muted stroke-[1.6]" viewBox="0 0 24 24" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <input
+            id="recording-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search recordings"
+            autoComplete="off"
+            className="w-full rounded-[7px] bg-tint py-3 pr-4 pl-11 text-[16px] outline-none placeholder:text-muted focus:bg-tint-strong"
+          />
+        </div>
       </div>
-      <p className="mt-4 mb-1 text-[14px] text-muted" role="status">
+      <p className="mt-2 mb-1 text-[14px] text-muted" role="status">
         {query ? `${shown.length} of ${rows.length} recordings` : `${rows.length} recording${rows.length === 1 ? "" : "s"}`}
       </p>
-      <ul className="min-h-0 flex-1 overflow-y-auto lg:pr-2">
+      <ul>
         {shown.map((r, i) => (
           <li key={r.id}>
             {(i === 0 || shown[i - 1].group !== r.group) && <p className={`mb-0.5 text-[12px] tracking-[0.08em] text-muted uppercase ${i === 0 ? "mt-1" : "mt-5"}`}>{r.group}</p>}

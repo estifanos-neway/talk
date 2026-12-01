@@ -17,7 +17,7 @@ export const paintingViewport = { themeColor: PAINTING_TOP };
  */
 export function PageArtwork() {
   return (
-    <div className="fixed inset-0 -z-10" aria-hidden>
+    <div className="fixed inset-0 -z-10" data-painting-page aria-hidden>
       <Artwork className="h-full w-full" sizes="100vw" priority position="40% 45%" />
       <div className="absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+28px)]" style={{ background: `linear-gradient(${PAINTING_TOP}, transparent)` }} />
     </div>

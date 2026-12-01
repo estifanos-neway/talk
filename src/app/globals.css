@@ -93,6 +93,16 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/*
+ * Pages where the painting fills the screen: the page itself is sky-coloured too. The installed iPhone app colours
+ * its status bar from the page background (not the theme colour), so this keeps the strip above the painting sky.
+ * Keep in step with PAINTING_TOP in components/gallery.tsx.
+ */
+html:has([data-painting-page]),
+html:has([data-painting-page]) body {
+  background: #89a7c1;
+}
+
 /* Editorial headings: Newsreader, tight tracking. */
 .serif {
   font-family: var(--font-newsreader), Georgia, serif;

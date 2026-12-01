@@ -34,7 +34,7 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
 - **Sign-in log.** Every attempt (password, sign-up, email link, Google, reset) goes to `sign_in_events` with the
   account id when one matched, the outcome and the IP. Never the typed email or password. Pruned after the policy's
   log retention (30 days). For the admin dashboard (TAL-16).
-- **Bot check and limits.** Cloudflare Turnstile on sign-up, sign-in and reset requests when `TURNSTILE_SITE_KEY` and
+- **Bot check and limits.** Cloudflare Turnstile (widget mode Invisible in the Cloudflare dashboard since 2026-12-01, so nobody sees a box; Cloudflare requires the privacy policy to link its Turnstile Privacy Addendum, `TURNSTILE_PRIVACY_URL`) on sign-up, sign-in and reset requests when `TURNSTILE_SITE_KEY` and
   `TURNSTILE_SECRET_KEY` are set. Better Auth's rate limits (in production): 10 sign-ins per 10 minutes and 10
   sign-ups an hour per IP, 5 reset or email-check requests an hour.
 

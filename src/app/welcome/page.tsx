@@ -4,14 +4,15 @@ import { Artwork } from "@/components/gallery";
 import { WelcomeChoice } from "@/components/welcome-choice";
 import { turnstileKeys } from "@/lib/accounts/config";
 import { maybeUserId } from "@/lib/current-user";
+import { safeNext } from "@/lib/accounts/safe-next";
 
 export const metadata = { title: "Talk" };
 
 /**
  * The first screen (approved screen 18): the painting, the wordmark and two buttons, nothing else. "I'm new here"
- * starts Talk straight away as a guest; "I have an account" goes to sign-in.
+ * starts Talk straight away as a guest; "I have an account" goes to sign-in, then back to the page they first opened.
  */
-export default function WelcomePage() {
+export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
     <section className="relative -mx-6 flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col justify-between px-6 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
       <div className="fixed inset-0 -z-10" aria-hidden>
@@ -22,14 +23,16 @@ export default function WelcomePage() {
       </p>
       <div className="pb-6 lg:mx-auto lg:w-full lg:max-w-[400px] lg:pb-16">
         <Suspense fallback={<WelcomeChoice />}>
-          <Choice />
+          <Choice searchParams={searchParams} />
         </Suspense>
       </div>
     </section>
   );
 }
 
-async function Choice() {
-  if (await maybeUserId()) redirect("/");
-  return <WelcomeChoice turnstileSite={turnstileKeys()?.site} />;
+async function Choice({ searchParams }: { searchParams: PageProps<"/welcome">["searchParams"] }) {
+  const params = await searchParams;
+  const next = safeNext(typeof params.next === "string" ? params.next : null);
+  if (await maybeUserId()) redirect(next);
+  return <WelcomeChoice turnstileSite={turnstileKeys()?.site} next={next} />;
 }

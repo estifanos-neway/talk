@@ -1,5 +1,8 @@
 import { Suspense } from "react";
-import { PrimaryLink } from "@/components/gallery";
+import Link from "next/link";
+import { PrimaryLink, TextLink } from "@/components/gallery";
+import { listSessions } from "@/lib/db";
+import { waitingUploadIds } from "@/lib/pending-audio";
 import { AudioClip } from "@/components/audio-clip";
 import { PathBoard } from "@/components/path-board";
 import { getPathView } from "@/lib/curriculum/service";
@@ -31,6 +34,8 @@ async function Path({ searchParams }: { searchParams: PageProps<"/path">["search
   // A guest who just finished "Getting to know you" is invited to keep their path (once); the meetings tip shows
   // now and then otherwise, never together with an invite.
   const invite = guest.guest && params.welcome ? await takeInvite(userId, true, "first-fix") : null;
+  // Before the path exists: a recording that's still being listened to (or needs its voice picked) is shown here.
+  const pending = hasPath ? null : await pendingRecording(userId);
   const tip = guest.guest && !invite && !params.welcome && hasPath && tipDue(await inviteLog(userId), new Date());
 
   return (
@@ -47,7 +52,15 @@ async function Path({ searchParams }: { searchParams: PageProps<"/path">["search
                 ? "Your path is built from how you speak. Record yourself or connect your meetings to start it."
                 : "A few more minutes of you speaking, from a recording or two, and your path will appear here."}
             </p>
-            <PrimaryLink href="/practice">Talk about something</PrimaryLink>
+            <div className="flex flex-wrap items-center gap-6">
+              <PrimaryLink href="/practice">Talk about something</PrimaryLink>
+              <TextLink href="/connect">Connect your meetings</TextLink>
+            </div>
+            {pending && (
+              <Link href={`/sessions/${pending.id}`} className="text-[15px] text-muted underline underline-offset-4">
+                {pending.status === "needs_speaker" ? "A recording needs you: pick your voice" : "Listening to your recording…"}
+              </Link>
+            )}
           </div>
         )}
         {tip && <MeetingsTip />}
@@ -68,4 +81,9 @@ async function Path({ searchParams }: { searchParams: PageProps<"/path">["search
       </div>
     </div>
   );
+}
+
+async function pendingRecording(userId: string) {
+  const [sessions, waiting] = await Promise.all([listSessions(userId), waitingUploadIds(userId)]);
+  return sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id))) ?? null;
 }

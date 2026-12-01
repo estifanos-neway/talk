@@ -51,7 +51,6 @@ export function pageName(path: string): string {
   if (p === "/path") return "Your path";
   if (p.startsWith("/path/moments/") || p === "/path/quick") return "Quick fixes";
   if (p.startsWith("/path/")) return "Lesson";
-  if (p === "/lab") return "What Talk sees";
   if (p === "/goals") return "Your goals";
   if (p === "/accent" || p.startsWith("/accent/")) return "Your accent";
   if (p === "/issues") return "Holding you back";

@@ -10,7 +10,7 @@ import { Turnstile } from "./accounts/turnstile";
  * "I'm new here" makes a guest (an account without an email, Better Auth's anonymous plugin) and goes straight into
  * Talk; everything they do is kept and moves into their account when they make one. "I have an account" signs in.
  */
-export function WelcomeChoice({ turnstileSite }: { turnstileSite?: string }) {
+export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: string; next?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +47,7 @@ export function WelcomeChoice({ turnstileSite }: { turnstileSite?: string }) {
       <button onClick={start} disabled={busy || waiting} className={`${button} bg-ink text-white hover:bg-[#41413e] disabled:opacity-60`}>
         {busy ? "Starting…" : "I'm new here"}
       </button>
-      <Link href="/login" className={`${button} bg-paper text-ink hover:bg-white`}>
+      <Link href={next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={`${button} bg-paper text-ink hover:bg-white`}>
         I have an account
       </Link>
     </div>

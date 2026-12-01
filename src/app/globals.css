@@ -106,17 +106,17 @@ html:has([data-painting-page]) body {
   background: transparent;
 }
 
-/* The welcome painting drifts in and out, slow enough to feel alive rather than moving. */
+/* The welcome painting drifts in and out: visible within the first seconds, since people only stay a moment. */
 @media (prefers-reduced-motion: no-preference) {
   .painting-drift {
     transform-origin: 55% 40%;
-    animation: painting-drift 40s ease-in-out infinite alternate;
+    animation: painting-drift 9s ease infinite alternate;
     will-change: transform;
   }
 }
 @keyframes painting-drift {
   from { transform: scale(1) translate(0, 0); }
-  to { transform: scale(1.12) translate(-2%, 1%); }
+  to { transform: scale(1.2) translate(-3%, 1.5%); }
 }
 
 /* Editorial headings: Newsreader, tight tracking. */

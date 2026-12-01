@@ -82,7 +82,7 @@ exercises (made again when opened) and finished analysis jobs (they hold the tit
 ## Open points for the owner (TAL-31)
 
 - `CONTACT_EMAIL` is `hello@talk.estifanos.dev`. It must be a working inbox before people are invited.
-- The pages name "Talk" as the operator, never the owner personally (his call, 2026-12-01); Ethiopia stays as the governing law. The contact address still carries his name in the domain until the domain move.
+- The pages name "Talk" as the operator, never the owner personally, and name no country or governing law (his call, 2026-12-01). The contact address still carries his name in the domain until the domain move.
 - Minimum age is 16. It is in the terms; the consent checkbox no longer repeats it (his call, 2026-12-01).
 - Hostinger is named as the server host, without a country.
 - Which countries the first users are in. Until he says, the policy gives everyone the same GDPR-style rights.

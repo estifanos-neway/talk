@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalPage, Mail, Points, Rows, type LegalSection } from "@/components/legal";
 import { PROCESSORS } from "@/lib/legal/processors";
 import { RETENTION, days, hours } from "@/lib/legal/retention";
-import { CONTACT_EMAIL, MINIMUM_AGE, OPERATOR } from "@/lib/legal/site";
+import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
 
 export const metadata = {
   title: "Privacy policy: Talk",
@@ -28,7 +28,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Talk is a speaking coach based in {OPERATOR.country}. Talk is responsible for your data (in legal words, the data controller). There is no advertising network behind it.
+          Talk is a speaking coach. Talk is responsible for your data (in legal words, the data controller). There is no advertising network behind it.
         </p>
         <p>
           Questions and requests go to <Mail address={CONTACT_EMAIL} />. A person reads that inbox and answers within {days(RETENTION.requestDays)}.

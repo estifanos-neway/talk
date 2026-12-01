@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, Mail, Points, type LegalSection } from "@/components/legal";
 import { RETENTION, days } from "@/lib/legal/retention";
-import { CONTACT_EMAIL, MINIMUM_AGE, OPERATOR } from "@/lib/legal/site";
+import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
 
 export const metadata = {
   title: "Terms of use: Talk",
@@ -172,8 +172,8 @@ const SECTIONS: LegalSection[] = [
     title: "Law and disputes",
     body: (
       <p>
-        If something goes wrong, write first: most problems can be solved by a person within {days(RETENTION.requestDays)}. These terms are governed by the law of {OPERATOR.country}. If you live in a country
-        whose consumer law protects you regardless, you keep that protection and may bring a claim in your own courts.
+        If something goes wrong, write first: most problems can be solved by a person within {days(RETENTION.requestDays)}. If you live in a country
+        whose consumer law protects you, you keep that protection and may bring a claim in your own courts.
       </p>
     ),
   },

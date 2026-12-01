@@ -3,14 +3,10 @@
  * Careful drafts, not legal advice: the owner reads them (Linear TAL-31). See docs/legal.md.
  */
 
-/**
- * Who is responsible for people's data ("data controller"). The pages name the service ("Talk"), never the owner
- * personally: no name, no "he", no personal address (owner's call, 2026-12-01). The country stays: it sets which
- * law the terms follow.
+/*
+ * The pages name the service ("Talk"), never the owner personally: no name, no "he", no country or address
+ * (owner's call, 2026-12-01).
  */
-export const OPERATOR = {
-  country: "Ethiopia",
-};
 
 /** Where privacy questions and requests go. Must be an inbox someone reads. */
 export const CONTACT_EMAIL = "hello@talk.estifanos.dev";

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { paintingViewport } from "@/components/gallery";
 import { AuthShell } from "@/components/auth-form";
 import { LegalLinks } from "@/components/accounts/legal-links";
 import { SignInForm } from "@/components/accounts/forms";
@@ -8,6 +9,7 @@ import { googleEnabled, turnstileKeys } from "@/lib/accounts/config";
 import { currentAccount } from "@/lib/current-user";
 
 export const metadata = { title: "Sign in: Talk" };
+export const viewport = paintingViewport;
 
 const NOTICES: Record<string, string> = {
   reset: "Your new password is saved. Sign in with it.",

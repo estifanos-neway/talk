@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { paintingViewport } from "@/components/gallery";
 import { AuthShell } from "@/components/auth-form";
 import { SignUpForm } from "@/components/accounts/forms";
 import { safeNext } from "@/lib/accounts/safe-next";
@@ -8,6 +9,7 @@ import { googleEnabled, MIN_PASSWORD, turnstileKeys } from "@/lib/accounts/confi
 import { currentAccount } from "@/lib/current-user";
 
 export const metadata = { title: "Make an account: Talk" };
+export const viewport = paintingViewport;
 
 export default function SignupPage({ searchParams }: PageProps<"/signup">) {
   return (

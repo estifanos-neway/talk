@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { paintingViewport } from "@/components/gallery";
 import { AltLine, AuthShell } from "@/components/auth-form";
 import { ResetForm } from "@/components/accounts/forms";
 import { MIN_PASSWORD } from "@/lib/accounts/config";
 
 export const metadata = { title: "Choose a new password: Talk" };
+export const viewport = paintingViewport;
 
 /** Where the reset email's link lands (Better Auth checks the token first and passes it on, or an error). */
 export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {

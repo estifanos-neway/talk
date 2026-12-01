@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { paintingViewport } from "@/components/gallery";
 import { AuthShell, Submit } from "@/components/auth-form";
 import { validPort, validState } from "@/lib/accounts/desktop";
 import { currentAccount, currentUserId } from "@/lib/current-user";
 import { connectDesktop } from "./actions";
 
 export const metadata = { title: "Connect your computer: Talk" };
+export const viewport = paintingViewport;
 
 /** Opened by the desktop app's "Sign in with Talk": one tap to connect this computer to the signed-in account. */
 export default function DesktopConnectPage({ searchParams }: PageProps<"/desktop/connect">) {

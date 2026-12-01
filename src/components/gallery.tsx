@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PaintingPageMark } from "./painting-page-mark";
 
 /**
  * The sky colour along the painting's top edge (as cropped on a phone). Full-painting pages use it as their
@@ -17,7 +18,8 @@ export const paintingViewport = { themeColor: PAINTING_TOP };
  */
 export function PageArtwork({ drift = false }: { drift?: boolean }) {
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden" data-painting-page aria-hidden>
+    <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden>
+      <PaintingPageMark />
       <Artwork className={`h-full w-full ${drift ? "painting-drift" : ""}`} sizes="100vw" priority position="40% 45%" />
       <div className="absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+28px)]" style={{ background: `linear-gradient(${PAINTING_TOP}, transparent)` }} />
     </div>

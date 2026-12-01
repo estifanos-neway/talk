@@ -2,24 +2,15 @@
 
 import { useState } from "react";
 import { Recorder } from "./recorder";
+import { PROMPTS } from "@/lib/practice-prompts";
 
-const PROMPTS = [
-  "Explain a project you're working on to someone outside your team.",
-  "Describe a problem you solved recently and how you approached it.",
-  "Pitch an idea that would improve how your team works.",
-  "Give a quick status update on your week, as you would in a stand-up.",
-  "Explain a concept from your field to a smart 12-year-old.",
-  "Argue for or against working remotely, and give your reasons.",
-  "Describe a decision you disagreed with and how you handled it.",
-  "Walk through how you would plan a product launch.",
-];
 
 /**
  * Free speaking practice: a prompt you can shuffle (or your own topic), and the record button.
- * `initialTopic` comes from "Practise this answer" on a question the user missed.
+ * `initialTopic` comes from "Practise this answer" on a question the user missed; `startAt` picks the first prompt shown.
  */
-export function Practice({ initialTopic }: { initialTopic?: string }) {
-  const [index, setIndex] = useState(0);
+export function Practice({ initialTopic, startAt = 0 }: { initialTopic?: string; startAt?: number }) {
+  const [index, setIndex] = useState(startAt % PROMPTS.length);
   const [own, setOwn] = useState(initialTopic ?? "");
   // A question handed over from another page ("Practise this answer", a practice made for an issue) is shown whole.
   const [mode, setMode] = useState<"prompt" | "given" | "own">(initialTopic ? "given" : "prompt");

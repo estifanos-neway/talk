@@ -16,7 +16,7 @@ export const viewport = paintingViewport;
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
     <section className="relative -mx-6 flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col justify-between px-6 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
-      <PageArtwork />
+      <PageArtwork drift />
       <p className="flex h-[72px] items-center text-[34px] leading-none font-bold tracking-[-0.065em] text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.25)] lg:h-[88px] lg:text-[40px]">
         talk
       </p>

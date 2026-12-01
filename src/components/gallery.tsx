@@ -12,13 +12,13 @@ export const PAINTING_TOP = "#89a7c1";
 export const paintingViewport = { themeColor: PAINTING_TOP };
 
 /**
- * The painting behind a whole page. Its top edge fades into the sky colour, so where the phone draws a flat
+ * The painting behind a whole page. With `drift` it moves in and out very slowly (still for reduce motion). Its top edge fades into the sky colour, so where the phone draws a flat
  * status bar above the page, bar and painting meet without a seam.
  */
-export function PageArtwork() {
+export function PageArtwork({ drift = false }: { drift?: boolean }) {
   return (
-    <div className="fixed inset-0 -z-10" data-painting-page aria-hidden>
-      <Artwork className="h-full w-full" sizes="100vw" priority position="40% 45%" />
+    <div className="fixed inset-0 -z-10 overflow-hidden" data-painting-page aria-hidden>
+      <Artwork className={`h-full w-full ${drift ? "painting-drift" : ""}`} sizes="100vw" priority position="40% 45%" />
       <div className="absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+28px)]" style={{ background: `linear-gradient(${PAINTING_TOP}, transparent)` }} />
     </div>
   );

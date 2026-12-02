@@ -6,6 +6,7 @@ import { momentId, keepGoal, getPreferences } from "../curriculum/service";
 import { sayText } from "../curriculum/player";
 import type { SessionRecord } from "../types";
 import { reasonById, type ReasonId } from "./reasons";
+import { isOurFailure } from "../jobs/errors";
 
 /**
  * "Getting to know you", the first minutes in Talk (approved screens 19 to 25): why you're here, a relaxed warm-up
@@ -130,6 +131,8 @@ export type WarmUpStatus =
   | { kind: "again"; reason: "short"; message: string }
   /** No slip worth fixing: say so, and offer a harder topic. */
   | { kind: "again"; reason: "clear" }
+  /** It failed on our side (a service down): not the learner's try. Ask again, and say whose fault it was. */
+  | { kind: "again"; reason: "ours" }
   | { kind: "fix"; fix: StartFix }
   /** Two tries and still nothing to fix (or it couldn't be judged): straight to the level. */
   | { kind: "level" };
@@ -141,7 +144,10 @@ export async function warmUpStatus(userId: string, state: StartState): Promise<W
   const session = await getSession(userId, id);
   if (!session) return { kind: "none" };
   if (session.status === "processing" || session.status === "needs_speaker") return { kind: "listening", sessionId: id };
-  const second = state.sessions.length >= 2;
+  if (session.status === "failed" && isOurFailure(session.error)) return { kind: "again", reason: "ours" };
+  // Only tries Talk could judge count: one that failed on our side was never the learner's turn.
+  const judged = (await Promise.all(state.sessions.map((s) => getSession(userId, s)))).filter((s) => s && !(s.status === "failed" && isOurFailure(s.error)));
+  const second = judged.length >= 2;
   if (session.status === "failed" || !session.report) {
     if (second) return anyDone(userId, state);
     return { kind: "again", reason: "short", message: session.error ?? "" };

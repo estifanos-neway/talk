@@ -15,7 +15,7 @@ const SAYS: Record<Stage, string> = {
 };
 
 interface Wait {
-  state: "queued" | "running" | "retrying";
+  state: "queued" | "running" | "retrying" | "paused";
   ahead: number;
   startsInSec: number;
   doneInSec: number;
@@ -28,6 +28,13 @@ const roughly = (sec: number) => (sec < 60 ? "less than a minute" : `about ${Mat
 function words(stage: Stage, wait: Wait | null): { title: string; says: string; note: string } {
   const title = "Checking your recording.";
   if (!wait) return { title, says: SAYS[stage], note: "This takes about a minute. You can leave." };
+  if (wait.state === "paused") {
+    return {
+      title: "Saved. Checking it soon.",
+      says: "Our checking is paused on our side right now. Your recording is safe and will be checked as soon as it's back.",
+      note: "Nothing to do. You can leave; it will be ready here.",
+    };
+  }
   const note = `Ready in ${roughly(wait.doneInSec)}. You can leave.`;
   if (wait.state === "retrying") return { title, says: "Something went wrong on our side. Trying again", note };
   if (wait.state === "queued" && wait.ahead > 0) {
@@ -66,6 +73,7 @@ export function ProcessingStatus({ id, title: ownTitle, onDone }: { id: string; 
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
+    let every = 2000;
     const poll = async () => {
       try {
         const res = await fetch(`/api/sessions/${id}`, { cache: "no-store" });
@@ -84,10 +92,13 @@ export function ProcessingStatus({ id, title: ownTitle, onDone }: { id: string; 
         if (json.peaks?.length) setPeaks(json.peaks);
         setWait(json.wait ?? null);
         movingRef.current = !json.wait || json.wait.state === "running";
+        if (json.wait?.state === "paused") setPos(0);
+        // Paused can last hours: ask now and then, not every two seconds.
+        every = json.wait?.state === "paused" ? 15000 : 2000;
       } catch {
         // Network blip: keep polling.
       }
-      if (!cancelled) timer = setTimeout(poll, 2000);
+      if (!cancelled) timer = setTimeout(poll, every);
     };
     poll();
     return () => {

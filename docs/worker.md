@@ -32,6 +32,13 @@ Raise `ANALYSIS_CONCURRENCY` on Talk's own server. Running two worker containers
 - A problem with the recording (no speech, too few words): failed at once with the learner's message (`LearnerError`).
 - Anything on our side (a service down, a crash): tried again after 30 s, then about a minute; after the third try the
   learner reads "a problem on our side, not anything you did". The technical error is in `analysis_jobs.detail`.
+- A service that refuses everything until its account is fixed (OpenAI out of credits or quota, a key that no longer
+  works; matched in `providerOutage`, `src/lib/jobs/errors.ts`): the job is **paused**, not failed. Its audio stays,
+  the learner reads that checking is paused on our side and their recording is safe, and the owner gets one email and
+  Slack message a day per provider. Every 10 minutes the oldest paused job is tried again as a probe once it has
+  waited long enough (10 minutes, doubling, at most 2 hours); as soon as any job finishes well, every paused job goes
+  back in line. After 24 hours the audio is deleted as usual and the learner is asked to record again. In
+  "Getting to know you" a recording that failed on our side never counts as one of the learner's tries.
 - A try past its limit (5 min + 1.5 x the audio length, at most 4 h; 3 min on `light`) is killed and failed.
 - The worker dies mid-job: its heartbeat (30 s) stops, pg-boss puts the job back, and the next worker runs it again.
   The audio is still in the store, so nothing is lost. On a normal stop (deploy) the worker finishes running tries
@@ -44,7 +51,7 @@ jobs pg-boss gave up on while no worker was there, and fails recordings left "pr
 
 ## For the admin dashboard
 
-`analysis_jobs` has, per job: kind, queue, status, tries, `queued_at`, `started_at` (latest try), `finished_at`,
+`analysis_jobs` has, per job: kind, queue, status (`queued`, `running`, `retrying`, `paused`, `done`, `failed`), tries, `queued_at`, `started_at` (latest try), `finished_at`,
 `error` (learner's words) and `detail` (technical). Wait = started - queued; run time = finished - started.
 
 ## Running it

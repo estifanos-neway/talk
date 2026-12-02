@@ -22,3 +22,30 @@ export const MESSAGES = {
   /** A recording left "processing" by an older version or a crash. */
   interrupted: "Checking this recording was interrupted. Please record it again.",
 } as const;
+
+/** Whether a recording's error is one of ours (above), not something about the recording itself. */
+export const isOurFailure = (error: string | null | undefined) => !!error && (Object.values(MESSAGES) as string[]).includes(error);
+
+/**
+ * The AI or speech service refuses every request until someone fixes the account: no credits, quota used up, a key
+ * that no longer works. Trying again in a minute gives the same answer, so such jobs are paused (audio kept) and
+ * picked up again later instead of failing (src/lib/jobs/worker.ts). Matched on the provider's own words.
+ */
+const OUTAGE = [
+  /insufficient_quota/i,
+  /no credits remaining/i,
+  /exceeded your current quota/i,
+  /billing (hard )?limit/i,
+  /incorrect api key/i,
+  /invalid[_ ]api[_ ]key/i,
+  /account is not active/i,
+  /\b(401|403)\b.*(azure|speech|subscription|quota)/i,
+  /(azure|speech|subscription).*\b(401|403)\b/i,
+  /quota (has been )?exceeded/i,
+];
+
+/** Which provider a paused job is waiting for, from its error (for the owner's alert). */
+export function providerOutage(message: string): "openai" | "azure" | null {
+  if (!OUTAGE.some((r) => r.test(message))) return null;
+  return /azure|speech|subscription/i.test(message) && !/openai|platform\.openai/i.test(message) ? "azure" : "openai";
+}

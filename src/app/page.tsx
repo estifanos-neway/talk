@@ -18,6 +18,7 @@ import type { GoalStatus } from "@/lib/goal/daily";
 import { takeNewLevel } from "@/lib/rewards/service";
 import { continueTarget } from "@/lib/curriculum/continue";
 import { needsStart } from "@/lib/onboarding/service";
+import { isOurFailure } from "@/lib/jobs/errors";
 import { guestStatus } from "@/lib/guest/status";
 import { GuestLimit } from "@/components/guest-cards";
 import { UpgradePrompt } from "@/components/upgrade-prompt";
@@ -60,9 +61,8 @@ async function Today() {
   const profile = buildProfile(sessions, drills, statuses);
   const pending = sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id)));
 
-  // Nothing analysed yet: Your path says how it starts (record, or connect meetings) and shows a recording on its way.
-  if (profile.sessionCount === 0) redirect("/path");
-
+  // Nothing analysed yet stays on Today ("Finding your level", Talk about something). It used to send people to Your
+  // path, which left them unable to reach Today at all while their first recordings failed.
   const level = levelFor(profile.level);
   const [goal, levelUp] = await Promise.all([getGoalStatus(userId), takeNewLevel(userId, profile.level)]);
   // A new level is the big moment; otherwise the goal's, when a recorded talk met it (a lesson shows it on its ending).
@@ -73,6 +73,7 @@ async function Today() {
   const seen = await getAppState(userId, RECORDINGS_SEEN_KEY);
   const done = sessions.filter((s) => s.status === "done");
   const fresh = seen ? done.filter((s) => s.createdAt > seen).length : 0;
+  const ours = done.length === 0 ? sessions.filter((s) => s.status === "failed" && isOurFailure(s.error)).length : 0;
 
   const title = (
     <div>
@@ -102,7 +103,13 @@ async function Today() {
           href="/sessions"
           icon={Icons.library}
           title="Your recordings"
-          detail={fresh ? `${fresh} new since your last visit` : `${done.length} recording${done.length === 1 ? "" : "s"} Talk learns from`}
+          detail={
+            ours
+              ? `${ours === 1 ? "One" : ours} didn't come through on our side. Talk about something to try again`
+              : fresh
+                ? `${fresh} new since your last visit`
+                : `${done.length} recording${done.length === 1 ? "" : "s"} Talk learns from`
+          }
         />
       )}
     </div>

@@ -959,9 +959,12 @@ export async function withJobLock<T>(name: string, fn: () => Promise<T>): Promis
 // --- Background analysis (see src/lib/jobs/) ---------------------------------------------------------
 
 export type JobKind = "recording" | "upload" | "speaker" | "attempt";
-export type JobStatus = "queued" | "running" | "retrying" | "done" | "failed";
+/** "paused": a service Talk needs refuses every request (no credits, a dead key); picked up again later, audio kept. */
+export type JobStatus = "queued" | "running" | "retrying" | "paused" | "done" | "failed";
 export type AnalysisJobRow = typeof t.analysisJobs.$inferSelect;
-export const UNFINISHED: JobStatus[] = ["queued", "running", "retrying"];
+export const UNFINISHED: JobStatus[] = ["queued", "running", "retrying", "paused"];
+/** In line on the queue (a paused job is not: it waits for the service, not for its turn). */
+const IN_LINE: JobStatus[] = ["queued", "running", "retrying"];
 
 const ownJob = (userId: string, id: string) => and(eq(t.analysisJobs.userId, userId), eq(t.analysisJobs.id, id));
 
@@ -1030,6 +1033,16 @@ export async function retryAnalysisJob(userId: string, id: string, detail: strin
   await getDb().update(t.analysisJobs).set({ status: "retrying", stage: null, detail }).where(ownJob(userId, id));
 }
 
+/** A service refused the try for a reason only the owner can fix (no credits...): wait, keeping the audio. */
+export async function pauseAnalysisJob(userId: string, id: string, detail: string) {
+  await getDb().update(t.analysisJobs).set({ status: "paused", stage: null, detail }).where(ownJob(userId, id));
+}
+
+/** A paused job goes back in line (its queue entry is sent again by src/lib/jobs/worker.ts). */
+export async function requeueAnalysisJob(userId: string, id: string, tx?: Tx) {
+  await (tx ?? getDb()).update(t.analysisJobs).set({ status: "queued", stage: null }).where(and(ownJob(userId, id), eq(t.analysisJobs.status, "paused")));
+}
+
 /** The job ended. A failed job's recording is marked failed too, with the same learner-readable reason. */
 export async function finishAnalysisJob(userId: string, id: string, outcome: { status: "done" } | { status: "failed"; error: string; detail?: string | null }) {
   await getDb().transaction(async (tx) => {
@@ -1055,7 +1068,7 @@ export async function queueSnapshot(queue: string) {
   const rows = await getDb()
     .select({ id: t.analysisJobs.id, status: t.analysisJobs.status, audioSec: t.analysisJobs.audioSec, queuedAt: t.analysisJobs.queuedAt, startedAt: t.analysisJobs.startedAt })
     .from(t.analysisJobs)
-    .where(and(eq(t.analysisJobs.queue, queue), inArray(t.analysisJobs.status, UNFINISHED)))
+    .where(and(eq(t.analysisJobs.queue, queue), inArray(t.analysisJobs.status, IN_LINE)))
     .orderBy(asc(t.analysisJobs.queuedAt));
   return rows;
 }
@@ -1083,6 +1096,15 @@ export async function unfinishedJobsWithQueueState(before: Date) {
     LEFT JOIN pgboss.job j ON j.id::text = a.id
     WHERE a.status IN ('queued', 'running', 'retrying') AND a.queued_at < ${before.toISOString()}::timestamptz`);
   return rows.map((r) => ({ id: r.id, userId: r.user_id, sessionId: r.session_id, kind: r.kind as JobKind, status: r.status as JobStatus, state: r.state }));
+}
+
+/** Paused jobs, oldest first: ids, tries and the last try's start, to decide when to try again. */
+export async function pausedAnalysisJobs(): Promise<{ id: string; userId: string; queue: string; attempts: number; startedAt: Date | null; audioSec: number }[]> {
+  return getDb()
+    .select({ id: t.analysisJobs.id, userId: t.analysisJobs.userId, queue: t.analysisJobs.queue, attempts: t.analysisJobs.attempts, startedAt: t.analysisJobs.startedAt, audioSec: t.analysisJobs.audioSec })
+    .from(t.analysisJobs)
+    .where(eq(t.analysisJobs.status, "paused"))
+    .orderBy(asc(t.analysisJobs.queuedAt));
 }
 
 /** Recordings still "processing" since before `before` with no unfinished job: left behind by a crash or an old version. */

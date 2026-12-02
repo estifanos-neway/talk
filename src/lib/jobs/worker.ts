@@ -1,12 +1,14 @@
 import "server-only";
 import { fork, type ChildProcess } from "node:child_process";
 import type { JobWithMetadata, PgBoss } from "pg-boss";
-import { finishAnalysisJob, getAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
+import { finishAnalysisJob, getAnalysisJob, pauseAnalysisJob, pausedAnalysisJobs, recordLimitAlert, requeueAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
+import { sendOutageAlert } from "../limits/alerts";
+import { dayKey } from "../limits/periods";
 import { deletePendingAudio } from "../pending-audio";
 import { queuedAudioPrefix, store } from "../storage";
 import { CLEANUP_CRON, CLEANUP_QUEUE, QUEUES, REMINDERS_CRON, REMINDERS_QUEUE, timeLimitSec, type QueueName } from "./config";
 import type { JobData } from "./enqueue";
-import { MESSAGES } from "./errors";
+import { MESSAGES, providerOutage } from "./errors";
 import { ensureQueues } from "./queues";
 
 /** How one try ended. */
@@ -87,6 +89,15 @@ export async function handleJob(
     await afterDone?.(row).catch((err) => console.error(`After job ${jobId}:`, err));
     return;
   }
+  // The AI or speech service refuses everything until its account is fixed (no credits, a dead key): keep the audio
+  // and pause the job; resumePaused() picks it up again later. The learner was not at fault, and nothing is lost.
+  const outage = !outcome.learner && !outcome.timedOut ? providerOutage(outcome.message) : null;
+  if (outage) {
+    await pauseAnalysisJob(userId, jobId, outcome.message);
+    console.warn(`Job ${jobId} (${row.kind}) paused: ${outage} refuses requests (${outcome.message.slice(0, 200)}).`);
+    await alertOutage(outage, outcome.message);
+    return; // pg-boss marks this entry done; the job gets a fresh entry when it's resumed
+  }
   const last = job.retryCount >= job.retryLimit;
   if (outcome.learner || outcome.timedOut || last) {
     const error = outcome.learner ? outcome.message : outcome.timedOut ? MESSAGES.tooLong : MESSAGES.ours;
@@ -98,6 +109,40 @@ export async function handleJob(
   await retryAnalysisJob(userId, jobId, outcome.message);
   console.warn(`Job ${jobId} (${row.kind}) will be tried again (try ${job.retryCount + 1} failed after ${took}): ${outcome.message}`);
   throw new Error(outcome.message); // pg-boss puts it back on the queue after a pause
+}
+
+/** Tells the owner once a day per provider that it refuses requests and recordings are waiting. Never throws. */
+async function alertOutage(provider: "openai" | "azure", message: string) {
+  try {
+    const first = await recordLimitAlert({ period: dayKey(new Date()), kind: `${provider}-down`, spent: 0, cap: 0 });
+    if (first) await sendOutageAlert(provider, message);
+  } catch (err) {
+    console.error("[jobs] outage alert not sent:", (err as Error).message);
+  }
+}
+
+/** How long a paused job waits before it's tried again: 10 minutes, doubling with each try, at most 2 hours. */
+export const pauseDelayMs = (attempts: number) => Math.min(2 * 3600_000, 10 * 60_000 * 2 ** Math.max(0, attempts - 1));
+
+/**
+ * Puts paused jobs back in line. With `all` (a job just finished well, so the services work again) every paused job
+ * goes; otherwise only the oldest one that has waited long enough (pauseDelayMs), as a probe, so a long outage costs
+ * one try at a time and not one per waiting recording. Returns how many went back.
+ */
+export async function resumePaused(boss: PgBoss, opts: { all?: boolean; now?: number } = {}): Promise<number> {
+  const now = opts.now ?? Date.now();
+  const paused = await pausedAnalysisJobs();
+  const due = opts.all ? paused : paused.filter((j) => !j.startedAt || now - j.startedAt.getTime() >= pauseDelayMs(j.attempts)).slice(0, 1);
+  for (const j of due) {
+    const queue = (Object.keys(QUEUES) as QueueName[]).find((q) => QUEUES[q].name === j.queue) ?? "analysis";
+    // The finished queue entry keeps the job's id for a week; it goes, and an entry with the same id takes its place.
+    await boss.deleteJob(j.queue, j.id);
+    const data: JobData = { jobId: j.id, userId: j.userId };
+    await boss.send(j.queue, data, { id: j.id, expireInSeconds: timeLimitSec(queue, j.audioSec) + 120 });
+    await requeueAnalysisJob(j.userId, j.id); // only if still paused: the worker may have started it already
+  }
+  if (due.length) console.log(`Resumed ${due.length} paused job${due.length === 1 ? "" : "s"}.`);
+  return due.length;
 }
 
 export interface WorkOptions {
@@ -116,10 +161,18 @@ export async function startWorking(boss: PgBoss, execute: Executor, cleanup: () 
     await boss.work(
       q.name,
       { batchSize: 1, localConcurrency: q.concurrency(), includeMetadata: true, pollingIntervalSeconds: opts.pollingIntervalSeconds ?? 2 },
-      async ([job]: JobWithMetadata<JobData>[]) => handleJob(job, key, execute, opts.afterDone),
+      async ([job]: JobWithMetadata<JobData>[]) =>
+        handleJob(job, key, execute, async (row) => {
+          // The services work: whatever was paused waiting for them goes back in line now.
+          await resumePaused(boss, { all: true }).catch((err) => console.error("Couldn't resume paused jobs:", err));
+          await opts.afterDone?.(row);
+        }),
     );
   }
-  await boss.work(CLEANUP_QUEUE, { pollingIntervalSeconds: 30 }, async () => cleanup());
+  await boss.work(CLEANUP_QUEUE, { pollingIntervalSeconds: 30 }, async () => {
+    await cleanup();
+    await resumePaused(boss);
+  });
   await boss.schedule(CLEANUP_QUEUE, CLEANUP_CRON);
   if (opts.reminders) {
     const run = opts.reminders;

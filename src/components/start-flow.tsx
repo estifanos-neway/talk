@@ -37,6 +37,7 @@ type Status =
   | { kind: "listening"; sessionId: string }
   | { kind: "again"; reason: "short"; message: string }
   | { kind: "again"; reason: "clear" }
+  | { kind: "again"; reason: "ours" }
   | { kind: "fix"; fix: StartFix }
   | { kind: "level" };
 
@@ -50,7 +51,7 @@ type Step =
   | { name: "why" }
   | { name: "warm" }
   | { name: "listening"; sessionId: string }
-  | { name: "again"; reason: "short" | "clear" }
+  | { name: "again"; reason: "short" | "clear" | "ours" }
   | { name: "listen"; fix: StartFix }
   | { name: "try"; fix: StartFix }
   | { name: "nailed"; fix: StartFix }
@@ -352,7 +353,7 @@ function WarmUp({ reason, onSent }: { reason: ReasonId | null; onSent: (sessionI
 
 const SAME = "Keep going on the same topic";
 
-function SecondAsk({ reason, lastTopic, onSent }: { reason: "short" | "clear"; lastTopic: string | null; onSent: (sessionId: string, topic: string | null) => void }) {
+function SecondAsk({ reason, lastTopic, onSent }: { reason: "short" | "clear" | "ours"; lastTopic: string | null; onSent: (sessionId: string, topic: string | null) => void }) {
   const clear = reason === "clear";
   const [round, setRound] = useState(0);
   const first = clear ? HARDER : [SAME, ANYTHING, ...SECOND_TOPICS.slice(0, 2)];
@@ -365,6 +366,10 @@ function SecondAsk({ reason, lastTopic, onSent }: { reason: "short" | "clear"; l
       {clear ? (
         <Title eyebrow="That was clear" sub="Nothing worth fixing in that one. Here's something that asks a little more of you.">
           Let&apos;s try a harder one.
+        </Title>
+      ) : reason === "ours" ? (
+        <Title eyebrow="Our mistake" sub="That one didn't come through because of a problem on our side, not anything you did. It doesn't count as a try. Same topic or a new one, as you like.">
+          Sorry, once more?
         </Title>
       ) : (
         <Title eyebrow="Thank you" sub="Sorry to ask again. I just need a little more to get it right. Same topic or a new one, as you like.">

@@ -11,6 +11,7 @@ import { GuestLimit, InviteSheet, MeetingsTip } from "@/components/guest-cards";
 import { googleEnabled } from "@/lib/accounts/config";
 import { guestStatus } from "@/lib/guest/status";
 import { inviteLog, takeInvite, tipDue } from "@/lib/guest/invites";
+import { isOurFailure } from "@/lib/jobs/errors";
 
 export default function PathPage({ searchParams }: PageProps<"/path">) {
   return (
@@ -35,7 +36,7 @@ async function Path({ searchParams }: { searchParams: PageProps<"/path">["search
   // now and then otherwise, never together with an invite.
   const invite = guest.guest && params.welcome ? await takeInvite(userId, true, "first-fix") : null;
   // Before the path exists: a recording that's still being listened to (or needs its voice picked) is shown here.
-  const pending = hasPath ? null : await pendingRecording(userId);
+  const { pending, failed } = hasPath ? { pending: null, failed: 0 } : await pendingRecording(userId);
   const tip = guest.guest && !invite && !params.welcome && hasPath && tipDue(await inviteLog(userId), new Date());
 
   return (
@@ -56,6 +57,12 @@ async function Path({ searchParams }: { searchParams: PageProps<"/path">["search
               <PrimaryLink href="/practice">Talk about something</PrimaryLink>
               <TextLink href="/connect">Connect your meetings</TextLink>
             </div>
+            {!pending && failed > 0 && (
+              <p className="max-w-[34ch] text-[15px] text-muted">
+                {failed === 1 ? "Your last recording" : `${failed} of your recordings`} didn&apos;t come through because of a problem on our side, not
+                anything you did. Talk about something to try again.
+              </p>
+            )}
             {pending && (
               <Link href={`/sessions/${pending.id}`} className="text-[15px] text-muted underline underline-offset-4">
                 {pending.status === "needs_speaker" ? "A recording needs you: pick your voice" : "Listening to your recording…"}
@@ -85,5 +92,8 @@ async function Path({ searchParams }: { searchParams: PageProps<"/path">["search
 
 async function pendingRecording(userId: string) {
   const [sessions, waiting] = await Promise.all([listSessions(userId), waitingUploadIds(userId)]);
-  return sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id))) ?? null;
+  return {
+    pending: sessions.find((s) => s.status === "processing" || (s.status === "needs_speaker" && waiting.has(s.id))) ?? null,
+    failed: sessions.filter((s) => s.status === "failed" && isOurFailure(s.error)).length,
+  };
 }

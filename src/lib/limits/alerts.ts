@@ -45,8 +45,25 @@ export function spendAlertWords(a: SpendAlert): { subject: string; text: string 
   };
 }
 
+/** The words when a provider refuses every request (no credits, a dead key) and recordings are waiting for it. */
+export function outageAlertWords(provider: SpendAlert["provider"], detail: string): { subject: string; text: string } {
+  const name = NAME[provider];
+  const fix = provider === "openai" ? "Add credits or check the key at https://platform.openai.com/settings/organization/billing/." : "Check the Azure Speech resource's key and quota in the Azure portal.";
+  return {
+    subject: `Talk: ${name} is refusing requests, recordings are waiting`,
+    text: `${name} answered: "${detail.slice(0, 300)}"\n\nNew recordings are kept and checked automatically once ${name} works again (within 24 hours, after that their audio is deleted). Learners see that the check is paused, not that anything went wrong on their side.\n\n${fix}`,
+  };
+}
+
+export async function sendOutageAlert(provider: SpendAlert["provider"], detail: string): Promise<void> {
+  await send(outageAlertWords(provider, detail));
+}
+
 export async function sendSpendAlert(a: SpendAlert): Promise<void> {
-  const { subject, text } = spendAlertWords(a);
+  await send(spendAlertWords(a));
+}
+
+async function send({ subject, text }: { subject: string; text: string }): Promise<void> {
   const jobs: Promise<unknown>[] = [];
   const to = process.env.TALK_OWNER_EMAIL?.trim();
   if (to) jobs.push(sendEmail({ to, subject, text }));

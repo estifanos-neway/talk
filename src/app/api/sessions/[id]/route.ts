@@ -6,7 +6,7 @@ import { sessionClipsPrefix, store } from "@/lib/storage";
 
 /**
  * Status of one session: { status: "processing" | "needs_speaker" | "done" | "failed", error }, and while processing,
- * its stage, voice shape and wait: { state: "queued" | "running" | "retrying", ahead, startsInSec, doneInSec }.
+ * its stage, voice shape and wait: { state: "queued" | "running" | "retrying" | "paused", ahead, startsInSec, doneInSec }.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id]">) {
   const userId = await requestUserId(request);

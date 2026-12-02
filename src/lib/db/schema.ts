@@ -329,7 +329,7 @@ export const analysisJobs = pgTable(
     queue: text("queue").notNull(),
     sessionId: text("session_id"),
     attemptId: text("attempt_id"),
-    /** "queued", "running", "retrying", "done" or "failed". */
+    /** "queued", "running", "retrying", "paused", "done" or "failed". */
     status: text("status").notNull(),
     /** While running: "sounds", "words" or "moments" (what the "Checking your recording" screen shows). */
     stage: text("stage"),

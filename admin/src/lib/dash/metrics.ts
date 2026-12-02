@@ -410,6 +410,8 @@ export interface AnalysisStats {
   /** Waiting or running right now. */
   waiting: number;
   running: number;
+  /** Waiting for a service that refuses every request (no credits, a dead key). Talk resumes them by itself. */
+  paused: number;
   avgRunSec: number | null;
   p90RunSec: number | null;
   avgWaitSec: number | null;
@@ -447,6 +449,7 @@ export function analysisStats(accounts: AccountData[], range: DateRange): Analys
     retried: ranged.filter(({ j }) => j.attempts > 1 || j.status === "retrying").length,
     waiting: all.filter(({ j }) => j.status === "queued" || j.status === "retrying").length,
     running: all.filter(({ j }) => j.status === "running").length,
+    paused: all.filter(({ j }) => j.status === "paused").length,
     avgRunSec: mean(runs),
     p90RunSec: quantile(runs, 0.9),
     avgWaitSec: mean(waits),
@@ -454,7 +457,7 @@ export function analysisStats(accounts: AccountData[], range: DateRange): Analys
     perAudioSec: audio.length ? audio.reduce((n, d) => n + d.runSec!, 0) / audio.reduce((n, d) => n + d.j.audioSec, 0) : null,
     trend: { runSec: perBucket((d) => d.runSec), waitSec: perBucket((d) => d.waitSec) },
     problems: ranged
-      .filter(({ j }) => j.status === "failed" || j.status === "retrying" || j.attempts > 1)
+      .filter(({ j }) => j.status === "failed" || j.status === "retrying" || j.status === "paused" || j.attempts > 1)
       .map(({ j, a }) => ({ accountId: a.id, email: a.email, id: j.id, kind: j.kind, status: j.status, at: j.queuedAt, attempts: j.attempts, error: j.error, detail: j.detail }))
       .sort((x, y) => y.at.localeCompare(x.at)),
   };

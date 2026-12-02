@@ -116,6 +116,8 @@ export async function analysisStatus(userId: string, sessionId: string): Promise
   const job = await latestSessionJob(userId, sessionId);
   if (!job) return null;
   if (job.status === "done" || job.status === "failed") return { stage: null, peaks: job.peaks, wait: null };
+  // Waiting for a service to work again: no honest time to give, only that it will be checked (within 24 hours).
+  if (job.status === "paused") return { stage: null, peaks: job.peaks, wait: { state: "paused", ahead: 0, startsInSec: 0, doneInSec: 0 } };
   const queue = (Object.keys(QUEUES) as QueueName[]).find((q) => QUEUES[q].name === job.queue) ?? "analysis";
   const [entries, history] = await Promise.all([queueSnapshot(job.queue), recentRunTimes(job.queue)]);
   const wait = estimateWait(entries, job.id, runModel(history), QUEUES[queue].concurrency());

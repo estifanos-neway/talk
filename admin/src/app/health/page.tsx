@@ -105,6 +105,15 @@ async function Page({ searchParams }: PageProps<"/health">) {
     },
     { name: "Dashboard process", state: "ok", value: `up ${duration(srv.processUptimeSec)}`, detail: "Time since this dashboard last started. The site runs separately.", href: `/health/server?${q}` },
     {
+      name: "AI and speech services",
+      state: a.paused ? "bad" : "ok",
+      value: a.paused ? `${int(a.paused)} recording${a.paused === 1 ? "" : "s"} paused` : "answering",
+      detail: a.paused
+        ? "OpenAI or Azure refuses every request (out of credits, quota, or a dead key). Recordings wait and finish by themselves once it works again; the error is under Errors and logs."
+        : "No recording is waiting for OpenAI or Azure.",
+      href: `/health/errors?${q}`,
+    },
+    {
       name: "Worker errors",
       state: a.failed ? "bad" : a.retried ? "warn" : "ok",
       value: `${int(a.failed)} failed, ${int(a.retried)} retried`,

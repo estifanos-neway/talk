@@ -228,6 +228,30 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
     expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ status: "failed", attempts: 3, detail: "OpenAI: 500" });
   }, 30_000);
 
+  it("pauses a recording while OpenAI has no credits, keeps its audio, and finishes it once OpenAI works again", async () => {
+    const r = await newRecording();
+    let credits = false;
+    const noCredits = "429 You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.";
+    const boss = await startWorker(async ({ jobId }) => (credits ? finish(jobId) : { ok: false, learner: false, message: noCredits }));
+    try {
+      await until(async () => (await m.db.getAnalysisJob(A, r.jobId))?.status === "paused");
+      // Not failed, not counted against the learner, audio kept, and the waiting screen says so.
+      expect(await m.db.getSession(A, r.id)).toMatchObject({ status: "processing" });
+      expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ attempts: 1, detail: noCredits });
+      expect((await m.storage.store().list(m.storage.queuedAudioPrefix(A, r.id))).length).toBe(1);
+      expect((await m.enqueue.analysisStatus(A, r.id))?.wait).toMatchObject({ state: "paused" });
+      // The clean-up's probe waits its turn (10 minutes after the first try)...
+      expect(await m.worker.resumePaused(boss)).toBe(0);
+      // ...then the oldest paused job goes back in line, and runs.
+      credits = true;
+      expect(await m.worker.resumePaused(boss, { now: Date.now() + 11 * 60_000 })).toBe(1);
+      await until(async () => (await m.db.getSession(A, r.id))?.status === "done");
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect(await m.db.getAnalysisJob(A, r.jobId)).toMatchObject({ status: "done", attempts: 2 });
+  }, 30_000);
+
   it("loses nothing when the worker dies in the middle of an analysis", async () => {
     const r = await newRecording();
     // A worker claims the job, starts it, and dies without a word (like a crash or a kill -9): nothing is

@@ -34,7 +34,8 @@ export interface QueueEntry {
 }
 
 export interface Wait {
-  state: "queued" | "running" | "retrying";
+  /** "paused": a service Talk needs is refusing requests; the job waits for it, not for its turn. */
+  state: "queued" | "running" | "retrying" | "paused";
   /** Jobs ahead in line (not counting the ones already running). */
   ahead: number;
   /** Seconds until this job should start (0 once running). */

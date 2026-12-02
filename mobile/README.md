@@ -20,7 +20,9 @@ an app icon and splash, microphone permission, and a home-screen app that stays 
 
 ## Build for Android (any Mac, Windows or Linux computer)
 
-1. Install [Android Studio](https://developer.android.com/studio) (it brings Java 21 and the SDK).
+1. Install [Android Studio](https://developer.android.com/studio) (it brings Java 21 and the SDK). Capacitor 8 needs
+   Java 21: on a Mac without Android Studio, `brew install openjdk@21 android-commandlinetools` and set
+   `JAVA_HOME=/opt/homebrew/opt/openjdk@21` works too (Java 17 fails with "invalid source release: 21").
 2. ```bash
    cd mobile
    npm install

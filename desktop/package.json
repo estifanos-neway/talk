@@ -10,7 +10,7 @@
     "test:e2e": "bash test/e2e.sh",
     "dist": "electron-builder",
     "test:dictation": "bash test/dictation-e2e.sh",
-    "build:mac-helper": "mkdir -p native/bin && swiftc -O native/mic-users.swift -o native/bin/mic-users"
+    "build:mac-helper": "mkdir -p native/bin && swiftc -O -target arm64-apple-macos14.2 native/mic-users.swift -o native/bin/mic-users-arm64 && swiftc -O -target x86_64-apple-macos14.2 native/mic-users.swift -o native/bin/mic-users-x64 && lipo -create native/bin/mic-users-arm64 native/bin/mic-users-x64 -output native/bin/mic-users && rm native/bin/mic-users-arm64 native/bin/mic-users-x64"
   },
   "devDependencies": {
     "electron": "^45.4.1",

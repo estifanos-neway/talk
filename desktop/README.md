@@ -61,3 +61,7 @@ npm run test:e2e    # Linux only: full test with a virtual screen, virtual audio
 npm run test:dictation  # Linux only: dictation with a virtual mic and a stand-in app using it
 npm run dist        # build an installer for the current platform
 ```
+
+`npm run build:mac-helper` makes one helper for both Apple silicon and Intel. With only the command line tools
+(no Xcode) it can fail with `redefinition of module 'SwiftBridging'`; installing Xcode and pointing
+`xcode-select` at it fixes that.

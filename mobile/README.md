@@ -18,6 +18,12 @@ an app icon and splash, microphone permission, and a home-screen app that stays 
   permissions, `npx cap sync`. Not built: the server has no Java or Android SDK, and iOS builds need a Mac.
 - Nothing has been submitted to any store and no paid accounts were used.
 
+## Builds without a computer (GitHub Actions)
+
+The **Mobile app** workflow (`.github/workflows/mobile.yml`) runs on every change under `mobile/` (or by hand from
+the Actions tab). It builds the iPhone app for the simulator, runs it and saves two screenshots (artifact
+`iphone-screenshots`), and builds an Android debug APK (artifact `Talk-android-debug`). Nothing is signed.
+
 ## Build for Android (any Mac, Windows or Linux computer)
 
 1. Install [Android Studio](https://developer.android.com/studio) (it brings Java 21 and the SDK). Capacitor 8 needs

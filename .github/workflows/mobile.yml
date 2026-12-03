@@ -63,6 +63,9 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           export PATH="$HOME/.maestro/bin:$PATH"
           maestro --device ${{ steps.sim.outputs.udid }} test e2e/welcome.yaml --format junit --output shots/maestro.xml
+      - name: Collect Maestro's screenshots
+        if: always()
+        run: find . ~/.maestro -name '0[0-9]-*.png' -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
       - name: Keep Maestro's own screenshots of a failure
         if: failure()
         run: cp -R ~/.maestro/tests shots/maestro-debug 2>/dev/null || true

@@ -42,7 +42,9 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
     }
     setResetKey((k) => k + 1);
     setBusy(false);
-    setError(error.message || "That didn't work. Try again.");
+    // No message means the request never got a proper answer (a network or proxy problem): show the code, so a
+    // screenshot says what happened.
+    setError(error.message || `That didn't work${error.status ? ` (error ${error.status})` : ""}. Try again.`);
   }
 
   const button = "inline-flex min-h-[52px] w-full items-center justify-center rounded-[7px] px-[22px] text-[17px] font-medium";

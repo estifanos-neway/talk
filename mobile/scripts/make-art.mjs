@@ -1,4 +1,4 @@
-// Makes the app icon and splash screen from the web app's painting and wordmark, for @capacitor/assets:
+// Makes the app icon (the site's home-screen icon) and splash screen (the painting and wordmark), for @capacitor/assets:
 //   assets/icon-only.png, icon-foreground.png, icon-background.png (1024²), splash.png, splash-dark.png (2732²).
 // Run with `npm run assets` (which then generates every iOS and Android size).
 import sharp from "sharp";
@@ -15,27 +15,16 @@ const PAPER = { r: 251, g: 250, b: 246, alpha: 1 };
 const square = (size) => sharp(painting).extract({ left: 0, top: 380, width: 1024, height: 1024 }).resize(size, size).png().toBuffer();
 const mark = (width) => sharp(wordmark).resize({ width }).png().toBuffer();
 
-// Icon: the painting with the wordmark on a warm-white band across the sky.
-const band = await sharp({ create: { width: 1024, height: 300, channels: 4, background: PAPER } }).png().toBuffer();
-const iconMark = await mark(560);
-const iconMarkMeta = await sharp(iconMark).metadata();
-await sharp(await square(1024))
-  .composite([
-    { input: band, top: 362, left: 0 },
-    { input: iconMark, top: 362 + Math.round((300 - iconMarkMeta.height) / 2) + 12, left: Math.round((1024 - iconMarkMeta.width) / 2) },
-  ])
-  .toFile(out("icon-only.png"));
+// Icon: the same plain mark as the site's home-screen icon (public/icons/talk-app-icon.svg): "talk" in ink on
+// warm white with the small olive dot. iOS rounds the corners itself.
+const siteIcon = path.join(here, "..", "..", "public", "icons", "talk-app-icon.svg");
+await sharp(siteIcon, { density: 300 }).resize(1024, 1024).flatten({ background: PAPER }).png().toFile(out("icon-only.png"));
 
-// Android adaptive icon: the painting behind, the band and wordmark in front (inside the safe middle).
-await sharp(await square(1024)).toFile(out("icon-background.png"));
-const fgMark = await mark(440);
-const fgMeta = await sharp(fgMark).metadata();
-const fgBand = await sharp({ create: { width: 1024, height: 240, channels: 4, background: PAPER } }).png().toBuffer();
+// Android adaptive icon: warm white behind, the mark in front, shrunk to sit inside the safe middle.
+await sharp({ create: { width: 1024, height: 1024, channels: 4, background: PAPER } }).png().toFile(out("icon-background.png"));
+const fgMark = await sharp(siteIcon, { density: 300 }).resize(640, 640).png().toBuffer();
 await sharp({ create: { width: 1024, height: 1024, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-  .composite([
-    { input: fgBand, top: 392, left: 0 },
-    { input: fgMark, top: 392 + Math.round((240 - fgMeta.height) / 2) + 10, left: Math.round((1024 - fgMeta.width) / 2) },
-  ])
+  .composite([{ input: fgMark, top: 192, left: 192 }])
   .png()
   .toFile(out("icon-foreground.png"));
 

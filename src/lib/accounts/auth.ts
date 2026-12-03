@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "b
 import { nextCookies } from "better-auth/next-js";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { captcha } from "better-auth/plugins/captcha";
+import { oneTimeToken } from "better-auth/plugins/one-time-token";
 import { getDb } from "../db/client";
 import * as schema from "../db/schema";
 import { deleteGuestUser, findUserIdByEmail, logSignIn, markTestUser, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
@@ -30,6 +31,7 @@ import { isTestEmail } from "./test-accounts";
  * - The built-in user: until accounts, everything belonged to "owner". When the address in TALK_OWNER_EMAIL is
  *   checked (email link or Google), that data moves into the owner's real account, once.
  * - Turnstile bot check on sign-up, sign-in and reset requests when TURNSTILE_SECRET_KEY is set.
+ * - Google from the phone app: runs in Apple's sign-in sheet and comes back with a one-time token (app-auth.ts).
  * - Every sign-in attempt is written to sign_in_events for the admin dashboard.
  *
  * Built lazily so `next build` never needs the secret.
@@ -161,6 +163,9 @@ function build() {
       ...(turnstile
         ? [captcha({ provider: "cloudflare-turnstile", secretKey: turnstile.secret, endpoints: ["/sign-up/email", "/sign-in/email", "/request-password-reset", "/sign-in/anonymous"] })]
         : []),
+      // Google sign-in from the phone app hands its session to the app's web view with a one-time token, made only by
+      // the server (src/lib/accounts/app-auth.ts).
+      oneTimeToken({ expiresIn: 2, disableClientRequest: true }),
       nextCookies(), // last: lets server actions set the session cookie
     ],
   });

@@ -25,9 +25,10 @@ appId: app.talk.mobile
 - tapOn:
     text: ".*Verify you are human.*"
     optional: true
-# The first question of the guest start, on /start.
+# Either the guest start's first question (on /start) or, when Cloudflare's check can't finish in CI's simulator,
+# the welcome screen still waiting. An error message on the screen always fails the test.
 - extendedWaitUntil:
-    visible: ".*speak better for.*"
+    visible: ".*(speak better for|Getting ready|That didn't work|couldn't run).*"
     timeout: 60000
-- assertNotVisible: "That didn't work.*"
 - takeScreenshot: shots/03-after-new-here
+- assertNotVisible: ".*(That didn't work|couldn't run).*"

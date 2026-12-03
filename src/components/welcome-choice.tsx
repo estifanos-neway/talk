@@ -29,6 +29,7 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
   async function start() {
     if (waiting) {
       setTapped(true);
+      if (error) setResetKey((k) => k + 1); // the check failed earlier: run it again
       return;
     }
     setTapped(false);
@@ -55,7 +56,21 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
           One tap to show you&apos;re a person. It keeps bots from using up the free practice minutes.
         </p>
       )}
-      {turnstileSite && <Turnstile siteKey={turnstileSite} onToken={setToken} resetKey={resetKey} onAsk={setAsking} />}
+      {turnstileSite && (
+        <Turnstile
+          siteKey={turnstileSite}
+          onToken={(t) => {
+            setToken(t);
+            if (t) setError("");
+          }}
+          resetKey={resetKey}
+          onAsk={setAsking}
+          onError={(code) => {
+            setTapped(false);
+            setError(`Cloudflare's check couldn't run${code ? ` (error ${code})` : ""}. Check your connection and try again.`);
+          }}
+        />
+      )}
       {error && (
         <p className="rounded-[7px] bg-paper/95 px-4 py-3 text-[15px] text-ink" role="alert">
           {error}{" "}

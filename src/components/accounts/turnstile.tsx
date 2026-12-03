@@ -19,14 +19,16 @@ const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
  * Cloudflare's bot check (listed in the privacy policy). Usually invisible; sometimes it asks for a tap. Hands its
  * token to the form; `resetKey` changing gets a fresh token after each try, since a token works once.
  */
-export function Turnstile({ siteKey, onToken, resetKey, onAsk }: { siteKey: string; onToken: (token: string) => void; resetKey: number; onAsk?: (asking: boolean) => void }) {
+export function Turnstile({ siteKey, onToken, resetKey, onAsk, onError }: { siteKey: string; onToken: (token: string) => void; resetKey: number; onAsk?: (asking: boolean) => void; onError?: (code: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const tokenFn = useRef(onToken);
   const askFn = useRef(onAsk);
+  const errorFn = useRef(onError);
   useEffect(() => {
     tokenFn.current = onToken;
     askFn.current = onAsk;
+    errorFn.current = onError;
   });
 
   useEffect(() => {
@@ -45,6 +47,11 @@ export function Turnstile({ siteKey, onToken, resetKey, onAsk }: { siteKey: stri
         "before-interactive-callback": () => askFn.current?.(true),
         "after-interactive-callback": () => askFn.current?.(false),
         "expired-callback": () => tokenFn.current(""),
+        // The check couldn't run (blocked, offline, an old browser): say so instead of waiting for ever.
+        "error-callback": (code: string) => {
+          errorFn.current?.(String(code ?? ""));
+          return true;
+        },
         "refresh-expired": "auto",
       });
     };

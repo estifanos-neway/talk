@@ -1,0 +1,28 @@
+# Taps through the app's first screens in the iPhone simulator (Maestro, https://maestro.dev).
+# Runs in the "Mobile app" workflow; screenshots land in mobile/shots/.
+appId: app.talk.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "I'm new here"
+    timeout: 60000
+- takeScreenshot: shots/01-welcome
+# Sign-in screen opens; then start the app again.
+- tapOn: "I have an account"
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 30000
+- takeScreenshot: shots/02-login
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "I'm new here"
+    timeout: 30000
+# Guest start: makes a guest on the live site and must leave the welcome screen without an error.
+- tapOn: "I'm new here"
+- extendedWaitUntil:
+    notVisible: "I'm new here"
+    timeout: 45000
+- assertNotVisible: "That didn't work.*"
+- takeScreenshot: shots/03-after-new-here

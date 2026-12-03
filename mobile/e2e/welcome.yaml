@@ -30,6 +30,6 @@ appId: app.talk.mobile
 - extendedWaitUntil:
     visible: ".*speak better for.*"
     timeout: 45000
-  optional: true
+    optional: true
 - takeScreenshot: shots/03-after-new-here
 - assertNotVisible: ".*(That didn't work|couldn't run).*"

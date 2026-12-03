@@ -35,8 +35,8 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
     setTapped(false);
     setBusy(true);
     setError("");
-    const { error } = await authClient.signIn.anonymous(turnstileSite ? { fetchOptions: { headers: { "x-captcha-response": token } } } : undefined);
-    if (!error) {
+    const { error: failed } = await authClient.signIn.anonymous(turnstileSite ? { fetchOptions: { headers: { "x-captcha-response": token } } } : undefined);
+    if (!failed) {
       router.replace("/start");
       router.refresh();
       return;
@@ -45,7 +45,7 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
     setBusy(false);
     // No message means the request never got a proper answer (a network or proxy problem): show the code, so a
     // screenshot says what happened.
-    setError(error.message || `That didn't work${error.status ? ` (error ${error.status})` : ""}. Try again.`);
+    setError(failed.message || `That didn't work${failed.status ? ` (error ${failed.status})` : ""}. Try again.`);
   }
 
   const button = "inline-flex min-h-[52px] w-full items-center justify-center rounded-[7px] px-[22px] text-[17px] font-medium";

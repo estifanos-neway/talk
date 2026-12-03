@@ -72,8 +72,8 @@ jobs:
       - name: Collect Maestro's screenshots
         if: always()
         run: find . ~/.maestro -name '0[0-9]-*.png' -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
-      - name: Keep Maestro's own screenshots of a failure
-        if: failure()
+      - name: Keep Maestro's own screenshots and logs
+        if: always()
         run: cp -R ~/.maestro/tests shots/maestro-debug 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()

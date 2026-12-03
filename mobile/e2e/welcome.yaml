@@ -21,8 +21,13 @@ appId: app.talk.mobile
     timeout: 30000
 # Guest start: makes a guest on the live site and must leave the welcome screen without an error.
 - tapOn: "I'm new here"
+# Cloudflare's bot check sometimes asks for a tick (often from data-centre addresses like CI's).
+- tapOn:
+    text: ".*Verify you are human.*"
+    optional: true
+# The first question of the guest start, on /start.
 - extendedWaitUntil:
-    notVisible: "I'm new here"
-    timeout: 45000
+    visible: ".*speak better for.*"
+    timeout: 60000
 - assertNotVisible: "That didn't work.*"
 - takeScreenshot: shots/03-after-new-here

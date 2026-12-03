@@ -249,6 +249,7 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
       disabled={busy}
       onClick={async () => {
         setBusy(true);
+        if (await googleInApp(next)) return;
         const { error } = await authClient.signIn.social({ provider: "google", callbackURL: safeNext(next), newUserCallbackURL: "/", errorCallbackURL: "/login?error=google" });
         if (error) setBusy(false);
       }}
@@ -258,6 +259,28 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
       {label}
     </button>
   );
+}
+
+type WebAuth = { start(o: { url: string; scheme: string }): Promise<{ url: string }> };
+
+/**
+ * In the iPhone app Google refuses to sign in inside the app's web view, so the Google step runs in Apple's sign-in
+ * sheet and comes back with a one-time token (src/lib/accounts/app-auth.ts). Returns false outside the app.
+ */
+async function googleInApp(next: string): Promise<boolean> {
+  const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { WebAuth?: WebAuth } } }).Capacitor;
+  const webAuth = cap?.isNativePlatform?.() ? cap.Plugins?.WebAuth : undefined;
+  if (!webAuth) return false;
+  const start = `${window.location.origin}/api/app-auth/google?next=${encodeURIComponent(safeNext(next))}`;
+  try {
+    const { url } = await webAuth.start({ url: start, scheme: "talkapp" });
+    const back = new URL(url).searchParams;
+    const token = back.get("token");
+    window.location.assign(token ? `/api/app-auth/claim?${new URLSearchParams({ token, next: back.get("next") ?? "/" })}` : "/login?error=google");
+  } catch {
+    window.location.reload(); // closed the sheet: back to the same page, ready to try again
+  }
+  return true;
 }
 
 function Divider() {

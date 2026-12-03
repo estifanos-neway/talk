@@ -1,0 +1,23 @@
+# Google sign-in in the iPhone app must open Apple's sign-in sheet with Google's page (Google refuses sign-ins inside
+# the app's own web view: "disallowed_useragent"). Stops at Google's page: no Google account is used.
+appId: app.talk.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "I have an account"
+    timeout: 60000
+- tapOn: "I have an account"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 30000
+- tapOn: "Continue with Google"
+# iOS asks once: "Talk" Wants to Use "talk.estifanos.dev" to Sign In.
+- tapOn:
+    text: "Continue"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*(Email or phone|Choose an account|Sign in with Google).*"
+    timeout: 45000
+- assertNotVisible: ".*disallowed_useragent.*"
+- takeScreenshot: shots/04-google

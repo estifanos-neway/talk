@@ -65,7 +65,7 @@ export async function go(page: Page, url: string) {
   try {
     await page.goto(url);
   } catch (err) {
-    if (!String(err).includes("ERR_ABORTED")) throw err;
+    if (!/ERR_ABORTED|interrupted by another navigation/.test(String(err))) throw err;
     await page.waitForLoadState("load").catch(() => {});
     await page.goto(url);
   }

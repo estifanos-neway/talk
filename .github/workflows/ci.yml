@@ -90,6 +90,57 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  e2e:
+    # End-to-end journeys (e2e/README.md): the production build, the worker, a fresh database and the stand-in server
+    # start here, and a real browser goes through Talk at phone and desktop size. A failing journey blocks the merge.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: talk
+          POSTGRES_PASSWORD: talk
+          POSTGRES_DB: talk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U talk -d talk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://talk:talk@localhost:5432/talk_e2e
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser and ffmpeg
+        run: |
+          npx playwright install --with-deps chromium
+          command -v ffmpeg || sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Start the test stack
+        run: node scripts/e2e-stack.mjs up
+      - name: Journeys
+        run: npx playwright test -c e2e
+      - name: Stop the test stack
+        if: always()
+        run: node scripts/e2e-stack.mjs down
+      - name: Keep the report, screenshots, replays and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/report
+            e2e/test-results
+            .e2e/*.log
+          retention-days: 14
+
   docker:
     # Proves the image still builds on every pull request; pushing happens in image.yml after a merge.
     runs-on: ubuntu-latest

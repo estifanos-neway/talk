@@ -1,0 +1,35 @@
+import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * End-to-end journeys (e2e/README.md). Start the stack first: `node scripts/e2e-stack.mjs up`, then
+ * `npx playwright test -c e2e`. A test voice plays into a fake microphone; every outside service is a stand-in.
+ */
+const voice = path.resolve(__dirname, "fixtures/voice.wav");
+
+export default defineConfig({
+  testDir: "./journeys",
+  outputDir: "./test-results",
+  timeout: 4 * 60_000,
+  expect: { timeout: 15_000 },
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 2,
+  // A journey that passes only on its second try is reported as flaky in the summary, never hidden.
+  retries: process.env.CI ? 1 : 0,
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? [["list"], ["github"], ["html", { outputFolder: "report", open: "never" }]] : [["list"], ["html", { outputFolder: "report", open: "never" }]],
+  use: {
+    baseURL: process.env.E2E_BASE_URL || "http://127.0.0.1:3200",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    video: "retain-on-failure",
+    permissions: ["microphone"],
+    launchOptions: {
+      args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${voice}`, "--autoplay-policy=no-user-gesture-required"],
+    },
+  },
+  projects: [
+    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 860 } } },
+  ],
+});

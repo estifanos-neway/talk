@@ -119,10 +119,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # No apt: GitHub's Ubuntu image already has what headless Chromium needs, and the package mirror can take many
+      # minutes. ffmpeg (voice clips) comes as a static build from npm.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Browser and ffmpeg
         run: |
-          npx playwright install --with-deps chromium
-          command -v ffmpeg || sudo apt-get install -y --no-install-recommends ffmpeg
+          npx playwright install --only-shell chromium
+          npm install --no-save --no-audit --no-fund ffmpeg-static@5
+          echo "FFMPEG_PATH=$(node -p 'require("ffmpeg-static")')" >> "$GITHUB_ENV"
       - name: Start the test stack
         run: node scripts/e2e-stack.mjs up
       - name: Journeys

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { agreeToRecording, go, onScreen, sessionUser, signedInLearner, uploadFile } from "../lib/learner";
@@ -25,7 +26,7 @@ test("a learner with 15 seconds left: only 15 seconds are analysed, then the nex
   await expect(onScreen(page, "This month's minutes are used.", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "See plans" }).or(page.getByRole("button", { name: "Get Pro" })).first()).toBeVisible();
   // Trying anyway is refused by the server too, and costs nothing.
-  const res = await page.request.post("/api/uploads", { multipart: { file: { name: "voice.wav", mimeType: "audio/wav", buffer: require("node:fs").readFileSync(VOICE) } } });
+  const res = await page.request.post("/api/uploads", { multipart: { file: { name: "voice.wav", mimeType: "audio/wav", buffer: fs.readFileSync(VOICE) } } });
   expect(res.status()).toBeGreaterThanOrEqual(400);
   expect((await db()`select count(*)::int as n from usage_events where user_id = ${me.id}`)[0].n, "no paid call after the refusal").toBe(usageBefore);
 });

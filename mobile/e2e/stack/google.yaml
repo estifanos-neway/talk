@@ -11,10 +11,16 @@ appId: app.talk.mobile
 - extendedWaitUntil:
     visible: "I have an account"
     timeout: 90000
-- tapOn: "I have an account"
-- extendedWaitUntil:
-    visible: "Continue with Google"
-    timeout: 30000
+# The button works once the page's scripts have loaded; a tap before that does nothing, so tap again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "I have an account"
+          optional: true # already gone if the last tap was only slow
+      - extendedWaitUntil:
+          visible: "Continue with Google"
+          timeout: 15000
 - tapOn: "Continue with Google"
 # iOS asks once: "Talk" Wants to Use "..." to Sign In.
 - runFlow:

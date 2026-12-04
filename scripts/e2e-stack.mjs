@@ -37,7 +37,7 @@ const standin = `http://127.0.0.1:${STANDIN_PORT}`;
 const standinPublic = `http://${HOST}:${STANDIN_PORT}`;
 
 function stackEnv() {
-  const keep = ["PATH", "HOME", "TMPDIR", "LANG", "TZ", "NODE_OPTIONS", "SystemRoot"];
+  const keep = ["PATH", "HOME", "TMPDIR", "LANG", "TZ", "NODE_OPTIONS", "SystemRoot", "FFMPEG_PATH"];
   const base = Object.fromEntries(keep.filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]]));
   const secretFile = path.join(DIR, "secret");
   if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString("base64"));

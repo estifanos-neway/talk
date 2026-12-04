@@ -19,10 +19,14 @@ appId: app.talk.mobile
       - tapOn:
           text: "I have an account"
           optional: true # already gone if the last tap was only slow
+      # The sign-in page's links show in Android's view of the web page before its buttons do.
       - extendedWaitUntil:
-          visible: "Continue with Google"
+          visible: ".*(Continue with Google|make an account).*"
           timeout: 15000
-- tapOn: "Continue with Google"
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "Continue with Google"
 # iOS asks once: "Talk" Wants to Use "talk.estifanos.dev" to Sign In.
 - tapOn:
     text: "Continue"

@@ -15,6 +15,10 @@ adb shell input keyevent 82 || true
 sleep 45
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant app.talk.mobile android.permission.RECORD_AUDIO || true
+# The CI emulator has no sound card, so the web view's microphone is Chromium's fake one (a tone). The app's own path
+# (Android permission, Capacitor's permission bridge, getUserMedia) is unchanged. WebView reads this file on
+# debuggable system images such as the emulator's.
+adb shell "echo '_ --use-fake-device-for-media-stream' > /data/local/tmp/webview-command-line" || true
 
 failed=0
 run() { # run <flow> <name> [allowed] [maestro -e options...]

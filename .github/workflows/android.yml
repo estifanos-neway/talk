@@ -54,7 +54,6 @@ jobs:
       TALK_APP_URL: ${{ inputs.url || 'http://10.0.2.2:3200' }}
       E2E_STACK: ${{ inputs.url && '0' || '1' }}
       E2E_HOST: 10.0.2.2
-      PULSE_SERVER: unix:/tmp/talk-pulse.sock
       E2E_DATABASE_URL: postgres://talk:talk@localhost:5432/talk_e2e
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -96,16 +95,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Give the emulator a microphone (PulseAudio with a silent virtual source)
-        run: |
-          sudo apt-get install -y --no-install-recommends pulseaudio
-          # A fixed socket (PULSE_SERVER below), so the emulator started by a later step finds it.
-          pulseaudio --daemonize=yes --exit-idle-time=-1 --disallow-exit \
-            --load="module-native-protocol-unix socket=/tmp/talk-pulse.sock auth-anonymous=1"
-          sleep 2
-          pactl load-module module-null-sink sink_name=talk_null
-          pactl set-default-source talk_null.monitor
-          pactl info | grep -E "Server String|Default Source"
       - name: Install Maestro
         run: curl -fsSL "https://get.maestro.mobile.dev" | bash
       - name: Tap through the app in the emulator (Maestro)
@@ -119,7 +108,7 @@ jobs:
           disk-size: 4G
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -allow-host-audio
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot
           working-directory: mobile
           script: bash e2e/android.sh
       - name: Stop the test stack

@@ -17,6 +17,7 @@ let warned = false;
 
 /** Sign in with Google shows only when the server has a Google client whose ID looks like one. */
 export const googleEnabled = () => {
+  if (process.env.TALK_STANDINS === "1") return true; // the stand-in Google (src/lib/standins/google.ts)
   const id = process.env.GOOGLE_CLIENT_ID;
   const secret = process.env.GOOGLE_CLIENT_SECRET;
   const ok = googleClientIdLooksRight(id, secret);

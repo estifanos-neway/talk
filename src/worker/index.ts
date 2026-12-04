@@ -17,6 +17,9 @@ import { overview } from "@/lib/limits";
 import { runJob } from "@/lib/jobs/run";
 import { forkExecutor, startWorking, type Outcome } from "@/lib/jobs/worker";
 import { goalNoteAfterRecording, runReminders } from "@/lib/reminders/service";
+import { startStandIns } from "@/lib/standins";
+
+startStandIns();
 
 /** How long a stop (deploy, restart) waits for running tries to finish before stopping them; they're tried again. */
 const STOP_WAIT_MS = Number(process.env.WORKER_STOP_WAIT_MS) || 100_000;

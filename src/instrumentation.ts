@@ -4,6 +4,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // End-to-end test stacks only; refuses to start anywhere else (src/lib/standins/).
+    const { startStandIns } = await import("./lib/standins");
+    startStandIns();
     const { scheduleRetention } = await import("./lib/retention");
     scheduleRetention();
   }

@@ -44,6 +44,14 @@ Keys live in `.env.local` (git-ignored). Never print them.
 - Merge your own pull request once every check is green. Never skip or disable a test to get green.
 - Tests that need PostgreSQL read `DATABASE_URL` and skip when it is unset.
 
+## End-to-end journeys
+
+- `e2e/` holds Playwright journeys that go through the production build, the worker and a fresh database, with
+  stand-ins for speech, AI, email, Google and the clock (`src/lib/standins/`, `TALK_STANDINS=1`, refused on any
+  address but this machine). The `e2e` CI job runs them on every pull request. Locally:
+  `node scripts/e2e-stack.mjs up && npx playwright test -c e2e`. Details and the test hooks: `e2e/README.md`.
+- A change to a screen a journey walks through should keep the journey passing; add a journey for a new path.
+
 ## Containers
 
 - `Dockerfile` builds one image for web, worker and migrations (Node 22 on Debian trixie: sherpa-onnx needs its newer

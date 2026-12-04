@@ -1,0 +1,41 @@
+# Google sign-in in the app, against the stand-in Google: the sign-in opens outside the app's web view (Apple's sheet on
+# iPhone, a Chrome tab on Android), Continue signs in, and the app comes back signed in to a new account (/start).
+appId: app.talk.mobile
+---
+- runScript: set-google.js
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "I have an account"
+    timeout: 90000
+- tapOn: "I have an account"
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 30000
+- tapOn: "Continue with Google"
+# iOS asks once: "Talk" Wants to Use "..." to Sign In.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: ".*Wants to Use.*"
+          timeout: 15000
+          optional: true
+      - tapOn:
+          text: "Continue"
+          optional: true
+- runFlow: browser-first-run.yaml
+- extendedWaitUntil:
+    visible: "Choose an account"
+    timeout: 45000
+- takeScreenshot: shots/stack-05-google
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: ".*speak better for.*"
+    timeout: 45000
+- takeScreenshot: shots/stack-06-google-signed-in
+- assertNotVisible: "I have an account"

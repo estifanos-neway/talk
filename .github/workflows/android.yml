@@ -4,7 +4,9 @@ name: Android app
 # - Every pull request and every merge to main.
 # - Artifact "Talk-android-debug": a debug APK you can install on a phone. Nothing is signed or sent to a store.
 # - Screenshots: artifact "android-screenshots", and the branch android-screenshots (easy to view on GitHub).
-# The app loads the live site unless `url` (or the repository variable TALK_APP_TEST_URL) names a test site.
+# By default the app is built against the test stack started in the job (scripts/e2e-stack.mjs: fresh database,
+# stand-ins for Google, email, speech and the clock) and walks the journeys in mobile/e2e/stack/. With the `url` input
+# it loads that site instead and runs only the read-only checks in mobile/e2e/*.yaml (e.g. the live site).
 on:
   workflow_dispatch:
     inputs:
@@ -27,21 +29,49 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       contents: write
     defaults:
       run:
         working-directory: mobile
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: talk
+          POSTGRES_PASSWORD: talk
+          POSTGRES_DB: talk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U talk -d talk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      TALK_APP_URL: ${{ inputs.url || vars.TALK_APP_TEST_URL }}
+      # The emulator reaches this machine as 10.0.2.2.
+      TALK_APP_URL: ${{ inputs.url || 'http://10.0.2.2:3200' }}
+      E2E_STACK: ${{ inputs.url && '0' || '1' }}
+      E2E_HOST: 10.0.2.2
+      E2E_DATABASE_URL: postgres://talk:talk@localhost:5432/talk_e2e
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - name: Start the test stack (site, worker, stand-ins)
+        if: env.E2E_STACK == '1'
+        working-directory: .
+        run: |
+          npm ci
+          command -v ffmpeg || sudo apt-get install -y --no-install-recommends ffmpeg
+          node scripts/e2e-stack.mjs up
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -78,9 +108,15 @@ jobs:
           disk-size: 4G
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot
           working-directory: mobile
           script: bash e2e/android.sh
+      - name: Stop the test stack
+        if: always() && env.E2E_STACK == '1'
+        working-directory: .
+        run: |
+          mkdir -p mobile/shots/stack-logs && cp .e2e/*.log mobile/shots/stack-logs/ 2>/dev/null || true
+          node scripts/e2e-stack.mjs down
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true # a full artifact store must not fail the tests; screenshots also go to a branch

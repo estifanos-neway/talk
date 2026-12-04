@@ -258,7 +258,8 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
       onClick={async () => {
         setBusy(true);
         if (await googleInApp(next)) return;
-        const { error } = await authClient.signIn.social({ provider: "google", callbackURL: safeNext(next), newUserCallbackURL: "/", errorCallbackURL: "/login?error=google" });
+        // A new account goes to the first steps, unless it came from somewhere it must return to (e.g. the desktop app's Connect).
+        const { error } = await authClient.signIn.social({ provider: "google", callbackURL: safeNext(next), newUserCallbackURL: safeNext(next), errorCallbackURL: "/login?error=google" });
         if (error) setBusy(false);
       }}
       className="inline-flex min-h-12 items-center justify-center gap-3 rounded-[7px] border border-[#b9b6ae] bg-white px-[22px] font-medium hover:bg-tint disabled:opacity-60"

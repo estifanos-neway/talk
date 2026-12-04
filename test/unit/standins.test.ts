@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { isLocalAddress, standInRefusal } from "@/lib/standins/guard";
 import { soundSpans, standInAssessPronunciation, standInAssessScripted } from "@/lib/speech/standin";
 
-const ok = { TALK_STANDINS: "1", BETTER_AUTH_URL: "http://127.0.0.1:3200", TALK_STANDIN_URL: "http://127.0.0.1:3901" } as NodeJS.ProcessEnv;
+const ok = { TALK_STANDINS: "1", BETTER_AUTH_URL: "http://127.0.0.1:3200", TALK_STANDIN_URL: "http://127.0.0.1:3901" } as unknown as NodeJS.ProcessEnv;
 
 describe("stand-ins refuse to run anywhere but a local test stack", () => {
   it("knows this machine and private networks", () => {

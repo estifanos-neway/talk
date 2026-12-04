@@ -264,8 +264,8 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
 type WebAuth = { start(o: { url: string; scheme: string }): Promise<{ url: string }> };
 
 /**
- * In the iPhone app Google refuses to sign in inside the app's web view, so the Google step runs in Apple's sign-in
- * sheet and comes back with a one-time token (src/lib/accounts/app-auth.ts). Returns false outside the app.
+ * In the phone apps Google refuses to sign in inside the app's web view, so the Google step runs in Apple's sign-in
+ * sheet (iPhone) or a Chrome Custom Tab (Android) and comes back with a one-time token (src/lib/accounts/app-auth.ts). Returns false outside the app.
  */
 async function googleInApp(next: string): Promise<boolean> {
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { WebAuth?: WebAuth } } }).Capacitor;

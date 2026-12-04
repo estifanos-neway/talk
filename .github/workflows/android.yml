@@ -1,0 +1,90 @@
+name: Android app
+
+# Builds the Android app and taps through it in an Android emulator on an ordinary runner (end-to-end plan, ring 1).
+# - Every pull request and every merge to main.
+# - Artifact "Talk-android-debug": a debug APK you can install on a phone. Nothing is signed or sent to a store.
+# - Screenshots: artifact "android-screenshots", and the branch android-screenshots (easy to view on GitHub).
+# The app loads the live site unless `url` (or the repository variable TALK_APP_TEST_URL) names a test site.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site the app loads (default: the live site)"
+        required: false
+  workflow_call:
+    inputs:
+      url:
+        type: string
+        required: false
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TALK_APP_URL: ${{ inputs.url || vars.TALK_APP_TEST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Talk-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Let the emulator use the processor's virtualisation (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro
+        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: Tap through the app in the emulator (Maestro)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: mobile
+          script: bash e2e/android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshots
+          path: mobile/shots/
+      - name: Keep the latest screenshots on the android-screenshots branch
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: |
+          [ -d shots ] || exit 0
+          cd shots
+          git init -q -b android-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf 'Screenshots from the Android app workflow, run %s (%s, %s).\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_REF" > README.md
+          git add -A && git commit -qm "Android screenshots from $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-screenshots

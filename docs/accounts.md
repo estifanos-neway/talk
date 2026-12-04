@@ -27,9 +27,10 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
   error, since it would otherwise go out in the address bar). Callback URL:
   `<BETTER_AUTH_URL>/api/auth/callback/google`. A Google sign-in to an address that already has a password joins the
   two. The Google app stays in Testing (only listed test users) until it's published, which needs the live `/privacy`.
-- **Phone app and Google.** Google refuses sign-ins inside the app's web view, so in the iPhone app the Google button
-  runs the Google step in Apple's sign-in sheet and hands the session back with a one-time token (2 minutes, one use):
-  `src/lib/accounts/app-auth.ts`, `/api/app-auth/*`, and `WebAuthPlugin` in `mobile/ios/App/App/SceneDelegate.swift`.
+- **Phone app and Google.** Google refuses sign-ins inside the app's web view, so in the phone apps the Google button
+  runs the Google step in Apple's sign-in sheet (iPhone) or a Chrome Custom Tab (Android) and hands the session back
+  with a one-time token (2 minutes, one use): `src/lib/accounts/app-auth.ts`, `/api/app-auth/*`, and `WebAuthPlugin`
+  in `mobile/ios/App/App/SceneDelegate.swift` and `mobile/android/app/src/main/java/app/talk/mobile/WebAuthPlugin.java`.
 - **Desktop app.** "Sign in with Talk" in the app opens `/desktop/connect` in the browser; one tap sends a one-time
   code (2 minutes, one use) to the app on that computer, which swaps it for its own key at `/api/desktop/exchange`.
   Keys are stored as hashes, listed on the Connect page and can be disconnected there. The old shared

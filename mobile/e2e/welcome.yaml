@@ -1,5 +1,5 @@
-# Taps through the app's first screens in the iPhone simulator (Maestro, https://maestro.dev).
-# Runs in the "Mobile app" workflow; screenshots land in mobile/shots/.
+# Taps through the app's first screens in the iPhone simulator and the Android emulator (Maestro, https://maestro.dev).
+# Runs in the "Mobile app" (iPhone) and "Android app" workflows; screenshots land in mobile/shots/.
 appId: app.talk.mobile
 ---
 - launchApp:

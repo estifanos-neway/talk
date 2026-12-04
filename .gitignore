@@ -53,3 +53,8 @@ next-env.d.ts
 /.next-e2e/
 /dist
 __pycache__/
+
+# End-to-end tests (e2e/README.md)
+/.e2e/
+/e2e/test-results/
+/e2e/report/

@@ -1,4 +1,5 @@
 import "server-only";
+import { standInsOn, standInUrl } from "../standins/guard";
 
 /**
  * Talk's emails (the email check and password reset). Sent through Resend when RESEND_API_KEY is set; without it
@@ -24,7 +25,9 @@ const FROM = () => process.env.EMAIL_FROM || "Talk <hello@talk.estifanos.dev>";
 export const sentToLog: Email[] = [];
 
 export async function sendEmail(email: Email): Promise<void> {
-  const key = process.env.RESEND_API_KEY;
+  // End-to-end tests: the stand-in server plays Resend and keeps every email for the test to open (e2e/README.md).
+  const standIn = standInsOn();
+  const key = standIn ? "stand-in" : process.env.RESEND_API_KEY;
   if (!key) {
     sentToLog.push(email);
     if (sentToLog.length > 20) sentToLog.shift();
@@ -36,7 +39,7 @@ export async function sendEmail(email: Email): Promise<void> {
   // Resend allows a few requests a second; a burst of sign-ups gets 429. Wait as it asks and try again, so the email
   // check isn't silently lost (found in the TAL-19 load test). Server errors get the same few retries.
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(standIn ? standInUrl("/resend/emails") : "https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body,

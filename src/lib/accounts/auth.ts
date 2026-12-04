@@ -18,6 +18,8 @@ import { sendEmail } from "./email";
 import { googleEnabled, MAX_PASSWORD, MIN_PASSWORD, turnstileKeys } from "./config";
 import { checkSignUp } from "./signup-guard";
 import { isTestEmail } from "./test-accounts";
+import { standInsOn } from "../standins/guard";
+import { STANDIN_GOOGLE, routeGoogleToStandIn } from "../standins/google";
 
 /**
  * Accounts, on Better Auth with sessions in PostgreSQL (tables in src/lib/db/schema.ts, migration drizzle/0002).
@@ -44,7 +46,7 @@ function build() {
   const turnstile = turnstileKeys();
   const google = googleEnabled();
 
-  return betterAuth({
+  const instance = betterAuth({
     appName: "Talk",
     secret: secret || "talk-development-secret-not-for-production",
     baseURL: process.env.BETTER_AUTH_URL || undefined,
@@ -101,7 +103,11 @@ function build() {
         await claimGuestData(user, request);
       },
     },
-    socialProviders: google ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, prompt: "select_account" } } : {},
+    socialProviders: standInsOn()
+      ? { google: { ...STANDIN_GOOGLE, prompt: "select_account" } }
+      : google
+        ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, prompt: "select_account" } }
+        : {},
     databaseHooks: {
       user: {
         create: {
@@ -114,7 +120,8 @@ function build() {
       },
     },
     rateLimit: {
-      enabled: process.env.NODE_ENV === "production",
+      // A local end-to-end stack signs up many learners from one address; its rate-limit journeys set TALK_E2E_RATE_LIMITS=1.
+      enabled: process.env.NODE_ENV === "production" && (!standInsOn() || process.env.TALK_E2E_RATE_LIMITS === "1"),
       window: 60,
       max: 100,
       customRules: {
@@ -127,7 +134,8 @@ function build() {
     },
     advanced: {
       ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
-      useSecureCookies: process.env.NODE_ENV === "production" && process.env.TALK_ALLOW_OPEN !== "1",
+      // The local end-to-end stack is plain http (an Android emulator reaches it at 10.0.2.2), so its cookies can't be Secure.
+      useSecureCookies: process.env.NODE_ENV === "production" && process.env.TALK_ALLOW_OPEN !== "1" && !standInsOn(),
     },
     hooks: {
       // Throwaway email domains and too many sign-ups from one network are refused (see signup-guard.ts).
@@ -169,6 +177,9 @@ function build() {
       nextCookies(), // last: lets server actions set the session cookie
     ],
   });
+  // End-to-end tests only: Google's pages and token exchange go to the stand-in server (src/lib/standins/google.ts).
+  routeGoogleToStandIn(instance.$context as never);
+  return instance;
 }
 
 /** How long an email link works: a day. */

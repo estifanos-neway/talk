@@ -26,10 +26,16 @@ export function InviteSheet({ kind, onClose, delayMs = 400 }: { kind: InviteKind
   const [open, setOpen] = useState(true);
   useEffect(() => {
     if (!open) return;
+    const el = dialog.current;
     const t = setTimeout(() => {
-      if (!dialog.current?.open) dialog.current?.showModal();
+      if (!el?.open) el?.showModal();
     }, delayMs);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      // Next keeps a page you have left in the document, hidden. A modal left open there makes the next page
+      // impossible to tap or type in (found by the guest-to-account journey), so it closes as the page goes.
+      el?.close();
+    };
   }, [open, delayMs]);
   const close = () => {
     dialog.current?.close();
@@ -55,7 +61,11 @@ export function InviteSheet({ kind, onClose, delayMs = 400 }: { kind: InviteKind
           <CloseButton onClick={close} label="Not now" />
         </div>
         <Plans />
-        <Link href="/signup" className="inline-flex min-h-[52px] items-center justify-center rounded-[7px] bg-ink px-[22px] text-[17px] font-medium text-white hover:bg-[#41413e]">
+        <Link
+          href="/signup"
+          onClick={() => dialog.current?.close()}
+          className="inline-flex min-h-[52px] items-center justify-center rounded-[7px] bg-ink px-[22px] text-[17px] font-medium text-white hover:bg-[#41413e]"
+        >
           Create an account
         </Link>
         <button onClick={close} className="self-center py-1 text-[15px] underline underline-offset-[5px]">

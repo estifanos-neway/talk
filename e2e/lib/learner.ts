@@ -51,24 +51,37 @@ export async function signedInLearner(page: Page, email: string, password = PASS
   const res = await page.request.post("/api/auth/sign-up/email", { data: { email, password, name: email.split("@")[0], callbackURL: "/" } });
   if (!res.ok()) throw new Error(`Sign-up refused: HTTP ${res.status()} ${await res.text()}`);
   const mail = await latestEmail(email);
-  await page.goto(mail.link!);
-  await page.waitForLoadState("networkidle");
+  await go(page, mail.link!);
   const user = await sessionUser(page);
   if (user?.email !== email) throw new Error(`Not signed in as ${email} after the email link (at ${page.url()}).`);
   return user;
 }
 
+/**
+ * Opens a page. A page that sends the browser on by itself (the first screen, onboarding) can cut an earlier
+ * navigation short; that is the app working, so the open is tried again once.
+ */
+export async function go(page: Page, url: string) {
+  try {
+    await page.goto(url);
+  } catch (err) {
+    if (!String(err).includes("ERR_ABORTED")) throw err;
+    await page.waitForLoadState("load").catch(() => {});
+    await page.goto(url);
+  }
+  await page.waitForLoadState("networkidle");
+}
+
 /** Sign out the way a person does: the menu, then Sign out. */
 export async function signOut(page: Page) {
-  await page.goto("/path");
+  await go(page, "/path");
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL(/\/(welcome|login)/);
 }
 
 export async function signInByEmail(page: Page, email: string, password = PASSWORD) {
-  await page.goto("/login");
-  await page.waitForLoadState("networkidle");
+  await go(page, "/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -76,8 +89,7 @@ export async function signInByEmail(page: Page, email: string, password = PASSWO
 
 /** The upload page: picks a file (the input behind "Choose audio or video"), then Upload and analyse. */
 export async function uploadFile(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
-  await page.goto("/sessions/new");
-  await page.waitForLoadState("networkidle");
+  await go(page, "/sessions/new");
   await page.locator('input[type="file"]').setInputFiles(file);
   await page.getByRole("button", { name: "Upload and analyse" }).click();
 }

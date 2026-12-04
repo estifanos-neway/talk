@@ -4,6 +4,10 @@ appId: app.talk.mobile
 ---
 - launchApp:
     clearState: true
+# A slow CI emulator can show "System UI isn't responding" over the app: keep waiting.
+- tapOn:
+    text: "Wait"
+    optional: true
 - extendedWaitUntil:
     visible: "I'm new here"
     timeout: 60000

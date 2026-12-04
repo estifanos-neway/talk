@@ -5,6 +5,12 @@
 set -u
 export PATH="$HOME/.maestro/bin:$PATH"
 mkdir -p shots
+# A fresh CI emulator is slow for its first minutes and pops "System UI isn't responding" over the app.
+# Hide those dialogs and give it time to settle before the journeys start.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
+adb shell input keyevent 82 || true
+sleep 45
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant app.talk.mobile android.permission.RECORD_AUDIO || true
 

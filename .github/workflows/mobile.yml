@@ -98,7 +98,9 @@ jobs:
         run: cp -R ~/.maestro/tests shots/maestro-debug 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true # a full artifact store must not fail the tests; screenshots also go to a branch
         with:
+          retention-days: 7
           name: iphone-screenshots
           path: mobile/shots/
       - name: Keep the latest screenshots on the mobile-screenshots branch (easy to view on GitHub)

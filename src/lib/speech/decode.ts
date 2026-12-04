@@ -27,6 +27,8 @@ export async function decodeAudio(buf: Buffer): Promise<WavData> {
   }
 }
 
+export const UNREADABLE = "Couldn't read this audio file. Try another one: most recordings, voice memos and videos work (MP3, M4A, WAV, MP4).";
+
 function ffmpegToPcm(input: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const proc = spawn(/*turbopackIgnore: true*/ process.env.FFMPEG_PATH || "ffmpeg", [
@@ -44,7 +46,12 @@ function ffmpegToPcm(input: string): Promise<Buffer> {
     );
     proc.on("close", (code) => {
       if (code === 0) resolve(Buffer.concat(chunks));
-      else reject(new Error(`Couldn't read this audio file. ${stderr.split("\n")[0] ?? ""}`.trim()));
+      else {
+        // ffmpeg's own words are for the log; the learner sees what to do (found by the end-to-end upload journey,
+        // which showed "[wav @ 0x...] no 'data' tag found" on the page).
+        console.warn(`[decode] ffmpeg could not read an upload: ${stderr.split("\n")[0] ?? ""}`);
+        reject(new Error(UNREADABLE));
+      }
     });
   });
 }

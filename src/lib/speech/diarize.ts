@@ -3,6 +3,9 @@ import { spawn } from "node:child_process";
 import { cached, hashKey } from "../cache";
 import { pcmSeconds, recordUsage } from "../usage";
 import { REQUIRED_SAMPLE_RATE } from "./wav";
+import { standInsOn } from "../standins/guard";
+import { actOnFault } from "../standins/faults";
+import { standInTranscribe } from "./standin";
 
 /**
  * Splits a single-track recording (an uploaded meeting) by speaker, using OpenAI's diarizing transcription.
@@ -23,6 +26,11 @@ export interface SpeakerSummary {
 }
 
 export async function diarize(pcm: Buffer): Promise<SpeakerSegment[]> {
+  // End-to-end tests: one speaker, saying what the stand-in speech hears (src/lib/speech/standin.ts).
+  if (standInsOn()) {
+    await actOnFault("speech");
+    return standInTranscribe(pcm).map((s) => ({ speaker: "A", ...s }));
+  }
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("Splitting a recording by speaker needs an OpenAI API key (OPENAI_API_KEY).");
 

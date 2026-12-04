@@ -5,6 +5,7 @@ import { pcmSeconds, recordUsage } from "../usage";
 import type { AssessedWord, PronunciationResult, TranscriptSegment } from "../types";
 import { REQUIRED_SAMPLE_RATE } from "./wav";
 import { standInsOn } from "../standins/guard";
+import { actOnFault } from "../standins/faults";
 import { standInAssessPronunciation, standInAssessScripted, standInTranscribe } from "./standin";
 
 /**
@@ -123,7 +124,7 @@ function pronunciationConfig(referenceText: string) {
 }
 
 export function assessPronunciation(pcm: Buffer): Promise<PronunciationResult> {
-  if (standInsOn()) return Promise.resolve(standInAssessPronunciation(pcm));
+  if (standInsOn()) return actOnFault("speech").then(() => standInAssessPronunciation(pcm));
   return cached("azure-pronunciation", hashKey(pcm, process.env.SPEECH_LANGUAGE || "en-US"), async () => {
     recordUsage("azure-pronunciation", { seconds: pcmSeconds(pcm) }, "your voice");
     const segments = await recognizeAll(pcm, (r) => pronunciationConfig("").applyTo(r));
@@ -133,7 +134,7 @@ export function assessPronunciation(pcm: Buffer): Promise<PronunciationResult> {
 
 /** Transcript with timings, no scoring. Used for the other people on a call. */
 export function transcribe(pcm: Buffer): Promise<TranscriptSegment[]> {
-  if (standInsOn()) return Promise.resolve(standInTranscribe(pcm));
+  if (standInsOn()) return actOnFault("speech").then(() => standInTranscribe(pcm));
   return cached("azure-transcribe", hashKey(pcm, process.env.SPEECH_LANGUAGE || "en-US"), async () => {
     recordUsage("azure-transcribe", { seconds: pcmSeconds(pcm) }, "call audio");
     const segments = await recognizeAll(pcm);
@@ -149,7 +150,7 @@ export interface ScriptedResult {
 
 /** Scores a known sentence read aloud. Words the speaker skipped come back with errorType "Omission". */
 export function assessScripted(pcm: Buffer, referenceText: string): Promise<ScriptedResult> {
-  if (standInsOn()) return Promise.resolve(standInAssessScripted(pcm, referenceText));
+  if (standInsOn()) return actOnFault("speech").then(() => standInAssessScripted(pcm, referenceText));
   return cached("azure-scripted", hashKey(pcm, referenceText), async () => {
     recordUsage("azure-pronunciation", { seconds: pcmSeconds(pcm) }, "read aloud");
     const segments = await recognizeAll(pcm, (r) => pronunciationConfig(referenceText).applyTo(r));

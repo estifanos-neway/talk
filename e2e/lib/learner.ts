@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 /** Steps a learner takes on many screens. Text is matched the way a person reads it, not by test ids. */
@@ -70,4 +72,42 @@ export async function signInByEmail(page: Page, email: string, password = PASSWO
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+/** The upload page: picks a file (the input behind "Choose audio or video"), then Upload and analyse. */
+export async function uploadFile(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
+  await page.goto("/sessions/new");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await page.getByRole("button", { name: "Upload and analyse" }).click();
+}
+
+/** A WAV of silence (16 kHz mono), for the "nothing heard" journeys. */
+export function silentWav(seconds: number): Buffer {
+  return wav(Buffer.alloc(seconds * 16000 * 2));
+}
+
+/** The first `seconds` of the test voice, as its own WAV. */
+export function voiceWav(seconds: number): Buffer {
+  const file = fs.readFileSync(path.resolve(__dirname, "../fixtures/voice.wav"));
+  const at = file.indexOf("data") + 8;
+  return wav(file.subarray(at, at + seconds * 16000 * 2));
+}
+
+/** 16 kHz mono 16-bit PCM wrapped in a WAV header. */
+export function wav(data: Buffer): Buffer {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0);
+  h.writeUInt32LE(36 + data.length, 4);
+  h.write("WAVEfmt ", 8);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(16000, 24);
+  h.writeUInt32LE(32000, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
 }

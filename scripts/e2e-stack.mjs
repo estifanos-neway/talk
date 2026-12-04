@@ -5,6 +5,7 @@
  *
  *   node scripts/e2e-stack.mjs up      fresh database, build (unless E2E_SKIP_BUILD=1), start, wait until healthy
  *   node scripts/e2e-stack.mjs down    stop it
+ *   node scripts/e2e-stack.mjs restart-worker [waitMs]   kill the worker hard, wait, start it again
  *   node scripts/e2e-stack.mjs env     print the addresses tests use (also written to .e2e/stack.env)
  *
  * Settings (all optional):
@@ -56,6 +57,7 @@ function stackEnv() {
     TALK_STANDIN_URL: standin,
     TALK_STANDIN_PUBLIC_URL: standinPublic,
     TALK_TEST_CLOCK_FILE: path.join(DIR, "clock-offset-ms"),
+    TALK_STANDIN_FAULTS_FILE: path.join(DIR, "faults.json"),
     LLM_PROVIDER: "fake",
     TALK_FAKE_LLM: "1",
     SPEECH_LANGUAGE: "en-US",
@@ -65,6 +67,13 @@ function stackEnv() {
     TALK_RETENTION: "0",
     TALK_STRIPE_AUTO_SETUP: "0",
     WORKER_STOP_WAIT_MS: "2000",
+    // Quicker than on the server: two analyses at a time, retries after 2 s, a stopped worker noticed in 10 s.
+    ANALYSIS_CONCURRENCY: "2",
+    JOB_RETRY_DELAY_SEC: "2",
+    JOB_HEARTBEAT_SEC: "10",
+    // The owner's alerts (spending, outages) go to a test address and a stand-in Slack.
+    TALK_OWNER_EMAIL: "owner@talk.test",
+    TALK_ALERT_SLACK_WEBHOOK: `${standin}/slack`,
   };
 }
 
@@ -124,6 +133,7 @@ async function up() {
   fs.mkdirSync(path.join(DIR, "data"), { recursive: true });
   for (const f of fs.readdirSync(DIR)) if (f.endsWith(".log")) fs.rmSync(path.join(DIR, f));
   fs.rmSync(path.join(DIR, "clock-offset-ms"), { force: true });
+  fs.rmSync(path.join(DIR, "faults.json"), { force: true });
   const env = stackEnv();
   console.log(`[e2e] fresh database ${new URL(DB_URL).pathname.slice(1)}`);
   await freshDatabase();
@@ -157,6 +167,17 @@ if (cmd === "up") await up().catch((err) => {
   process.exit(1);
 });
 else if (cmd === "down") stop();
+else if (cmd === "restart-worker") {
+  // For the journey where the worker stops in the middle of a recording.
+  const pids = JSON.parse(fs.readFileSync(PIDS, "utf8"));
+  try {
+    process.kill(-pids.worker, "SIGKILL");
+  } catch {}
+  await new Promise((r) => setTimeout(r, Number(process.argv[3] || 0)));
+  pids.worker = start("worker", process.execPath, ["dist/worker.mjs"], stackEnv());
+  fs.writeFileSync(PIDS, JSON.stringify(pids));
+  console.log(`[e2e] worker restarted (pid ${pids.worker})`);
+}
 else if (cmd === "env") for (const [k, v] of Object.entries(writeEnvFile())) console.log(`${k}=${v}`);
 else {
   console.error("Usage: node scripts/e2e-stack.mjs up | down | env");

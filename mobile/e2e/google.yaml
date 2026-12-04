@@ -1,9 +1,14 @@
-# Google sign-in in the iPhone app must open Apple's sign-in sheet with Google's page (Google refuses sign-ins inside
-# the app's own web view: "disallowed_useragent"). Stops at Google's page: no Google account is used.
+# Google sign-in in the phone app must open Google's page outside the app's own web view, where Google refuses
+# ("disallowed_useragent"): Apple's sign-in sheet on iPhone, a Chrome Custom Tab on Android.
+# Stops at Google's page: no Google account is used.
 appId: app.talk.mobile
 ---
 - launchApp:
     clearState: true
+# A slow CI emulator can show "System UI isn't responding" over the app: keep waiting.
+- tapOn:
+    text: "Wait"
+    optional: true
 - extendedWaitUntil:
     visible: "I have an account"
     timeout: 60000
@@ -15,6 +20,13 @@ appId: app.talk.mobile
 # iOS asks once: "Talk" Wants to Use "talk.estifanos.dev" to Sign In.
 - tapOn:
     text: "Continue"
+    optional: true
+# Android: Chrome's first-run screens, the first time a tab opens on a fresh emulator.
+- tapOn:
+    text: "(Accept & continue|Use without an account|No thanks|No, thanks)"
+    optional: true
+- tapOn:
+    text: "(No thanks|No, thanks|Got it)"
     optional: true
 - extendedWaitUntil:
     visible: ".*(Email or phone|Choose an account|Sign in with Google).*"

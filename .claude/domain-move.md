@@ -68,7 +68,7 @@ Deleting DNS records or the old domain waits for the owner. The old address keep
 ## Where the old name is hardcoded today (branch phase-1-web-practice)
 
 - `desktop/src/settings.js` (`DEFAULT_SERVER`); installed copies also saved it in their own settings
-- `mobile/capacitor.config.json` (`server.url`), `mobile/www/index.html`, `mobile/www/offline.html`
+- `mobile/capacitor.config.js` (`server.url`), `mobile/www/index.html`, `mobile/www/offline.html`
 - `admin/deploy/Caddyfile.snippet`, `admin/deploy/talk-admin.service` (`TALK_SITE_URL`), `admin/README.md`
 - `CLAUDE.md` and docs; `talk-dns` (`ZONE`, `ROOT`) and the autoMode environment note from `infra/server-permissions.sh`
 - Planned in the run: Better Auth base URL and trusted origins, Google OAuth origins and redirects

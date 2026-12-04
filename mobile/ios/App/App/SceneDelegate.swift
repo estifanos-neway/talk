@@ -43,7 +43,9 @@ public class WebAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPres
     private var session: ASWebAuthenticationSession?
 
     @objc func start(_ call: CAPPluginCall) {
-        guard let raw = call.getString("url"), let url = URL(string: raw), url.scheme == "https",
+        // Plain http only for a test site on this machine (TALK_APP_URL in capacitor.config.js).
+        guard let raw = call.getString("url"), let url = URL(string: raw),
+              url.scheme == "https" || (url.scheme == "http" && ["127.0.0.1", "localhost"].contains(url.host ?? "")),
               let scheme = call.getString("scheme"), !scheme.isEmpty else {
             call.reject("url (https) and scheme are needed")
             return

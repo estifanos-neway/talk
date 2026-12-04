@@ -91,7 +91,7 @@ old app running: 3.8 GB available.
 
 Every deploy pulls a new ~2 GB image and nothing removed the old ones: 30 deploys filled the 100 GB disk on
 2026-12-03. `talk-prune` now runs after each deploy and daily (`talk-prune.timer`, 03:30): it keeps the Talk images in
-use plus the two newest others (for a rollback), and removes other unused images older than 14 days and all build cache.
+use plus the two newest others (for a rollback), and removes build cache and dangling layers; other images (restic for backups) stay.
 It never touches volumes. `talk-health` reports the disk from 80 percent (`TALK_MAX_DISK_PCT`), which talk-watch posts
 in #talk-alerts. `install-server` also caps the journal (`logs/journald-size.conf`) and rotates syslog at 200 MB, so a
 crash-looping service cannot fill the disk with logs.

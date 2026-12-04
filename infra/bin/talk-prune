@@ -4,7 +4,7 @@
 #   - Talk images (talk, talk-admin, talk-postgres): keep the ones a container uses plus the newest $KEEP others,
 #     so the last version stays on disk for a rollback. Every deploy pulls a ~2 GB image; 30 of them filled the
 #     disk on 3 December 2026.
-#   - Other unused images older than 14 days, all build cache, dangling layers.
+#   - All build cache and dangling layers. Other images (restic, pgvector, ...) are left alone: backups need them.
 # If a deploy is running (and did not start this run) it exits; the next run does the work.
 set -uo pipefail
 KEEP="${TALK_PRUNE_KEEP:-2}"
@@ -26,7 +26,6 @@ for repo in ghcr.io/estifanos-neway/talk ghcr.io/estifanos-neway/talk-admin ghcr
   KEEP="${TALK_PRUNE_KEEP:-2}"
 done
 
-docker image prune -af --filter "until=336h" >/dev/null 2>&1
 docker image prune -f >/dev/null 2>&1
 docker builder prune -af >/dev/null 2>&1
 after=$(df --output=avail -BM / | tail -1 | tr -dc 0-9)

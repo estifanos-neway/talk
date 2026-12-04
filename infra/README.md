@@ -67,6 +67,16 @@ sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.stagin
 
 The containers read the key when they start, so it takes effect from the next deploy.
 
+### The nightly check with the real services
+
+`infra/bin/talk-nightly` (timer `talk-nightly.timer`, 03:30 UTC) starts staging on the live version and checks what
+stand-ins can't: real speech scoring and AI feedback (the live check, with the words said in the transcript), that
+Google accepts staging's and production's sign-in keys (`scripts/google-keys-check.mjs`: a token request with a
+made-up code, nobody signs in), and it clears staging's test accounts older than a day (`scripts/staging-clean.mjs`,
+refuses anywhere but staging). Staging is stopped again. The last run is `/var/lib/talk/nightly.json`, each run a line in
+`/var/lib/talk/nightly.log`; a failure goes to Slack once with `talk-say needs-you`. About $2 a month. Not in it yet: a
+real email to a test inbox and the Stripe test run. Tested with stand-ins in `test/unit/talk-nightly.test.ts`.
+
 Rollback drill (staging, 2026-11-29): `docker tag ghcr.io/estifanos-neway/talk-admin:main
 ghcr.io/estifanos-neway/talk:drill-broken`, then `talk-deploy drill-broken --staging --no-pull`: web came up unhealthy,
 the script put `sha-6be951e` back and staging was healthy again 13 s later (exit 1).

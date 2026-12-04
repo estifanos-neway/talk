@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# The nightly check with the real services (end-to-end plan, step 5). Starts staging on the version that is live,
+# then: the live check with real speech scoring and AI feedback (a recording's feedback must arrive and be about what
+# was said), Google accepts the sign-in keys (staging's and production's), and staging's old test accounts are
+# cleared. Staging is stopped again. A failure is reported once to Slack (talk-say needs-you, held in quiet hours).
+#
+#   sudo infra/bin/talk-nightly        # by talk-nightly.timer, 03:30 UTC
+#
+# Writes /var/lib/talk/nightly.json (the last run) and a line per run in /var/lib/talk/nightly.log.
+# Exit 0 all passed, 1 something failed, 4 skipped (a deploy is running). Not yet in it: a real email to a test inbox
+# and the Stripe test run (both need set-up first; see e2e/README.md).
+set -uo pipefail
+
+INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+STATE="${TALK_STATE_DIR:-/var/lib/talk}"  # override only for the script's own tests (sudo clears the environment)
+TALK_SAY="${TALK_SAY:-/usr/local/bin/talk-say}"
+started=$(date +%s)
+log() { printf '[nightly %s] %s\n' "$(date -u +%T)" "$*"; }
+results=()
+failed=()
+result() { # name ok|failed|skipped detail
+  local d="${3//$'\n'/ }"; d="${d:0:300}"; d="${d//\\/\\\\}"; d="${d//\"/\\\"}"
+  results+=("{\"name\":\"$1\",\"result\":\"$2\",\"detail\":\"$d\"}")
+  [ "$2" = failed ] && failed+=("$1: $3")
+  log "$2  $1${3:+: $3}"
+}
+
+if pgrep -f "infra/bin/talk-deploy" >/dev/null 2>&1; then log "a deploy is running: skipped tonight"; exit 4; fi
+
+tag=$(sed -n 's/^TALK_IMAGE_TAG=//p' "$STATE/image-talk.env" 2>/dev/null)
+[ -n "$tag" ] || tag=main
+envf=$(mktemp); printf 'TALK_IMAGE_TAG=%s\n' "$tag" > "$envf"
+trap 'rm -f "$envf"' EXIT
+ds() { docker compose -p talk-staging -f "$INFRA/compose.yml" -f "$INFRA/compose.staging.yml" --env-file "$envf" "$@"; }
+dp() { docker compose -p talk -f "$INFRA/compose.yml" --env-file "$STATE/image-talk.env" "$@"; }
+
+log "staging on $tag (the live version)"
+ds up -d postgres garage >/dev/null 2>&1
+if ds run --rm --no-deps -T migrate >/dev/null 2>&1 && ds up -d --no-deps web worker >/dev/null 2>&1; then
+  code=""; deadline=$(( $(date +%s) + 180 ))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:3400/api/health"); [ "$code" = 200 ] && break; sleep 5
+  done
+  if [ "$code" = 200 ]; then result "staging starts" ok ""; else result "staging starts" failed "/api/health ${code:-none} after 3 minutes"; fi
+else
+  result "staging starts" failed "migrate or start failed"
+fi
+
+if [ ${#failed[@]} = 0 ]; then
+  out=$(ds exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 180 --db "$DATABASE_URL" --expect onboarding,progress' 2>&1); rc=$?
+  case "$rc" in
+    0) result "real speech and AI feedback" ok "$(printf '%s\n' "$out" | grep -o 'ok    feedback within[^(]*' | head -1)" ;;
+    9) result "real speech and AI feedback" skipped "no TALK_LIVE_CHECK_KEY on staging (infra/README.md)" ;;
+    *) result "real speech and AI feedback" failed "$(printf '%s\n' "$out" | grep 'FAIL' | head -2 | tr '\n' ' ')" ;;
+  esac
+  for site in staging production; do
+    if [ "$site" = staging ]; then out=$(ds exec -T web node scripts/google-keys-check.mjs 2>&1); rc=$?; else out=$(dp exec -T web node scripts/google-keys-check.mjs 2>&1); rc=$?; fi
+    line=$(printf '%s\n' "$out" | grep '^\[google-keys\]' | tail -1 | sed 's/^\[google-keys\] //')
+    case "$rc" in
+      0) result "Google accepts $site's sign-in keys" ok "" ;;
+      2) result "Google accepts $site's sign-in keys" skipped "$line" ;;
+      3) result "Google accepts $site's sign-in keys" failed "couldn't reach Google: ${line}" ;;
+      *) result "Google accepts $site's sign-in keys" failed "${line:-exit $rc}" ;;
+    esac
+  done
+  out=$(ds exec -T web node scripts/staging-clean.mjs 2>&1); rc=$?
+  line=$(printf '%s\n' "$out" | grep '^\[staging-clean\]' | tail -1 | sed 's/^\[staging-clean\] //')
+  if [ "$rc" = 0 ]; then result "staging test accounts cleared" ok "$line"; else result "staging test accounts cleared" failed "${line:-exit $rc}"; fi
+fi
+
+ds stop >/dev/null 2>&1
+secs=$(( $(date +%s) - started ))
+ok=true; [ ${#failed[@]} = 0 ] || ok=false
+install -d -m 755 "$STATE"
+printf '{"at":"%s","version":"%s","ok":%s,"seconds":%s,"checks":[%s]}\n' "$(date -u +%FT%TZ)" "$tag" "$ok" "$secs" "$(IFS=,; echo "${results[*]}")" > "$STATE/nightly.json"
+printf '%s %s %s %ss\n' "$(date -u +%FT%TZ)" "$tag" "$([ "$ok" = true ] && echo ok || echo failed)" "$secs" >> "$STATE/nightly.log"
+
+if [ "$ok" = true ]; then log "all passed in ${secs} s"; exit 0; fi
+msg="Nightly check with the real services failed on $tag: $(printf '%s; ' "${failed[@]}")"
+log "$msg"
+[ -x "$TALK_SAY" ] && "$TALK_SAY" needs-you --text "$msg" >/dev/null 2>&1 || log "(not sent to Slack: $TALK_SAY missing or refused)"
+exit 1

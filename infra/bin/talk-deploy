@@ -6,19 +6,25 @@
 #   sudo infra/bin/talk-deploy <tag> --no-pull ...      # a local tag (rollback drills)
 #
 # Steps: the image for that commit must exist (built by GitHub Actions, never here); a new migration that drops,
-# rewrites or deletes data stops the deploy (exit 3, see ops/agent/commands.md "deploy-destructive"); production gets a
-# database backup first; then migrate and switch web and worker; then up to two minutes of health checks. If any step
-# after the switch fails, the previous image goes back on and is checked the same way. The database is not restored
-# automatically (migrations only add): restoring over live data is an ask-first step.
+# rewrites or deletes data stops the deploy (exit 3, see ops/agent/commands.md "deploy-destructive"); production is
+# rehearsed on staging first: the same image goes on staging and the live check (scripts/live-check.mjs: a test
+# learner's recording must get feedback) runs there, and a failure stops the deploy (exit 5); production gets a database
+# backup; then migrate and switch web and worker; then up to two minutes of health checks and the live check on
+# production. If any step after the switch fails, the previous image goes back on and is checked the same way. The
+# database is not restored automatically (migrations only add): restoring over live data is an ask-first step.
+#
+# The live check needs TALK_LIVE_CHECK_KEY in the site's env file (/etc/talk/talk.env, /etc/talk/staging.env), made by
+# scripts/live-check-account.mjs (infra/README.md). Until it is there, the check is skipped and the log says so.
 #
 # Exit codes: 0 live and healthy, 1 failed and rolled back (previous version healthy), 2 failed and the rollback is
-# unhealthy too (an incident), 3 refused: destructive migration, 4 refused: bad input or image missing.
+# unhealthy too (an incident), 3 refused: destructive migration, 4 refused: bad input or image missing, 5 refused: the
+# staging rehearsal failed (production untouched). A version that was live before (a rollback) skips the rehearsal.
 # Every run appends one line to /var/lib/talk/deploys.log. The deployed tag is kept in /var/lib/talk/image-<project>.env
 # so later runs (and `docker compose --env-file` by hand) know what is live.
 set -uo pipefail
 
 INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-STATE=/var/lib/talk
+STATE="${TALK_STATE_DIR:-/var/lib/talk}"  # override only for the script's own tests (sudo clears the environment)
 REPO=ghcr.io/estifanos-neway/talk
 target="${1:-}"; shift || true
 project=talk; port=3010; pull=1; allow_destructive=0
@@ -72,7 +78,51 @@ if [ -n "$new_sql" ]; then
   done
 fi
 
-# 3. A database backup before anything changes (production only).
+# The live check, run inside the site's own web container (its env file has the key; nothing leaves it).
+# Returns 0 passed, 1 failed, 9 not set up (no key).
+live_check() { # $1 = env file with the tag
+  local out rc
+  out=$(dc "$1" exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 150 --db "$DATABASE_URL" --expect onboarding,progress' 2>&1)
+  rc=$?
+  [ "$rc" = 9 ] && { log "live check skipped: no TALK_LIVE_CHECK_KEY for $project"; return 9; }
+  printf '%s\n' "$out" | grep '^\[live-check\]' | sed 's/^/  /'
+  [ "$rc" = 0 ] && log "live check passed on $project" || log "live check FAILED on $project"
+  return "$rc"
+}
+
+# 3. Production is rehearsed on staging first: the same image, its migrations, the live check. Staging is stopped after.
+# A version that was live before (a rollback) goes straight back: it already ran here, and a rollback must not wait.
+was_live=0
+grep -Eq "^[^ ]+ talk $tag ok " "$STATE/deploys.log" 2>/dev/null && was_live=1
+if [ "$project" = talk ] && [ "$was_live" = 1 ]; then log "no rehearsal: $tag was live before"; fi
+if [ "$project" = talk ] && [ "$pull" = 1 ] && [ "$was_live" = 0 ]; then
+  log "rehearsal on staging"
+  sfiles=(-f "$INFRA/compose.yml" -f "$INFRA/compose.staging.yml")
+  stagfile="$STATE/image-talk-staging.env"
+  [ -f "$stagfile" ] || printf 'TALK_IMAGE_TAG=%s\n' "$prev" > "$stagfile"
+  ds() { docker compose -p talk-staging "${sfiles[@]}" --env-file "$stagfile" "$@"; }
+  ds up -d postgres garage >/dev/null 2>&1
+  sargs=(--staging); [ "$allow_destructive" = 1 ] && sargs+=(--allow-destructive)
+  "$0" "$target" "${sargs[@]}"; src=$?
+  if [ "$src" = 0 ]; then
+    # Same image already on staging (the step above changed nothing): make sure it is running.
+    ds up -d >/dev/null 2>&1
+    deadline=$(( $(date +%s) + 120 )); scode=""
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+      scode=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:3400/api/health"); [ "$scode" = 200 ] && break; sleep 5
+    done
+    if [ "$scode" != 200 ]; then src=1; log "staging did not come up (/api/health ${scode:-none})"; fi
+  fi
+  if [ "$src" = 0 ]; then
+    ( project=talk-staging; files=("${sfiles[@]}"); live_check "$stagfile" ); src=$?
+    [ "$src" = 9 ] && src=0
+  fi
+  ds stop >/dev/null 2>&1
+  if [ "$src" != 0 ]; then log "rehearsal failed on staging: production not touched"; record refused-rehearsal; exit 5; fi
+  log "rehearsal passed"
+fi
+
+# 4. A database backup before anything changes (production only).
 if [ "$project" = talk ]; then
   log "database backup"
   "$INFRA/bin/talk-backup" db diff >/dev/null 2>&1 || { log "backup failed: not deploying"; record refused-backup; exit 4; }
@@ -101,15 +151,23 @@ switch() { # $1 = tag
   rm -f "$envf"
 }
 
-# 4. Migrate, switch, check.
-if switch "$tag" && healthy 120; then
+# 5. Migrate, switch, check: healthy, then (production) the live check.
+after_switch() { # $1 = tag
+  healthy 120 || return 1
+  [ "$project" = talk ] || return 0
+  local envf rc; envf=$(mktemp); printf 'TALK_IMAGE_TAG=%s\n' "$1" > "$envf"
+  live_check "$envf"; rc=$?
+  rm -f "$envf"
+  [ "$rc" = 0 ] || [ "$rc" = 9 ]
+}
+if switch "$tag" && after_switch "$tag"; then
   printf 'TALK_IMAGE_TAG=%s\n' "$tag" > "$tagfile"
   log "live: $tag in $(( $(date +%s) - started )) s"
   record ok
   exit 0
 fi
 
-# 5. Roll back to what was live.
+# 6. Roll back to what was live.
 log "rolling back to $prev"
 if switch "$prev" && healthy 120; then
   printf 'TALK_IMAGE_TAG=%s\n' "$prev" > "$tagfile"

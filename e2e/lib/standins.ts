@@ -37,6 +37,13 @@ export async function moveClock(by: { advanceMs?: number; offsetMs?: number }) {
   return post("/_test/clock", by) as Promise<{ offsetMs: number; now: string }>;
 }
 
+/** Runs the daily reminders now (as the worker does every 5 minutes), at the test clock's time. */
+export async function runRemindersNow(): Promise<Record<string, string>> {
+  const res = await fetch(`${SITE}/api/standins/reminders`, { method: "POST" });
+  if (!res.ok) throw new Error(`Couldn't run the reminders (${res.status}).`);
+  return (await res.json()) as Record<string, string>;
+}
+
 /** Makes one learner's AI or speech fail like the real provider: "quota", "error", "down", "slow", or null to clear. */
 export async function setFault(userId: string, fault: { llm?: string | null; speech?: string | null }) {
   await post("/_test/faults", { userId, ...fault });

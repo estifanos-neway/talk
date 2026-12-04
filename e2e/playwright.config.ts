@@ -31,7 +31,7 @@ export default defineConfig({
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 860 } } },
-    // Journeys that disturb the whole stack (stopping the worker) run alone, after the others.
-    { name: "solo", testMatch: /\.solo\.ts$/, dependencies: ["phone", "desktop"], use: { ...devices["Desktop Chrome"] } },
+    // Journeys that disturb the whole stack (stopping the worker, moving the clock) run one at a time, after the others.
+    { name: "solo", workers: 1, testMatch: /\.solo\.ts$/, dependencies: ["phone", "desktop"], use: { ...devices["Desktop Chrome"] } },
   ],
 });

@@ -22,9 +22,9 @@ avail_mb=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
 [ "$avail_mb" -ge "${TALK_MIN_FREE_MB:-1024}" ] || problems+=("only ${avail_mb} MB memory available")
 swap_used_mb=$(awk '/SwapTotal/{t=$2}/SwapFree/{f=$2}END{print int((t-f)/1024)}' /proc/meminfo)
 
-# 3. Disk.
+# 3. Disk. Warn at 80% so there is time to act (talk-watch reports it in #talk-alerts); talk-prune runs daily.
 disk_pct=$(df --output=pcent / | tail -1 | tr -dc 0-9)
-[ "$disk_pct" -lt 90 ] || problems+=("disk ${disk_pct}% full")
+[ "$disk_pct" -lt "${TALK_MAX_DISK_PCT:-80}" ] || problems+=("disk ${disk_pct}% full")
 
 # 4. Backups not older than 26 hours (only checked once the first one has run).
 for kind in files db; do

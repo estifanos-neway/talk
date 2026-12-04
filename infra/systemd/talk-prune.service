@@ -1,0 +1,9 @@
+[Unit]
+Description=Remove old Talk images and Docker build cache (infra/bin/talk-prune)
+After=docker.service
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/srv/talk/repo/infra/bin/talk-prune

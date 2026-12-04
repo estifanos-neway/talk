@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Docker cleanup for Talk
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

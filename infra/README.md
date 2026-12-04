@@ -10,7 +10,7 @@ The same files rebuild the stack on a new server (see "New server" below).
 | `postgres/` | PostgreSQL 18 image with pgBackRest (built by CI as `ghcr.io/estifanos-neway/talk-postgres:main`) |
 | `garage/garage.toml` | Garage (S3-compatible store for audio) |
 | `backup/` | restic script and the Backblaze bucket tool |
-| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health`, `talk-deploy`, `talk-restore-test` |
+| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health`, `talk-deploy`, `talk-prune`, `talk-restore-test` |
 | `systemd/` | Timers: health every minute, file backup 02:30 UTC, database backup 02:00 UTC |
 | `caddy/` | Site files copied into `/etc/caddy/talk/` (the main Caddyfile imports them) |
 | `server-secrets.sh` | Installs `talk-secret` (write-only key helper) |
@@ -86,6 +86,15 @@ least 1 GB available to the server. Limits are hard (`mem_limit`), so a runaway 
 
 `talk-health` fails when available memory drops under 1 GB. Measured on 2026-11-29 with postgres and garage up and the
 old app running: 3.8 GB available.
+
+## Disk
+
+Every deploy pulls a new ~2 GB image and nothing removed the old ones: 30 deploys filled the 100 GB disk on
+2026-12-03. `talk-prune` now runs after each deploy and daily (`talk-prune.timer`, 03:30): it keeps the Talk images in
+use plus the two newest others (for a rollback), and removes other unused images older than 14 days and all build cache.
+It never touches volumes. `talk-health` reports the disk from 80 percent (`TALK_MAX_DISK_PCT`), which talk-watch posts
+in #talk-alerts. `install-server` also caps the journal (`logs/journald-size.conf`) and rotates syslog at 200 MB, so a
+crash-looping service cannot fill the disk with logs.
 
 ## Secrets
 

@@ -106,6 +106,8 @@ if switch "$tag" && healthy 120; then
   printf 'TALK_IMAGE_TAG=%s\n' "$tag" > "$tagfile"
   log "live: $tag in $(( $(date +%s) - started )) s"
   record ok
+  # Old images pile up at ~2 GB a deploy; keep this one and the previous for rollbacks.
+  [ "$project" = talk ] && TALK_PRUNE_FROM_DEPLOY=1 "$INFRA/bin/talk-prune" >/dev/null 2>&1
   exit 0
 fi
 

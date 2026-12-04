@@ -106,6 +106,15 @@ export function voiceWav(seconds: number): Buffer {
   return wav(file.subarray(at, at + seconds * 16000 * 2));
 }
 
+/** The test voice repeated to `seconds` long, as one WAV: for journeys that need minutes of speech. */
+export function longVoiceWav(seconds: number): Buffer {
+  const file = fs.readFileSync(path.resolve(__dirname, "../fixtures/voice.wav"));
+  const pcm = file.subarray(file.indexOf("data") + 8);
+  const out = Buffer.alloc(seconds * 16000 * 2);
+  for (let at = 0; at < out.length; at += pcm.length) pcm.copy(out, at, 0, Math.min(pcm.length, out.length - at));
+  return wav(out);
+}
+
 /** 16 kHz mono 16-bit PCM wrapped in a WAV header. */
 export function wav(data: Buffer): Buffer {
   const h = Buffer.alloc(44);

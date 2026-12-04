@@ -3,6 +3,8 @@ import { requestUserId, unauthorized } from "@/lib/auth";
 import { audioResponse, store, ttsKey } from "@/lib/storage";
 import { recordUsage, withUsage } from "@/lib/usage";
 import { guardRate } from "@/lib/limits/rate";
+import { standInsOn } from "@/lib/standins/guard";
+import { standInSpeak } from "@/lib/speech/standin";
 
 /**
  * Speaks a short sentence aloud (example answers, corrected sentences), so lessons can be heard rather than read.
@@ -19,6 +21,8 @@ export async function GET(request: Request) {
   if (limited) return limited;
   const text = (new URL(request.url).searchParams.get("text") ?? "").trim();
   if (!text || text.length > 400) return Response.json({ error: "Send text of 1 to 400 characters." }, { status: 400 });
+  // End-to-end tests: hums as long as the sentence, instead of a paid voice (src/lib/speech/standin.ts).
+  if (standInsOn()) return new Response(new Uint8Array(standInSpeak(text)), { headers: { "Content-Type": "audio/wav", "Cache-Control": "private, max-age=3600" } });
   if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Speech isn't set up on this server." }, { status: 503 });
 
   const key = crypto.createHash("sha256").update(`${MODEL}\0${VOICE}\0${text}`).digest("hex").slice(0, 32);

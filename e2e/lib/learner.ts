@@ -37,3 +37,37 @@ export async function signUpByEmail(page: Page, email: string, password = "e2e-t
 export function onScreen(page: Page, text: string | RegExp, opts: { exact?: boolean } = {}) {
   return page.getByText(text, opts).and(page.locator(":not(#__next-route-announcer__)"));
 }
+
+export const PASSWORD = "e2e-test-pass-1";
+
+/**
+ * A checked account, signed in on this page, made the quick way (the sign-up request and the email link) for journeys
+ * that are about something else. The sign-up journey itself goes through the form.
+ */
+export async function signedInLearner(page: Page, email: string, password = PASSWORD) {
+  const { latestEmail } = await import("./standins");
+  const res = await page.request.post("/api/auth/sign-up/email", { data: { email, password, name: email.split("@")[0], callbackURL: "/" } });
+  if (!res.ok()) throw new Error(`Sign-up refused: HTTP ${res.status()} ${await res.text()}`);
+  const mail = await latestEmail(email);
+  await page.goto(mail.link!);
+  await page.waitForLoadState("networkidle");
+  const user = await sessionUser(page);
+  if (user?.email !== email) throw new Error(`Not signed in as ${email} after the email link (at ${page.url()}).`);
+  return user;
+}
+
+/** Sign out the way a person does: the menu, then Sign out. */
+export async function signOut(page: Page) {
+  await page.goto("/path");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL(/\/(welcome|login)/);
+}
+
+export async function signInByEmail(page: Page, email: string, password = PASSWORD) {
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}

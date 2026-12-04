@@ -95,6 +95,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Give the emulator a microphone (PulseAudio with a silent virtual source)
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=talk_null
+          pactl set-default-source talk_null.monitor
       - name: Install Maestro
         run: curl -fsSL "https://get.maestro.mobile.dev" | bash
       - name: Tap through the app in the emulator (Maestro)
@@ -108,7 +114,7 @@ jobs:
           disk-size: 4G
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -allow-host-audio
           working-directory: mobile
           script: bash e2e/android.sh
       - name: Stop the test stack

@@ -16,8 +16,9 @@ appId: app.talk.mobile
 - tapOn:
     text: "(Allow|OK)"
     optional: true
+- assertNotVisible: ".*microphone didn't start.*"
 - extendedWaitUntil:
     visible: ".*keep going for.*"
     timeout: 30000
 - takeScreenshot: shots/stack-04-recording
-- assertNotVisible: ".*(microphone is blocked|couldn't start|No microphone|That didn't work).*"
+- assertNotVisible: ".*(microphone didn't start|microphone is blocked|couldn't start|No microphone|That didn't work).*"

@@ -146,7 +146,7 @@ jobs:
             e2e/report
             e2e/test-results
             .e2e/*.log
-          retention-days: 14
+          retention-days: 5
 
   docker:
     # Proves the image still builds on every pull request; pushing happens in image.yml after a merge.

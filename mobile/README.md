@@ -24,8 +24,8 @@ Two workflows build and test the real apps; nothing is signed.
 
 | Workflow | Runs | What it does |
 | --- | --- | --- |
-| **Android app** (`android.yml`) | every pull request and merge | Debug APK (artifact `Talk-android-debug`), then the journeys in `e2e/` in an Android emulator; screenshots on the `android-screenshots` branch |
-| **Mobile app** (`mobile.yml`) | every merge, before a deploy (`workflow_call`), pull requests that touch the iPhone app | iPhone simulator build, the same journeys; screenshots on the `mobile-screenshots` branch |
+| **Android app** (`android.yml`) | pull requests and merges that change the app or sign-in | Debug APK (artifact `Talk-android-debug`), then the journeys in `e2e/` in an Android emulator; screenshots on the `android-screenshots` branch |
+| **Mobile app** (`mobile.yml`) | merges that change the app or sign-in, before a deploy (`workflow_call`), pull requests that touch the iPhone app | iPhone simulator build, the same journeys; screenshots on the `mobile-screenshots` branch |
 
 Both load the live site unless the `url` input (or repository variable `TALK_APP_TEST_URL`) names a test site:
 `TALK_APP_URL=<url> npx cap sync` bakes it into the build (`capacitor.config.js`). Journeys are Maestro flows in

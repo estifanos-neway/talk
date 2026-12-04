@@ -1,7 +1,7 @@
 name: Android app
 
 # Builds the Android app and taps through it in an Android emulator on an ordinary runner (end-to-end plan, ring 1).
-# - Every pull request and every merge to main.
+# - Pull requests and merges that change the app or sign-in (paths below), and by hand.
 # - Artifact "Talk-android-debug": a debug APK you can install on a phone. Nothing is signed or sent to a store.
 # - Screenshots: artifact "android-screenshots", and the branch android-screenshots (easy to view on GitHub).
 # By default the app is built against the test stack started in the job (scripts/e2e-stack.mjs: fresh database,
@@ -18,9 +18,38 @@ on:
       url:
         type: string
         required: false
+  # Only changes to the app or to sign-in, so Actions minutes last (the emulator run takes about half an hour).
   pull_request:
+    paths:
+      - "mobile/**"
+      - "src/app/api/app-auth/**"
+      - "src/lib/accounts/**"
+      - "src/components/accounts/**"
+      - "src/components/welcome-choice.tsx"
+      - "src/app/welcome/**"
+      - "src/app/login/**"
+      - "src/app/signup/**"
+      - "src/app/check-email/**"
+      - "src/lib/standins/**"
+      - "e2e/standins/**"
+      - "scripts/e2e-stack.mjs"
+      - ".github/workflows/android.yml"
   push:
     branches: [main]
+    paths:
+      - "mobile/**"
+      - "src/app/api/app-auth/**"
+      - "src/lib/accounts/**"
+      - "src/components/accounts/**"
+      - "src/components/welcome-choice.tsx"
+      - "src/app/welcome/**"
+      - "src/app/login/**"
+      - "src/app/signup/**"
+      - "src/app/check-email/**"
+      - "src/lib/standins/**"
+      - "e2e/standins/**"
+      - "scripts/e2e-stack.mjs"
+      - ".github/workflows/android.yml"
 
 concurrency:
   group: android-${{ github.ref }}

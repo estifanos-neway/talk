@@ -8,14 +8,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
+        let root = TalkBridgeViewController()
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = TalkBridgeViewController()
+        window?.rootViewController = root
         window?.makeKeyAndVisible()
+        for context in connectionOptions.urlContexts { root.openAppAuth(context.url) }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts { (window?.rootViewController as? TalkBridgeViewController)?.openAppAuth(context.url) }
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
 
@@ -26,8 +29,35 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 /// The web app's screens, plus Talk's own native helpers.
 class TalkBridgeViewController: CAPBridgeViewController {
+    private var waitingAuthURL: URL?
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WebAuthPlugin())
+        if let url = waitingAuthURL {
+            waitingAuthURL = nil
+            openAppAuth(url)
+        }
+    }
+
+    /// talkapp://auth?token=...&next=... opened from outside the app (the "Open the Talk app" button after an email
+    /// link was opened in Safari): sign the web view in through /api/app-auth/claim (src/lib/accounts/app-auth.ts).
+    func openAppAuth(_ url: URL) {
+        guard url.scheme == "talkapp", url.host == "auth",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let token = items.first(where: { $0.name == "token" })?.value, !token.isEmpty else { return }
+        guard let bridge = bridge else {
+            waitingAuthURL = url
+            return
+        }
+        guard var claim = URLComponents(url: bridge.config.serverURL, resolvingAgainstBaseURL: false) else { return }
+        claim.path = "/api/app-auth/claim"
+        claim.queryItems = [
+            URLQueryItem(name: "token", value: token),
+            URLQueryItem(name: "next", value: items.first(where: { $0.name == "next" })?.value ?? "/"),
+        ]
+        guard let target = claim.url else { return }
+        // After the app's first page starts loading, so this one wins.
+        DispatchQueue.main.async { [weak self] in _ = self?.webView?.load(URLRequest(url: target)) }
     }
 }
 

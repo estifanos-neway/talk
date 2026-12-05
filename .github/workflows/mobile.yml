@@ -2,8 +2,9 @@ name: Mobile app
 
 # Builds the iPhone app for the iOS simulator, taps through it and saves screenshots (artifact "iphone-screenshots",
 # branch mobile-screenshots), without needing anyone's computer. Nothing is signed or sent to a store.
-# Mac minutes cost ten times Linux minutes, so it runs on every merge to main, before each deploy (workflow_call),
-# and on pull requests that change the iPhone app. The Android app runs on every pull request (android.yml).
+# Mac minutes cost ten times Linux minutes, so it runs on merges that change the app or sign-in, before each deploy
+# (workflow_call), on pull requests that change the iPhone app, and by hand.
+# The Android app runs on pull requests that change the app or sign-in (android.yml).
 # The app loads the live site unless `url` (or the repository variable TALK_APP_TEST_URL) names a test site.
 on:
   workflow_dispatch:
@@ -18,6 +19,20 @@ on:
         required: false
   push:
     branches: [main]
+    paths:
+      - "mobile/**"
+      - "src/app/api/app-auth/**"
+      - "src/lib/accounts/**"
+      - "src/components/accounts/**"
+      - "src/components/welcome-choice.tsx"
+      - "src/app/welcome/**"
+      - "src/app/login/**"
+      - "src/app/signup/**"
+      - "src/app/check-email/**"
+      - "src/lib/standins/**"
+      - "e2e/standins/**"
+      - "scripts/e2e-stack.mjs"
+      - ".github/workflows/mobile.yml"
   pull_request:
     paths:
       - "mobile/ios/**"
@@ -41,6 +56,8 @@ jobs:
         working-directory: mobile
     env:
       TALK_APP_URL: ${{ inputs.url || vars.TALK_APP_TEST_URL }}
+      # A busy Mac runner can take minutes to start Maestro's iOS driver (it failed at the default 2 minutes).
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

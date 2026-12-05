@@ -1,0 +1,28 @@
+# The limit message in the app: a signed-in learner with no minutes left opens Practice, sees the limit message with
+# Get Pro, and Get Pro says payments aren't open (Stripe is off on the test stack; real payments run on staging).
+appId: app.talk.mobile
+---
+- runScript: no-minutes.js
+# A slow CI emulator sometimes leaves the first page blank: start the app again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I'm new here"
+          timeout: 60000
+# What "Open the Talk app" sends, made for this learner by signed-in-link.sh with next=/practice.
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible: ".*minutes are used.*"
+    timeout: 45000
+- takeScreenshot: shots/stack-10-limit
+- tapOn: "Get Pro"
+- extendedWaitUntil:
+    visible: ".*Payments aren't open yet.*"
+    timeout: 30000
+- takeScreenshot: shots/stack-11-get-pro

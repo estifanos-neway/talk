@@ -1,0 +1,24 @@
+# Microphone in the app: the warm-up recording asks for consent, then the phone's microphone permission, and starts.
+appId: app.talk.mobile
+---
+- runFlow: guest-start.yaml
+- tapOn: "Start talking"
+- extendedWaitUntil:
+    visible: "Before you record"
+    timeout: 20000
+- tapOn: "I agree to the privacy policy and terms"
+- tapOn: "Continue"
+# The phone asks once for the microphone (Android may already have it from the test runner). On iPhone, iOS asks for
+# the app and then WebKit asks for the page.
+- tapOn:
+    text: "(Allow|OK|While using the app|Only this time)"
+    optional: true
+- tapOn:
+    text: "(Allow|OK)"
+    optional: true
+- assertNotVisible: ".*microphone didn't start.*"
+- extendedWaitUntil:
+    visible: ".*keep going for.*"
+    timeout: 30000
+- takeScreenshot: shots/stack-04-recording
+- assertNotVisible: ".*(microphone didn't start|microphone is blocked|couldn't start|No microphone|That didn't work).*"

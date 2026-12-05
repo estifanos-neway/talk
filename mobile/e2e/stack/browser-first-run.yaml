@@ -1,0 +1,16 @@
+# Android: Chrome's first-run screens, the first time it opens on a fresh emulator. Nothing on iPhone.
+appId: app.talk.mobile
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: "(Accept & continue|Use without an account|Continue without an account)"
+          optional: true
+      - tapOn:
+          text: "(No thanks|No, thanks|Got it)"
+          optional: true
+      - tapOn:
+          text: "(No thanks|No, thanks|Got it)"
+          optional: true

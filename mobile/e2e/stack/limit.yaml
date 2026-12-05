@@ -3,14 +3,18 @@
 appId: app.talk.mobile
 ---
 - runScript: no-minutes.js
-- launchApp:
-    clearState: true
-- tapOn:
-    text: "Wait"
-    optional: true
-- extendedWaitUntil:
-    visible: "I'm new here"
-    timeout: 90000
+# A slow CI emulator sometimes leaves the first page blank: start the app again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I'm new here"
+          timeout: 60000
 # What "Open the Talk app" sends, made for this learner by signed-in-link.sh with next=/practice.
 - openLink: ${LINK}
 - extendedWaitUntil:

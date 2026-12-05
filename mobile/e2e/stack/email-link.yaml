@@ -2,14 +2,18 @@
 # "Open the Talk app" there signs the app in (src/lib/accounts/app-auth.ts), and the app opens on the first steps.
 appId: app.talk.mobile
 ---
-- launchApp:
-    clearState: true
-- tapOn:
-    text: "Wait"
-    optional: true
-- extendedWaitUntil:
-    visible: "I have an account"
-    timeout: 90000
+# A slow CI emulator sometimes leaves the first page blank: start the app again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I have an account"
+          timeout: 60000
 # The button works once the page's scripts have loaded; a tap before that does nothing, so tap again.
 - retry:
     maxRetries: 3

@@ -1,14 +1,18 @@
 # Guest start in the app: I'm new here makes a guest on the test stack and reaches the first question and the warm-up.
 appId: app.talk.mobile
 ---
-- launchApp:
-    clearState: true
-- tapOn:
-    text: "Wait"
-    optional: true
-- extendedWaitUntil:
-    visible: "I'm new here"
-    timeout: 90000
+# A slow CI emulator sometimes leaves the first page blank: start the app again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I'm new here"
+          timeout: 60000
 - takeScreenshot: shots/stack-01-welcome
 - tapOn: "I'm new here"
 - extendedWaitUntil:

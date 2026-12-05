@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { paintingViewport } from "@/components/gallery";
 import { AltLine, AuthShell } from "@/components/auth-form";
-import { ResendLink } from "@/components/accounts/forms";
+import { EmailTrouble, ResendLink } from "@/components/accounts/forms";
 import { safeNext } from "@/lib/accounts/safe-next";
 import { currentAccount } from "@/lib/current-user";
 
@@ -76,6 +76,7 @@ async function CheckEmail({ searchParams }: { searchParams: PageProps<"/check-em
         <p className="text-[15px] text-muted">
           It can take a minute to arrive. Check your spam folder if it doesn&apos;t.
         </p>
+        <EmailTrouble />
         {email && <ResendLink email={email} />}
         <AltLine>
           Wrong address?{" "}

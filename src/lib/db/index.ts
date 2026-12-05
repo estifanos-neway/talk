@@ -946,6 +946,25 @@ export async function recordAppError(e: { method?: string | null; path?: string 
   }
 }
 
+/**
+ * Whether the worker's account emails are failing right now (TAL-62): an email in the queue failed (waiting to retry,
+ * or given up) within `withinSec`, and none has been sent since it last tried. Reads pg-boss's own job table (the
+ * queue named `queue`). Never about one address: it only says whether email works. Not a person's data, so no user id.
+ */
+export async function emailQueueFailing(queue: string, withinSec: number): Promise<boolean> {
+  const rows = (await getDb().execute(sql`
+    SELECT
+      (SELECT max(coalesce(started_on, created_on)) FROM pgboss.job
+        WHERE name = ${queue} AND state IN ('retry', 'failed') AND created_on > now() - make_interval(secs => ${withinSec})) AS failed_at,
+      (SELECT max(completed_on) FROM pgboss.job
+        WHERE name = ${queue} AND state = 'completed' AND created_on > now() - make_interval(secs => ${withinSec})) AS sent_at`)) as unknown as
+    | { rows: { failed_at: Date | string | null; sent_at: Date | string | null }[] }
+    | { failed_at: Date | string | null; sent_at: Date | string | null }[];
+  const row = Array.isArray(rows) ? rows[0] : rows.rows[0];
+  if (!row?.failed_at) return false;
+  return !row.sent_at || new Date(row.sent_at).getTime() < new Date(row.failed_at).getTime();
+}
+
 /** Runs `fn` only if no other server is running the job of this name right now (a PostgreSQL advisory lock). */
 export async function withJobLock<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
   const db = getDb();

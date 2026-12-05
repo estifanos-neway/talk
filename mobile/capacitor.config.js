@@ -3,7 +3,9 @@
 //   TALK_APP_URL=http://localhost:3100 npx cap sync android  (with `adb reverse tcp:3100 tcp:3100`; localhost is a secure
 //                                                             context, so the microphone works over plain http)
 //   TALK_APP_URL=http://127.0.0.1:3100 npx cap sync ios      (the iPhone simulator shares the Mac's network)
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- CommonJS: the Capacitor CLI loads this file with require
 const fs = require("node:fs");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const path = require("node:path");
 
 const url = process.env.TALK_APP_URL || "https://talk.estifanos.dev";

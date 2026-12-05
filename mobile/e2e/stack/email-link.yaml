@@ -42,7 +42,10 @@ appId: app.talk.mobile
     text: "Password"
     index: 0
 - inputText: "e2e-test-pass-1"
-- hideKeyboard
+# hideKeyboard is unreliable on iPhone; the button is reachable with the keyboard up (keyboard.yaml checks that).
+- scrollUntilVisible:
+    element: "Make my account"
+    timeout: 10000
 - tapOn: "Make my account"
 - extendedWaitUntil:
     visible: ".*We sent a link.*"

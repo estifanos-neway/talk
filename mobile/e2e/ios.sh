@@ -55,4 +55,6 @@ fi
 
 find . "$HOME/.maestro" \( -name '0[0-9]-*.png' -o -name 'stack-*.png' \) -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
 cp -R "$HOME/.maestro/tests" shots/maestro-debug 2>/dev/null || true
+# The simulator's own log can pass 100 MB, too big for the screenshots branch.
+find shots/maestro-debug -name "device-simulator.log" -delete 2>/dev/null || true
 exit $failed

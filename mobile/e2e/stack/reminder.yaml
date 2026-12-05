@@ -30,10 +30,23 @@ appId: app.talk.mobile
 - retry:
     maxRetries: 3
     commands:
-      - tapOn:
-          text: "Daily reminder"
-          checked: false
-          optional: true
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn:
+                text: "Daily reminder"
+                checked: false
+                optional: true
+      # iOS doesn't report a switch's state to Maestro; the switch is the second "Daily reminder" (after its label).
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - tapOn:
+                text: "Daily reminder"
+                index: 1
+                optional: true
       - extendedWaitUntil:
           visible: ".*by email.*"
           timeout: 15000

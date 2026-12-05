@@ -109,12 +109,12 @@ least 1 GB available to the server. Limits are hard (`mem_limit`), so a runaway 
 | postgres | 768 MB | shared_buffers 192 MB, 50 connections |
 | garage | 256 MB | |
 | web | 1 GB | Next.js |
-| worker | 768 MB | one analysis at a time |
+| worker | 1 GB | three analyses at a time: about 120 MB plus about 175 MB per running try (measured 2026-12-05) |
 | admin | 256 MB | admin dashboard, read-only |
-| **Steady total** | **3.0 GB** | |
+| **Steady total** | **3.25 GB** | |
 | migrate | 256 MB | runs once per deploy, then exits |
 | pgbackrest / restic | 256 / 384 MB | nightly, a few minutes |
-| staging (when started) | 1.4 GB | postgres 384, garage 128, web 512, worker 384 |
+| staging (when started) | 1.8 GB | postgres 384, garage 128, web 512, worker 768 |
 
 `talk-health` fails when available memory drops under 1 GB. Measured on 2026-11-29 with postgres and garage up and the
 old app running: 3.8 GB available.

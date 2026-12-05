@@ -137,7 +137,7 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
     await boss.stop({ graceful: false });
   });
 
-  it("with 10 recordings at once: says honestly where each waits, runs them in order, one at a time, and all finish", async () => {
+  it("with 10 recordings at once: says honestly where each waits, runs them in order, three at a time, and all finish", async () => {
     const recs: { id: string; jobId: string }[] = [];
     for (let i = 0; i < 10; i++) recs.push(await newRecording(30));
 
@@ -147,7 +147,9 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
     expect(waits.every((w) => w!.peaks!.length > 0)).toBe(true);
     const starts = waits.map((w) => w!.wait!.startsInSec);
     expect(starts).toEqual([...starts].sort((a, b) => a - b));
-    expect(waits[9]!.wait!.doneInSec).toBeLessThan(10 * 60); // within minutes, even last in line
+    expect(waits[9]!.wait!.doneInSec).toBeLessThan(3 * 60); // three at a time: a few minutes at most, even last in line
+    expect(waits[3]!.wait!.startsInSec).toBeGreaterThan(0); // the fourth waits for a free slot
+    expect(waits[2]!.wait!.startsInSec).toBe(0);
 
     let running = 0;
     let most = 0;
@@ -166,8 +168,10 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
     } finally {
       await boss.stop({ graceful: false });
     }
-    expect(most).toBe(1);
-    expect(order).toEqual(recs.map((r) => r.jobId));
+    expect(most).toBe(3);
+    // Taken from the line in order: three workers race for each free slot, so a job starts at most two places off.
+    expect([...order].sort()).toEqual(recs.map((r) => r.jobId).sort());
+    recs.forEach((r, i) => expect(Math.abs(order.indexOf(r.jobId) - i)).toBeLessThanOrEqual(2));
     for (const r of recs) {
       const job = await m.db.getAnalysisJob(A, r.jobId);
       expect(job).toMatchObject({ status: "done", attempts: 1 });
@@ -177,6 +181,66 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
       expect(await m.storage.store().list(m.storage.queuedAudioPrefix(A, r.id))).toEqual([]);
       expect(await m.enqueue.analysisStatus(A, r.id)).toMatchObject({ wait: null });
     }
+  }, 60_000);
+
+  it("puts a short recording ahead of a long meeting that was queued first", async () => {
+    process.env.ANALYSIS_CONCURRENCY = "1";
+    try {
+      const long = await newRecording(20 * 60);
+      const short = await newRecording(30);
+      // The waiting screen agrees with the line: the short one is next.
+      expect((await m.enqueue.analysisStatus(A, short.id))!.wait).toMatchObject({ ahead: 0, startsInSec: 0 });
+      expect((await m.enqueue.analysisStatus(A, long.id))!.wait!.ahead).toBe(1);
+      const order: string[] = [];
+      const boss = await startWorker(async ({ jobId }) => {
+        order.push(jobId);
+        return finish(jobId);
+      });
+      try {
+        await until(async () => order.length === 2 && (await m.db.getSession(A, long.id))?.status === "done");
+      } finally {
+        await boss.stop({ graceful: false });
+      }
+      expect(order).toEqual([short.jobId, long.jobId]);
+    } finally {
+      delete process.env.ANALYSIS_CONCURRENCY;
+    }
+  }, 60_000);
+
+  it("sends a burst of account emails one at a time, a little apart, and tries a refused one again", async () => {
+    process.env.EMAIL_GAP_MS = "50";
+    const sent: { to: string; at: number }[] = [];
+    let busy = 0;
+    let most = 0;
+    let refused = false;
+    const boss = new PgBoss({ ...m.boss.bossOptions("worker"), superviseIntervalSeconds: 1, monitorIntervalSeconds: 2 });
+    boss.on("error", () => {});
+    await boss.start();
+    await m.worker.startWorking(boss, async () => ({ ok: true }), async () => {}, {
+      pollingIntervalSeconds: 0.5,
+      sendEmail: async (e) => {
+        busy++;
+        most = Math.max(most, busy);
+        await new Promise((r) => setTimeout(r, 20));
+        busy--;
+        // Resend refuses the third email once (429 after its own retries): the queue tries it again later.
+        if (e.to === "p2@example.test" && !refused) {
+          refused = true;
+          throw new Error("HTTP 429");
+        }
+        sent.push({ to: e.to, at: Date.now() });
+      },
+    });
+    try {
+      for (let i = 0; i < 6; i++) await m.enqueue.enqueueEmail({ to: `p${i}@example.test`, subject: "Check your email", text: "x" });
+      await until(async () => sent.length === 6, 45_000);
+    } finally {
+      await boss.stop({ graceful: false });
+      delete process.env.EMAIL_GAP_MS;
+    }
+    expect(most).toBe(1);
+    expect(new Set(sent.map((s) => s.to)).size).toBe(6);
+    for (let i = 1; i < sent.length; i++) expect(sent[i].at - sent[i - 1].at).toBeGreaterThanOrEqual(50);
   }, 60_000);
 
   it("tries again after a failure on our side, and the second try succeeds", async () => {

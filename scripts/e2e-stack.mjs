@@ -72,8 +72,8 @@ function stackEnv() {
     TALK_RETENTION: "0",
     TALK_STRIPE_AUTO_SETUP: "0",
     WORKER_STOP_WAIT_MS: "2000",
-    // Quicker than on the server: two analyses at a time, retries after 2 s, a stopped worker noticed in 10 s.
-    ANALYSIS_CONCURRENCY: "2",
+    // Like the server, three analyses at a time; quicker retries (2 s) and a stopped worker noticed in 10 s.
+    ANALYSIS_CONCURRENCY: "3",
     JOB_RETRY_DELAY_SEC: "2",
     JOB_HEARTBEAT_SEC: "10",
     // The owner's alerts (spending, outages) go to a test address and a stand-in Slack.

@@ -1,0 +1,6 @@
+▲ Next.js 16.4.6
+- Local:         http://localhost:3200
+- Network:       http://0.0.0.0:3200
+✓ Ready in 170ms
+✓ Running next.config.ts took 45ms
+[stand-ins] On: stand-in speech, email, Google and clock (end-to-end tests only).

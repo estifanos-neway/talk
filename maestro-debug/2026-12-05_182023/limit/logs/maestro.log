@@ -1,0 +1,46 @@
+18:20:31.619 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+18:20:31.623 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+18:20:31.625 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+18:20:31.625 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+18:20:31.625 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run no-minutes.js RUNNING
+18:20:32.505 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run no-minutes.js COMPLETED
+18:20:32.505 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+18:20:32.507 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+18:20:32.508 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+18:20:33.801 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+18:20:33.802 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+18:20:33.891 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+18:20:33.892 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+18:20:41.075 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+18:20:41.381 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:20:41.383 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:20:42.769 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+18:20:42.770 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "I'm new here" is visible RUNNING
+18:20:42.903 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "I'm new here" is visible COMPLETED
+18:20:42.904 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+18:20:42.905 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Open ${LINK} RUNNING
+18:20:42.921 [ INFO] maestro.Maestro.openLink: Opening link talkapp://auth?token=tWvjacQvQSBHAUwy1KsrPWeCeJk607hI&next=%2Fpractice for app: app.talk.mobile with autoVerify config as false
+18:20:44.983 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Open ${LINK} COMPLETED
+18:20:44.984 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Open" RUNNING
+18:20:52.123 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: Open
+18:20:52.210 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:20:52.211 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:20:52.405 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Open" WARNED
+18:20:52.405 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*minutes are used.*" is visible RUNNING
+18:20:52.463 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*minutes are used.*" is visible COMPLETED
+18:20:52.464 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-10-limit RUNNING
+18:20:52.466 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:20:52.467 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:20:52.663 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-10-limit COMPLETED
+18:20:52.664 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Get Pro" RUNNING
+18:20:52.721 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Get Pro, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[112,2180][357,2299], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=112, y=2180, width=245, height=119))
+18:20:53.925 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:20:53.928 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (234, 2239) using hierarchy based logic for wait
+18:20:55.270 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:20:55.270 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Get Pro" COMPLETED
+18:20:55.270 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*Payments aren't open yet.*" is visible RUNNING
+18:20:55.368 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*Payments aren't open yet.*" is visible COMPLETED
+18:20:55.368 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-11-get-pro RUNNING
+18:20:55.369 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:20:55.369 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:20:55.594 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-11-get-pro COMPLETED

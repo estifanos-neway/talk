@@ -1,0 +1,16 @@
+18:22:55.658 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+18:22:55.662 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+18:22:55.662 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+18:22:55.663 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+18:22:55.664 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Try again" RUNNING
+18:22:55.905 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Try again, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[63,1385][364,1514], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=63, y=1385, width=301, height=129))
+18:22:57.139 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:22:57.144 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (213, 1449) using hierarchy based logic for wait
+18:22:58.631 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:22:58.631 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Try again" COMPLETED
+18:22:58.632 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "I'm new here" is visible RUNNING
+18:22:58.743 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "I'm new here" is visible COMPLETED
+18:22:58.744 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-13-back-online RUNNING
+18:22:58.746 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:22:58.747 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:23:00.107 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-13-back-online COMPLETED

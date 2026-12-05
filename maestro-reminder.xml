@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="25.124" timestamp="2026-12-05T18:21:59">
+    <testcase id="reminder" name="reminder" classname="reminder" file="e2e/stack/reminder.yaml" time="25.097" timestamp="2026-12-05T18:21:59" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

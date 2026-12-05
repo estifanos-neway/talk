@@ -1,0 +1,1202 @@
+--------- beginning of system
+12-05 18:21:59.199 I/ActivityManager(  552): Force stopping app.talk.mobile appid=10192 user=0: clear data
+12-05 18:21:59.199 D/DisplayManagerService(  552): Drop pending events for gone uid 10192
+12-05 18:21:59.200 I/ActivityManager(  552): Killing 9645:app.talk.mobile/u0a192 (adj 0): stop app.talk.mobile due to clear data
+12-05 18:21:59.203 I/ActivityManager(  552): Killing 9679:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i5 (adj 0): isolated not needed
+12-05 18:21:59.204 W/ActivityTaskManager(  552): Force removing ActivityRecord{599b0c6 u0 app.talk.mobile/.MainActivity t18 f}}: app died, no saved state
+12-05 18:21:59.204 V/WindowManagerShell(  925): Transition requested: android.os.BinderProxy@6ba03ef TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=18 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.talk.mobile cmp=app.talk.mobile/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} numActivities=0 lastActiveTime=373520 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@440aefc} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+--------- beginning of main
+12-05 18:21:59.209 I/libprocessgroup(  552): Successfully killed process cgroup uid 99005 pid 9679 in 5ms
+--------- beginning of kernel
+12-05 18:21:59.422 I/binder  (    0): undelivered transaction 982979, process died.
+12-05 18:21:59.217 I/Zygote  ( 1108): Process 9679 exited due to signal 9 (Killed)
+12-05 18:21:59.222 I/BpBinder(  431): onLastStrongRef automatically unlinking death recipients: 
+12-05 18:21:59.230 I/ImeTracker(  552): app.talk.mobile:f5227887: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-05 18:21:59.230 I/ImeTracker(  552): app.talk.mobile:f5227887: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 18:21:59.231 I/Zygote  (  364): Process 9645 exited due to signal 9 (Killed)
+12-05 18:21:59.236 I/WindowManager(  552): WIN DEATH: Window{8c572df u0 app.talk.mobile/app.talk.mobile.MainActivity}
+12-05 18:21:59.236 W/InputManager-JNI(  552): Input channel object '8c572df app.talk.mobile/app.talk.mobile.MainActivity (client)' was disposed without first being removed with the input manager!
+12-05 18:21:59.255 V/ActivityManager(  552): Got obituary of 9645:app.talk.mobile
+12-05 18:21:59.256 V/WindowManager(  552): Unknown focus tokens, dropping reportFocusChanged
+12-05 18:21:59.260 I/ActivityManager(  552): Force stopping app.talk.mobile appid=10192 user=-1: clearApplicationUserData
+12-05 18:21:59.261 I/WindowManager(  552):   Force removing ActivityRecord{599b0c6 u0 app.talk.mobile/.MainActivity t18 f} isExiting}
+12-05 18:21:59.261 W/WindowManager(  552): removeAppToken: Attempted to remove non-existing token: Token{d88b3b4 ActivityRecord{599b0c6 u0 app.talk.mobile/.MainActivity t18 f} isExiting}}
+12-05 18:21:59.261 E/libprocessgroup(  552): No such cgroup attribute: /sys/fs/cgroup/uid_4294877488/cgroup.freeze
+12-05 18:21:59.261 W/libprocessgroup(  552): Failed to apply Frozen process profile: No such file or directory
+12-05 18:21:59.261 D/DisplayManagerService(  552): Drop pending events for gone uid 99005
+12-05 18:21:59.261 E/libprocessgroup(  552): No such cgroup attribute: /sys/fs/cgroup/uid_4294877488/cgroup.freeze
+12-05 18:21:59.262 W/libprocessgroup(  552): Failed to apply Unfrozen process profile: No such file or directory
+12-05 18:21:59.272 D/ConnectivityService(  552): requestNetwork for uid/pid:10150/2888 activeRequest: null callbackRequest: 183 [NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10150 RequestorUid: 10150 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-05 18:21:59.274 I/cr_OfflineDetector( 2888): Running updateState mConnectivityDetectorInitialized: true, mTimeWhenLastForegrounded: 424824, getElapsedTime: 424824, mTimeWhenLastOfflineNotificationReceived: 0, mTimeWhenLastOnline: 291048, mApplicationState: 1, mIsOfflineLastReportedByConnectivityDetector: false, mIsEffectivelyOffline: false
+12-05 18:21:59.274 I/cr_OfflineDetector( 2888): updateState(): timeSinceLastForeground: 0, timeSinceOfflineNotificationReceived: 424824, timeSinceLastOnline: 133776, timeNeededForForeground: 2000, timeNeededForOffline: -422824
+12-05 18:21:59.276 D/WifiNetworkFactory(  552): got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10150 RequestorUid: 10150 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+12-05 18:21:59.276 D/UntrustedWifiNetworkFactory(  552): got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10150 RequestorUid: 10150 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+12-05 18:21:59.276 D/OemPaidWifiNetworkFactory(  552): got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10150 RequestorUid: 10150 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+12-05 18:21:59.276 D/ConnectivityService(  552): NetReassign [184 : null → 101] [c 0] [a 1] [i 1]
+12-05 18:21:59.277 D/MultiInternetWifiNetworkFactory(  552): got request NetworkRequest [ REQUEST id=184, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10150 RequestorUid: 10150 RequestorPkg: com.android.chrome UnderlyingNetworks: Null] ]
+12-05 18:21:59.279 D/ConnectivityService(  552): NetReassign [no changes] [c 0] [a 0] [i 1]
+12-05 18:21:59.285 D/ContentCaptureManager( 2888): updateWindowAttributes(): window flags=-2122252032
+12-05 18:21:59.288 D/CoreBackPreview(  552): Window{89f97db u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f6aa01b, mPriority=0, mIsAnimationCallback=false}
+12-05 18:21:59.288 W/cr_PartnerCustomize( 2888): Partner homepage must be HTTP(S) or NewTabPage. Got invalid URL ""
+12-05 18:21:59.301 I/cr_InactivityTracker( 2888): Last background time read from the SharedPreference is:1796494867702.
+12-05 18:21:59.305 D/BtGatt.ScanManager( 1132): uid 10128 isForeground true scanMode -1
+12-05 18:21:59.306 D/BtGatt.ScanManager( 1132): uid 10128 isForeground true scanMode -1
+12-05 18:21:59.306 I/cr_VideoPersist( 2888): Exited picture in picture with reason: 0
+12-05 18:21:59.307 I/cr_InactivityTracker( 2888): Last visible time read from the SharedPreference is:1796494866565.
+12-05 18:21:59.331 W/WindowManager(  552): Failed to deliver inset control state change to w=Window{8c572df u0 app.talk.mobile/app.talk.mobile.MainActivity EXITING}
+12-05 18:21:59.331 W/WindowManager(  552): android.os.DeadObjectException
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.BinderProxy.transactNative(Native Method)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.view.IWindow$Stub$Proxy.insetsControlChanged(IWindow.java:479)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.WindowState.notifyInsetsControlChanged(WindowState.java:3802)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.InsetsStateController.lambda$notifyPendingInsetsControlChanged$3(InsetsStateController.java:343)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.InsetsStateController.$r8$lambda$8yykPRG1GyNq_J17QvL9d5xANMc(InsetsStateController.java:0)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.InsetsStateController$$ExternalSyntheticLambda2.run(R8$$SyntheticClass:0)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.WindowAnimator.executeAfterPrepareSurfacesRunnables(WindowAnimator.java:294)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.WindowAnimator.animate(WindowAnimator.java:202)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.WindowAnimator.lambda$new$1(WindowAnimator.java:99)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.WindowAnimator.$r8$lambda$aHNu1uhcqxihX5NZc4McDDQPAyw(WindowAnimator.java:0)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.wm.WindowAnimator$$ExternalSyntheticLambda1.doFrame(R8$$SyntheticClass:0)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.Looper.loop(Looper.java:294)
+12-05 18:21:59.331 W/WindowManager(  552): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-05 18:21:59.331 W/WindowManager(  552): 	at com.android.server.ServiceThread.run(ServiceThread.java:46)
+12-05 18:21:59.528 I/servicemanager(    0): Since 'artd' could not be found, trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+12-05 18:21:59.545 I/init    (    0): starting service 'artd'...
+12-05 18:21:59.342 I/cr_CompositorSurfaceMgr( 2888): surfaceCreated format: 0
+12-05 18:21:59.578 I/init    (    0): ... started service 'artd' has pid 10322
+12-05 18:21:59.580 I/init    (    0): Control message: Processed ctl.interface_start for 'aidl/artd' from pid: 159 (/system/bin/servicemanager)
+12-05 18:21:59.390 I/artd    (10322): Starting artd
+12-05 18:21:59.391 I/AidlLazyServiceRegistrar(10322): Registering service artd
+12-05 18:21:59.600 I/BpBinder(    0): onLastStrongRef automatically unlinking death recipients:
+12-05 18:21:59.401 I/AidlLazyServiceRegistrar(10322): Process has 1 (of 1 available) client(s) in use after notification artd has clients: 1
+12-05 18:21:59.605 I/servicemanager(    0): Notifying artd they do (previously: don't) have clients when service is guaranteed to be in use
+12-05 18:21:59.416 D/CarrierSvcBindHelper( 1159): onHandleForceStop: [app.talk.mobile]
+12-05 18:21:59.416 D/CarrierSvcBindHelper( 1159): No carrier app for: 0
+12-05 18:21:59.434 D/ActivityManager(  552): sync unfroze 3299 com.google.android.documentsui for 3
+12-05 18:21:59.447 V/MediaPlayerList( 1132): mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_DATA_CLEARED
+12-05 18:21:59.447 V/MediaPlayerList( 1132): mPackageChangedBroadcastReceiver: action: android.intent.action.PACKAGE_DATA_CLEARED
+12-05 18:21:59.484 I/Fitness ( 5802): FitCleanupIntentOperation received Intent android.intent.action.PACKAGE_DATA_CLEARED [CONTEXT service_id=17 ]
+12-05 18:21:59.493 I/MediaProvider( 1796): Begin Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package: flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-05 18:21:59.497 I/Icing   ( 5853): doRemovePackageData app.talk.mobile
+12-05 18:21:59.498 D/MediaProvider( 1796): Deleted 0 Android/media items belonging to app.talk.mobile on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-05 18:21:59.499 D/MediaGrants( 1796): Removed 0 media_grants for 0 user for app.talk.mobile. Reason: Package orphaned
+12-05 18:21:59.502 I/MediaProvider( 1796): End Intent { act=android.intent.action.PACKAGE_DATA_CLEARED dat=package: flg=0x5000010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService (has extras) }
+12-05 18:21:59.507 D/SafetySourceDataValidator(  552): No cert check requested for package com.google.android.permissioncontroller
+12-05 18:21:59.514 D/PersistedStoragePackageUninstalledReceiver( 9984): Received android.intent.action.PACKAGE_DATA_CLEARED for app.talk.mobile for u0
+12-05 18:21:59.766 V/WindowManagerShell(  925): onTransitionReady android.os.BinderProxy@6ba03ef: {id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@767bee8} m=CLOSE f=NONE leash=Surface(name=Task=18)/@0x7c37985 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@2c72901} m=TO_FRONT f=NONE leash=Surface(name=Task=16)/@0xf1f73da sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:21:59.766 V/WindowManagerShell(  925): Playing animation for (#24)android.os.BinderProxy@6ba03ef@0
+12-05 18:21:59.766 V/WindowManagerShell(  925):  try handler com.android.wm.shell.transition.DefaultMixedHandler@925ddf9
+12-05 18:21:59.766 V/WindowManagerShell(  925):  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@657913e
+12-05 18:21:59.766 V/WindowManagerShell(  925):  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@57deb9f
+12-05 18:21:59.767 V/WindowManagerShell(  925):  try handler com.android.wm.shell.recents.RecentsTransitionHandler@61f4ec
+12-05 18:21:59.767 V/ShellRecents(  925): RecentsTransitionHandler.startAnimation: no controller found
+12-05 18:21:59.767 V/WindowManagerShell(  925):  try handler com.android.wm.shell.pip.PipTransition@cdd60b5
+12-05 18:21:59.767 V/WindowManagerShell(  925):  try handler com.android.wm.shell.splitscreen.StageCoordinator@eb7834a
+12-05 18:21:59.767 V/WindowManagerShell(  925):  try handler com.android.wm.shell.transition.RemoteTransitionHandler@35fa2bb
+12-05 18:21:59.767 V/WindowManagerShell(  925): Transition doesn't have explicit remote, search filters for match for {id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@767bee8} m=CLOSE f=NONE leash=Surface(name=Task=18)/@0x7c37985 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@2c72901} m=TO_FRONT f=NONE leash=Surface(name=Task=16)/@0xf1f73da sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:21:59.767 V/WindowManagerShell(  925):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@53ec12f, appThread = android.app.IApplicationThread$Stub$Proxy@3eec33c, debugName = LauncherToDream }}
+12-05 18:21:59.767 V/WindowManagerShell(  925):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@88d98c5, appThread = android.app.IApplicationThread$Stub$Proxy@634421a, debugName = QuickstepLaunchHome }}
+12-05 18:21:59.767 V/WindowManagerShell(  925):  Delegate animation for #24 to null
+12-05 18:21:59.767 V/WindowManagerShell(  925):  try handler com.android.wm.shell.transition.DefaultTransitionHandler@1d3f584
+12-05 18:21:59.767 V/WindowManagerShell(  925): start default transition animation, info = {id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@767bee8} m=CLOSE f=NONE leash=Surface(name=Task=18)/@0x7c37985 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@2c72901} m=TO_FRONT f=NONE leash=Surface(name=Task=16)/@0xf1f73da sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:21:59.767 V/WindowManagerShell(  925): loadAnimation: anim=android.view.animation.AnimationSet@ad881e7 animAttr=0xa type=CLOSE isEntrance=true
+12-05 18:21:59.771 V/WindowManager(  552): Sent Transition #24 createdAt=12-05 18:21:59.204 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=18 displayId=0 isRunning=false baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.talk.mobile cmp=app.talk.mobile/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} numActivities=0 lastActiveTime=373520 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{4aebaaa Task{570c887 #18 type=standard A=10192:app.talk.mobile}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-05 18:21:59.771 V/WindowManager(  552):     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-05 18:21:59.771 V/WindowManager(  552):     info={id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{4aebaaa Task{570c887 #18 type=standard A=10192:app.talk.mobile}}} m=CLOSE f=NONE leash=Surface(name=Task=18)/@0xeaac54c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{33fc8d5 Task{37b1ea9 #16 type=standard A=10150:com.android.chrome}}} m=TO_FRONT f=NONE leash=Surface(name=Task=16)/@0x87c0419 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:21:59.777 V/WindowManagerShell(  925): loadAnimation: anim=android.view.animation.AnimationSet@6fc543d animAttr=0xb type=CLOSE isEntrance=false
+12-05 18:21:59.779 V/WindowManagerShell(  925):  animated by com.android.wm.shell.transition.DefaultTransitionHandler@1d3f584
+12-05 18:21:59.783 V/WindowManagerShell(  925): Transition animation finished (aborted=false), notifying core (#24)android.os.BinderProxy@6ba03ef@0
+12-05 18:21:59.791 W/WindowManager(  552): Exception thrown during dispatchAppVisibility Window{8c572df u0 app.talk.mobile/app.talk.mobile.MainActivity EXITING}
+12-05 18:21:59.791 W/WindowManager(  552): android.os.DeadObjectException
+12-05 18:21:59.791 W/WindowManager(  552): 	at android.os.BinderProxy.transactNative(Native Method)
+12-05 18:21:59.791 W/WindowManager(  552): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-05 18:21:59.791 W/WindowManager(  552): 	at android.view.IWindow$Stub$Proxy.dispatchAppVisibility(IWindow.java:546)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.WindowState.sendAppVisibilityToClients(WindowState.java:3271)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.WindowContainer.sendAppVisibilityToClients(WindowContainer.java:1221)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.WindowToken.setClientVisible(WindowToken.java:409)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.ActivityRecord.setClientVisible(ActivityRecord.java:6946)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.ActivityRecord.postApplyAnimation(ActivityRecord.java:5637)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.ActivityRecord.commitVisibility(ActivityRecord.java:5580)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.Transition.finishTransition(Transition.java:1151)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.TransitionController.finishTransition(TransitionController.java:868)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.WindowOrganizerController.finishTransition(WindowOrganizerController.java:396)
+12-05 18:21:59.791 W/WindowManager(  552): 	at android.window.IWindowOrganizerController$Stub.onTransact(IWindowOrganizerController.java:286)
+12-05 18:21:59.791 W/WindowManager(  552): 	at com.android.server.wm.WindowOrganizerController.onTransact(WindowOrganizerController.java:181)
+12-05 18:21:59.791 W/WindowManager(  552): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-05 18:21:59.791 W/WindowManager(  552): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-05 18:21:59.791 I/Process (  552): Sending signal. PID: 9645 SIG: 9
+12-05 18:21:59.794 V/WindowManager(  552): Finish Transition #24: created at 12-05 18:21:59.204 collect-started=0.025ms request-sent=0.08ms started=7.017ms ready=7.002ms sent=560.0ms finished=586.219ms
+12-05 18:21:59.798 W/ActivityManager(  552): setHasOverlayUi called on unknown pid: 9645
+12-05 18:21:59.798 V/WindowManagerShell(  925): Track 0 became idle
+12-05 18:21:59.798 V/WindowManagerShell(  925): All active transition animations finished
+12-05 18:21:59.799 I/ImeTracker(  552): com.android.chrome:8f113af5: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_ALWAYS_HIDDEN_STATE
+12-05 18:21:59.799 I/ImeTracker(  552): com.android.chrome:8f113af5: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 18:21:59.801 I/GoogleInputMethodService( 1682): GoogleInputMethodService.onFinishInput():3227 
+12-05 18:21:59.802 I/GoogleInputMethodService( 1682): GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-05 18:21:59.802 I/GoogleInputMethodService( 1682): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.android.chrome fieldId=0 fieldName=null extras=null}, false)
+12-05 18:21:59.802 I/GoogleInputMethodService( 1682): GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-05 18:21:59.802 I/GoogleInputMethodService( 1682): GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-05 18:21:59.884 E/BpTransactionCompletedListener(  431): Failed to transact (-32)
+12-05 18:22:00.079 I/AiAiEcho( 1800): Predicting[0]: 
+12-05 18:22:00.079 I/AiAiEcho( 1800): EchoTargets: 
+12-05 18:22:00.079 I/AiAiEcho( 1800): Filtered by AiAi flag check: 
+12-05 18:22:00.080 I/AiAiEcho( 1800): Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-05 18:22:00.080 I/AiAiEcho( 1800): #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-05 18:22:00.084 W/PageIndicator(  925): Total number of pages invalid: 0. Assuming 1 page.
+12-05 18:22:00.106 D/EGL_emulation(  925): app_time_stats: avg=47466.57ms min=47466.57ms max=47466.57ms count=1
+12-05 18:22:00.250 W/AChoreographer( 7949): Start time was not found for vsync id: 35081
+12-05 18:22:00.258 I/ActivityTaskManager(  552): Destroy timeout of remove-task, attempt to kill Task{570c887 #18 type=standard A=10192:app.talk.mobile}
+12-05 18:22:00.360 W/AChoreographer( 7949): Start time was not found for vsync id: 35117
+12-05 18:22:00.532 I/ActivityManager(  552): Force stopping app.talk.mobile appid=10192 user=0: from pid 10369
+12-05 18:22:00.535 D/CarrierSvcBindHelper( 1159): onHandleForceStop: [app.talk.mobile]
+12-05 18:22:00.536 D/CarrierSvcBindHelper( 1159): No carrier app for: 0
+12-05 18:22:00.569 D/CompatibilityChangeReporter(  552): Compat change id reported: 244637991; UID 10205; state: ENABLED
+12-05 18:22:00.570 D/CompatibilityChangeReporter(  552): Compat change id reported: 265464455; UID 10192; state: DISABLED
+12-05 18:22:00.570 D/CompatibilityChangeReporter(  552): Compat change id reported: 265452344; UID 10192; state: DISABLED
+12-05 18:22:00.570 D/CompatibilityChangeReporter(  552): Compat change id reported: 266124927; UID 10192; state: DISABLED
+12-05 18:22:00.570 D/CompatibilityChangeReporter(  552): Compat change id reported: 265451093; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 265456536; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 255940284; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 236283604; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 263959004; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 264304459; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 264301586; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 254631730; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 273509367; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 263259275; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 174042980; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 174042936; UID 10192; state: DISABLED
+12-05 18:22:00.571 D/CompatibilityChangeReporter(  552): Compat change id reported: 181136395; UID 10192; state: DISABLED
+12-05 18:22:00.572 D/CompatibilityChangeReporter(  552): Compat change id reported: 194480991; UID 10192; state: ENABLED
+12-05 18:22:00.574 D/CompatibilityChangeReporter(  552): Compat change id reported: 184838306; UID 10192; state: DISABLED
+12-05 18:22:00.574 D/CompatibilityChangeReporter(  552): Compat change id reported: 185004937; UID 10192; state: DISABLED
+12-05 18:22:00.575 D/CompatibilityChangeReporter(  552): Compat change id reported: 205907456; UID 10192; state: ENABLED
+12-05 18:22:00.576 V/WindowManagerShell(  925): Transition requested: android.os.BinderProxy@63a1f8d TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=19 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.talk.mobile cmp=app.talk.mobile/.MainActivity } baseActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} topActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} origActivity=null realActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} numActivities=1 lastActiveTime=426126 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@6a9542} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{9e7d953 app.talk.mobile.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-05 18:22:00.576 D/SplashScreenView(  925): Build android.window.SplashScreenView{5210290 V.E...... ......ID 0,0-0,0}
+12-05 18:22:00.576 D/SplashScreenView(  925): Icon: view: null drawable: null size: 0
+12-05 18:22:00.576 D/SplashScreenView(  925): Branding: view: android.view.View{9362789 G.ED..... ......I. 0,0-0,0 #10204ef android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-05 18:22:00.577 D/CompatibilityChangeReporter(  552): Compat change id reported: 194833441; UID 10192; state: ENABLED
+12-05 18:22:00.577 I/ActivityTaskManager(  552): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.talk.mobile cmp=app.talk.mobile/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10205 (BAL_ALLOW_PERMISSION) result code=0
+12-05 18:22:00.577 I/cr_VideoPersist( 2888): Attempted picture-in-picture with result: 8
+12-05 18:22:00.578 D/CompatibilityChangeReporter(  552): Compat change id reported: 168419799; UID 10192; state: DISABLED
+12-05 18:22:00.578 D/CompatibilityChangeReporter(  552): Compat change id reported: 273564678; UID 10192; state: DISABLED
+12-05 18:22:00.580 D/CompatibilityChangeReporter(  552): Compat change id reported: 135634846; UID 10192; state: DISABLED
+12-05 18:22:00.580 D/CompatibilityChangeReporter(  552): Compat change id reported: 177438394; UID 10192; state: DISABLED
+12-05 18:22:00.580 D/CompatibilityChangeReporter(  552): Compat change id reported: 135772972; UID 10192; state: DISABLED
+12-05 18:22:00.580 D/CompatibilityChangeReporter(  552): Compat change id reported: 135754954; UID 10192; state: ENABLED
+12-05 18:22:00.581 D/CompatibilityChangeReporter(  552): Compat change id reported: 143937733; UID 10192; state: ENABLED
+12-05 18:22:00.589 D/Zygote  (  364): Forked child process 10377
+12-05 18:22:00.591 I/ActivityManager(  552): Start proc 10377:app.talk.mobile/u0a192 for next-top-activity {app.talk.mobile/app.talk.mobile.MainActivity}
+12-05 18:22:00.599 D/CoreBackPreview(  552): Window{58a0e6d u0 Splash Screen app.talk.mobile}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@52baeee, mPriority=0, mIsAnimationCallback=false}
+12-05 18:22:00.610 I/app.talk.mobile(10377): Late-enabling -Xcheck:jni
+12-05 18:22:00.612 I/BpBinder(  431): onLastStrongRef automatically unlinking death recipients: 
+12-05 18:22:00.644 I/app.talk.mobile(10377): Using CollectorTypeCC GC.
+12-05 18:22:00.645 W/app.talk.mobile(10377): Unexpected CPU variant for x86: x86_64.
+12-05 18:22:00.645 W/app.talk.mobile(10377): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-05 18:22:00.719 I/adbd    (  441): jdwp connection from 10377
+12-05 18:22:00.741 D/EGL_emulation( 2888): app_time_stats: avg=258.31ms min=19.32ms max=808.58ms count=5
+12-05 18:22:00.750 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{d939e25 dev.mobile.maestro/10205} BLOCKED
+12-05 18:22:00.777 D/CompatibilityChangeReporter(10377): Compat change id reported: 171979766; UID 10192; state: ENABLED
+12-05 18:22:00.780 D/CompatibilityChangeReporter(10377): Compat change id reported: 242716250; UID 10192; state: ENABLED
+12-05 18:22:00.817 D/CompatibilityChangeReporter(  552): Compat change id reported: 170503758; UID 10192; state: ENABLED
+12-05 18:22:00.821 W/ziparchive(10377): Unable to open '/data/app/~~9E6InLfHagOcj_8tHKkOIA==/app.talk.mobile-wHgKrjCST9_IeQ-NKr9f2g==/base.dm': No such file or directory
+12-05 18:22:00.821 W/ziparchive(10377): Unable to open '/data/app/~~9E6InLfHagOcj_8tHKkOIA==/app.talk.mobile-wHgKrjCST9_IeQ-NKr9f2g==/base.dm': No such file or directory
+12-05 18:22:00.826 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:00.831 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:00.831 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:00.918 V/WindowManager(  552): Sent Transition #25 createdAt=12-05 18:22:00.572 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=19 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.talk.mobile cmp=app.talk.mobile/.MainActivity } baseActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} topActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} origActivity=null realActivity=ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity} numActivities=1 lastActiveTime=426126 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{37e78b4 Task{55316 #19 type=standard A=10192:app.talk.mobile}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{4d86cdd app.talk.mobile.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-05 18:22:00.919 V/WindowManagerShell(  925): onTransitionReady android.os.BinderProxy@63a1f8d: {id=25 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@fd6d2f2} m=OPEN f=NONE leash=Surface(name=Task=19)/@0xb55eda7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@be9bd43} m=TO_BACK f=NONE leash=Surface(name=Task=16)/@0x8294254 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:22:00.919 V/WindowManagerShell(  925): Playing animation for (#25)android.os.BinderProxy@63a1f8d@0
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.transition.DefaultMixedHandler@925ddf9
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@657913e
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@57deb9f
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.recents.RecentsTransitionHandler@61f4ec
+12-05 18:22:00.919 V/ShellRecents(  925): RecentsTransitionHandler.startAnimation: no controller found
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.pip.PipTransition@cdd60b5
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.splitscreen.StageCoordinator@eb7834a
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.transition.RemoteTransitionHandler@35fa2bb
+12-05 18:22:00.919 V/WindowManagerShell(  925): Transition doesn't have explicit remote, search filters for match for {id=25 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@fd6d2f2} m=OPEN f=NONE leash=Surface(name=Task=19)/@0xb55eda7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@be9bd43} m=TO_BACK f=NONE leash=Surface(name=Task=16)/@0x8294254 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:22:00.919 V/WindowManagerShell(  925):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@53ec12f, appThread = android.app.IApplicationThread$Stub$Proxy@3eec33c, debugName = LauncherToDream }}
+12-05 18:22:00.919 V/WindowManagerShell(  925):  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@88d98c5, appThread = android.app.IApplicationThread$Stub$Proxy@634421a, debugName = QuickstepLaunchHome }}
+12-05 18:22:00.919 V/WindowManagerShell(  925):  Delegate animation for #25 to null
+12-05 18:22:00.919 V/WindowManagerShell(  925):  try handler com.android.wm.shell.transition.DefaultTransitionHandler@1d3f584
+12-05 18:22:00.920 V/WindowManagerShell(  925): start default transition animation, info = {id=25 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@fd6d2f2} m=OPEN f=NONE leash=Surface(name=Task=19)/@0xb55eda7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@be9bd43} m=TO_BACK f=NONE leash=Surface(name=Task=16)/@0x8294254 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:22:00.920 V/WindowManagerShell(  925): loadAnimation: anim=android.view.animation.AnimationSet@f60ea9f animAttr=0x9 type=OPEN isEntrance=false
+12-05 18:22:00.920 V/WindowManager(  552):     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-05 18:22:00.921 V/WindowManager(  552):     info={id=25 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{37e78b4 Task{55316 #19 type=standard A=10192:app.talk.mobile}}} m=OPEN f=NONE leash=Surface(name=Task=19)/@0xa96adc6 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{33fc8d5 Task{37b1ea9 #16 type=standard A=10150:com.android.chrome}}} m=TO_BACK f=NONE leash=Surface(name=Task=16)/@0x87c0419 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-05 18:22:00.924 W/system_server(  552): Long monitor contention with owner binder:552_1E (2588) at boolean com.android.server.wm.ActivityTaskManagerService$LocalService.attachApplication(com.android.server.wm.WindowProcessController)(ActivityTaskManagerService.java:6454) waiters=0 in void com.android.server.wm.AccessibilityController.performComputeChangedWindowsNot(int, boolean) for 169ms
+12-05 18:22:00.936 D/CompatibilityChangeReporter(  552): Compat change id reported: 265195908; UID 10192; state: ENABLED
+12-05 18:22:00.947 V/WindowManagerShell(  925): loadAnimation: anim=android.view.animation.AnimationSet@65df7b5 animAttr=0x8 type=OPEN isEntrance=true
+12-05 18:22:00.952 D/nativeloader(10377): Configuring clns-6 for other apk /data/app/~~9E6InLfHagOcj_8tHKkOIA==/app.talk.mobile-wHgKrjCST9_IeQ-NKr9f2g==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~9E6InLfHagOcj_8tHKkOIA==/app.talk.mobile-wHgKrjCST9_IeQ-NKr9f2g==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.talk.mobile
+12-05 18:22:00.956 V/WindowManagerShell(  925):  animated by com.android.wm.shell.transition.DefaultTransitionHandler@1d3f584
+12-05 18:22:00.956 W/Looper  (  925): Slow dispatch took 37ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0@cbe36d8 m=0
+12-05 18:22:00.956 W/Looper  (  925): Slow delivery took 37ms wmshell.main h=android.os.Handler c=android.window.TaskOrganizer$1$$ExternalSyntheticLambda5@4c35a31 m=0
+12-05 18:22:00.964 V/GraphicsEnvironment(10377): Currently set values for:
+12-05 18:22:00.965 V/GraphicsEnvironment(10377):   angle_gl_driver_selection_pkgs=[]
+12-05 18:22:00.965 V/GraphicsEnvironment(10377):   angle_gl_driver_selection_values=[]
+12-05 18:22:00.965 V/GraphicsEnvironment(10377): ANGLE GameManagerService for app.talk.mobile: false
+12-05 18:22:00.965 V/GraphicsEnvironment(10377): app.talk.mobile is not listed in per-application setting
+12-05 18:22:00.965 V/GraphicsEnvironment(10377): Neither updatable production driver nor prerelease driver is supported.
+12-05 18:22:00.973 W/Looper  (  925): Drained
+12-05 18:22:00.973 V/WindowManagerShell(  925): Transition animation finished (aborted=false), notifying core (#25)android.os.BinderProxy@63a1f8d@0
+12-05 18:22:00.978 V/WindowManager(  552): Finish Transition #25: created at 12-05 18:22:00.572 collect-started=0.032ms request-sent=3.734ms started=5.222ms ready=188.003ms sent=345.667ms finished=402.012ms
+12-05 18:22:00.992 E/cr_CompositorSurfaceMgr( 2888): surfaceDestroyed format : -3
+12-05 18:22:01.002 V/WindowManagerShell(  925): Track 0 became idle
+12-05 18:22:01.002 V/WindowManagerShell(  925): All active transition animations finished
+12-05 18:22:01.039 I/ActivityManager(  552): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 10377
+12-05 18:22:01.104 D/libEGL  (10377): loaded /vendor/lib64/egl/libEGL_emulation.so
+12-05 18:22:01.108 D/libEGL  (10377): loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-05 18:22:01.116 D/libEGL  (10377): loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-05 18:22:01.139 W/AccessibilityManagerService(  552):  wait for adding window timeout: 113
+12-05 18:22:01.149 D/AppCompatDelegate(10377): Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-05 18:22:01.278 W/app.talk.mobile(10377): Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-05 18:22:01.285 I/Maestro (10271): Null child 0/3, parent: android.view.accessibility.AccessibilityNodeInfo@80006d2e; boundsInParent: Rect(0, 0 - 1080, 2400); boundsInScreen: Rect(0, 0 - 1080, 2400); boundsInWindow: Rect(0, 0 - 1080, 2400); packageName: com.android.chrome; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-05 18:22:01.287 I/Maestro (10271): Null child 1/3, parent: android.view.accessibility.AccessibilityNodeInfo@80006d2e; boundsInParent: Rect(0, 0 - 1080, 2400); boundsInScreen: Rect(0, 0 - 1080, 2400); boundsInWindow: Rect(0, 0 - 1080, 2400); packageName: com.android.chrome; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-05 18:22:01.288 I/Maestro (10271): Null child 2/3, parent: android.view.accessibility.AccessibilityNodeInfo@80006d2e; boundsInParent: Rect(0, 0 - 1080, 2400); boundsInScreen: Rect(0, 0 - 1080, 2400); boundsInWindow: Rect(0, 0 - 1080, 2400); packageName: com.android.chrome; className: android.widget.FrameLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: true; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-05 18:22:01.288 D/Maestro (10271): View hierarchy received in 462 ms
+12-05 18:22:01.298 I/WebViewFactory(10377): Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-05 18:22:01.304 W/Looper  (  925): Slow delivery took 58ms wmshell.main h=android.os.Handler c=null m=19
+12-05 18:22:01.307 W/ziparchive(10377): Unable to open '/data/app/~~fA6sQWBCIpxvoQhWd9FiAA==/com.google.android.trichromelibrary_567263637-3KgFoEkEYumMH4fvPwJZsw==/TrichromeLibrary.dm': No such file or directory
+12-05 18:22:01.307 W/ziparchive(10377): Unable to open '/data/app/~~fA6sQWBCIpxvoQhWd9FiAA==/com.google.android.trichromelibrary_567263637-3KgFoEkEYumMH4fvPwJZsw==/TrichromeLibrary.dm': No such file or directory
+12-05 18:22:01.307 W/app.talk.mobile(10377): Entry not found
+12-05 18:22:01.314 D/nativeloader(10377): Configuring clns-7 for other apk /data/app/~~fA6sQWBCIpxvoQhWd9FiAA==/com.google.android.trichromelibrary_567263637-3KgFoEkEYumMH4fvPwJZsw==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~uRuGz1DWClSx_SuQvEMoYw==/com.google.android.webview-1cr966ixXaM1N8r68qllDQ==/lib/x86_64:/data/app/~~uRuGz1DWClSx_SuQvEMoYw==/com.google.android.webview-1cr966ixXaM1N8r68qllDQ==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~fA6sQWBCIpxvoQhWd9FiAA==/com.google.android.trichromelibrary_567263637-3KgFoEkEYumMH4fvPwJZsw==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-05 18:22:01.322 I/ndroid.systemui(  925): NativeAlloc concurrent copying GC freed 323713(13MB) AllocSpace objects, 11(220KB) LOS objects, 49% free, 18MB/36MB, paused 48us,52us total 389.477ms
+12-05 18:22:01.324 D/nativeloader(10377): Configuring clns-8 for other apk /data/app/~~uRuGz1DWClSx_SuQvEMoYw==/com.google.android.webview-1cr966ixXaM1N8r68qllDQ==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~uRuGz1DWClSx_SuQvEMoYw==/com.google.android.webview-1cr966ixXaM1N8r68qllDQ==/lib/x86_64:/data/app/~~uRuGz1DWClSx_SuQvEMoYw==/com.google.android.webview-1cr966ixXaM1N8r68qllDQ==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~fA6sQWBCIpxvoQhWd9FiAA==/com.google.android.trichromelibrary_567263637-3KgFoEkEYumMH4fvPwJZsw==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-05 18:22:01.324 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{95d0202 com.android.cts.priv.ctsshim/10182} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{2c2a713 com.google.android.youtube/10138} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{754185f com.android.internal.display.cutout.emulation.corner/10022} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{6b582ac com.android.internal.display.cutout.emulation.double/10046} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{77b1d50 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{e3a0b49 com.google.android.onetimeinitializer/10126} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{19d3c4e com.google.android.ext.shared/10100} BLOCKED
+12-05 18:22:01.326 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c4e1d98 com.android.internal.systemui.navbar.gestural_wide_back/10005} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{aa6a16f com.android.virtualmachine.res/10185} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8fcbe7c com.google.android.federatedcompute/10176} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{b32b457 com.android.managedprovisioning.auto_generated_rro_product__/10021} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{9d37b44 com.android.carrierconfig.auto_generated_rro_vendor__/10077} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{7e79600 dev.mobile.maestro.test/10206} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{932642d com.android.systemui.emulation.pixel_3_xl/10036} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{cc88d62 com.android.systemui.emulation.pixel_4_xl/10058} BLOCKED
+12-05 18:22:01.327 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8443ef3 com.android.systemui.emulation.pixel_fold/10008} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{32f07b0 com.android.simappdialog.auto_generated_rro_product__/10027} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{58f1305 com.android.htmlviewer/10114} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{94cf5a com.google.android.health.connect.backuprestore/10189} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{1d9d74f com.android.systemui.auto_generated_rro_product__/10028} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{25e58b com.google.android.apps.messaging/10131} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{954668 com.google.android.soundpicker/10137} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{1ba66ba com.google.android.marvin.talkbackoverlay/10078} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{772da81 com.google.android.configupdater/10129} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{d01cc8 com.android.internal.emulation.pixel_3a_xl/10044} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c116161 com.android.internal.emulation.pixel_6_pro/10015} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{1183486 com.android.internal.emulation.pixel_7_pro/10016} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{cf36147 com.android.internal.emulation.pixel_8_pro/10059} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{f2e3d74 com.android.internal.emulation.pixel_3a/10053} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{921b29d com.android.internal.emulation.pixel_4a/10031} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{a331312 com.android.internal.emulation.pixel_6a/10032} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{97acae3 com.android.internal.emulation.pixel_7a/10033} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{1abbce0 com.google.android.overlay.googlewebview/10050} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{d939e25 dev.mobile.maestro/10205} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{b408726 com.google.android.hotspot2.osulogin/10179} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{10b4f67 com.android.simappdialog/10112} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{d85323f com.android.internal.display.cutout.emulation.hole/10073} BLOCKED
+12-05 18:22:01.328 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{2bfc70c com.android.internal.display.cutout.emulation.tall/10065} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{9959855 com.android.internal.systemui.navbar.threebutton/10068} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{4ac6114 com.android.camera2/10145} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{fa4b35b com.android.systemui.auto_generated_rro_vendor__/10076} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c719dbd com.google.android.deskclock/10152} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{7e464d1 com.android.internal.systemui.navbar.twobutton/10019} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{79defb2 com.google.android.as/10124} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{2f37b03 com.google.android.gm/10144} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{f95eba4 com.android.internal.systemui.navbar.gestural_extra_wide_back/10045} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{5797d0d com.android.systemui.emulation.pixel_3/10012} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{de264c2 com.android.systemui.emulation.pixel_4/10035} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{42432d3 com.android.systemui.emulation.pixel_5/10071} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{d181e10 com.android.systemui.emulation.pixel_6/10074} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{ccddd09 com.android.systemui.emulation.pixel_7/10072} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{af60b0e com.android.systemui.emulation.pixel_8/10070} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{cf5292f com.android.nfc.auto_generated_rro_product__/10024} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8787a80 com.android.printspooler/10107} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{cee40c5 com.android.emergency.auto_generated_rro_product__/10041} BLOCKED
+12-05 18:22:01.330 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{68bca1a com.google.android.connectivity.resources.goldfish.overlay/10080} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{f9f58b9 com.android.dreams.basic/10103} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{3399f28 com.google.android.networkstack.tethering.emulator/10020} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{ef72441 com.android.providers.settings.auto_generated_rro_product__/10002} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{bf754fe com.google.android.as.oss/10121} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{62b0f27 com.android.traceur.auto_generated_rro_product__/10006} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{ea8c45f com.google.android.devicelockcontroller/10186} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{a2abeac com.google.android.dialer/10130} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8a18272 com.android.internal.emulation.pixel_3/10048} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8af76c3 com.android.internal.emulation.pixel_4/10060} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{6b72b40 com.android.internal.emulation.pixel_5/10009} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{eab1a79 com.android.internal.emulation.pixel_6/10038} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{38153be com.android.internal.emulation.pixel_7/10067} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{888bc1f com.android.internal.emulation.pixel_8/10039} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{f53c775 com.google.android.captiveportallogin/10115} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{6efc30a com.android.musicfx/10088} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{53f477b com.google.android.apps.docs/10154} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{3e2fc5e com.google.android.apps.maps/10155} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{7db1998 com.google.android.modulemetadata/10146} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{da665f1 com.google.android.markup/10135} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{eb09fb1 com.android.providers.settings.auto_generated_rro_vendor__/10079} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c4f05d6 com.google.android.rkpdapp/10191} BLOCKED
+12-05 18:22:01.331 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{af0e057 com.google.android.contacts/10153} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8980c04 com.android.server.telecom.auto_generated_rro_product__/10029} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{b7e85ed com.google.android.overlay.googleconfig/10055} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{7343744 com.android.chrome/10150} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{14b96b3 com.android.bips.auto_generated_rro_product__/10034} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{caa702d com.google.android.apps.customization.pixel/10143} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{28da962 com.google.android.tag/10083} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{988286e com.google.android.overlay.permissioncontroller/10003} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{3b92af3 com.google.android.partnersetup/10125} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{bdf83b0 com.google.android.apps.wallpaper.nexus/10141} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{26ae229 com.google.android.apps.nexuslauncher/10169} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{d20f9ae com.google.android.nearby.halfsheet/10171} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{5a9292b com.android.theme.font.notoserifsource/10066} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{db1834f com.google.android.safetycenter.resources/10174} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c37d721 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{bd8d746 com.android.internal.systemui.navbar.transparent/10026} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8b12adc com.google.android.connectivity.resources/10170} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{7987e34 com.android.providers.contacts.auto_generated_rro_product__/10017} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{a677e5 com.google.android.feedback/10162} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{f8702ba com.google.android.printservice.recommendation/10109} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{52d056b com.google.android.apps.photos/10140} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{babe112 com.google.android.calendar/10142} BLOCKED
+12-05 18:22:01.332 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{79418c8 com.google.android.documentsui/10098} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{b334959 com.android.systemui.emulation.pixel_3a_xl/10030} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{905891e com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{256b5ff com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c995fcc com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{c4bad61 com.google.mainline.telemetry/10151} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{97d192a com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{5129086 com.android.providers.partnerbookmarks/10101} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{e948d47 com.android.wallpaper.livepicker/10089} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{473ca91 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{a2b9df6 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{435f974 com.google.mainline.adservices/10136} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{b4be9d com.android.imsserviceentitlement/10117} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{9772f12 com.google.android.healthconnect.controller/10188} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{e6ba382 com.android.internal.emulation.pixel_2_xl/10013} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8326a93 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{aa25ad0 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{bac3ac9 com.android.internal.emulation.pixel_fold/10004} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{202b6e3 com.android.bookmarkprovider/10113} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{e0f1cef com.google.android.overlay.pixelconfigcommon/10011} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{71a53fc com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10049} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{cb4ba85 com.android.systemui.emulation.pixel_3a/10018} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{1a620da com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{45a990b com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{eb6b3e8 com.android.systemui.emulation.pixel_7a/10014} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{57338e0 com.google.android.settings.intelligence/10118} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{62f097d com.google.android.projection.gearhead/10123} BLOCKED
+12-05 18:22:01.333 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{aa3a799 com.google.android.uwb.resources/10181} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{a995072 com.android.cts.ctsshim/10183} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{e152a5e com.google.android.wifi.resources/10178} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{49fde3f com.google.android.wifi.dialog/10180} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{183030c com.google.android.apps.wallpaper/10160} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{6fe2455 com.google.android.odad/10122} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{b9b1e83 com.android.settings.auto_generated_rro_product__/10025} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{aa1800 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8058e6a com.google.android.apps.youtube.music/10156} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{bbe1f5b com.android.bluetoothmidiservice/10108} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{e71fdf com.android.storagemanager.auto_generated_rro_product__/10023} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{8e343f8 com.google.android.cellbroadcastreceiver/10187} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{4f24ef5 com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{5b8748a android.auto_generated_rro_product__/10069} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{fc7dafb com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{149b0d1 com.google.android.inputmethod.latin/10147} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{f65e571 android.auto_generated_rro_vendor__/10075} BLOCKED
+12-05 18:22:01.334 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{2e62736 com.google.android.apps.restore/10120} BLOCKED
+12-05 18:22:01.375 W/app.talk.mobile(10377): Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-05 18:22:01.376 W/app.talk.mobile(10377): Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-05 18:22:01.376 W/app.talk.mobile(10377): Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-05 18:22:01.376 W/app.talk.mobile(10377): Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-05 18:22:01.376 W/app.talk.mobile(10377): Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-05 18:22:01.378 I/cr_CommandLine(10377): COMMAND-LINE FLAGS: [_, --use-fake-device-for-media-stream] (from /data/local/tmp/webview-command-line)
+12-05 18:22:01.380 I/cr_WVCFactoryProvider(10377): Loaded version=113.0.5672.136 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-05 18:22:01.388 I/cr_VariationsUtils(10377): Failed reading seed file "/data/user/0/app.talk.mobile/app_webview/variations_seed_new"
+12-05 18:22:01.388 I/cr_VariationsUtils(10377): Failed reading seed file "/data/user/0/app.talk.mobile/app_webview/variations_seed"
+12-05 18:22:01.389 I/cr_VariationsUtils(10377): Requesting new seed from IVariationsSeedServer
+12-05 18:22:01.399 I/cr_LibraryLoader(10377): Successfully loaded native library
+12-05 18:22:01.400 I/cr_CachingUmaRecorder(10377): Flushed 8 samples from 8 histograms.
+12-05 18:22:01.435 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:01.436 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:01.437 D/ActivityManager(  552): sync unfroze 3458 com.google.android.webview:webview_service for 6
+12-05 18:22:01.438 D/CompatibilityChangeReporter(  552): Compat change id reported: 161145287; UID 10192; state: ENABLED
+12-05 18:22:01.440 D/CompatibilityChangeReporter(  552): Compat change id reported: 135634846; UID 99006; state: DISABLED
+12-05 18:22:01.440 D/CompatibilityChangeReporter(  552): Compat change id reported: 143937733; UID 10192; state: ENABLED
+12-05 18:22:01.441 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:01.442 W/UiDevice(10271): Active window root not found.
+12-05 18:22:01.445 W/UiDevice(10271): Skipping null root node for window: AccessibilityWindowInfo[title=Chrome, displayId=0, id=112, taskId=16, type=TYPE_APPLICATION, layer=0, region=SkRegion((0,0,1080,2400)), bounds=Rect(0, 0 - 1080, 2400), focused=true, active=true, pictureInPicture=false, transitionTime=425350, hasParent=false, isAnchored=false, hasChildren=false]
+12-05 18:22:01.447 D/Zygote  ( 1108): Forked child process 10409
+12-05 18:22:01.448 I/ActivityManager(  552): Start proc 10409:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i6 for  {app.talk.mobile/org.chromium.content.app.SandboxedProcessService0:0}
+12-05 18:22:01.452 I/ocessService0:0(10409): Using CollectorTypeCC GC.
+12-05 18:22:01.453 W/ocessService0:0(10409): Unexpected CPU variant for x86: x86_64.
+12-05 18:22:01.453 W/ocessService0:0(10409): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-05 18:22:01.454 D/CompatibilityChangeReporter(10377): Compat change id reported: 183155436; UID 10192; state: ENABLED
+12-05 18:22:01.458 E/ocessService0:0(10409): Not starting debugger since process cannot load the jdwp agent.
+12-05 18:22:01.480 W/chromium(10377): [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-05 18:22:01.491 D/Maestro (10271): View hierarchy received in 56 ms
+12-05 18:22:01.492 D/CompatibilityChangeReporter(10409): Compat change id reported: 171979766; UID 99006; state: ENABLED
+12-05 18:22:01.492 D/CompatibilityChangeReporter(10409): Compat change id reported: 242716250; UID 99006; state: ENABLED
+12-05 18:22:01.508 I/LoadedApk(10409): No resource references to update in package com.google.android.trichromelibrary
+12-05 18:22:01.509 E/chromium(10377): [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-05 18:22:01.509 I/cr_WebViewApkApp(10409): Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-05 18:22:01.510 E/chromium(10377): [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-05 18:22:01.513 I/ActivityManager(  552): Flag disabled. Ignoring finishAttachApplication from uid: 99006. pid: 10409
+12-05 18:22:01.514 W/SystemServiceRegistry(10409): No service published for: virtualdevice
+12-05 18:22:01.515 I/cr_ChildProcessService(10409): Creating new ChildProcessService pid=10409
+12-05 18:22:01.525 D/CompatibilityChangeReporter(10377): Compat change id reported: 214741472; UID 10192; state: ENABLED
+12-05 18:22:01.528 D/CompatibilityChangeReporter(10377): Compat change id reported: 171228096; UID 10192; state: ENABLED
+12-05 18:22:01.565 D/AutofillManager(10377): Fill dialog is enabled:false, hints=[password, passwordAuto, creditCardNumber, creditCardSecurityCode, creditCardExpirationDate]
+12-05 18:22:01.577 D/Capacitor(10377): Starting BridgeActivity
+12-05 18:22:01.593 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:01.593 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:01.594 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:01.595 W/UiDevice(10271): Active window root not found.
+12-05 18:22:01.597 W/UiDevice(10271): Skipping null root node for window: AccessibilityWindowInfo[title=Chrome, displayId=0, id=112, taskId=16, type=TYPE_APPLICATION, layer=0, region=SkRegion((0,0,1080,2400)), bounds=Rect(0, 0 - 1080, 2400), focused=true, active=true, pictureInPicture=false, transitionTime=425350, hasParent=false, isAnchored=false, hasChildren=false]
+12-05 18:22:01.601 D/Capacitor(10377): Registering plugin instance: CapacitorCookies
+12-05 18:22:01.606 D/Capacitor(10377): Registering plugin instance: WebView
+12-05 18:22:01.609 D/Capacitor(10377): Registering plugin instance: CapacitorHttp
+12-05 18:22:01.612 D/Capacitor(10377): Registering plugin instance: SystemBars
+12-05 18:22:01.615 D/Capacitor(10377): Registering plugin instance: WebAuth
+12-05 18:22:01.616 D/Maestro (10271): View hierarchy received in 23 ms
+12-05 18:22:01.643 W/Capacitor(10377): Unable to read file at path public/plugins
+12-05 18:22:01.646 D/Capacitor(10377): Loading app at http://localhost:3200
+12-05 18:22:01.653 W/cr_media(10377): BLUETOOTH_CONNECT permission is missing.
+12-05 18:22:01.653 W/cr_media(10377): registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-05 18:22:01.659 I/cr_LibraryLoader(10409): Successfully loaded native library
+12-05 18:22:01.659 I/cr_CachingUmaRecorder(10409): Flushed 2 samples from 2 histograms.
+12-05 18:22:01.661 W/SystemServiceRegistry(10409): No service published for: uimode
+12-05 18:22:01.677 D/Capacitor(10377): App started
+12-05 18:22:01.682 D/Capacitor(10377): App resumed
+12-05 18:22:01.690 D/CompatibilityChangeReporter(10377): Compat change id reported: 237531167; UID 10192; state: DISABLED
+12-05 18:22:01.691 W/OpenGLRenderer(10377): Unknown dataspace 0
+12-05 18:22:01.695 I/FontLog ( 5802): Received query name=Google Sans&weight=700&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-05 18:22:01.695 I/FontLog ( 5802): Query [name=Google Sans&weight=700&besteffort=false] resolved to {Google Sans, wdth 100.0, wght 700, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:01.697 I/FontLog ( 5802): Fetch {Google Sans, wdth 100.0, wght 700, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-05 18:22:01.711 I/Choreographer(10377): Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-05 18:22:01.732 D/CompatibilityChangeReporter(10377): Compat change id reported: 193247900; UID 10192; state: ENABLED
+12-05 18:22:01.740 W/Looper  (  925): Drained
+12-05 18:22:01.743 D/CoreBackPreview(  552): Window{3ecbcda u0 app.talk.mobile/app.talk.mobile.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cd3ca7e, mPriority=0, mIsAnimationCallback=false}
+12-05 18:22:01.752 I/FontLog ( 5802): Pulling font file for id = 43, cache size = 9 [CONTEXT service_id=132 ]
+12-05 18:22:01.770 W/OpenGLRenderer(10377): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 18:22:01.780 I/FontLog ( 5802): Received query name=Noto Color Emoji Compat&weight=400&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-05 18:22:01.780 I/FontLog ( 5802): Query [name=Noto Color Emoji Compat&weight=400&besteffort=false] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:01.988 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-05 18:22:01.787 I/FontLog ( 5802): Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-05 18:22:01.788 I/hwservicemanager(  160): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 18:22:01.792 I/Gralloc4(10377): mapper 4.x is not supported
+12-05 18:22:01.794 I/FontLog ( 5802): Pulling font file for id = 44, cache size = 10 [CONTEXT service_id=132 ]
+12-05 18:22:01.803 I/FontLog ( 5802): Received query name=Google Sans&weight=400&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-05 18:22:01.803 I/FontLog ( 5802): Query [name=Google Sans&weight=400&besteffort=false] resolved to {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:01.804 I/FontLog ( 5802): Font PFD returned from cache for {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:01.804 I/FontLog ( 5802): Fetch {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-05 18:22:01.807 I/FontLog ( 5802): Pulling font file for id = 45, cache size = 10 [CONTEXT service_id=132 ]
+12-05 18:22:01.811 I/FontLog ( 5802): Received query name=Google Sans&weight=500&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-05 18:22:01.811 I/FontLog ( 5802): Query [name=Google Sans&weight=500&besteffort=false] resolved to {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:01.811 I/FontLog ( 5802): Font PFD returned from cache for {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:01.811 I/FontLog ( 5802): Fetch {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-05 18:22:01.814 I/FontLog ( 5802): Pulling font file for id = 46, cache size = 11 [CONTEXT service_id=132 ]
+12-05 18:22:01.820 I/SQLiteConnectionPool( 5802): The connection pool for /data/user/0/com.google.android.gms/databases/metadata.db has been closed but there are still 1 connections in use.  They will be closed as they are released back to the pool.
+12-05 18:22:01.821 W/FontLog ( 5802): Error updating last accessed time for {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false}. [CONTEXT service_id=132 ]
+12-05 18:22:01.821 W/FontLog ( 5802): java.lang.IllegalStateException: Cannot perform this operation because the connection pool has been closed.
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteConnectionPool.throwIfClosedLocked(SQLiteConnectionPool.java:1096)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteConnectionPool.waitForConnection(SQLiteConnectionPool.java:787)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteConnectionPool.acquireConnection(SQLiteConnectionPool.java:392)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteSession.acquireConnection(SQLiteSession.java:896)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:754)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteDatabase.executeSql(SQLiteDatabase.java:2089)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at android.database.sqlite.SQLiteDatabase.execSQL(SQLiteDatabase.java:2066)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at anyn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+12-05 18:22:01.821 W/FontLog ( 5802): 	at java.lang.Thread.run(Thread.java:1012)
+12-05 18:22:01.963 W/ziparchive(  552): Unable to open '/data/app/~~9E6InLfHagOcj_8tHKkOIA==/app.talk.mobile-wHgKrjCST9_IeQ-NKr9f2g==/base.dm': No such file or directory
+12-05 18:22:01.965 I/ActivityTaskManager(  552): Displayed app.talk.mobile/.MainActivity for user 0: +1s390ms
+12-05 18:22:01.980 I/cr_VariationsUtils( 3458): Throttling seed download job
+12-05 18:22:01.980 I/cr_VariationsUtils( 3458): Writing new seed to app's data directory
+12-05 18:22:01.981 I/OpenGLRenderer(10377): Davey! duration=933ms; Flags=1, FrameTimelineVsyncId=35672, IntendedVsync=426588525766, Vsync=427255192406, InputEventId=0, HandleInputStart=427261418292, AnimationStart=427261423642, PerformTraversalsStart=427264292699, DrawStart=427402150457, FrameDeadline=426605192432, FrameInterval=427260961750, FrameStartTime=16666666, SyncQueued=427416726976, SyncStart=427417215009, IssueDrawCommandsStart=427418884035, SwapBuffers=427444601759, FrameCompleted=427522654551, DequeueBufferDuration=2876, QueueBufferDuration=254024, GpuCompleted=427522654551, SwapBuffersCompleted=427503936280, DisplayPresentTime=0, CommandSubmissionCompleted=427444601759, 
+12-05 18:22:01.987 W/WindowOnBackDispatcher(  925): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@d3bb7bc
+12-05 18:22:01.988 D/CoreBackPreview(  552): Window{58a0e6d u0 Splash Screen app.talk.mobile EXITING}: Setting back callback null
+12-05 18:22:01.990 W/InputManager-JNI(  552): Input channel object '58a0e6d Splash Screen app.talk.mobile (client)' was disposed without first being removed with the input manager!
+12-05 18:22:02.020 D/EGL_emulation(  925): app_time_stats: avg=1913.33ms min=1913.33ms max=1913.33ms count=1
+12-05 18:22:02.033 W/WindowOnBackDispatcher( 2888): sendCancelIfRunning: isInProgress=falsecallback=SX1@153a011
+12-05 18:22:02.034 D/CoreBackPreview(  552): Window{89f97db u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@adbfd30, mPriority=-1, mIsAnimationCallback=false}
+12-05 18:22:02.166 D/CompatibilityChangeReporter(  552): Compat change id reported: 214016041; UID 10192; state: ENABLED
+12-05 18:22:02.166 I/ImeTracker(  552): app.talk.mobile:f16bb8e9: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-05 18:22:02.167 I/ImeTracker(  552): app.talk.mobile:f16bb8e9: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-05 18:22:02.181 I/GoogleInputMethodService( 1682): GoogleInputMethodService.onFinishInput():3227 
+12-05 18:22:02.192 I/GoogleInputMethodService( 1682): GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+12-05 18:22:02.195 I/GoogleInputMethodService( 1682): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=app.talk.mobile fieldId=0 fieldName=null extras=null}, false)
+12-05 18:22:02.195 I/GoogleInputMethodService( 1682): GoogleInputMethodService.shouldHideHeaderOnInitialState():4008 ShouldHideHeaderOnInitialState = false
+12-05 18:22:02.197 I/GoogleInputMethodService( 1682): GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 2, unlocked = true
+12-05 18:22:02.204 I/.android.chrome( 2888): Background young concurrent copying GC freed 114304(4949KB) AllocSpace objects, 26(1352KB) LOS objects, 45% free, 7355KB/13MB, paused 34us,16us total 119.491ms
+12-05 18:22:02.222 I/ActivityManager(  552): PendingStartActivityUids startActivity to updateOomAdj delay:1649ms, uid:10150
+12-05 18:22:02.258 I/cr_BindingManager( 2888): onTrimMemory: level=20, size=1
+12-05 18:22:02.293 I/cr_OPArchivePublisher( 2888): ADM threw while trying to remove a download. java.lang.IllegalArgumentException: input param 'ids' can't be null
+12-05 18:22:02.294 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:02.301 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:02.302 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:02.302 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:02.377 I/FontLog ( 5802): Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-05 18:22:02.377 I/FontLog ( 5802): Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-05 18:22:02.382 I/FontLog ( 5802): Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-05 18:22:02.393 I/FontLog ( 5802): Pulling font file for id = 47, cache size = 12 [CONTEXT service_id=132 ]
+12-05 18:22:02.422 I/FontLog ( 5802): Pulling font file for id = 47, cache size = 12 [CONTEXT service_id=132 ]
+12-05 18:22:02.463 D/Maestro (10271): View hierarchy received in 162 ms
+12-05 18:22:02.646 D/StatusBarIconController(  925): ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-05 18:22:02.968 D/ActivityManager(  552): freezing 4058 com.google.android.projection.gearhead:shared
+12-05 18:22:03.208 D/EGL_emulation(10377): app_time_stats: avg=313.74ms min=180.78ms max=577.53ms count=4
+12-05 18:22:03.213 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.213 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:03.214 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.214 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.416 D/Maestro (10271): View hierarchy received in 203 ms
+12-05 18:22:03.817 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:03.818 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.818 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.848 D/Maestro (10271): View hierarchy received in 31 ms
+12-05 18:22:03.917 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:03.917 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.918 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:03.933 D/OomAdjuster(  552): Not killing cached processes
+12-05 18:22:03.946 D/Maestro (10271): View hierarchy received in 29 ms
+12-05 18:22:04.046 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.047 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.047 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.074 D/Maestro (10271): View hierarchy received in 28 ms
+12-05 18:22:04.099 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.099 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.100 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.133 D/Maestro (10271): View hierarchy received in 34 ms
+12-05 18:22:04.229 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.230 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.230 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.259 D/Maestro (10271): View hierarchy received in 30 ms
+12-05 18:22:04.321 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.321 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.322 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.350 D/Maestro (10271): View hierarchy received in 29 ms
+12-05 18:22:04.406 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.407 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.407 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.442 D/Maestro (10271): View hierarchy received in 36 ms
+12-05 18:22:04.507 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.508 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.509 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.544 D/Maestro (10271): View hierarchy received in 37 ms
+12-05 18:22:04.644 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.644 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.645 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.675 D/Maestro (10271): View hierarchy received in 31 ms
+12-05 18:22:04.704 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.704 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.705 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.752 D/Maestro (10271): View hierarchy received in 48 ms
+12-05 18:22:04.814 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.815 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.815 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.855 D/Maestro (10271): View hierarchy received in 41 ms
+12-05 18:22:05.113 W/healthd (    0): battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-05 18:22:04.919 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:04.920 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.921 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:04.950 D/Maestro (10271): View hierarchy received in 31 ms
+12-05 18:22:05.005 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.006 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.006 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.033 D/Maestro (10271): View hierarchy received in 28 ms
+12-05 18:22:05.091 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.092 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.092 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.106 I/netd    (  363): tetherGetStats() -> {[]} <0.55ms>
+12-05 18:22:05.108 I/netd    (  363): bandwidthSetGlobalAlert(2097152) <0.15ms>
+12-05 18:22:05.111 I/netd    (  363): bandwidthRemoveInterfaceQuota(eth0) <0.66ms>
+12-05 18:22:05.112 I/netd    (  363): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.50ms>
+12-05 18:22:05.113 I/netd    (  363): bandwidthRemoveInterfaceQuota(eth0) <0.47ms>
+12-05 18:22:05.114 I/netd    (  363): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.50ms>
+12-05 18:22:05.124 D/Maestro (10271): View hierarchy received in 33 ms
+12-05 18:22:05.180 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.181 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.181 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.214 D/Maestro (10271): View hierarchy received in 34 ms
+12-05 18:22:05.275 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.276 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.277 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.310 D/Maestro (10271): View hierarchy received in 35 ms
+12-05 18:22:05.407 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.408 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.408 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.435 D/Maestro (10271): View hierarchy received in 28 ms
+12-05 18:22:05.497 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.498 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.499 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.528 D/Maestro (10271): View hierarchy received in 31 ms
+12-05 18:22:05.585 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.586 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.586 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.614 D/Maestro (10271): View hierarchy received in 29 ms
+12-05 18:22:05.673 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.675 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.675 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.705 D/Maestro (10271): View hierarchy received in 32 ms
+12-05 18:22:05.804 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.804 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.805 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.841 D/Maestro (10271): View hierarchy received in 37 ms
+12-05 18:22:05.861 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.862 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.862 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.888 D/Maestro (10271): View hierarchy received in 27 ms
+12-05 18:22:05.986 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:05.986 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:05.987 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.015 D/Maestro (10271): View hierarchy received in 29 ms
+12-05 18:22:06.074 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.074 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.075 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.099 D/Maestro (10271): View hierarchy received in 25 ms
+12-05 18:22:06.197 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.197 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.198 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.225 D/Maestro (10271): View hierarchy received in 28 ms
+12-05 18:22:06.279 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.279 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.280 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.303 D/Maestro (10271): View hierarchy received in 24 ms
+12-05 18:22:06.328 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:06.358 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.359 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.359 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.384 D/Maestro (10271): View hierarchy received in 26 ms
+12-05 18:22:06.442 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.443 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.443 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.472 D/Maestro (10271): View hierarchy received in 30 ms
+12-05 18:22:06.568 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.569 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.569 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.601 D/Maestro (10271): View hierarchy received in 33 ms
+12-05 18:22:06.661 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.662 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.662 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.689 D/Maestro (10271): View hierarchy received in 28 ms
+12-05 18:22:06.745 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.746 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.746 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.772 D/Maestro (10271): View hierarchy received in 27 ms
+12-05 18:22:06.788 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.789 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.789 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.817 D/Maestro (10271): View hierarchy received in 29 ms
+12-05 18:22:06.915 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:06.916 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.916 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:06.946 D/Maestro (10271): View hierarchy received in 30 ms
+12-05 18:22:07.002 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.003 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.003 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.030 D/Maestro (10271): View hierarchy received in 28 ms
+12-05 18:22:07.124 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.125 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.125 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.133 D/ProfileInstaller(10377): Installing profile for app.talk.mobile
+12-05 18:22:07.155 D/Maestro (10271): View hierarchy received in 30 ms
+12-05 18:22:07.209 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.210 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.210 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.235 D/Maestro (10271): View hierarchy received in 26 ms
+12-05 18:22:07.331 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.331 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.332 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.358 D/Maestro (10271): View hierarchy received in 27 ms
+12-05 18:22:07.413 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.414 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.414 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.439 D/Maestro (10271): View hierarchy received in 26 ms
+12-05 18:22:07.534 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.535 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.535 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.560 D/Maestro (10271): View hierarchy received in 26 ms
+12-05 18:22:07.618 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.618 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.618 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.643 D/Maestro (10271): View hierarchy received in 25 ms
+12-05 18:22:07.704 D/StatusBarIconController(  925): ignoring old pipeline callback because the new wifi icon is enabled
+12-05 18:22:07.743 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:07.743 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.744 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:07.770 D/Maestro (10271): View hierarchy received in 27 ms
+12-05 18:22:07.888 I/WorkerManager( 1977): dispose()
+12-05 18:22:07.890 W/A       ( 1977): Queue length for executor EventBus is now 11. Perhaps some tasks are too long, or the pool is too small.
+12-05 18:22:08.052 D/WindowManager(  552): captureDisplay
+12-05 18:22:08.066 I/hwservicemanager(  160): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 18:22:08.066 I/Gralloc4(10254): mapper 4.x is not supported
+12-05 18:22:08.271 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-05 18:22:08.095 D/libEGL  (10254): loaded /vendor/lib64/egl/libEGL_emulation.so
+12-05 18:22:08.097 D/libEGL  (10254): loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-05 18:22:08.098 D/libEGL  (10254): loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-05 18:22:08.116 W/OpenGLRenderer(10254): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 18:22:08.411 D/CompatibilityChangeReporter(  552): Compat change id reported: 261072174; UID 10192; state: ENABLED
+12-05 18:22:09.324 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:09.349 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:09.371 D/ActivityManager(  552): freezing 2325 com.google.android.contacts
+12-05 18:22:09.406 I/keystore2(  184): system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-05 18:22:09.437 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:09.437 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:09.438 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:09.456 D/ActivityManager(  552): freezing 3299 com.google.android.documentsui
+12-05 18:22:09.466 D/Maestro (10271): View hierarchy received in 29 ms
+12-05 18:22:09.525 D/WindowManager(  552): captureDisplay
+12-05 18:22:09.571 W/System  (10254): A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+12-05 18:22:09.571 W/System  (10254): java.lang.Throwable: Explicit termination method 'HardwareBuffer.close' not called
+12-05 18:22:09.571 W/System  (10254): 	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java:288)
+12-05 18:22:09.571 W/System  (10254): 	at dalvik.system.CloseGuard.open(CloseGuard.java:257)
+12-05 18:22:09.571 W/System  (10254): 	at android.hardware.HardwareBuffer.<init>(HardwareBuffer.java:266)
+12-05 18:22:09.571 W/System  (10254): A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+12-05 18:22:09.571 W/System  (10254): java.lang.Throwable: Explicit termination method 'HardwareBuffer.close' not called
+12-05 18:22:09.571 W/System  (10254): 	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java:288)
+12-05 18:22:09.571 W/System  (10254): 	at dalvik.system.CloseGuard.open(CloseGuard.java:257)
+12-05 18:22:09.571 W/System  (10254): 	at android.hardware.HardwareBuffer.<init>(HardwareBuffer.java:266)
+12-05 18:22:09.955 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:09.955 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:10.285 I/netd    (  363): tetherGetStats() -> {[]} <0.48ms>
+12-05 18:22:10.287 I/netd    (  363): bandwidthSetGlobalAlert(2097152) <0.08ms>
+12-05 18:22:10.626 I/logd    (    0): start watching /data/system/packages.list ...
+12-05 18:22:10.628 I/logd    (    0): ReadPackageList, total packages: 202
+12-05 18:22:10.437 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:10.600 D/OomAdjuster(  552): Not killing cached processes
+12-05 18:22:10.606 W/Bugle   ( 4475): TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-05 18:22:10.710 D/StatusBarIconController(  925): ignoring old pipeline callback because the new wifi icon is enabled
+12-05 18:22:10.955 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:11.692 W/ActivityTaskManager(  552): callingPackage for (uid=2000, pid=10485) has no WPC
+12-05 18:22:11.693 D/CompatibilityChangeReporter(  552): Compat change id reported: 265464455; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 265452344; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 266124927; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 265451093; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 265456536; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 255940284; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 236283604; UID 10192; state: DISABLED
+12-05 18:22:11.694 D/CompatibilityChangeReporter(  552): Compat change id reported: 263959004; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 264304459; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 264301586; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 254631730; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 273509367; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 263259275; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 174042980; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 174042936; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 181136395; UID 10192; state: DISABLED
+12-05 18:22:11.695 D/CompatibilityChangeReporter(  552): Compat change id reported: 194480991; UID 10192; state: ENABLED
+12-05 18:22:11.698 D/CompatibilityChangeReporter(  552): Compat change id reported: 197654537; UID 10192; state: ENABLED
+12-05 18:22:11.700 D/CompatibilityChangeReporter(  552): Compat change id reported: 194833441; UID 10192; state: ENABLED
+12-05 18:22:11.700 I/ActivityTaskManager(  552): START u0 {act=android.intent.action.VIEW dat=talkapp://auth/... flg=0x10000000 cmp=app.talk.mobile/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 18:22:11.700 D/KeyguardService(  925): setOccluded(false)
+12-05 18:22:11.700 D/KeyguardViewMediator(  925): setOccluded(false)
+12-05 18:22:11.700 D/KeyguardViewMediator(  925): handleSetOccluded(false)
+12-05 18:22:11.703 D/WindowManagerShell(  925): onActivityRestartAttempt: ComponentInfo{app.talk.mobile/app.talk.mobile.MainActivity}
+12-05 18:22:11.712 D/Capacitor(10377): App paused
+12-05 18:22:11.717 I/netd    (  363): tetherGetStats() -> {[]} <2.55ms>
+12-05 18:22:11.720 I/netd    (  363): bandwidthSetGlobalAlert(2097152) <0.09ms>
+12-05 18:22:11.725 D/Capacitor(10377): App resumed
+12-05 18:22:11.783 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:11.784 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:11.785 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:11.847 D/Maestro (10271): View hierarchy received in 64 ms
+12-05 18:22:11.890 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:11.892 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:11.893 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:11.948 D/Maestro (10271): View hierarchy received in 58 ms
+12-05 18:22:11.969 I/resolv  (  363): GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+12-05 18:22:11.970 I/resolv  (  363): res_nmkquery: (QUERY, IN, AAAA)
+12-05 18:22:11.970 I/resolv  (  363): resolv_cache_lookup: FOUND IN CACHE entry=0x7d86df387d10
+12-05 18:22:11.970 I/resolv  (  363): doQuery: rcode=0, ancount=8, return value=273
+12-05 18:22:11.971 I/resolv  (  363): res_nmkquery: (QUERY, IN, A)
+12-05 18:22:11.972 I/resolv  (  363): resolv_cache_lookup: FOUND IN CACHE entry=0x7d87ff386010
+12-05 18:22:11.972 I/resolv  (  363): doQuery: rcode=0, ancount=8, return value=177
+12-05 18:22:12.115 I/cr_BindingManager( 2888): Release visible connections: 1
+12-05 18:22:12.300 D/ActivityManager(  552): freezing 3458 com.google.android.webview:webview_service
+12-05 18:22:12.491 D/CompatibilityChangeReporter(  552): Compat change id reported: 161145287; UID 10192; state: ENABLED
+12-05 18:22:12.550 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:12.551 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.552 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.634 D/EGL_emulation(10377): app_time_stats: avg=853.64ms min=32.98ms max=8909.37ms count=11
+12-05 18:22:12.634 D/StatusBarIconController(  925): ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-05 18:22:12.675 D/Maestro (10271): View hierarchy received in 125 ms
+12-05 18:22:12.735 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:12.736 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.736 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.780 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:12.838 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:12.839 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.839 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.888 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:12.948 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:12.949 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:12.949 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.010 D/Maestro (10271): View hierarchy received in 62 ms
+12-05 18:22:13.070 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.070 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.071 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.115 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:13.175 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.176 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.176 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.225 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:13.285 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.286 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.286 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.337 D/Maestro (10271): View hierarchy received in 52 ms
+12-05 18:22:13.397 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.398 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.398 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.455 D/Maestro (10271): View hierarchy received in 58 ms
+12-05 18:22:13.521 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.521 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.522 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.561 D/CompatibilityChangeReporter(  552): Compat change id reported: 265195908; UID 10175; state: ENABLED
+12-05 18:22:13.578 D/Maestro (10271): View hierarchy received in 56 ms
+12-05 18:22:13.645 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.646 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.647 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.706 D/Maestro (10271): View hierarchy received in 61 ms
+12-05 18:22:13.762 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.763 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.763 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.806 D/Maestro (10271): View hierarchy received in 44 ms
+12-05 18:22:13.861 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.862 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.862 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.911 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:13.973 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:13.974 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:13.974 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.023 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:14.120 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.120 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.121 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.171 D/Maestro (10271): View hierarchy received in 51 ms
+12-05 18:22:14.226 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.227 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.227 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.268 D/Maestro (10271): View hierarchy received in 42 ms
+12-05 18:22:14.326 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.327 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.327 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.371 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:14.427 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.427 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.428 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.477 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:14.533 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.534 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.534 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.589 D/Maestro (10271): View hierarchy received in 56 ms
+12-05 18:22:14.648 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.649 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.649 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.694 D/Maestro (10271): View hierarchy received in 46 ms
+12-05 18:22:14.751 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.751 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.752 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.796 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:14.855 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.856 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.856 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.904 D/Maestro (10271): View hierarchy received in 49 ms
+12-05 18:22:14.961 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:14.961 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:14.962 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.001 D/Maestro (10271): View hierarchy received in 40 ms
+12-05 18:22:15.057 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.058 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.058 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.105 D/Maestro (10271): View hierarchy received in 48 ms
+12-05 18:22:15.161 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.162 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.162 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.202 D/Maestro (10271): View hierarchy received in 41 ms
+12-05 18:22:15.258 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.258 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.259 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.304 D/Maestro (10271): View hierarchy received in 46 ms
+12-05 18:22:15.361 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.362 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.362 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.410 D/Maestro (10271): View hierarchy received in 49 ms
+12-05 18:22:15.465 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.466 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.466 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.507 D/Maestro (10271): View hierarchy received in 42 ms
+12-05 18:22:15.565 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.566 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.566 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.608 D/Maestro (10271): View hierarchy received in 43 ms
+12-05 18:22:15.668 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.669 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.669 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.726 D/Maestro (10271): View hierarchy received in 58 ms
+12-05 18:22:15.784 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.785 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.785 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.830 D/Maestro (10271): View hierarchy received in 46 ms
+12-05 18:22:15.924 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:15.924 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.925 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:15.975 D/Maestro (10271): View hierarchy received in 51 ms
+12-05 18:22:16.015 E/A       ( 1977): disposing SearchServiceClient after timeout []
+12-05 18:22:16.037 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.038 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.039 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.084 D/Maestro (10271): View hierarchy received in 47 ms
+12-05 18:22:16.141 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.141 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.142 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.189 D/Maestro (10271): View hierarchy received in 48 ms
+12-05 18:22:16.245 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.246 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.246 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.290 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:16.344 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.345 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.345 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.385 D/Maestro (10271): View hierarchy received in 41 ms
+12-05 18:22:16.441 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.441 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.442 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.466 D/OomAdjuster(  552): Not killing cached processes
+12-05 18:22:16.492 D/Maestro (10271): View hierarchy received in 51 ms
+12-05 18:22:16.587 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.587 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.588 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.635 D/Maestro (10271): View hierarchy received in 48 ms
+12-05 18:22:16.716 D/StatusBarIconController(  925): ignoring old pipeline callback because the new wifi icon is enabled
+12-05 18:22:16.732 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.732 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.733 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.800 D/Maestro (10271): View hierarchy received in 68 ms
+12-05 18:22:16.857 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.858 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.858 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.908 D/Maestro (10271): View hierarchy received in 51 ms
+12-05 18:22:16.966 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:16.967 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:16.967 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.016 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:17.033 I/netd    (  363): tetherGetStats() -> {[]} <0.47ms>
+12-05 18:22:17.035 I/netd    (  363): bandwidthSetGlobalAlert(2097152) <0.09ms>
+12-05 18:22:17.037 I/netd    (  363): bandwidthRemoveInterfaceQuota(eth0) <0.51ms>
+12-05 18:22:17.037 I/netd    (  363): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.50ms>
+12-05 18:22:17.075 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.076 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.076 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.107 D/Maestro (10271): View hierarchy received in 32 ms
+12-05 18:22:17.122 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.123 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.123 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.173 D/Maestro (10271): View hierarchy received in 51 ms
+12-05 18:22:17.228 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.229 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.229 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.269 D/Maestro (10271): View hierarchy received in 41 ms
+12-05 18:22:17.325 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.326 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.326 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.375 D/Maestro (10271): View hierarchy received in 50 ms
+12-05 18:22:17.433 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.434 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.434 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.478 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:17.571 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.571 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.572 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.613 D/Maestro (10271): View hierarchy received in 42 ms
+12-05 18:22:17.674 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.675 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.675 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.723 D/Maestro (10271): View hierarchy received in 49 ms
+12-05 18:22:17.778 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.778 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.779 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.817 D/Maestro (10271): View hierarchy received in 39 ms
+12-05 18:22:17.845 D/BtGatt.ScanManager( 1132): uid 10128 isForeground true scanMode -1
+12-05 18:22:17.846 D/BtGatt.ScanManager( 1132): uid 10128 isForeground true scanMode -1
+12-05 18:22:17.874 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.874 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.875 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.932 D/Maestro (10271): View hierarchy received in 58 ms
+12-05 18:22:17.992 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:17.993 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:17.993 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.045 D/Maestro (10271): View hierarchy received in 53 ms
+12-05 18:22:18.101 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.102 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.102 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.150 D/Maestro (10271): View hierarchy received in 49 ms
+12-05 18:22:18.205 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.205 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.206 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.250 D/Maestro (10271): View hierarchy received in 45 ms
+12-05 18:22:18.305 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.306 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.306 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.352 D/Maestro (10271): View hierarchy received in 47 ms
+12-05 18:22:18.410 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.410 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.411 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.451 D/Maestro (10271): View hierarchy received in 41 ms
+12-05 18:22:18.543 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.543 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.544 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.580 D/Maestro (10271): View hierarchy received in 37 ms
+12-05 18:22:18.676 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.677 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.677 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.720 D/Maestro (10271): View hierarchy received in 43 ms
+12-05 18:22:18.779 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.780 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.780 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.822 D/Maestro (10271): View hierarchy received in 43 ms
+12-05 18:22:18.877 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.877 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.878 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.925 D/Maestro (10271): View hierarchy received in 48 ms
+12-05 18:22:18.987 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:18.988 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:18.988 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.039 D/Maestro (10271): View hierarchy received in 52 ms
+12-05 18:22:19.049 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:19.067 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:19.093 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:19.093 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.094 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.139 D/Maestro (10271): View hierarchy received in 46 ms
+12-05 18:22:19.148 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:19.148 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:19.163 W/adbd    (  441): timeout expired while flushing socket, closing
+12-05 18:22:19.197 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:19.197 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.198 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.243 D/Maestro (10271): View hierarchy received in 46 ms
+12-05 18:22:19.298 D/WindowManager(  552): captureDisplay
+12-05 18:22:19.502 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:19.502 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.502 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.547 D/Maestro (10271): View hierarchy received in 46 ms
+12-05 18:22:19.602 D/WindowManager(  552): captureDisplay
+12-05 18:22:19.623 W/System  (10254): A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+12-05 18:22:19.623 W/System  (10254): java.lang.Throwable: Explicit termination method 'HardwareBuffer.close' not called
+12-05 18:22:19.623 W/System  (10254): 	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java:288)
+12-05 18:22:19.623 W/System  (10254): 	at dalvik.system.CloseGuard.open(CloseGuard.java:257)
+12-05 18:22:19.623 W/System  (10254): 	at android.hardware.HardwareBuffer.<init>(HardwareBuffer.java:266)
+12-05 18:22:19.623 W/System  (10254): A resource was acquired at attached stack trace but never released. See java.io.Closeable for information on avoiding resource leaks.
+12-05 18:22:19.623 W/System  (10254): java.lang.Throwable: Explicit termination method 'HardwareBuffer.close' not called
+12-05 18:22:19.623 W/System  (10254): 	at dalvik.system.CloseGuard.openWithCallSite(CloseGuard.java:288)
+12-05 18:22:19.623 W/System  (10254): 	at dalvik.system.CloseGuard.open(CloseGuard.java:257)
+12-05 18:22:19.623 W/System  (10254): 	at android.hardware.HardwareBuffer.<init>(HardwareBuffer.java:266)
+12-05 18:22:19.813 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:19.814 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.814 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.861 D/Maestro (10271): View hierarchy received in 48 ms
+12-05 18:22:19.924 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:19.925 D/UiDevice(10271): Waiting 500ms for window update of package app.talk.mobile.
+12-05 18:22:20.427 W/UiDevice(10271): Timed out waiting 500ms on window update.
+12-05 18:22:20.427 W/UiDevice(10271): java.util.concurrent.TimeoutException: Expected event not received within: 500 ms among: []
+12-05 18:22:20.427 W/UiDevice(10271): 	at android.app.UiAutomation.executeAndWaitForEvent(UiAutomation.java:1071)
+12-05 18:22:20.427 W/UiDevice(10271): 	at androidx.test.uiautomator.UiDevice.waitForWindowUpdate(UiDevice.java:1253)
+12-05 18:22:20.427 W/UiDevice(10271): 	at dev.mobile.maestro.Service.isWindowUpdating(MaestroDriverService.kt:361)
+12-05 18:22:20.427 W/UiDevice(10271): 	at maestro_android.MaestroDriverGrpc$MethodHandlers.invoke(MaestroDriverGrpc.java:965)
+12-05 18:22:20.427 W/UiDevice(10271): 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+12-05 18:22:20.427 W/UiDevice(10271): 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:355)
+12-05 18:22:20.427 W/UiDevice(10271): 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:867)
+12-05 18:22:20.427 W/UiDevice(10271): 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+12-05 18:22:20.427 W/UiDevice(10271): 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+12-05 18:22:20.427 W/UiDevice(10271): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 18:22:20.427 W/UiDevice(10271): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 18:22:20.427 W/UiDevice(10271): 	at java.lang.Thread.run(Thread.java:1012)
+12-05 18:22:20.484 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:20.486 D/UiDevice(10271): Waiting 500ms for window update of package app.talk.mobile.
+12-05 18:22:20.604 D/ActivityManager(  552): freezing 4475 com.google.android.apps.messaging
+12-05 18:22:20.605 D/ActivityManager(  552): freezing 1959 com.google.process.gservices
+12-05 18:22:20.777 I/netd    (  363): tetherGetStats() -> {[]} <0.49ms>
+12-05 18:22:20.779 I/netd    (  363): bandwidthSetGlobalAlert(2097152) <0.07ms>
+12-05 18:22:20.987 W/UiDevice(10271): Timed out waiting 500ms on window update.
+12-05 18:22:20.987 W/UiDevice(10271): java.util.concurrent.TimeoutException: Expected event not received within: 500 ms among: []
+12-05 18:22:20.987 W/UiDevice(10271): 	at android.app.UiAutomation.executeAndWaitForEvent(UiAutomation.java:1071)
+12-05 18:22:20.987 W/UiDevice(10271): 	at androidx.test.uiautomator.UiDevice.waitForWindowUpdate(UiDevice.java:1253)
+12-05 18:22:20.987 W/UiDevice(10271): 	at dev.mobile.maestro.Service.isWindowUpdating(MaestroDriverService.kt:361)
+12-05 18:22:20.987 W/UiDevice(10271): 	at maestro_android.MaestroDriverGrpc$MethodHandlers.invoke(MaestroDriverGrpc.java:965)
+12-05 18:22:20.987 W/UiDevice(10271): 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+12-05 18:22:20.987 W/UiDevice(10271): 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:355)
+12-05 18:22:20.987 W/UiDevice(10271): 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:867)
+12-05 18:22:20.987 W/UiDevice(10271): 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+12-05 18:22:20.987 W/UiDevice(10271): 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+12-05 18:22:20.987 W/UiDevice(10271): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 18:22:20.987 W/UiDevice(10271): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 18:22:20.987 W/UiDevice(10271): 	at java.lang.Thread.run(Thread.java:1012)
+12-05 18:22:21.050 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:21.050 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:21.051 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:21.094 D/Maestro (10271): View hierarchy received in 44 ms
+12-05 18:22:21.159 D/TaplEvents( 1200): TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=951.0, y[0]=1163.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=446702, downTime=446702, deviceId=-1, source=0x1002, displayId=0, eventId=-257977230 }
+12-05 18:22:21.162 W/app.talk.mobile(10377): Accessing hidden method Landroid/view/MotionEvent;->getEventTimeNano()J (unsupported, reflection, allowed)
+12-05 18:22:21.265 D/TaplEvents( 1200): TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=951.0, y[0]=1163.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=446814, downTime=446702, deviceId=-1, source=0x1002, displayId=0, eventId=-845176801 }
+12-05 18:22:21.340 I/AppsFilter(  552): interaction: PackageSetting{89e021c app.talk.mobile/10192} -> PackageSetting{149b0d1 com.google.android.inputmethod.latin/10147} BLOCKED
+12-05 18:22:21.341 W/FillRequestEventLogger(  552): Couldn't find packageName: com.google.android.inputmethod.latin
+12-05 18:22:21.342 D/AutofillInlineSuggestionsRequestSession(  552): onCreateInlineSuggestionsRequestLocked called: 1073741824:65536@1499572484
+12-05 18:22:21.343 D/AutofillInlineSuggestionsRequestSession(  552): onInlineSuggestionsSessionInvalidated() called.
+12-05 18:22:21.351 I/AssistStructure(10377): Flattened final assist data: 3788 bytes, containing 1 windows, 7 views
+12-05 18:22:21.351 D/AutofillSession(  552): createPendingIntent for request 6
+12-05 18:22:21.352 D/ContentCapturePerUserService(  552): Notified activity assist data for activity: Token{a994497 ActivityRecord{bca031 u0 app.talk.mobile/.MainActivity t19}} without a session Id
+12-05 18:22:21.412 D/EGL_emulation(10377): app_time_stats: avg=8774.86ms min=8774.86ms max=8774.86ms count=1
+12-05 18:22:22.013 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.014 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:22.015 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.015 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.071 D/OomAdjuster(  552): Not killing cached processes
+12-05 18:22:22.109 D/Maestro (10271): View hierarchy received in 95 ms
+12-05 18:22:22.113 D/ActivityManager(  552): sync unfroze 1959 com.google.process.gservices for 7
+12-05 18:22:22.169 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:22.170 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.170 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.251 D/Maestro (10271): View hierarchy received in 82 ms
+12-05 18:22:22.312 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:22.313 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.313 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.393 D/Maestro (10271): View hierarchy received in 81 ms
+12-05 18:22:22.448 D/WindowManager(  552): captureDisplay
+12-05 18:22:22.630 D/StatusBarIconController(  925): ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-05 18:22:22.665 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:22.666 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.666 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.723 D/StatusBarIconController(  925): ignoring old pipeline callback because the new wifi icon is enabled
+12-05 18:22:22.748 D/Maestro (10271): View hierarchy received in 83 ms
+12-05 18:22:22.817 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:22.818 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.818 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.902 D/Maestro (10271): View hierarchy received in 85 ms
+12-05 18:22:22.960 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:22.961 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:22.962 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:23.043 D/Maestro (10271): View hierarchy received in 83 ms
+12-05 18:22:23.103 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:23.104 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:23.104 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:23.185 D/Maestro (10271): View hierarchy received in 82 ms
+12-05 18:22:23.245 D/Maestro (10271): Requesting view hierarchy
+12-05 18:22:23.246 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:23.247 W/QueryController(10271): Could not detect idle state.
+12-05 18:22:23.348 D/Maestro (10271): View hierarchy received in 103 ms
+12-05 18:22:23.562 D/ActivityManager(  552): freezing 9984 com.google.android.permissioncontroller
+12-05 18:22:23.957 I/logd    (    0): logdr: UID=2000 GID=2000 PID=10491 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

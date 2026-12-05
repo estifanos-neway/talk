@@ -1,0 +1,85 @@
+--------- beginning of main
+12-05 18:22:55.510 D/Maestro (11027): Requesting view hierarchy
+12-05 18:22:55.514 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:55.514 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:55.584 D/Maestro (11027): View hierarchy received in 74 ms
+12-05 18:22:55.698 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:55.699 D/UiDevice(11027): Waiting 500ms for window update of package app.talk.mobile.
+12-05 18:22:55.789 D/StatusBarIconController(  925): ignoring old pipeline callback because the new wifi icon is enabled
+12-05 18:22:56.029 I/ContentMaintenance( 5853): Internal cache bytes used: 0; limit: 100000000; download size: 0
+12-05 18:22:56.031 I/RealtimeCacheCleanup( 5853): Beginning Realtime garbage collection.
+12-05 18:22:56.031 I/RealtimeCacheCleanup( 5853): Finished Realtime garbage collection.
+12-05 18:22:56.201 W/UiDevice(11027): Timed out waiting 500ms on window update.
+12-05 18:22:56.201 W/UiDevice(11027): java.util.concurrent.TimeoutException: Expected event not received within: 500 ms among: []
+12-05 18:22:56.201 W/UiDevice(11027): 	at android.app.UiAutomation.executeAndWaitForEvent(UiAutomation.java:1071)
+12-05 18:22:56.201 W/UiDevice(11027): 	at androidx.test.uiautomator.UiDevice.waitForWindowUpdate(UiDevice.java:1253)
+12-05 18:22:56.201 W/UiDevice(11027): 	at dev.mobile.maestro.Service.isWindowUpdating(MaestroDriverService.kt:361)
+12-05 18:22:56.201 W/UiDevice(11027): 	at maestro_android.MaestroDriverGrpc$MethodHandlers.invoke(MaestroDriverGrpc.java:965)
+12-05 18:22:56.201 W/UiDevice(11027): 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+12-05 18:22:56.201 W/UiDevice(11027): 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:355)
+12-05 18:22:56.201 W/UiDevice(11027): 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:867)
+12-05 18:22:56.201 W/UiDevice(11027): 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+12-05 18:22:56.201 W/UiDevice(11027): 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+12-05 18:22:56.201 W/UiDevice(11027): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 18:22:56.201 W/UiDevice(11027): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 18:22:56.201 W/UiDevice(11027): 	at java.lang.Thread.run(Thread.java:1012)
+12-05 18:22:56.259 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:56.261 D/UiDevice(11027): Waiting 500ms for window update of package app.talk.mobile.
+12-05 18:22:56.763 W/UiDevice(11027): Timed out waiting 500ms on window update.
+12-05 18:22:56.763 W/UiDevice(11027): java.util.concurrent.TimeoutException: Expected event not received within: 500 ms among: []
+12-05 18:22:56.763 W/UiDevice(11027): 	at android.app.UiAutomation.executeAndWaitForEvent(UiAutomation.java:1071)
+12-05 18:22:56.763 W/UiDevice(11027): 	at androidx.test.uiautomator.UiDevice.waitForWindowUpdate(UiDevice.java:1253)
+12-05 18:22:56.763 W/UiDevice(11027): 	at dev.mobile.maestro.Service.isWindowUpdating(MaestroDriverService.kt:361)
+12-05 18:22:56.763 W/UiDevice(11027): 	at maestro_android.MaestroDriverGrpc$MethodHandlers.invoke(MaestroDriverGrpc.java:965)
+12-05 18:22:56.763 W/UiDevice(11027): 	at io.grpc.stub.ServerCalls$UnaryServerCallHandler$UnaryServerCallListener.onHalfClose(ServerCalls.java:182)
+12-05 18:22:56.763 W/UiDevice(11027): 	at io.grpc.internal.ServerCallImpl$ServerStreamListenerImpl.halfClosed(ServerCallImpl.java:355)
+12-05 18:22:56.763 W/UiDevice(11027): 	at io.grpc.internal.ServerImpl$JumpToApplicationThreadServerStreamListener$1HalfClosed.runInContext(ServerImpl.java:867)
+12-05 18:22:56.763 W/UiDevice(11027): 	at io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+12-05 18:22:56.763 W/UiDevice(11027): 	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+12-05 18:22:56.763 W/UiDevice(11027): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 18:22:56.763 W/UiDevice(11027): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 18:22:56.763 W/UiDevice(11027): 	at java.lang.Thread.run(Thread.java:1012)
+12-05 18:22:56.829 D/Maestro (11027): Requesting view hierarchy
+12-05 18:22:56.829 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:56.830 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:56.859 D/Maestro (11027): View hierarchy received in 30 ms
+12-05 18:22:56.960 D/TaplEvents( 1200): TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=213.0, y[0]=1449.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=482500, downTime=482500, deviceId=-1, source=0x1002, displayId=0, eventId=-652508962 }
+12-05 18:22:56.964 W/app.talk.mobile(10762): Accessing hidden method Landroid/view/MotionEvent;->getEventTimeNano()J (unsupported, reflection, allowed)
+12-05 18:22:57.070 D/TaplEvents( 1200): TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=213.0, y[0]=1449.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=482619, downTime=482500, deviceId=-1, source=0x1002, displayId=0, eventId=-225187034 }
+12-05 18:22:57.395 D/EGL_emulation(10762): app_time_stats: avg=1699.78ms min=24.47ms max=18375.71ms count=11
+12-05 18:22:57.723 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:57.723 D/Maestro (11027): Requesting view hierarchy
+12-05 18:22:57.724 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:57.724 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:57.865 D/Maestro (11027): View hierarchy received in 142 ms
+12-05 18:22:58.205 I/netd    (  363): tetherGetStats() -> {[]} <0.46ms>
+12-05 18:22:58.207 I/netd    (  363): bandwidthSetGlobalAlert(2097152) <0.13ms>
+12-05 18:22:58.328 D/Maestro (11027): Requesting view hierarchy
+12-05 18:22:58.329 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:58.329 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:58.361 D/Maestro (11027): View hierarchy received in 33 ms
+12-05 18:22:58.428 D/Maestro (11027): Requesting view hierarchy
+12-05 18:22:58.429 W/QueryController(11027): Could not detect idle state.
+12-05 18:22:58.429 W/QueryController(11027): Could not detect idle state.
+--------- beginning of system
+12-05 18:22:58.460 D/OomAdjuster(  552): Not killing cached processes
+12-05 18:22:58.462 D/BtGatt.ScanManager( 1132): uid 10128 isForeground true scanMode -1
+12-05 18:22:58.462 D/BtGatt.ScanManager( 1132): uid 10128 isForeground true scanMode -1
+12-05 18:22:58.469 D/Maestro (11027): View hierarchy received in 41 ms
+12-05 18:22:58.551 D/WindowManager(  552): captureDisplay
+12-05 18:22:58.563 I/hwservicemanager(  160): getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 18:22:58.563 I/Gralloc4(10994): mapper 4.x is not supported
+--------- beginning of kernel
+12-05 18:22:58.768 I/servicemanager(    0): Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-05 18:22:58.594 D/libEGL  (10994): loaded /vendor/lib64/egl/libEGL_emulation.so
+12-05 18:22:58.595 D/libEGL  (10994): loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-05 18:22:58.597 D/libEGL  (10994): loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-05 18:22:58.615 W/OpenGLRenderer(10994): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-05 18:22:58.793 D/StatusBarIconController(  925): ignoring old pipeline callback because the new wifi icon is enabled
+12-05 18:23:00.040 I/AiAiEcho( 1800): Predicting[0]: 
+12-05 18:23:00.040 I/AiAiEcho( 1800): EchoTargets: 
+12-05 18:23:00.040 I/AiAiEcho( 1800): Filtered by AiAi flag check: 
+12-05 18:23:00.040 I/AiAiEcho( 1800): Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-05 18:23:00.041 I/AiAiEcho( 1800): #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-05 18:23:00.042 W/PageIndicator(  925): Total number of pages invalid: 0. Assuming 1 page.
+12-05 18:23:00.049 D/EGL_emulation(  925): app_time_stats: avg=7399.37ms min=7399.37ms max=7399.37ms count=1

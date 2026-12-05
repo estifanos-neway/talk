@@ -1,0 +1,99 @@
+18:17:21.895 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+18:17:21.899 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+18:17:21.900 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+18:17:21.900 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+18:17:21.900 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run guest-start.yaml RUNNING
+18:17:21.902 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+18:17:21.902 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+18:17:21.903 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+18:17:21.904 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+18:17:21.905 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+18:17:23.298 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+18:17:23.298 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+18:17:23.385 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+18:17:23.386 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+18:17:30.597 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+18:17:30.868 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:17:30.870 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:17:32.198 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+18:17:32.199 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "I'm new here" is visible RUNNING
+18:17:32.323 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "I'm new here" is visible COMPLETED
+18:17:32.323 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+18:17:32.323 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-01-welcome RUNNING
+18:17:32.325 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:17:32.325 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:17:33.660 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-01-welcome COMPLETED
+18:17:33.661 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 3 times RUNNING
+18:17:33.661 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "I'm new here" RUNNING
+18:17:33.791 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=I'm new here, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[63,1970][1021,2110], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=63, y=1970, width=958, height=140))
+18:17:35.098 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:17:35.104 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (542, 2040) using hierarchy based logic for wait
+18:17:38.549 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:17:38.550 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "I'm new here" COMPLETED
+18:17:38.550 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*speak better for.*" is visible RUNNING
+18:17:38.681 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*speak better for.*" is visible COMPLETED
+18:17:38.681 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 3 times COMPLETED
+18:17:38.681 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-02-first-question RUNNING
+18:17:38.682 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:17:38.683 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:17:38.873 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-02-first-question COMPLETED
+18:17:38.873 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Meetings at work" RUNNING
+18:17:39.015 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Meetings at work, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[63,692][530,968], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=63, y=692, width=467, height=276))
+18:17:40.249 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:17:40.250 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (296, 830) using hierarchy based logic for wait
+18:17:41.885 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:17:41.885 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Meetings at work" COMPLETED
+18:17:41.885 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Talk about anything you like." is visible RUNNING
+18:17:41.981 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Talk about anything you like." is visible COMPLETED
+18:17:41.982 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-03-warm-up RUNNING
+18:17:41.982 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:17:41.983 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:17:42.199 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-03-warm-up COMPLETED
+18:17:42.200 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(That didn't work|couldn't run|Something went wrong).*" is not visible RUNNING
+18:17:42.852 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(That didn't work|couldn't run|Something went wrong).*" is not visible COMPLETED
+18:17:42.853 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run guest-start.yaml COMPLETED
+18:17:42.853 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Start talking" RUNNING
+18:17:42.953 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Start talking, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[364,1823][716,2173], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=364, y=1823, width=352, height=350))
+18:17:44.212 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:17:44.213 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (540, 1998) using hierarchy based logic for wait
+18:17:45.183 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:17:45.183 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Start talking" COMPLETED
+18:17:45.183 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Before you record" is visible RUNNING
+18:17:45.294 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Before you record" is visible COMPLETED
+18:17:45.295 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is ANDROID RUNNING
+18:17:45.295 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "I agree to the privacy policy and terms" RUNNING
+18:17:45.472 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=I agree to the privacy policy and terms, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[57,1939][63,1944], enabled=true, focused=true, checked=false, scrollable=false, selected=false, class=android.widget.CheckBox, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=57, y=1939, width=6, height=5))
+18:17:46.697 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:17:46.698 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (60, 1941) using hierarchy based logic for wait
+18:17:47.605 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:17:47.606 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "I agree to the privacy policy and terms" COMPLETED
+18:17:47.606 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is ANDROID COMPLETED
+18:17:47.606 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is IOS RUNNING
+18:17:47.607 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandSkipped: null
+18:17:47.607 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is IOS SKIPPED
+18:17:47.607 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Continue" RUNNING
+18:17:47.724 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Continue, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[63,2054][1021,2183], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=63, y=2054, width=958, height=129))
+18:17:48.934 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:17:48.934 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (542, 2118) using hierarchy based logic for wait
+18:17:53.414 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+18:17:53.414 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Continue" COMPLETED
+18:17:53.414 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "(Allow|OK|While using the app|Only this time)" RUNNING
+18:18:01.200 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: (Allow|OK|While using the app|Only this time)
+18:18:01.252 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:18:01.252 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:18:01.516 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "(Allow|OK|While using the app|Only this time)" WARNED
+18:18:01.516 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "(Allow|OK)" RUNNING
+18:18:02.158 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: (Allow|OK)
+18:18:02.252 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:18:02.253 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:18:02.534 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "(Allow|OK)" WARNED
+18:18:02.535 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*microphone didn't start.*" is not visible RUNNING
+18:18:03.200 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*microphone didn't start.*" is not visible COMPLETED
+18:18:03.200 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*keep going for.*" is visible RUNNING
+18:18:03.298 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*keep going for.*" is visible COMPLETED
+18:18:03.298 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-04-recording RUNNING
+18:18:03.299 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:18:03.302 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:18:03.528 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-04-recording COMPLETED
+18:18:03.529 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(microphone didn't start|microphone is blocked|couldn't start|No microphone|That didn't work).*" is not visible RUNNING
+18:18:04.164 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(microphone didn't start|microphone is blocked|couldn't start|No microphone|That didn't work).*" is not visible COMPLETED

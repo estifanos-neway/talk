@@ -104,7 +104,7 @@ fi
 # Returns 0 passed, 1 failed, 9 not set up (no key).
 live_check() { # $1 = env file with the tag
   local out rc
-  out=$(dc "$1" exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 150 --db "$DATABASE_URL" --expect onboarding,users' 2>&1)
+  out=$(dc "$1" exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 150 --db "$DATABASE_URL" --expect onboarding,numbers' 2>&1)
   rc=$?
   [ "$rc" = 9 ] && { log "live check skipped: no TALK_LIVE_CHECK_KEY for $project"; return 9; }
   printf '%s\n' "$out" | grep '^\[live-check\]' | sed 's/^/  /'

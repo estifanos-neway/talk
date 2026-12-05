@@ -47,7 +47,7 @@ else
 fi
 
 if [ ${#failed[@]} = 0 ]; then
-  out=$(ds exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 180 --db "$DATABASE_URL" --expect onboarding,users' 2>&1); rc=$?
+  out=$(ds exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 180 --db "$DATABASE_URL" --expect onboarding,numbers' 2>&1); rc=$?
   case "$rc" in
     0) result "real speech and AI feedback" ok "$(printf '%s\n' "$out" | grep -o 'ok    feedback within[^(]*' | head -1)" ;;
     9) result "real speech and AI feedback" skipped "no TALK_LIVE_CHECK_KEY on staging (infra/README.md)" ;;

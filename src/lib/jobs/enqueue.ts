@@ -7,7 +7,8 @@ import { peaksOf } from "../analysis/progress";
 import type { SessionSource } from "../types";
 import type { Meter } from "../limits/meter";
 import { siteBoss } from "./boss";
-import { QUEUES, timeLimitSec, type QueueName } from "./config";
+import { EMAIL_QUEUE, priorityFor, QUEUES, timeLimitSec, type QueueName } from "./config";
+import type { Email } from "../accounts/email";
 import { estimateWait, runModel, type Wait } from "./estimate";
 import { ensureQueues } from "./queues";
 
@@ -57,7 +58,7 @@ async function enqueue(
   await createAnalysisJob(userId, { id, queue: name, ...job }, async (tx) => {
     const data: JobData = { jobId: id, userId };
     // The worker enforces the time limit itself; pg-boss's expiry is only the backstop if the worker is gone.
-    await b.send(name, data, { id, expireInSeconds: timeLimitSec(queue, job.audioSec ?? 0) + 120, db: fromDrizzle(tx, sql) });
+    await b.send(name, data, { id, priority: priorityFor(job.audioSec ?? 0), expireInSeconds: timeLimitSec(queue, job.audioSec ?? 0) + 120, db: fromDrizzle(tx, sql) });
   });
   return id;
 }
@@ -109,6 +110,12 @@ export async function enqueueSpeakerChoice(userId: string, sessionId: string, in
 /** A kept free answer from a chapter: a short AI call, so it counts for the learner's other skills too. */
 export async function enqueueKeptAttempt(userId: string, attemptId: string) {
   return enqueue(userId, "light", { kind: "attempt", attemptId, input: {} });
+}
+
+/** An account email, sent by the worker (paced, retried; see EMAIL_QUEUE). */
+export async function enqueueEmail(email: Email) {
+  const b = await boss();
+  await b.send(EMAIL_QUEUE, email);
 }
 
 /** Where a recording's analysis stands, for the waiting screen: its stage, voice shape, and an honest wait. */

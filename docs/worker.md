@@ -20,12 +20,22 @@ line, when it starts and when it should be done (`src/lib/jobs/estimate.ts`, lea
 
 | Queue      | What                                           | At a time                         |
 | ---------- | ---------------------------------------------- | --------------------------------- |
-| `analysis` | recordings, uploads, analysis after voice choice | `ANALYSIS_CONCURRENCY` (default 1) |
+| `analysis` | recordings, uploads, analysis after voice choice | `ANALYSIS_CONCURRENCY` (default 3) |
 | `light`    | kept chapter answers (one short AI call)        | `LIGHT_CONCURRENCY` (default 2)    |
 | `cleanup`  | every 10 minutes                                | 1                                 |
 | `reminders` | every 5 minutes: daily reminders due now ([reminders.md](reminders.md)) | 1                    |
+| `email`    | account emails (email check, password reset), queued by the site | 1, `EMAIL_GAP_MS` (400) apart |
 
-Raise `ANALYSIS_CONCURRENCY` on Talk's own server. Running two worker containers doubles it.
+Most of an analysis is waiting on Azure and OpenAI, so three run at once (TAL-48). Each try is its own process of about
+175 MB, so the worker's memory limit is 1 GB; raise both together. Running two worker containers doubles it.
+Recordings with up to 5 minutes of work (`priorityFor` in `config.ts`) go ahead of longer ones, so a short practice
+recording never waits behind meetings; the waiting screen's estimate follows the same order.
+
+Account emails go through the `email` queue so a burst of sign-ups never waits on Resend inside the site and goes out
+at about two a second; a refused email is tried again (TAL-49). Its payload holds the one-time link, so pg-boss
+deletes it an hour after it ends. Without `RESEND_API_KEY` emails go straight to the log, as before. Password hashing
+on the site runs at most two at a time (`src/lib/accounts/password-gate.ts`, `PASSWORD_HASH_CONCURRENCY`), so a burst
+of sign-ups can't take every thread that pages need.
 
 ## Failures
 

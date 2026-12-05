@@ -14,12 +14,30 @@ import { rateLimit } from "../limits/rate";
 import { RETENTION } from "../legal/retention";
 import { moveUserAudio } from "../storage";
 import { BUILT_IN_USER_ID } from "../user";
-import { sendEmail } from "./email";
+import { sendEmail, type Email } from "./email";
+import { gatedPassword } from "./password-gate";
+import { enqueueEmail } from "../jobs/enqueue";
 import { googleEnabled, MAX_PASSWORD, MIN_PASSWORD, turnstileKeys } from "./config";
 import { checkSignUp } from "./signup-guard";
 import { isTestEmail } from "./test-accounts";
 import { standInsOn } from "../standins/guard";
 import { STANDIN_GOOGLE, routeGoogleToStandIn } from "../standins/google";
+
+
+/**
+ * Account emails go through the worker's email queue (paced to Resend's rate, retried), so a burst of sign-ups never
+ * waits on Resend inside the site (TAL-49). Without Resend (development, unit tests) they go straight to the log; if
+ * the queue can't be reached, the site sends the email itself.
+ */
+async function sendAccountEmail(email: Email) {
+  if (!process.env.RESEND_API_KEY && !standInsOn()) return sendEmail(email);
+  try {
+    await enqueueEmail(email);
+  } catch (err) {
+    console.error("[email] queue not reached, sending directly:", (err as Error).message);
+    await sendEmail(email);
+  }
+}
 
 /**
  * Accounts, on Better Auth with sessions in PostgreSQL (tables in src/lib/db/schema.ts, migration drizzle/0002).
@@ -70,9 +88,10 @@ function build() {
       minPasswordLength: MIN_PASSWORD,
       maxPasswordLength: MAX_PASSWORD,
       revokeSessionsOnPasswordReset: true,
+      password: gatedPassword,
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user, url }) => {
-        await sendEmail({
+        await sendAccountEmail({
           to: user.email,
           subject: "Choose a new Talk password",
           text: "Someone asked to reset the password for your Talk account. If it was you, choose a new one below. The link works for an hour.\n\nIf it wasn't you, ignore this email: your password stays the same.",
@@ -91,7 +110,7 @@ function build() {
         const back = link.searchParams.get("callbackURL");
         if (!back || back === "/") link.searchParams.set("callbackURL", "/check-email?verified=1");
         url = link.toString();
-        await sendEmail({
+        await sendAccountEmail({
           to: user.email,
           subject: "Check your email for Talk",
           text: "Tap the button to confirm this is your email address, and you're in. The link works for a day.\n\nIf you didn't make a Talk account, ignore this email.",

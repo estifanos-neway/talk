@@ -71,11 +71,16 @@ The containers read the key when they start, so it takes effect from the next de
 
 `infra/bin/talk-nightly` (timer `talk-nightly.timer`, 03:30 UTC) starts staging on the live version and checks what
 stand-ins can't: real speech scoring and AI feedback (the live check, with the words said in the transcript), that
+payments in Stripe's test mode (`scripts/stripe-check.mjs`: the test learner pays for Pro with the test card, a full
+refund ends Pro, everything is removed after; skipped while staging has no `STRIPE_SECRET_KEY`, refuses a live key), that
 Google accepts staging's and production's sign-in keys (`scripts/google-keys-check.mjs`: a token request with a
 made-up code, nobody signs in), and it clears staging's test accounts older than a day (`scripts/staging-clean.mjs`,
 refuses anywhere but staging). Staging is stopped again. The last run is `/var/lib/talk/nightly.json`, each run a line in
-`/var/lib/talk/nightly.log`; a failure goes to Slack once with `talk-say needs-you`. About $2 a month. Not in it yet: a
-real email to a test inbox and the Stripe test run. Tested with stand-ins in `test/unit/talk-nightly.test.ts`.
+`/var/lib/talk/nightly.log`; a failure goes to Slack once with `talk-say needs-you`. About $2 a month. A real sign-up email (`scripts/email-check.mjs`): a fresh account signs up on staging at the test inbox
+(Resend's receiving address), the verification email must arrive and its link verify the account, which is then
+deleted; skipped until staging has `RESEND_INBOX_KEY` (a Resend key that can read received mail) and
+`RESEND_INBOX_DOMAIN` (the `<id>.resend.app` domain). Staging's Stripe test key: `printf '%s' "sk_test_..." | sudo talk-secret set
+STRIPE_SECRET_KEY --file staging`. Tested with stand-ins in `test/unit/talk-nightly.test.ts`.
 
 Rollback drill (staging, 2026-11-29): `docker tag ghcr.io/estifanos-neway/talk-admin:main
 ghcr.io/estifanos-neway/talk:drill-broken`, then `talk-deploy drill-broken --staging --no-pull`: web came up unhealthy,
@@ -109,12 +114,12 @@ least 1 GB available to the server. Limits are hard (`mem_limit`), so a runaway 
 | postgres | 768 MB | shared_buffers 192 MB, 50 connections |
 | garage | 256 MB | |
 | web | 1 GB | Next.js |
-| worker | 768 MB | one analysis at a time |
+| worker | 1 GB | three analyses at a time: about 120 MB plus about 175 MB per running try (measured 2026-12-05) |
 | admin | 256 MB | admin dashboard, read-only |
-| **Steady total** | **3.0 GB** | |
+| **Steady total** | **3.25 GB** | |
 | migrate | 256 MB | runs once per deploy, then exits |
 | pgbackrest / restic | 256 / 384 MB | nightly, a few minutes |
-| staging (when started) | 1.4 GB | postgres 384, garage 128, web 512, worker 384 |
+| staging (when started) | 1.8 GB | postgres 384, garage 128, web 512, worker 768 |
 
 `talk-health` fails when available memory drops under 1 GB. Measured on 2026-11-29 with postgres and garage up and the
 old app running: 3.8 GB available.

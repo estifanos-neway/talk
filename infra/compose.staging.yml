@@ -50,7 +50,8 @@ services:
 
   worker:
     <<: *env
-    mem_limit: 384m
+    # Three analyses at a time, like production, so the rehearsal and load tests see the same thing.
+    mem_limit: 768m
     restart: "no"
 
   # The admin dashboard runs only in production.

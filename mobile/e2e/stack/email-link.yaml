@@ -33,7 +33,7 @@ appId: app.talk.mobile
           optional: true
       - extendedWaitUntil:
           visible: "Make my account"
-          timeout: 15000
+          timeout: 30000 # the form can be on screen well before it reaches Android's view of the page
 - tapOn:
     text: "Email"
     index: 0

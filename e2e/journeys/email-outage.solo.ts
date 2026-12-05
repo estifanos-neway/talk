@@ -32,13 +32,31 @@ test("a long email outage: once email works again, Send it again delivers the li
   await startSignUp(page, email);
   await page.waitForURL(/\/check-email/, { timeout: 60_000 });
   expect(await allEmails(email), "nothing got through during the outage").toHaveLength(0);
-  // Known gap (TAL-62): the page says the link was sent even though
-  // every try failed. Until that's fixed, the way on is Send it again.
+  // TAL-62: once every try has failed, the page says so and what to do, instead of leaving them waiting.
+  const trouble = page.getByText("We couldn't send the email just now. Try Send it again in a minute.");
+  await expect(trouble).toBeVisible({ timeout: 45_000 });
   await failEmails(0);
   await page.getByRole("button", { name: "Send it again" }).or(page.getByRole("link", { name: "Send it again" })).first().click();
   const mail = await latestEmail(email, 30_000);
+  await expect(trouble, "the notice goes once an email gets through").toBeHidden({ timeout: 15_000 });
   expect(mail.link).toBeTruthy();
   await page.goto(mail.link!);
   await page.waitForLoadState("networkidle");
   await expect(page).not.toHaveURL(/\/(login|signup|check-email)$/);
+});
+
+test("a long email outage on Forgot password: the screen says the link couldn't be sent", async ({ page }) => {
+  const email = testEmail("reset-down");
+  // An account made while email works (its email check arrives), then the outage starts.
+  const made = await page.request.post("/api/auth/sign-up/email", { data: { email, password: "e2e-test-pass-1", name: "reset", callbackURL: "/" } });
+  expect(made.ok()).toBe(true);
+  await latestEmail(email);
+  await failEmails(50, 503);
+  await go(page, "/forgot-password");
+  await page.getByLabel("Email").filter({ visible: true }).fill(email);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  // Talk keeps trying for about 15 seconds before it gives up on the email.
+  await expect(page.getByText("is on its way", { exact: false })).toBeVisible({ timeout: 60_000 });
+  // The notice is about the email service, never about this address, so it can't tell anyone the account exists.
+  await expect(page.getByText("We couldn't send the email just now.", { exact: false })).toBeVisible({ timeout: 45_000 });
 });

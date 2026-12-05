@@ -31,10 +31,11 @@ if [ "${E2E_STACK:-}" = 1 ]; then
   vars=(-e SITE="http://127.0.0.1:${E2E_PORT:-3200}" -e STANDIN="http://127.0.0.1:${E2E_STANDIN_PORT:-3901}")
   stamp=$(date +%s)
   run stack/guest-start.yaml guest-start "" "${vars[@]}"
-  # A CI Mac has no sound input, so the simulator may have no microphone to give the page: allowed until seen passing.
-  run stack/microphone.yaml microphone allowed "${vars[@]}"
+  run stack/microphone.yaml microphone "" "${vars[@]}"
   run stack/google.yaml google "" "${vars[@]}" -e EMAIL="iphone-google-$stamp@talk.test"
-  run stack/email-link.yaml email-link "" "${vars[@]}" -e EMAIL="iphone-email-$stamp@talk.test"
+  # Maestro's iPhone driver can't see inside Safari (its tip bubble and the page's "Open the Talk app"), so this one is
+  # reported but allowed to fail on iPhone; the same journey must pass on Android (TAL-60).
+  run stack/email-link.yaml email-link allowed "${vars[@]}" -e EMAIL="iphone-email-$stamp@talk.test"
   limit_email="iphone-limit-$stamp@talk.test"
   if link=$(bash e2e/stack/signed-in-link.sh "$limit_email" /practice); then
     run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e LINK="$link"

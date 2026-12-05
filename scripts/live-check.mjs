@@ -6,7 +6,7 @@
  * the staging rehearsal before it, and by the nightly run with the real services.
  *
  *   TALK_LIVE_CHECK_KEY=talk_... node scripts/live-check.mjs --site http://127.0.0.1:3010 [--timeout 120]
- *       [--audio e2e/fixtures/live-check.wav] [--db postgres://...] [--expect onboarding,progress]
+ *       [--audio e2e/fixtures/live-check.wav] [--db postgres://...] [--expect onboarding,users]
  *
  * --db with --expect also reads the finished report and checks the transcript has those words (real speech only).
  * Prints one line per step and a last JSON line; exit 0 when everything passed, 1 when something failed, 2 for bad
@@ -104,11 +104,14 @@ const passed =
         const [row] = await sql`select report from sessions where id = ${sessionId}`;
         const report = typeof row?.report === "string" ? JSON.parse(row.report) : row?.report;
         const transcript = String(report?.pronunciation?.transcript ?? "").toLowerCase();
+        const words = transcript.split(/\s+/).filter(Boolean);
+        // The clip is synthetic test speech, so what was heard can be shown: it tells a cut-off ending from a mishearing.
+        const heard = `"${words.length > 12 ? "... " : ""}${words.slice(-12).join(" ")}"`;
         const missing = EXPECT.filter((w) => !transcript.includes(w));
-        if (missing.length) throw new Error(`the transcript lacks: ${missing.join(", ")}`);
+        if (missing.length) throw new Error(`the transcript lacks: ${missing.join(", ")}; it ends ${heard}`);
         const lessons = report?.coach?.lessons?.length ?? 0;
         if (!lessons) throw new Error("no lessons in the feedback");
-        return `${transcript.split(/\s+/).length} words heard, ${lessons} lessons`;
+        return `${words.length} words heard, ${lessons} lessons, ending ${heard}`;
       } finally {
         await sql.end();
       }

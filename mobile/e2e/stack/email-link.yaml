@@ -24,10 +24,16 @@ appId: app.talk.mobile
       - extendedWaitUntil:
           visible: ".*make an account.*"
           timeout: 15000
-- tapOn: "make an account"
-- extendedWaitUntil:
-    visible: "Make my account"
-    timeout: 30000
+# Same on the sign-in page: a tap on the link before its scripts have loaded does nothing, so tap again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "make an account"
+          optional: true # already gone if the last tap was only slow
+      - extendedWaitUntil:
+          visible: "Make my account"
+          timeout: 20000
 - tapOn:
     text: "Email"
     index: 0

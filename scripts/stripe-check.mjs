@@ -111,6 +111,10 @@ const passed =
     }
   })) &&
   (await step("paying for Pro puts the learner on Pro", async () => {
+    // A run that was cut off may have left its customer behind: remove it (deleting a customer cancels its subscriptions).
+    const left = await stripe.customers.list({ email: "live-check@talk.test", limit: 20 });
+    for (const c of left.data) if (c.metadata?.talk === "nightly-check") await stripe.customers.del(c.id);
+    await sql`delete from payments where user_id = ${USER}`;
     await sql`delete from billing_customers where user_id = ${USER}`;
     await sql`delete from billing_plan where user_id = ${USER}`;
     const customer = await stripe.customers.create({ email: "live-check@talk.test", metadata: { userId: USER, talk: "nightly-check" } });

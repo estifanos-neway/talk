@@ -7,7 +7,7 @@ an app icon and splash, microphone permission, and a home-screen app that stays 
 | | |
 | --- | --- |
 | App id | `app.talk.mobile` (change in `capacitor.config.js` before the first store upload; it can't change after) |
-| Loads | `server.url` in `capacitor.config.js` (the live site; `TALK_APP_URL` points a test build elsewhere). `www/offline.html` shows when there's no connection |
+| Loads | `server.url` in `capacitor.config.js` (the live site; `TALK_APP_URL` points a test build elsewhere). `www/offline.html` (made from `offline.template.html` on `npx cap sync`) shows when there's no connection |
 | Microphone | Android: `RECORD_AUDIO` in `android/app/src/main/AndroidManifest.xml`; iOS: `NSMicrophoneUsageDescription` in `ios/App/App/Info.plist`. The page asks with `getUserMedia`; the system prompt appears the first time |
 | Icon and splash | Made from the web app's painting and wordmark (`scripts/make-art.mjs` → `assets/`), then every size by `@capacitor/assets` |
 | Safe areas | The web app pads for the status bar and home indicator (`env(safe-area-inset-*)` in `src/app/globals.css`) |

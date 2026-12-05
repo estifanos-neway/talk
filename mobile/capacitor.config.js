@@ -11,9 +11,14 @@ const path = require("node:path");
 const url = process.env.TALK_APP_URL || "https://talk.estifanos.dev";
 const plainHttp = url.startsWith("http://");
 
-// The "No connection." page (www/offline.html) is a file inside the app; its Try again goes back to this same site,
-// so a test build retries the test site, not the live one. Written on every `npx cap sync`, before www is copied.
-fs.writeFileSync(path.join(__dirname, "www", "site.js"), `window.TALK_SITE = ${JSON.stringify(url.replace(/\/$/, "") + "/")};\n`);
+// The "No connection." page (www/offline.html, made here from offline.template.html on every `npx cap sync`) is a
+// file inside the app. Its Try again goes back to this same site, so a test build retries the test site, not the live
+// one. The address is written into the page itself: offline, the page can't load anything else (on Android a test
+// site on localhost shares the app's own address, so even the app's other files are fetched from the network).
+fs.writeFileSync(
+  path.join(__dirname, "www", "offline.html"),
+  fs.readFileSync(path.join(__dirname, "offline.template.html"), "utf8").replace("__TALK_SITE__", url.replace(/\/$/, "") + "/"),
+);
 
 /** @type {import('@capacitor/cli').CapacitorConfig} */
 module.exports = {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the app journeys in a booted Android emulator (the "Android app" workflow). From mobile/:
 #   E2E_STACK=1 bash e2e/android.sh   the journeys in e2e/stack/ against the test stack (app built with
-#                                     TALK_APP_URL=http://10.0.2.2:3200, stack started with E2E_HOST=10.0.2.2)
+#                                     TALK_APP_URL=http://localhost:3200, stack started with E2E_HOST=localhost)
 #   bash e2e/android.sh               the read-only checks in e2e/*.yaml against whatever site the app loads
 # Needs adb and maestro on PATH and a built debug APK. Screenshots and reports go to shots/.
 set -u
@@ -18,9 +18,11 @@ adb shell pm grant app.talk.mobile android.permission.RECORD_AUDIO || true
 # The CI emulator has no sound card, so the web view's microphone is Chromium's fake one (a tone). The app's own path
 # (Android permission, Capacitor's permission bridge, getUserMedia) is unchanged. WebView reads this file on
 # debuggable system images such as the emulator's.
-# The test site is plain http (10.0.2.2), which isn't a secure context, so the web view would hide the microphone
-# altogether (navigator.mediaDevices is undefined); the live site is https. Treat the test site as secure.
-adb shell "echo '_ --use-fake-device-for-media-stream --unsafely-treat-insecure-origin-as-secure=http://10.0.2.2:${E2E_PORT:-3200}' > /data/local/tmp/webview-command-line" || true
+adb shell "echo '_ --use-fake-device-for-media-stream' > /data/local/tmp/webview-command-line" || true
+# The emulator reaches the test stack as localhost (the site and the stand-in Google/email server). Plain http on any
+# other address isn't a secure context, and the web view would hide the microphone (the live site is https).
+adb reverse tcp:${E2E_PORT:-3200} tcp:${E2E_PORT:-3200} || true
+adb reverse tcp:${E2E_STANDIN_PORT:-3901} tcp:${E2E_STANDIN_PORT:-3901} || true
 
 failed=0
 run() { # run <flow> <name> [allowed] [maestro -e options...]

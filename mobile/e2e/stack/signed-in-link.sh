@@ -14,7 +14,7 @@ trap 'rm -f "$jar"' EXIT
 body=$(node -e 'console.log(JSON.stringify({ email: process.argv[1], password: "e2e-test-pass-1", name: "App Tester", callbackURL: "/" }))' "$email")
 curl -fsS -o /dev/null -c "$jar" -H "Content-Type: application/json" -H "Origin: $site" -d "$body" "$site/api/auth/sign-up/email"
 
-# The email's link names the address the phone uses (10.0.2.2 on Android); from this machine use the local one.
+# The email's link names the address the phone uses (localhost on Android); from this machine use the local one.
 link=$(curl -fsS "$standin/_test/emails/latest?to=$(node -p 'encodeURIComponent(process.argv[1])' "$email")&wait=20000" |
   node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => console.log(JSON.parse(s).link))')
 path=$(node -p 'const u = new URL(process.argv[1]); u.pathname + u.search' "$link")

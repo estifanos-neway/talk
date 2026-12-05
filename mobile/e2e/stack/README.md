@@ -13,4 +13,4 @@ fresh database, stand-ins for Google, email, speech and the clock. Plan step 2 (
 
 Variables (Maestro `-e`): `SITE` and `STANDIN` (the stack as this machine reaches it, for the scripts), `EMAIL` (a fresh
 `@talk.test` address per flow), `LINK` (limit only: from `signed-in-link.sh`). `e2e/android.sh` and the iPhone job run
-them; the app is built with `TALK_APP_URL` pointing at the stack (`10.0.2.2` on Android, `127.0.0.1` on the simulator).
+them; the app is built with `TALK_APP_URL` pointing at the stack (`localhost` through `adb reverse` on Android, `127.0.0.1` on the simulator).

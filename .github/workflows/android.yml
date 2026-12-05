@@ -79,10 +79,11 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # The emulator reaches this machine as 10.0.2.2.
-      TALK_APP_URL: ${{ inputs.url || 'http://10.0.2.2:3200' }}
+      # The emulator reaches the stack as localhost through `adb reverse` (e2e/android.sh): localhost counts as a
+      # secure context, so the web view offers the microphone as it does on the https live site (10.0.2.2 would not).
+      TALK_APP_URL: ${{ inputs.url || 'http://localhost:3200' }}
       E2E_STACK: ${{ inputs.url && '0' || '1' }}
-      E2E_HOST: 10.0.2.2
+      E2E_HOST: localhost
       E2E_DATABASE_URL: postgres://talk:talk@localhost:5432/talk_e2e
       NEXT_TELEMETRY_DISABLED: "1"
     steps:

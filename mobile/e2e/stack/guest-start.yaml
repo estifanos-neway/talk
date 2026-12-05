@@ -14,10 +14,16 @@ appId: app.talk.mobile
           visible: "I'm new here"
           timeout: 60000
 - takeScreenshot: shots/stack-01-welcome
-- tapOn: "I'm new here"
-- extendedWaitUntil:
-    visible: ".*speak better for.*"
-    timeout: 45000
+# A tap before the page's scripts have loaded does nothing (seen on a cold iPhone simulator): tap again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "I'm new here"
+          optional: true
+      - extendedWaitUntil:
+          visible: ".*speak better for.*"
+          timeout: 30000
 - takeScreenshot: shots/stack-02-first-question
 - tapOn: "Meetings at work"
 - extendedWaitUntil:

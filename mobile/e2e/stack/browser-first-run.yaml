@@ -1,4 +1,4 @@
-# Android: Chrome's first-run screens, the first time it opens on a fresh emulator. Nothing on iPhone.
+# The phone browser's first-run screens: Chrome's on a fresh Android emulator, Safari's tip bubble on iPhone.
 appId: app.talk.mobile
 ---
 - runFlow:
@@ -14,3 +14,18 @@ appId: app.talk.mobile
       - tapOn:
           text: "(No thanks|No, thanks|Got it)"
           optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Safari's "View Bookmarks, Share Menu, and Open Tabs" tip covers the page's buttons: a tap elsewhere closes it.
+      - extendedWaitUntil:
+          visible: ".*View Bookmarks.*"
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            visible: ".*View Bookmarks.*"
+          commands:
+            - tapOn:
+                point: "50%,25%"

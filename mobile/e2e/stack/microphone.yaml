@@ -6,7 +6,18 @@ appId: app.talk.mobile
 - extendedWaitUntil:
     visible: "Before you record"
     timeout: 20000
-- tapOn: "I agree to the privacy policy and terms"
+# The middle of the line is the "privacy policy and terms" link; on iPhone a tap there opens the policy in Safari, so
+# tap the words before it, which tick the box.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "I agree to the privacy policy and terms"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "I agree to the\\s*"
 - tapOn: "Continue"
 # The phone asks once for the microphone (Android may already have it from the test runner). On iPhone, iOS asks for
 # the app and then WebKit asks for the page.

@@ -63,7 +63,7 @@ export async function sendEmail(email: Email): Promise<void> {
 const RETRIES = 5;
 
 /**
- * Whether Talk's email is working right now, for pages that just asked for an email (check-email, a sign-in that needs
+ * Whether the site's own direct sends are failing (the fallback when the email queue can't be reached), for pages that just asked for an email (check-email, a sign-in that needs
  * the email check, the password reset): the last send failed, within the last few minutes, and none has worked since.
  * It is about the email service, never about one address, so it can't tell anyone whether an account exists (TAL-62).
  * Kept on globalThis so every route in this server process shares it.

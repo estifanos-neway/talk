@@ -23,6 +23,20 @@ export async function latestEmail(to: string, waitMs = 20_000): Promise<CaughtEm
   return (await res.json()) as CaughtEmail;
 }
 
+/**
+ * The newest email to this address with this subject, waiting up to `waitMs`. Account emails are sent by the worker's
+ * queue, a moment after the page answers, so an older email to the same address may still be the newest at first.
+ */
+export async function emailWithSubject(to: string, subject: string, waitMs = 20_000): Promise<CaughtEmail> {
+  const end = Date.now() + waitMs;
+  while (Date.now() < end) {
+    const found = (await allEmails(to)).filter((e) => e.subject === subject).pop();
+    if (found) return found;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`No email "${subject}" reached ${to} within ${waitMs / 1000} s.`);
+}
+
 export async function allEmails(to: string): Promise<CaughtEmail[]> {
   return (await (await fetch(`${STANDINS}/_test/emails?to=${encodeURIComponent(to)}`)).json()) as CaughtEmail[];
 }

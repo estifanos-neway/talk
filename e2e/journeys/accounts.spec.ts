@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { onScreen, PASSWORD, sessionUser, signedInLearner, signInByEmail, signOut, signUpByEmail } from "../lib/learner";
-import { allEmails, db, latestEmail, nextGoogleAccount, testEmail } from "../lib/standins";
+import { allEmails, db, emailWithSubject, latestEmail, nextGoogleAccount, testEmail } from "../lib/standins";
 
 /** Plan: "Sign-up and sign-in" and "Emails". Each journey makes its own learners. */
 
@@ -67,8 +67,7 @@ test("forgot password: the email, a new password, the old one stops working, the
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(onScreen(page, `If there's a Talk account for ${email}`, { exact: false })).toBeVisible();
 
-  const mail = await latestEmail(email);
-  expect(mail.subject).toBe("Choose a new Talk password");
+  const mail = await emailWithSubject(email, "Choose a new Talk password");
   await page.goto(mail.link!);
   await page.waitForLoadState("networkidle");
   await expect(page).toHaveURL(/\/reset-password/);

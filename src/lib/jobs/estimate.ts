@@ -3,6 +3,8 @@
  * so the site can show an honest number: where you are in line, when yours starts, and when it should be done.
  */
 
+import { priorityFor } from "./config";
+
 /** Without history: roughly 20 seconds of fixed work plus 0.6 seconds per second of audio. */
 const DEFAULT_OVERHEAD_SEC = 20;
 const DEFAULT_RATIO = 0.6;
@@ -45,7 +47,8 @@ export interface Wait {
 }
 
 /**
- * Simulates the line: `concurrency` slots, each taking the next job when free, in order. Running jobs take what's
+ * Simulates the line: `concurrency` slots, each taking the next job when free: short recordings first (priorityFor),
+ * then in order. Running jobs take what's
  * left of their estimate (at least 10 seconds: an estimate already passed means "any moment now", not "done").
  */
 export function estimateWait(entries: QueueEntry[], id: string, model: RunModel, concurrency: number, now = Date.now()): Wait | null {
@@ -59,7 +62,8 @@ export function estimateWait(entries: QueueEntry[], id: string, model: RunModel,
     return { start, end: start + sec };
   };
   const running = entries.filter((e) => e.status === "running");
-  const waiting = entries.filter((e) => e.status !== "running");
+  // Stable sort: same priority keeps the order the jobs were queued in.
+  const waiting = entries.filter((e) => e.status !== "running").sort((a, b) => priorityFor(b.audioSec) - priorityFor(a.audioSec));
 
   for (const r of running) {
     const elapsed = r.startedAt ? (now - r.startedAt.getTime()) / 1000 : 0;

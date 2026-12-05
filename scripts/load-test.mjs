@@ -12,7 +12,8 @@
  *   node scripts/load-test.mjs signups --site http://127.0.0.1:3000 --db postgres://... [--count 120]
  *     Sends `count` sign-ups at the same moment while opening a page every 250 ms, and reports the slowest sign-up and
  *     the worst page wait meanwhile. The accounts (load-*@talk.test) are deleted at the end. The site needs email off
- *     or stand-ins (no real emails), and a sign-up limit per network above `count`.
+ *     or stand-ins (no real emails), no captcha, and BETTER_AUTH_TRUSTED_ORIGINS=<--site>; each sign-up comes from
+ *     its own X-Forwarded-For address so the per-network limits stay out of the way.
  *
  * On the server, run it inside the web container of staging, so the database address never leaves it:
  *   sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.staging.yml exec -T web \
@@ -141,7 +142,9 @@ async function signups() {
       const email = `${RUN}-${i}@talk.test`;
       const res = await fetch(`${SITE}/api/auth/sign-up/email`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: SITE },
+        // Each from its own network address, so the per-network limits don't stop the burst (what's measured is the
+        // site's own capacity). The site must trust this origin (BETTER_AUTH_TRUSTED_ORIGINS) and have no captcha.
+        headers: { "Content-Type": "application/json", Origin: SITE, "X-Forwarded-For": `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}` },
         body: JSON.stringify({ email, password: "load-test-pass-1", name: "Load test", callbackURL: "/" }),
       }).catch((err) => ({ ok: false, status: String(err.message) }));
       return { ok: res.ok, status: res.status, ms: Date.now() - t };

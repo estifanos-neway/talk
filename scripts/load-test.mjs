@@ -35,6 +35,8 @@ const arg = (name, fallback) => {
 const SITE = (arg("site", "") || "").replace(/\/+$/, "");
 const DB = arg("db", process.env.DATABASE_URL);
 const RUN = `load-${Date.now().toString(36)}`;
+// Sign-ups come from 10.<NET>.<n>.x: a /24 network of their own (at most two per network up to 512), new each run.
+const NET = crypto.randomInt(256);
 
 function bad(message) {
   console.error(`[load] ${message}`);
@@ -144,7 +146,7 @@ async function signups() {
         method: "POST",
         // Each from its own network address, so the per-network limits don't stop the burst (what's measured is the
         // site's own capacity). The site must trust this origin (BETTER_AUTH_TRUSTED_ORIGINS) and have no captcha.
-        headers: { "Content-Type": "application/json", Origin: SITE, "X-Forwarded-For": `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}` },
+        headers: { "Content-Type": "application/json", Origin: SITE, "X-Forwarded-For": `10.${NET}.${i & 255}.${1 + ((i >> 8) & 127)}` },
         body: JSON.stringify({ email, password: "load-test-pass-1", name: "Load test", callbackURL: "/" }),
       }).catch((err) => ({ ok: false, status: String(err.message) }));
       return { ok: res.ok, status: res.status, ms: Date.now() - t };

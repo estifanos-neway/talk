@@ -1,0 +1,87 @@
+name: Desktop app journey
+
+# The real desktop app (Electron) on a virtual screen and sound card, against the end-to-end test stack: it spots a
+# Google Meet window, records two tracks, uploads, and the feedback finishes (e2e/journeys/desktop-app.desktop.ts).
+# Runs when the app, the journeys or the site's API change.
+on:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "e2e/**"
+      - "scripts/e2e-stack.mjs"
+      - "src/app/api/**"
+      - "src/lib/speech/**"
+      - "src/lib/analysis/**"
+      - ".github/workflows/desktop-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: talk
+          POSTGRES_PASSWORD: talk
+          POSTGRES_DB: talk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U talk -d talk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://talk:talk@localhost:5432/talk_e2e
+      E2E_DESKTOP_APP: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - name: Virtual screen and sound
+        timeout-minutes: 8
+        run: |
+          sudo apt-get update -q -o Acquire::Retries=3
+          sudo apt-get install -y -q --no-install-recommends xvfb openbox pulseaudio pulseaudio-utils x11-utils
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Browser and ffmpeg
+        run: |
+          npx playwright install --only-shell chromium
+          npm install --no-save --no-audit --no-fund ffmpeg-static@5
+          echo "FFMPEG_PATH=$(node -p 'require("ffmpeg-static")')" >> "$GITHUB_ENV"
+      - name: Start the test stack
+        run: node scripts/e2e-stack.mjs up
+      - name: Desktop app journey
+        run: npx playwright test -c e2e --project desktop-app
+      - name: Stop the test stack
+        if: always()
+        run: node scripts/e2e-stack.mjs down
+      - name: Keep the report and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-e2e-report
+          path: |
+            e2e/report
+            e2e/test-results
+            .e2e/*.log
+            /tmp/talk-desktop-*/app.log
+          retention-days: 5

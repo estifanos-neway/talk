@@ -68,3 +68,5 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.files }}
           if-no-files-found: error
+          # Builds are throwaway outputs; the repository's artifact storage is small. Re-run the workflow for a fresh one.
+          retention-days: 14

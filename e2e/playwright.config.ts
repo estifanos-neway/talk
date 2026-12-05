@@ -29,7 +29,12 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    // The admin dashboard and the deploy's live check have no phone layout: they run at desktop size only.
+    { name: "phone", testIgnore: /(admin|live-check)\.spec\.ts$/, use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 860 } } },
+    // Journeys that disturb the whole stack (stopping the worker, moving the clock) run one at a time, after the others.
+    { name: "solo", workers: 1, testMatch: /\.solo\.ts$/, dependencies: ["phone", "desktop"], use: { ...devices["Desktop Chrome"] } },
+    // The real desktop app on a virtual screen and sound card (Linux with Xvfb and PulseAudio): E2E_DESKTOP_APP=1.
+    ...(process.env.E2E_DESKTOP_APP === "1" ? [{ name: "desktop-app", testMatch: /\.desktop\.ts$/, workers: 1, use: { ...devices["Desktop Chrome"] } }] : []),
   ],
 });

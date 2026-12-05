@@ -1,0 +1,9 @@
+[Unit]
+Description=Talk nightly check with the real services on staging (speech, AI feedback, Google keys)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/talk/repo/infra/bin/talk-nightly
+TimeoutStartSec=20min
+Nice=10

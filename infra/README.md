@@ -45,6 +45,38 @@ same way (exit 1; exit 2 if the rollback is unhealthy too). The database is not 
 add, and restoring over live data is an ask-first step. The live tag is kept in `/var/lib/talk/image-<project>.env`,
 every run is a line in `/var/lib/talk/deploys.log`. The server agent's `talk-ops deploy` (TAL-15) is meant to call it.
 
+**Rehearsal and live check.** Before production is touched, the same image goes on staging (started for it, stopped
+after) and the live check runs there: `scripts/live-check.mjs`, inside the web container, sends one 18-second recording
+as a permanent test learner and needs feedback within 150 seconds, with the words it said in the transcript. A failure
+stops the deploy with exit 5 and production is not touched. After the production switch the same check runs on the
+live site; if it fails, the deploy rolls back (exit 1). A version that was live before (a rollback) skips the rehearsal.
+Each check costs a few cents of real speech and AI. The script's gate is tested in `test/unit/talk-deploy.test.ts`.
+
+Set-up, once per site (until then the check is skipped and the deploy log says so): make the test learner and save its
+key. The key goes straight from the container into the env file and is never shown.
+
+```bash
+cd /srv/talk/repo
+sudo docker compose -p talk -f infra/compose.yml exec -T web node scripts/live-check-account.mjs \
+  | sudo talk-secret set TALK_LIVE_CHECK_KEY
+sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.staging.yml up -d
+sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.staging.yml exec -T web node scripts/live-check-account.mjs \
+  | sudo talk-secret set TALK_LIVE_CHECK_KEY --file staging
+sudo docker compose -p talk-staging -f infra/compose.yml -f infra/compose.staging.yml stop
+```
+
+The containers read the key when they start, so it takes effect from the next deploy.
+
+### The nightly check with the real services
+
+`infra/bin/talk-nightly` (timer `talk-nightly.timer`, 03:30 UTC) starts staging on the live version and checks what
+stand-ins can't: real speech scoring and AI feedback (the live check, with the words said in the transcript), that
+Google accepts staging's and production's sign-in keys (`scripts/google-keys-check.mjs`: a token request with a
+made-up code, nobody signs in), and it clears staging's test accounts older than a day (`scripts/staging-clean.mjs`,
+refuses anywhere but staging). Staging is stopped again. The last run is `/var/lib/talk/nightly.json`, each run a line in
+`/var/lib/talk/nightly.log`; a failure goes to Slack once with `talk-say needs-you`. About $2 a month. Not in it yet: a
+real email to a test inbox and the Stripe test run. Tested with stand-ins in `test/unit/talk-nightly.test.ts`.
+
 Rollback drill (staging, 2026-11-29): `docker tag ghcr.io/estifanos-neway/talk-admin:main
 ghcr.io/estifanos-neway/talk:drill-broken`, then `talk-deploy drill-broken --staging --no-pull`: web came up unhealthy,
 the script put `sha-6be951e` back and staging was healthy again 13 s later (exit 1).

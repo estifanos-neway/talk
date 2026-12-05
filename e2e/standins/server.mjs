@@ -17,8 +17,11 @@
  *   DELETE /_test/emails                    forget them all
  *   POST   /_test/google  {email, name?, emailVerified?}   the account the next Continue signs in as
  *   POST   /_test/fail    {service: "resend", times, status}   refuse the next few emails (outage journeys)
+ *   POST   /_test/faults  {userId, llm?, speech?}   one learner's AI or speech fails: "quota", "error", "down",
+ *                                           "slow", or null to clear (src/lib/standins/faults.ts)
  *   GET    /_test/clock                     {offsetMs}
  *   POST   /_test/clock   {offsetMs} or {advanceMs}   moves the clock of the site and the worker (TALK_TEST_CLOCK_FILE)
+ *   GET    /_test/slack                     messages posted to the stand-in Slack webhook, newest first
  *   GET    /_test/health                    200 when up
  */
 import crypto from "node:crypto";
@@ -27,8 +30,10 @@ import http from "node:http";
 
 const PORT = Number(process.env.STANDIN_PORT || 3901);
 const CLOCK_FILE = process.env.TALK_TEST_CLOCK_FILE || "";
+const FAULTS_FILE = process.env.TALK_STANDIN_FAULTS_FILE || "";
 
 const emails = [];
+const slack = [];
 const codes = new Map(); // code -> account
 const failures = { resend: { times: 0, status: 503 } };
 let nextAccount = null;
@@ -117,6 +122,12 @@ const server = http.createServer(async (req, res) => {
       if (emails.length > 500) emails.pop();
       return send(res, 200, { id: email.id });
     }
+    // --- Slack (the owner's alerts, TALK_ALERT_SLACK_WEBHOOK)
+    if (req.method === "POST" && p === "/slack") {
+      slack.unshift({ at: new Date().toISOString(), ...(await readBody(req)) });
+      return send(res, 200, "ok");
+    }
+    if (p === "/_test/slack") return send(res, 200, slack);
     // --- Google
     if (req.method === "GET" && p === "/google/auth") return send(res, 200, googlePage(url.searchParams));
     if (req.method === "POST" && p === "/google/choose") {
@@ -165,6 +176,19 @@ const server = http.createServer(async (req, res) => {
       if (!failures[b.service]) return send(res, 400, { error: "unknown service" });
       failures[b.service] = { times: Number(b.times ?? 1), status: Number(b.status ?? 503) };
       return send(res, 200, failures[b.service]);
+    }
+    if (p === "/_test/faults" && req.method === "POST") {
+      if (!FAULTS_FILE) return send(res, 400, { error: "TALK_STANDIN_FAULTS_FILE is not set" });
+      const b = await readBody(req);
+      if (!b.userId) return send(res, 400, { error: "userId is required" });
+      const all = fs.existsSync(FAULTS_FILE) ? JSON.parse(fs.readFileSync(FAULTS_FILE, "utf8") || "{}") : {};
+      const mine = { ...(all[b.userId] || {}) };
+      for (const k of ["llm", "speech"]) if (k in b) b[k] ? (mine[k] = b[k]) : delete mine[k];
+      if (Object.keys(mine).length) all[b.userId] = mine;
+      else delete all[b.userId];
+      fs.writeFileSync(FAULTS_FILE, JSON.stringify(all));
+      await new Promise((r) => setTimeout(r, 400));
+      return send(res, 200, all[b.userId] || {});
     }
     if (p === "/_test/clock") {
       const read = () => (CLOCK_FILE && fs.existsSync(CLOCK_FILE) ? Number(fs.readFileSync(CLOCK_FILE, "utf8")) || 0 : 0);

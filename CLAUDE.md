@@ -33,6 +33,11 @@ npm run test:e2e                     # upload fixtures to a running server and c
 
 Keys live in `.env.local` (git-ignored). Never print them.
 
+## Public repository
+
+The repository is public. Follow `SECURITY.md`: no keys, no learner data, no secrets in pull-request workflows,
+no `pull_request_target`.
+
 ## Branches, checks and merging
 
 - `main` is the trunk. Branch from it, open pull requests against it, keep them small.

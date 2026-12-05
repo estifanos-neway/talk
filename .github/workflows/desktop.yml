@@ -9,6 +9,10 @@ on:
       - "desktop/**"
       - ".github/workflows/desktop.yml"
 
+# Least privilege: this workflow only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:

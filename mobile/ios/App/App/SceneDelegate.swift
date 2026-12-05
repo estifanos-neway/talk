@@ -30,6 +30,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 /// The web app's screens, plus Talk's own native helpers.
 class TalkBridgeViewController: CAPBridgeViewController {
     private var waitingAuthURL: URL?
+    /// iOS can hand the same address over twice (launch options and openURL); a token works once, so claim it once.
+    private var lastAuthToken: String?
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WebAuthPlugin())
@@ -55,7 +57,8 @@ class TalkBridgeViewController: CAPBridgeViewController {
             URLQueryItem(name: "token", value: token),
             URLQueryItem(name: "next", value: items.first(where: { $0.name == "next" })?.value ?? "/"),
         ]
-        guard let target = claim.url else { return }
+        guard let target = claim.url, token != lastAuthToken else { return }
+        lastAuthToken = token
         // After the app's first page starts loading, so this one wins.
         DispatchQueue.main.async { [weak self] in _ = self?.webView?.load(URLRequest(url: target)) }
     }

@@ -12,7 +12,12 @@ export async function GET(request: Request) {
 
   const before = await auth().api.getSession({ headers: request.headers }).catch(() => null);
   const res = await auth().api.verifyOneTimeToken({ body: { token }, headers: request.headers, asResponse: true });
-  if (!res.ok) return redirectTo(failed);
+  if (!res.ok) {
+    // Already signed in to an account here (the same link opened twice, e.g. a double tap on "Open the Talk app"):
+    // carry on rather than show an error.
+    const current = before?.user as { isAnonymous?: boolean | null } | undefined;
+    return redirectTo(current && !current.isAnonymous ? safeNext(params.get("next")) : failed);
+  }
   const signedIn = (await res.json()) as { user: { id: string } };
 
   // A guest in the app signing in with Google: their data follows them, as it does on the website.

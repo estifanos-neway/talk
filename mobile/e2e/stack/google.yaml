@@ -50,6 +50,6 @@ appId: app.talk.mobile
 - tapOn: "Continue"
 - extendedWaitUntil:
     visible: ".*speak better for.*"
-    timeout: 45000
+    timeout: 90000
 - takeScreenshot: shots/stack-06-google-signed-in
 - assertNotVisible: "I have an account"

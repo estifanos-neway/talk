@@ -22,9 +22,9 @@ appId: app.talk.mobile
       - tapOn:
           text: "I have an account"
           optional: true # already gone if the last tap was only slow
-      # The sign-in page's links show in Android's view of the web page before its buttons do.
+      # Android's view of the web page can lag behind the screen: any of the sign-in page's words will do.
       - extendedWaitUntil:
-          visible: ".*(Continue with Google|make an account).*"
+          visible: ".*(Continue with Google|make an account|Welcome back|Forgot your password).*"
           timeout: 15000
 - retry:
     maxRetries: 3

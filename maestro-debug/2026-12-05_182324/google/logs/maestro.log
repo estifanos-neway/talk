@@ -1,0 +1,107 @@
+18:24:34.950 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+18:24:34.957 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+18:24:34.959 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+18:24:34.959 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+18:24:34.961 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run set-google.js RUNNING
+18:24:40.836 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run set-google.js COMPLETED
+18:24:40.840 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+18:24:40.843 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+18:24:40.845 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+18:24:58.817 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+18:24:58.836 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+18:25:01.394 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+18:25:01.466 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+18:25:10.226 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+18:25:11.595 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:25:11.599 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:11.912 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+18:25:11.914 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "I have an account" is visible RUNNING
+18:25:14.118 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "I have an account" is visible COMPLETED
+18:25:14.123 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+18:25:14.123 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 3 times RUNNING
+18:25:14.124 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "I have an account" RUNNING
+18:25:14.822 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=I have an account, title=, value=I have an account, text=I have an account, hintText=, resource-id=, bounds=[142,816][278,839], enabled=true, focused=true, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=142, y=816, width=136, height=23))
+18:25:18.924 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+18:25:18.947 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (210, 827) using hierarchy based logic for wait
+18:25:18.966 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+18:25:18.966 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:22.533 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+18:25:22.534 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "I have an account" COMPLETED
+18:25:22.534 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(Continue with Google|make an account|Welcome back|Forgot your password).*" is visible RUNNING
+18:25:23.026 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(Continue with Google|make an account|Welcome back|Forgot your password).*" is visible COMPLETED
+18:25:23.027 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 3 times COMPLETED
+18:25:23.028 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Continue with Google" is visible RUNNING
+18:25:23.465 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Continue with Google" is visible COMPLETED
+18:25:23.465 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 3 times RUNNING
+18:25:23.465 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Continue with Google" RUNNING
+18:25:23.910 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Continue with Google, title=, value=, text=, hintText=, resource-id=, bounds=[40,407][380,455], enabled=true, focused=true, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=40, y=407, width=340, height=48))
+18:25:24.575 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+18:25:24.583 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (210, 431) using hierarchy based logic for wait
+18:25:24.594 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+18:25:24.595 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:26.189 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+18:25:26.192 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Continue with Google" COMPLETED
+18:25:26.209 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 3 times COMPLETED
+18:25:26.215 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is IOS RUNNING
+18:25:26.221 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that (Optional) ".*Wants to Use.*" is visible RUNNING
+18:25:30.976 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that (Optional) ".*Wants to Use.*" is visible COMPLETED
+18:25:30.977 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Continue" RUNNING
+18:25:31.317 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Continue, title=, value=, text=, hintText=, resource-id=, bounds=[214,506][354,554], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=214, y=506, width=140, height=48))
+18:25:32.009 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+18:25:32.043 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (284, 530) using hierarchy based logic for wait
+18:25:32.043 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+18:25:32.044 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:39.875 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+18:25:39.877 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Continue" COMPLETED
+18:25:39.877 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is IOS COMPLETED
+18:25:39.878 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run browser-first-run.yaml RUNNING
+18:25:39.883 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+18:25:39.884 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+18:25:39.887 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is ANDROID RUNNING
+18:25:39.888 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+18:25:39.899 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is ANDROID SKIPPED
+18:25:39.900 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is IOS RUNNING
+18:25:39.900 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that (Optional) ".*View Bookmarks.*" is visible RUNNING
+18:25:48.816 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Assertion is false: ".*View Bookmarks.*" is visible
+18:25:49.266 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:25:49.267 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:49.583 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that (Optional) ".*View Bookmarks.*" is visible WARNED
+18:25:49.583 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when ".*View Bookmarks.*" is visible RUNNING
+18:25:50.619 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+18:25:50.620 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when ".*View Bookmarks.*" is visible SKIPPED
+18:25:50.621 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is IOS COMPLETED
+18:25:50.622 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run browser-first-run.yaml COMPLETED
+18:25:50.623 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Choose an account" is visible RUNNING
+18:25:51.175 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Choose an account" is visible COMPLETED
+18:25:51.178 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-05-google RUNNING
+18:25:51.218 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:25:51.220 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:51.620 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-05-google COMPLETED
+18:25:51.621 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Continue" RUNNING
+18:25:52.596 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Continue, title=, value=, text=, hintText=, resource-id=, bounds=[20,483][126,522], enabled=true, focused=true, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=20, y=483, width=106, height=39))
+18:25:53.306 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+18:25:53.310 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (73, 502) using hierarchy based logic for wait
+18:25:53.311 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+18:25:53.312 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:56.229 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+18:25:56.237 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Continue" COMPLETED
+18:25:56.237 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is IOS RUNNING
+18:25:56.285 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Wait for animation to end within 10000 ms RUNNING
+18:25:56.336 [ INFO] maestro.Maestro.waitForAnimationToEnd$lambda$54: Waiting for animation to end with timeout 10000
+18:25:56.346 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+18:25:56.346 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:25:57.081 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+18:25:57.082 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:26:05.383 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Wait for animation to end within 10000 ms COMPLETED
+18:26:05.472 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" without stopping app RUNNING
+18:26:51.876 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+18:26:53.816 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" without stopping app COMPLETED
+18:26:53.861 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is IOS COMPLETED
+18:26:53.862 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(speak better for|Meetings at work).*" is visible RUNNING
+18:26:54.832 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(speak better for|Meetings at work).*" is visible COMPLETED
+18:26:54.832 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-06-google-signed-in RUNNING
+18:26:54.839 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+18:26:54.843 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+18:26:55.126 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-06-google-signed-in COMPLETED
+18:26:55.141 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "I have an account" is not visible RUNNING
+18:26:56.335 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "I have an account" is not visible COMPLETED

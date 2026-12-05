@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="iPhone Air - iOS 26.2 - C498583A-243D-4648-BAFA-D12A6D269C84" tests="1" failures="0" time="67.349" timestamp="2026-12-05T18:21:53">
+    <testcase id="microphone" name="microphone" classname="microphone" file="e2e/stack/microphone.yaml" time="67.312" timestamp="2026-12-05T18:21:53" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

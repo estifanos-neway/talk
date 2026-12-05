@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="iPhone Air - iOS 26.2 - C498583A-243D-4648-BAFA-D12A6D269C84" tests="1" failures="1" time="177.137" timestamp="2026-12-05T18:28:47">
+    <testcase id="email-link" name="email-link" classname="email-link" file="e2e/stack/email-link.yaml" time="177.046" timestamp="2026-12-05T18:28:47" status="ERROR">
+      <failure>Assertion is false: "Open the Talk app" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

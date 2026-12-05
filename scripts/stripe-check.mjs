@@ -77,14 +77,18 @@ async function handOverEvents() {
   }
 }
 
-/** Hands over events until the learner's plan is `want`. */
-async function waitForPlan(want) {
+/**
+ * Hands over events until the learner is on Pro (`true`) or not (`false`). Pro counts while its paid period runs: a
+ * refund keeps the "pro" row but ends the period at the refund (src/lib/billing/rules.ts).
+ */
+async function waitForPro(want) {
   const until = Date.now() + TIMEOUT_MS;
   for (;;) {
     await handOverEvents();
-    const [row] = await sql`select plan from billing_plan where user_id = ${USER}`;
-    if ((row?.plan ?? "free") === want) return;
-    if (Date.now() > until) throw new Error(`the plan is still ${row?.plan ?? "free"} after ${TIMEOUT_MS / 1000} s`);
+    const [row] = await sql`select plan, period_end > now() as running from billing_plan where user_id = ${USER}`;
+    const onPro = row?.plan === "pro" && row.running === true;
+    if (onPro === want) return;
+    if (Date.now() > until) throw new Error(`the learner is ${onPro ? "still" : "not"} on Pro after ${TIMEOUT_MS / 1000} s`);
     await sleep(2000);
   }
 }
@@ -121,7 +125,7 @@ const passed =
       payment_behavior: "error_if_incomplete",
     });
     if (sub.status !== "active") throw new Error(`the subscription is ${sub.status}`);
-    await waitForPlan("pro");
+    await waitForPro(true);
     return `subscription ${sub.id}`;
   })) &&
   (await step("a full refund ends Pro", async () => {
@@ -129,7 +133,7 @@ const passed =
     const charge = charges.data[0];
     if (!charge) throw new Error("no charge to refund");
     await stripe.refunds.create({ charge: charge.id });
-    await waitForPlan("free");
+    await waitForPro(false);
     const [p] = await sql`select status from payments where user_id = ${USER} order by updated_at desc limit 1`;
     if (p?.status !== "refunded") throw new Error(`the payment is ${p?.status ?? "missing"}, not refunded`);
   }));

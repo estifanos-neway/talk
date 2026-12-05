@@ -8,7 +8,7 @@ import { captcha } from "better-auth/plugins/captcha";
 import { oneTimeToken } from "better-auth/plugins/one-time-token";
 import { getDb } from "../db/client";
 import * as schema from "../db/schema";
-import { deleteGuestUser, findUserIdByEmail, logSignIn, markTestUser, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
+import { deleteGuestUser, findUserIdByEmail, logSignIn, settleSignIn, markTestUser, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
 import { meterFrom } from "../limits/meter";
 import { rateLimit } from "../limits/rate";
 import { RETENTION } from "../legal/retention";
@@ -170,7 +170,8 @@ function build() {
         if (ctx.path !== "/sign-up/email") return;
         const email = (ctx.body as { email?: unknown } | undefined)?.email;
         if (typeof email !== "string") return;
-        const refusal = await checkSignUp(email, ctx.request?.headers ?? ctx.headers);
+        const { refusal, reservation } = await checkSignUp(email, ctx.request?.headers ?? ctx.headers);
+        if (reservation !== null && ctx.request) reservedSignUps.set(ctx.request, reservation);
         if (refusal) throw new APIError("BAD_REQUEST", { message: refusal.message, code: refusal.code });
         // A guest making an account: remember who they were, so their data follows them even if the email link is
         // opened in another browser (claimGuestData). Lapses with the link.
@@ -253,6 +254,9 @@ const METHODS: Record<string, string> = {
   "/reset-password": "reset",
 };
 
+/** Sign-ups that took a place in the log in the before hook (checkSignUp), to settle in the after hook. */
+const reservedSignUps = new WeakMap<Request, number>();
+
 type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
 async function recordAttempt(ctx: HookCtx) {
@@ -275,6 +279,13 @@ async function recordAttempt(ctx: HookCtx) {
   if (!userId && method !== "reset") {
     const email = typeof (ctx.body as { email?: unknown } | undefined)?.email === "string" ? (ctx.body as { email: string }).email : null;
     userId = email ? await findUserIdByEmail(email).catch(() => null) : null;
+  }
+  const reserved = ctx.request ? reservedSignUps.get(ctx.request) : undefined;
+  if (reserved !== undefined) {
+    reservedSignUps.delete(ctx.request!);
+    // A sign-up that didn't make an account (say, the email was taken) gives its place back: only "ok" counts.
+    await settleSignIn(reserved, { userId, outcome }).catch((err) => console.error("[accounts] could not log a sign-in:", (err as Error).message));
+    return;
   }
   const ip = ctx.request?.headers.get("x-forwarded-for")?.split(",")[0].trim() || ctx.request?.headers.get("x-real-ip") || null;
   await logSignIn({ userId, method, outcome, ip }, RETENTION.logDays).catch((err) => console.error("[accounts] could not log a sign-in:", (err as Error).message));

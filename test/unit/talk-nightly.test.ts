@@ -30,6 +30,7 @@ if [[ "$*" == *" exec -T web "* ]]; then
   case "$*" in
     *live-check*) v="FAKE_LC_$p"; rc="\${!v:-0}"; echo "[live-check] ok    feedback within 180 s: done after 41 s (1 ms)"; [ "$rc" = 1 ] && echo "[live-check] FAIL  the feedback is about what was said: the transcript lacks: onboarding"; exit "$rc" ;;
     *google-keys*) v="FAKE_GK_$p"; rc="\${!v:-0}"; [ "$rc" = 1 ] && echo "[google-keys] Google refused the keys: invalid_client (The OAuth client was not found.)" || echo "[google-keys] ok"; exit "$rc" ;;
+    *stripe-check*) v="FAKE_SC_$p"; rc="\${!v:-0}"; [ "$rc" = 1 ] && echo "[stripe-check] FAIL  paying for Pro puts the learner on Pro: the plan is still free after 90 s"; exit "$rc" ;;
     *staging-clean*) echo "[staging-clean] removed 3 test accounts"; exit 0 ;;
   esac
 fi
@@ -66,6 +67,7 @@ describe.skipIf(!hasBash)("talk-nightly", () => {
     expect(r.last.checks.map((c: { name: string; result: string }) => `${c.name}: ${c.result}`)).toEqual([
       "staging starts: ok",
       "real speech and AI feedback: ok",
+      "payments in Stripe's test mode: ok",
       "Google accepts staging's sign-in keys: ok",
       "Google accepts production's sign-in keys: ok",
       "staging test accounts cleared: ok",
@@ -82,6 +84,15 @@ describe.skipIf(!hasBash)("talk-nightly", () => {
     expect(r.said).toMatch(/^needs-you --text Nightly check with the real services failed on sha-1234567: /);
     expect(r.said).toContain("Google accepts production's sign-in keys: Google refused the keys: invalid_client");
     expect(r.said).toContain("the transcript lacks: onboarding");
+  });
+
+  it("reports a failed payment check, and skips it without a Stripe key", () => {
+    const failed = nightly({ FAKE_SC_talk_staging: "1" });
+    expect(failed.code, failed.out).toBe(1);
+    expect(failed.said).toContain("payments in Stripe's test mode: [stripe-check] FAIL  paying for Pro puts the learner on Pro");
+    const skipped = nightly({ FAKE_SC_talk_staging: "9" });
+    expect(skipped.code, skipped.out).toBe(0);
+    expect(skipped.last.checks[2]).toMatchObject({ name: "payments in Stripe's test mode", result: "skipped" });
   });
 
   it("without the live check key, that check is skipped and the rest still runs", () => {

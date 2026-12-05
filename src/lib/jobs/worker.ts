@@ -1,9 +1,8 @@
 import "server-only";
 import { fork, type ChildProcess } from "node:child_process";
 import type { Job, JobWithMetadata, PgBoss } from "pg-boss";
-import { finishAnalysisJob, getAnalysisJob, pauseAnalysisJob, pausedAnalysisJobs, recordLimitAlert, requeueAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
-import { sendOutageAlert } from "../limits/alerts";
-import { dayKey } from "../limits/periods";
+import { finishAnalysisJob, getAnalysisJob, pauseAnalysisJob, pausedAnalysisJobs, requeueAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
+import { alertOutage } from "../limits/alerts";
 import { deletePendingAudio } from "../pending-audio";
 import { queuedAudioPrefix, store } from "../storage";
 import { CLEANUP_CRON, CLEANUP_QUEUE, EMAIL_QUEUE, emailGapMs, priorityFor, QUEUES, REMINDERS_CRON, REMINDERS_QUEUE, timeLimitSec, type QueueName } from "./config";
@@ -112,15 +111,6 @@ export async function handleJob(
   throw new Error(outcome.message); // pg-boss puts it back on the queue after a pause
 }
 
-/** Tells the owner once a day per provider that it refuses requests and recordings are waiting. Never throws. */
-async function alertOutage(provider: "openai" | "azure", message: string) {
-  try {
-    const first = await recordLimitAlert({ period: dayKey(new Date()), kind: `${provider}-down`, spent: 0, cap: 0 });
-    if (first) await sendOutageAlert(provider, message);
-  } catch (err) {
-    console.error("[jobs] outage alert not sent:", (err as Error).message);
-  }
-}
 
 /** How long a paused job waits before it's tried again: 10 minutes, doubling with each try, at most 2 hours. */
 export const pauseDelayMs = (attempts: number) => Math.min(2 * 3600_000, 10 * 60_000 * 2 ** Math.max(0, attempts - 1));

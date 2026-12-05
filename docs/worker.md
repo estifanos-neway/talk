@@ -49,6 +49,9 @@ of sign-ups can't take every thread that pages need.
   waited long enough (10 minutes, doubling, at most 2 hours); as soon as any job finishes well, every paused job goes
   back in line. After 24 hours the audio is deleted as usual and the learner is asked to record again. In
   "Getting to know you" a recording that failed on our side never counts as one of the learner's tries.
+  Work done inside a request has no queue to wait in: a lesson try, a chapter's exercises and a goal preview say it's
+  paused on our side (the try isn't counted or charged; `PAUSED` in `errors.ts`) and tell the owner the same way
+  (`noteIfOutage` in `src/lib/limits/alerts.ts`). The learner tries again later.
 - A try past its limit (5 min + 1.5 x the audio length, at most 4 h; 3 min on `light`) is killed and failed.
 - The worker dies mid-job: its heartbeat (30 s) stops, pg-boss puts the job back, and the next worker runs it again.
   The audio is still in the store, so nothing is lost. On a normal stop (deploy) the worker finishes running tries

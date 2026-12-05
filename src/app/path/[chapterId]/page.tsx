@@ -4,6 +4,8 @@ import { notFound, unstable_rethrow } from "next/navigation";
 import { ChapterPlayer } from "@/components/chapter-player";
 import { getChapterPlayer, type ChapterPlayerView } from "@/lib/curriculum/service";
 import { currentUserId } from "@/lib/current-user";
+import { PAUSED } from "@/lib/jobs/errors";
+import { noteIfOutage } from "@/lib/limits/alerts";
 
 export default function ChapterPage({ params }: PageProps<"/path/[chapterId]">) {
   return (
@@ -22,10 +24,11 @@ async function Chapter({ params }: { params: PageProps<"/path/[chapterId]">["par
   } catch (err) {
     unstable_rethrow(err);
     console.error("Couldn't prepare the chapter:", err);
+    const paused = await noteIfOutage(err);
     return (
       <div className="screen flex flex-col justify-center gap-4">
         <h1 className="serif text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">Not ready yet.</h1>
-        <p className="max-w-[34ch] text-muted">This chapter&rsquo;s exercises couldn&rsquo;t be made just now. Try again in a minute.</p>
+        <p className="max-w-[34ch] text-muted">{paused ? PAUSED.chapter : "This chapter\u2019s exercises couldn\u2019t be made just now. Try again in a minute."}</p>
         <Link href="/path" className="text-[15px] underline underline-offset-[5px]">
           Back to your path
         </Link>

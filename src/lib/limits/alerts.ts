@@ -1,5 +1,8 @@
 import "server-only";
 import { sendEmail } from "../accounts/email";
+import { recordLimitAlert } from "../db";
+import { providerOutage } from "../jobs/errors";
+import { dayKey } from "./periods";
 
 /**
  * Tells the owner about spending: by email to TALK_OWNER_EMAIL, and in Slack when TALK_ALERT_SLACK_WEBHOOK (an
@@ -51,8 +54,33 @@ export function outageAlertWords(provider: SpendAlert["provider"], detail: strin
   const fix = provider === "openai" ? "Add credits or check the key at https://platform.openai.com/settings/organization/billing/." : "Check the Azure Speech resource's key and quota in the Azure portal.";
   return {
     subject: `Talk: ${name} is refusing requests, recordings are waiting`,
-    text: `${name} answered: "${detail.slice(0, 300)}"\n\nNew recordings are kept and checked automatically once ${name} works again (within 24 hours, after that their audio is deleted). Learners see that the check is paused, not that anything went wrong on their side.\n\n${fix}`,
+    text: `${name} answered: "${detail.slice(0, 300)}"\n\nNew recordings are kept and checked automatically once ${name} works again (within 24 hours, after that their audio is deleted). Lesson tries can't be scored meanwhile: learners are told it's paused on Talk's side and that the try wasn't counted. Nobody is told anything went wrong on their side.\n\n${fix}`,
   };
+}
+
+/**
+ * Tells the owner, once a day per provider, that it refuses requests (no credit, a dead key). Used by the worker when
+ * it pauses a recording and by the site when a lesson try or a chapter can't be scored for the same reason. Never throws.
+ */
+export async function alertOutage(provider: "openai" | "azure", message: string): Promise<void> {
+  try {
+    const first = await recordLimitAlert({ period: dayKey(new Date()), kind: `${provider}-down`, spent: 0, cap: 0 });
+    if (first) await sendOutageAlert(provider, message);
+  } catch (err) {
+    console.error("[limits] outage alert not sent:", (err as Error).message);
+  }
+}
+
+/**
+ * For work done inside a request (a lesson try, a chapter's exercises, a goal): if the error is a provider refusing
+ * every request, the owner is told and the provider is returned, so the page can say the check is paused on Talk's
+ * side; otherwise null.
+ */
+export async function noteIfOutage(err: unknown): Promise<"openai" | "azure" | null> {
+  const message = err instanceof Error ? err.message : String(err);
+  const provider = providerOutage(message);
+  if (provider) await alertOutage(provider, message);
+  return provider;
 }
 
 export async function sendOutageAlert(provider: SpendAlert["provider"], detail: string): Promise<void> {

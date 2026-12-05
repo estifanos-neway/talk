@@ -35,8 +35,10 @@ openbox, PulseAudio and xmessage, and `npm ci` in `desktop/`. Its workflow is `.
 Plain Node, no Docker: it runs on GitHub's Ubuntu and Mac machines. On a Mac, install PostgreSQL first
 (`brew install postgresql@16 && brew services start postgresql@16`, then create the role `talk`) and ffmpeg.
 
-For the Android emulator, start it with `E2E_HOST=10.0.2.2` so email links, the stand-in Google page and cookies use the
-address the emulator sees. The iPhone simulator uses the default 127.0.0.1.
+For the Android emulator, start it with `E2E_HOST=localhost` and forward the two ports into the emulator
+(`adb reverse tcp:3200 tcp:3200`, same for 3901), so email links, the stand-in Google page and cookies use the address the
+emulator sees. Use localhost rather than 10.0.2.2: plain http there isn't a secure context, and the microphone would be
+hidden. The iPhone simulator uses the default 127.0.0.1.
 
 ## Stand-ins
 

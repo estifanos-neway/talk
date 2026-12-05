@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the app journeys in a booted Android emulator (the "Android app" workflow). From mobile/:
-#   bash e2e/android.sh
+#   E2E_STACK=1 bash e2e/android.sh   the journeys in e2e/stack/ against the test stack (app built with
+#                                     TALK_APP_URL=http://localhost:3200, stack started with E2E_HOST=localhost)
+#   bash e2e/android.sh               the read-only checks in e2e/*.yaml against whatever site the app loads
 # Needs adb and maestro on PATH and a built debug APK. Screenshots and reports go to shots/.
 set -u
 export PATH="$HOME/.maestro/bin:$PATH"
@@ -13,23 +15,48 @@ adb shell input keyevent 82 || true
 sleep 45
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant app.talk.mobile android.permission.RECORD_AUDIO || true
+# The CI emulator has no sound card, so the web view's microphone is Chromium's fake one (a tone). The app's own path
+# (Android permission, Capacitor's permission bridge, getUserMedia) is unchanged. WebView reads this file on
+# debuggable system images such as the emulator's.
+adb shell "echo '_ --use-fake-device-for-media-stream' > /data/local/tmp/webview-command-line" || true
+# The emulator reaches the test stack as localhost (the site and the stand-in Google/email server). Plain http on any
+# other address isn't a secure context, and the web view would hide the microphone (the live site is https).
+adb reverse tcp:${E2E_PORT:-3200} tcp:${E2E_PORT:-3200} || true
+adb reverse tcp:${E2E_STANDIN_PORT:-3901} tcp:${E2E_STANDIN_PORT:-3901} || true
 
 failed=0
-run() { # run <flow> <name> [allowed-to-fail]
-  if maestro test "e2e/$1" --format junit --output "shots/maestro-$2.xml"; then
-    echo "PASS $2"
-  elif [ "${3:-}" = allowed ]; then
-    echo "FAIL $2 (allowed for now)"
+run() { # run <flow> <name> [allowed] [maestro -e options...]
+  local flow=$1 name=$2 allowed=${3:-}
+  shift 3 2>/dev/null || shift $#
+  if maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; then
+    echo "PASS $name"
+  elif [ "$allowed" = allowed ]; then
+    echo "FAIL $name (allowed for now)"
   else
-    echo "FAIL $2"; failed=1
+    echo "FAIL $name"; failed=1
   fi
-  adb exec-out screencap -p > "shots/android-after-$2.png" || true
+  adb exec-out screencap -p > "shots/android-after-$name.png" || true
 }
 
-run welcome.yaml welcome
-# Needs /api/app-auth/* on the site the app loads; "allowed" comes off once that is deployed.
-run google.yaml google allowed
+if [ "${E2E_STACK:-}" = 1 ]; then
+  vars=(-e SITE="http://127.0.0.1:${E2E_PORT:-3200}" -e STANDIN="http://127.0.0.1:${E2E_STANDIN_PORT:-3901}")
+  stamp=$(date +%s)
+  run stack/guest-start.yaml guest-start "" "${vars[@]}"
+  run stack/microphone.yaml microphone "" "${vars[@]}"
+  run stack/google.yaml google "" "${vars[@]}" -e EMAIL="android-google-$stamp@talk.test"
+  run stack/email-link.yaml email-link "" "${vars[@]}" -e EMAIL="android-email-$stamp@talk.test"
+  limit_email="android-limit-$stamp@talk.test"
+  if link=$(bash e2e/stack/signed-in-link.sh "$limit_email" /practice); then
+    run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e LINK="$link"
+  else
+    echo "FAIL limit (could not make a signed-in learner)"; failed=1
+  fi
+else
+  run welcome.yaml welcome
+  # Needs /api/app-auth/* on the site the app loads; "allowed" comes off once that is deployed.
+  run google.yaml google allowed
+fi
 
-find . "$HOME/.maestro" -name '0[0-9]-*.png' -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
+find . "$HOME/.maestro" \( -name '0[0-9]-*.png' -o -name 'stack-*.png' \) -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
 cp -R "$HOME/.maestro/tests" shots/maestro-debug 2>/dev/null || true
 exit $failed

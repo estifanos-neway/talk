@@ -11,13 +11,26 @@ import { NextResponse } from "next/server";
  * 3. The app's web view opens /api/app-auth/claim?token=..., which signs the web view in with that session. A guest
  *    who was using the app has their data moved into the account, as on the website.
  *
- * The native half is WebAuthPlugin in mobile/ios/App/App/SceneDelegate.swift.
+ * The email link works the same way from step 2: signed up in the app, the link opens in the phone's browser, whose
+ * /check-email page has "Open the Talk app" pointing at /api/app-auth/done.
+ *
+ * The native half is WebAuthPlugin in mobile/ios/App/App/SceneDelegate.swift and
+ * mobile/android/app/src/main/java/app/talk/mobile/WebAuthPlugin.java.
  */
 export const APP_AUTH_SCHEME = "talkapp";
 
+/**
+ * A redirect to a path on this site, or a full address. Paths stay relative in the Location header: behind a proxy
+ * (or `next start` on 0.0.0.0) `request.url` names the server's own address, not the one the browser or app used,
+ * and a redirect there would lose the session cookie.
+ */
+export function redirectTo(to: string) {
+  return new NextResponse(null, { status: 307, headers: { Location: to } });
+}
+
 /** A redirect that keeps the cookies Better Auth set on `from`. */
-export function redirectWithCookies(to: string | URL, from: Response) {
-  const out = NextResponse.redirect(to);
+export function redirectWithCookies(to: string, from: Response) {
+  const out = redirectTo(to);
   for (const cookie of from.headers.getSetCookie()) out.headers.append("set-cookie", cookie);
   return out;
 }

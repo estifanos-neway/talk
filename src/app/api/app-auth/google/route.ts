@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/accounts/auth";
 import { googleEnabled } from "@/lib/accounts/config";
-import { redirectWithCookies } from "@/lib/accounts/app-auth";
+import { redirectTo, redirectWithCookies } from "@/lib/accounts/app-auth";
 import { safeNext } from "@/lib/accounts/safe-next";
 
 /** Step 1 of Google sign-in from the phone app (see src/lib/accounts/app-auth.ts): opened in Apple's sign-in sheet. */
@@ -15,6 +15,6 @@ export async function GET(request: Request) {
     asResponse: true,
   });
   const body = (await res.json().catch(() => null)) as { url?: string } | null;
-  if (!res.ok || !body?.url) return NextResponse.redirect(new URL("/api/app-auth/done?error=google", request.url));
+  if (!res.ok || !body?.url) return redirectTo("/api/app-auth/done?error=google");
   return redirectWithCookies(body.url, res);
 }

@@ -82,8 +82,16 @@ export function SignInForm({ next, google, turnstileSite, notice }: Common & { n
   );
 }
 
-/** Where the email check link lands: the check-email page signs them in and sends them on. */
-const verifiedLanding = (next: string) => `/check-email?verified=1${next !== "/" ? `&next=${encodeURIComponent(next)}` : ""}`;
+/**
+ * Where the email check link lands: the check-email page signs them in and sends them on. From the phone app the link
+ * opens in the phone's browser, so `app=1` makes that page offer "Open the Talk app", which signs the app in too.
+ */
+const verifiedLanding = (next: string) => `/check-email?verified=1${next !== "/" ? `&next=${encodeURIComponent(next)}` : ""}${inPhoneApp() ? "&app=1" : ""}`;
+
+type CapacitorGlobal = { isNativePlatform?: () => boolean; Plugins?: { WebAuth?: WebAuth } };
+const capacitor = () => (typeof window === "undefined" ? undefined : (window as { Capacitor?: CapacitorGlobal }).Capacitor);
+/** True inside Talk's iPhone or Android app (mobile/), false on the website. */
+const inPhoneApp = () => Boolean(capacitor()?.isNativePlatform?.());
 
 export function SignUpForm({ next, google, turnstileSite, minPassword, note }: Common & { next: string; google: boolean; minPassword: number; note: React.ReactNode }) {
   const [email, setEmail] = useState("");
@@ -231,7 +239,7 @@ export function ResendLink({ email }: { email: string }) {
       disabled={state === "busy" || state === "sent"}
       onClick={async () => {
         setState("busy");
-        const { error } = await authClient.sendVerificationEmail({ email, callbackURL: "/check-email?verified=1" });
+        const { error } = await authClient.sendVerificationEmail({ email, callbackURL: verifiedLanding("/") });
         setState(error ? "error" : "sent");
       }}
       className="self-start text-[15px] underline underline-offset-[5px] disabled:no-underline disabled:opacity-70"
@@ -250,7 +258,8 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
       onClick={async () => {
         setBusy(true);
         if (await googleInApp(next)) return;
-        const { error } = await authClient.signIn.social({ provider: "google", callbackURL: safeNext(next), newUserCallbackURL: "/", errorCallbackURL: "/login?error=google" });
+        // A new account goes to the first steps, unless it came from somewhere it must return to (e.g. the desktop app's Connect).
+        const { error } = await authClient.signIn.social({ provider: "google", callbackURL: safeNext(next), newUserCallbackURL: safeNext(next), errorCallbackURL: "/login?error=google" });
         if (error) setBusy(false);
       }}
       className="inline-flex min-h-12 items-center justify-center gap-3 rounded-[7px] border border-[#b9b6ae] bg-white px-[22px] font-medium hover:bg-tint disabled:opacity-60"
@@ -268,8 +277,7 @@ type WebAuth = { start(o: { url: string; scheme: string }): Promise<{ url: strin
  * sheet (iPhone) or a Chrome Custom Tab (Android) and comes back with a one-time token (src/lib/accounts/app-auth.ts). Returns false outside the app.
  */
 async function googleInApp(next: string): Promise<boolean> {
-  const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { WebAuth?: WebAuth } } }).Capacitor;
-  const webAuth = cap?.isNativePlatform?.() ? cap.Plugins?.WebAuth : undefined;
+  const webAuth = inPhoneApp() ? capacitor()?.Plugins?.WebAuth : undefined;
   if (!webAuth) return false;
   const start = `${window.location.origin}/api/app-auth/google?next=${encodeURIComponent(safeNext(next))}`;
   try {

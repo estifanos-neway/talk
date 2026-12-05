@@ -145,6 +145,7 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
         if (elapsed >= maxRef.current) stop(); // stop automatically at the length limit
       }, 1000);
     } catch (err) {
+      console.warn("[recorder] could not start:", err instanceof Error ? `${err.name}: ${err.message}` : err);
       release();
       setState("error");
       setError(

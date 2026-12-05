@@ -234,6 +234,25 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     expect(await db.signUpsFromNetwork("198.51.10.", new Date(Date.now() - 86400_000))).toBe(0);
   });
 
+  it("lets exactly the network's limit through when 60 sign-ups from one network arrive at once (TAL-65)", async () => {
+    const since = new Date(Date.now() - 86400_000);
+    const ids = await Promise.all(Array.from({ length: 60 }, (_, i) => db.reserveSignUp("203.0.113.", `203.0.113.${i}`, since, 50)));
+    expect(ids.filter((id) => id !== null)).toHaveLength(50);
+    expect(await db.signUpsFromNetwork("203.0.113.", since)).toBe(50);
+    // A sign-up that didn't make an account gives its place back; one that did keeps it, now with its person.
+    const [failed, made] = ids.filter((id): id is number => id !== null);
+    await makeUser("burst1");
+    await db.settleSignIn(failed, { userId: null, outcome: "failed" });
+    await db.settleSignIn(made, { userId: "burst1", outcome: "ok" });
+    expect(await db.signUpsFromNetwork("203.0.113.", since)).toBe(49);
+    const [row] = await sql`SELECT user_id, outcome FROM sign_in_events WHERE id = ${made}`;
+    expect(row).toEqual({ user_id: "burst1", outcome: "ok" });
+    expect(await db.reserveSignUp("203.0.113.", "203.0.113.99", since, 50)).not.toBeNull();
+    expect(await db.reserveSignUp("203.0.113.", "203.0.113.98", since, 50)).toBeNull();
+    // Another network is untouched.
+    expect(await db.reserveSignUp("203.0.114.", "203.0.114.1", since, 50)).not.toBeNull();
+  });
+
   it("shows minutes and spend per account for the admin dashboard", async () => {
     await makeUser("view1");
     await limits.chargeSpeech("view1", { kind: "recording", ref: "v1", seconds: 600, meter: null });

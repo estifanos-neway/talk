@@ -41,6 +41,13 @@ if [ "${E2E_STACK:-}" = 1 ]; then
   else
     echo "FAIL limit (could not make a signed-in learner)"; failed=1
   fi
+  run stack/keyboard.yaml keyboard "" "${vars[@]}" -e EMAIL="iphone-keyboard-$stamp@talk.test"
+  reminder_email="iphone-reminder-$stamp@talk.test"
+  if link=$(bash e2e/stack/signed-in-link.sh "$reminder_email" /settings); then
+    run stack/reminder.yaml reminder "" "${vars[@]}" -e EMAIL="$reminder_email" -e LINK="$link"
+  else
+    echo "FAIL reminder (could not make a signed-in learner)"; failed=1
+  fi
 else
   run welcome.yaml welcome
   run google.yaml google

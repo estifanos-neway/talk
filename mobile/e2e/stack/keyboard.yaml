@@ -1,0 +1,44 @@
+# The keyboard in the app: on the sign-up form the button stays reachable while the phone's keyboard is up (no
+# hideKeyboard before the tap), and the form sends.
+appId: app.talk.mobile
+---
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I have an account"
+          timeout: 60000
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "I have an account"
+          optional: true
+      - extendedWaitUntil:
+          visible: ".*make an account.*"
+          timeout: 15000
+- tapOn: "make an account"
+- extendedWaitUntil:
+    visible: "Make my account"
+    timeout: 30000
+- tapOn:
+    text: "Email"
+    index: 0
+- inputText: ${EMAIL}
+- tapOn:
+    text: "Password"
+    index: 0
+- inputText: "e2e-test-pass-1"
+- takeScreenshot: shots/stack-14-keyboard
+- scrollUntilVisible:
+    element: "Make my account"
+    timeout: 10000
+- tapOn: "Make my account"
+- extendedWaitUntil:
+    visible: ".*We sent a link.*"
+    timeout: 30000

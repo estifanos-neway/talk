@@ -51,6 +51,18 @@ if [ "${E2E_STACK:-}" = 1 ]; then
   else
     echo "FAIL limit (could not make a signed-in learner)"; failed=1
   fi
+  run stack/keyboard.yaml keyboard "" "${vars[@]}" -e EMAIL="android-keyboard-$stamp@talk.test"
+  reminder_email="android-reminder-$stamp@talk.test"
+  if link=$(bash e2e/stack/signed-in-link.sh "$reminder_email" /settings); then
+    run stack/reminder.yaml reminder "" "${vars[@]}" -e EMAIL="$reminder_email" -e LINK="$link"
+  else
+    echo "FAIL reminder (could not make a signed-in learner)"; failed=1
+  fi
+  # No connection: cut the emulator off from the test stack, open the app, then let it back and tap Try again.
+  adb reverse --remove tcp:${E2E_PORT:-3200} || true
+  run stack/offline.yaml offline "" "${vars[@]}"
+  adb reverse tcp:${E2E_PORT:-3200} tcp:${E2E_PORT:-3200} || true
+  run stack/offline-back.yaml offline-back "" "${vars[@]}"
 else
   run welcome.yaml welcome
   # Needs /api/app-auth/* on the site the app loads; "allowed" comes off once that is deployed.

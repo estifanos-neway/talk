@@ -1,0 +1,13 @@
+# No connection (Android; e2e/android.sh cuts the emulator off from the test stack first): the app opens on its own
+# "No connection." page instead of a browser error. offline-back.yaml then checks Try again once the site is back.
+appId: app.talk.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "No connection."
+    timeout: 60000
+- takeScreenshot: shots/stack-12-offline

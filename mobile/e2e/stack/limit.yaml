@@ -17,6 +17,10 @@ appId: app.talk.mobile
           timeout: 60000
 # What "Open the Talk app" sends, made for this learner by signed-in-link.sh with next=/practice.
 - openLink: ${LINK}
+# iOS may ask: Open in "Talk"?
+- tapOn:
+    text: "Open"
+    optional: true
 - extendedWaitUntil:
     visible: ".*minutes are used.*"
     timeout: 45000

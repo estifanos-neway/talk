@@ -3,8 +3,15 @@
 //   TALK_APP_URL=http://localhost:3100 npx cap sync android  (with `adb reverse tcp:3100 tcp:3100`; localhost is a secure
 //                                                             context, so the microphone works over plain http)
 //   TALK_APP_URL=http://127.0.0.1:3100 npx cap sync ios      (the iPhone simulator shares the Mac's network)
+const fs = require("node:fs");
+const path = require("node:path");
+
 const url = process.env.TALK_APP_URL || "https://talk.estifanos.dev";
 const plainHttp = url.startsWith("http://");
+
+// The "No connection." page (www/offline.html) is a file inside the app; its Try again goes back to this same site,
+// so a test build retries the test site, not the live one. Written on every `npx cap sync`, before www is copied.
+fs.writeFileSync(path.join(__dirname, "www", "site.js"), `window.TALK_SITE = ${JSON.stringify(url.replace(/\/$/, "") + "/")};\n`);
 
 /** @type {import('@capacitor/cli').CapacitorConfig} */
 module.exports = {

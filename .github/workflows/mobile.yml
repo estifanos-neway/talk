@@ -1,22 +1,38 @@
 name: Mobile app
 
-# Builds the iPhone app for the iOS simulator, taps through it and saves screenshots (artifact "iphone-screenshots",
-# branch mobile-screenshots), without needing anyone's computer. Nothing is signed or sent to a store.
-# Mac minutes cost ten times Linux minutes, so it runs on merges that change the app or sign-in, before each deploy
-# (workflow_call), on pull requests that change the iPhone app, and by hand.
-# The Android app runs on pull requests that change the app or sign-in (android.yml).
-# The app loads the live site unless `url` (or the repository variable TALK_APP_TEST_URL) names a test site.
+# Builds the iPhone app for the iOS simulator and walks it through the app journeys (mobile/e2e/ios.sh), without
+# needing anyone's computer. Nothing is signed or sent to a store. Screenshots: artifact "iphone-screenshots" and the
+# mobile-screenshots branch.
+# By default the app loads the test stack on the same Mac (scripts/e2e-stack.mjs: production build, fresh database,
+# stand-ins for Google, email, speech and the clock) and runs the journeys in mobile/e2e/stack/. With `url` it loads
+# that site instead and runs only the read-only checks in mobile/e2e/*.yaml.
+# Runs on pull requests and merges that change the app or sign-in, before each deploy (workflow_call), and by hand.
 on:
   workflow_dispatch:
     inputs:
       url:
-        description: "Site the app loads (default: the live site)"
+        description: "Site the app loads (default: the test stack on the runner)"
         required: false
   workflow_call:
     inputs:
       url:
         type: string
         required: false
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "src/app/api/app-auth/**"
+      - "src/lib/accounts/**"
+      - "src/components/accounts/**"
+      - "src/components/welcome-choice.tsx"
+      - "src/app/welcome/**"
+      - "src/app/login/**"
+      - "src/app/signup/**"
+      - "src/app/check-email/**"
+      - "src/lib/standins/**"
+      - "e2e/standins/**"
+      - "scripts/e2e-stack.mjs"
+      - ".github/workflows/mobile.yml"
   push:
     branches: [main]
     paths:
@@ -33,13 +49,6 @@ on:
       - "e2e/standins/**"
       - "scripts/e2e-stack.mjs"
       - ".github/workflows/mobile.yml"
-  pull_request:
-    paths:
-      - "mobile/ios/**"
-      - "mobile/e2e/*.yaml"
-      - "mobile/capacitor.config.js"
-      - "mobile/package*.json"
-      - ".github/workflows/mobile.yml"
 
 concurrency:
   group: iphone-${{ github.ref }}
@@ -50,12 +59,18 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: write
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: mobile
     env:
-      TALK_APP_URL: ${{ inputs.url || vars.TALK_APP_TEST_URL }}
+      # The simulator shares the Mac's network: the stack is plain localhost, which WebKit treats as a secure context
+      # (so the page is offered the microphone as on the https live site).
+      TALK_APP_URL: ${{ inputs.url || 'http://localhost:3200' }}
+      E2E_STACK: ${{ inputs.url && '0' || '1' }}
+      E2E_HOST: localhost
+      E2E_DATABASE_URL: postgres://talk:talk@127.0.0.1:5432/talk_e2e
+      NEXT_TELEMETRY_DISABLED: "1"
       # A busy Mac runner can take minutes to start Maestro's iOS driver (it failed at the default 2 minutes).
       MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
@@ -64,7 +79,24 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - name: Start PostgreSQL (Mac runners have no service containers)
+        if: env.E2E_STACK == '1'
+        run: |
+          brew install postgresql@17 >/dev/null
+          pg=$(brew --prefix postgresql@17)/bin
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U talk --auth=trust >/dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-p 5432 -k $RUNNER_TEMP" start
+          "$pg/psql" -h 127.0.0.1 -U talk -d postgres -c "ALTER USER talk PASSWORD 'talk'" -c "CREATE DATABASE talk"
+      - name: Start the test stack (site, worker, stand-ins)
+        if: env.E2E_STACK == '1'
+        working-directory: .
+        run: |
+          npm ci
+          command -v ffmpeg || brew install ffmpeg >/dev/null
+          node scripts/e2e-stack.mjs up
       - run: npm ci
       - run: npx cap sync ios
       - name: Pick an iPhone simulator
@@ -83,36 +115,22 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build | tail -n 30
-      - name: Run it and take screenshots
+      - name: Boot the simulator
         run: |
           udid=${{ steps.sim.outputs.udid }}
-          mkdir -p shots
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl status_bar "$udid" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
-          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch "$udid" app.talk.mobile
-          sleep 20
-          xcrun simctl io "$udid" screenshot shots/iphone-launch.png
-          sleep 20
-          xcrun simctl io "$udid" screenshot shots/iphone-after-40s.png
-      - name: Tap through the first screens (Maestro)
+      - name: Install Maestro
+        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: Tap through the app in the simulator (Maestro)
+        run: bash e2e/ios.sh ${{ steps.sim.outputs.udid }}
+      - name: Stop the test stack
+        if: always() && env.E2E_STACK == '1'
+        working-directory: .
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          export PATH="$HOME/.maestro/bin:$PATH"
-          maestro --device ${{ steps.sim.outputs.udid }} test e2e/welcome.yaml --format junit --output shots/maestro.xml
-      - name: Google sign-in opens Apple's sign-in sheet (Maestro)
-        # Needs /api/app-auth/* on the live site; continue-on-error comes off once that is deployed.
-        continue-on-error: true
-        run: |
-          export PATH="$HOME/.maestro/bin:$PATH"
-          maestro --device ${{ steps.sim.outputs.udid }} test e2e/google.yaml --format junit --output shots/maestro-google.xml
-      - name: Collect Maestro's screenshots
-        if: always()
-        run: find . ~/.maestro -name '0[0-9]-*.png' -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
-      - name: Keep Maestro's own screenshots and logs
-        if: always()
-        run: cp -R ~/.maestro/tests shots/maestro-debug 2>/dev/null || true
+          mkdir -p mobile/shots/stack-logs && cp .e2e/*.log mobile/shots/stack-logs/ 2>/dev/null || true
+          node scripts/e2e-stack.mjs down
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true # a full artifact store must not fail the tests; screenshots also go to a branch
@@ -121,12 +139,13 @@ jobs:
           name: iphone-screenshots
           path: mobile/shots/
       - name: Keep the latest screenshots on the mobile-screenshots branch (easy to view on GitHub)
-        if: always() && github.event_name != 'pull_request'
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |
+          [ -d shots ] || exit 0
           cd shots
           git init -q -b mobile-screenshots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          printf 'Screenshots from the Mobile app workflow, run %s (%s).\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > README.md
+          printf 'Screenshots from the Mobile app workflow, run %s (%s, %s).\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_REF" > README.md
           git add -A && git commit -qm "iPhone screenshots from $GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mobile-screenshots

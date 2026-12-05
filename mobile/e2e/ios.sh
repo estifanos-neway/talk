@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Runs the app journeys in a booted iPhone simulator (the "Mobile app" workflow). From mobile/:
+#   E2E_STACK=1 bash e2e/ios.sh <udid>   the journeys in e2e/stack/ against the test stack (app built with
+#                                        TALK_APP_URL=http://localhost:3200, stack started with E2E_HOST=localhost)
+#   bash e2e/ios.sh <udid>               the read-only checks in e2e/*.yaml against whatever site the app loads
+# Needs xcrun, maestro on PATH and the simulator build in build/. Screenshots and reports go to shots/.
+# The simulator shares the Mac's network, so the stack is plain localhost: a secure context, like the https live site.
+set -u
+udid=$1
+export PATH="$HOME/.maestro/bin:$PATH"
+mkdir -p shots
+xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/App.app
+# The microphone permission is asked once per install; grant it up front so the journey reaches the page's own steps.
+xcrun simctl privacy "$udid" grant microphone app.talk.mobile || true
+
+failed=0
+run() { # run <flow> <name> [allowed] [maestro -e options...]
+  local flow=$1 name=$2 allowed=${3:-}
+  shift 3 2>/dev/null || shift $#
+  if maestro --device "$udid" test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; then
+    echo "PASS $name"
+  elif [ "$allowed" = allowed ]; then
+    echo "FAIL $name (allowed for now)"
+  else
+    echo "FAIL $name"; failed=1
+  fi
+  xcrun simctl io "$udid" screenshot "shots/iphone-after-$name.png" >/dev/null 2>&1 || true
+}
+
+if [ "${E2E_STACK:-}" = 1 ]; then
+  vars=(-e SITE="http://127.0.0.1:${E2E_PORT:-3200}" -e STANDIN="http://127.0.0.1:${E2E_STANDIN_PORT:-3901}")
+  stamp=$(date +%s)
+  run stack/guest-start.yaml guest-start "" "${vars[@]}"
+  # A CI Mac has no sound input, so the simulator may have no microphone to give the page: allowed until seen passing.
+  run stack/microphone.yaml microphone allowed "${vars[@]}"
+  run stack/google.yaml google "" "${vars[@]}" -e EMAIL="iphone-google-$stamp@talk.test"
+  run stack/email-link.yaml email-link "" "${vars[@]}" -e EMAIL="iphone-email-$stamp@talk.test"
+  limit_email="iphone-limit-$stamp@talk.test"
+  if link=$(bash e2e/stack/signed-in-link.sh "$limit_email" /practice); then
+    run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e LINK="$link"
+  else
+    echo "FAIL limit (could not make a signed-in learner)"; failed=1
+  fi
+else
+  run welcome.yaml welcome
+  run google.yaml google
+fi
+
+find . "$HOME/.maestro" \( -name '0[0-9]-*.png' -o -name 'stack-*.png' \) -not -path './shots/*' -exec cp {} shots/ \; 2>/dev/null || true
+cp -R "$HOME/.maestro/tests" shots/maestro-debug 2>/dev/null || true
+exit $failed

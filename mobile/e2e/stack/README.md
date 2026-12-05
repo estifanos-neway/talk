@@ -12,5 +12,5 @@ fresh database, stand-ins for Google, email, speech and the clock. Plan step 2 (
 | `limit.yaml` | A learner with no minutes left sees the limit message on Practice; Get Pro says payments aren't open (Stripe is off here) |
 
 Variables (Maestro `-e`): `SITE` and `STANDIN` (the stack as this machine reaches it, for the scripts), `EMAIL` (a fresh
-`@talk.test` address per flow), `LINK` (limit only: from `signed-in-link.sh`). `e2e/android.sh` and the iPhone job run
-them; the app is built with `TALK_APP_URL` pointing at the stack (`localhost` through `adb reverse` on Android, `127.0.0.1` on the simulator).
+`@talk.test` address per flow), `LINK` (limit only: from `signed-in-link.sh`). `e2e/android.sh` and `e2e/ios.sh` run
+them; the app is built with `TALK_APP_URL` pointing at the stack (`localhost` on both: through `adb reverse` on Android, directly on the iPhone simulator, which shares the Mac's network).

@@ -1,16 +1,32 @@
 /**
  * The queues and their settings, shared by the site (which adds jobs) and the worker (which runs them).
  *
- * - "analysis": recordings and uploads. Heavy (speech services, voice splitting, an AI call), so it runs
- *   ANALYSIS_CONCURRENCY at a time (1 on the shared server; raise it on Talk's own server) and the rest wait in order.
+ * - "analysis": recordings and uploads. Most of a job is waiting on the speech service and the AI, so it runs
+ *   ANALYSIS_CONCURRENCY at a time (3: each try is its own process of about 150 MB, see infra/README.md), and the rest
+ *   wait in line. Short recordings go ahead of long meetings (priorityFor), so a lesson-sized recording never waits
+ *   behind an hour of audio.
  * - "light": short AI calls, such as analysing a kept chapter answer. Never waits behind a long meeting.
  */
 export const QUEUES = {
-  analysis: { name: "analysis", concurrency: () => envInt("ANALYSIS_CONCURRENCY", 1) },
+  analysis: { name: "analysis", concurrency: () => envInt("ANALYSIS_CONCURRENCY", 3) },
   light: { name: "light", concurrency: () => envInt("LIGHT_CONCURRENCY", 2) },
 } as const;
 
 export type QueueName = keyof typeof QUEUES;
+
+/** Recordings up to this long (in seconds of work) go ahead of longer ones in the line. */
+export const SHORT_JOB_SEC = 5 * 60;
+
+/** pg-boss priority (higher goes first): short recordings before long meetings; same priority keeps queue order. */
+export const priorityFor = (audioSec: number) => (audioSec <= SHORT_JOB_SEC ? 1 : 0);
+
+/**
+ * Account emails (the email check, password reset): the site queues them and the worker sends them one at a time,
+ * a little apart, so a burst of sign-ups stays under Resend's rate and an email Resend refuses is tried again.
+ */
+export const EMAIL_QUEUE = "email";
+/** Pause after each email: with the request itself, about 2 a second (Resend's default rate). */
+export const emailGapMs = () => envInt("EMAIL_GAP_MS", 400);
 
 /** Cron for the clean-up: every 10 minutes. */
 export const CLEANUP_CRON = "*/10 * * * *";

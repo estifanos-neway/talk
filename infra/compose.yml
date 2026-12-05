@@ -145,7 +145,7 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-    mem_limit: ${TALK_WORKER_MEM:-768m}
+    mem_limit: ${TALK_WORKER_MEM:-1g}
     restart: unless-stopped
     # The image's healthcheck asks for /login, which only the web process serves.
     healthcheck:

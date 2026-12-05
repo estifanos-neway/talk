@@ -73,7 +73,9 @@ function stackEnv() {
     TALK_STRIPE_AUTO_SETUP: "0",
     WORKER_STOP_WAIT_MS: "2000",
     // Like the server, three analyses at a time; quicker retries (2 s) and a stopped worker noticed in 10 s.
-    ANALYSIS_CONCURRENCY: "3",
+    ANALYSIS_CONCURRENCY: process.env.E2E_ANALYSIS_CONCURRENCY || "3",
+    // Load tests (scripts/load-test.mjs) compare with the old behaviour by raising this.
+    PASSWORD_HASH_CONCURRENCY: process.env.E2E_PASSWORD_HASH_CONCURRENCY || "2",
     JOB_RETRY_DELAY_SEC: "2",
     JOB_HEARTBEAT_SEC: "10",
     // The owner's alerts (spending, outages) go to a test address and a stand-in Slack.

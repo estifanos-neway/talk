@@ -4,6 +4,7 @@ import { isTestEmail } from "@/lib/accounts/test-accounts";
 describe("isTestEmail", () => {
   it("knows the test domains", () => {
     expect(isTestEmail("delivered+tal19-a@resend.dev")).toBe(true);
+    expect(isTestEmail("nightly-abc@x7k2.resend.app")).toBe(true);
     expect(isTestEmail("Someone@Example.com")).toBe(true);
     expect(isTestEmail("load-7@talk.test")).toBe(true);
   });

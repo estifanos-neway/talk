@@ -44,7 +44,10 @@ export async function sendEmail(email: Email): Promise<void> {
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body,
     });
-    if (res.ok) return;
+    if (res.ok) {
+      health().okAt = Date.now();
+      return;
+    }
     const retryable = res.status === 429 || res.status >= 500;
     if (retryable && attempt < RETRIES) {
       await sleep(retryDelayMs(res.headers.get("retry-after"), attempt));
@@ -52,11 +55,28 @@ export async function sendEmail(email: Email): Promise<void> {
     }
     // Never log the address or the link: the status says enough to find the problem.
     console.error(`[email] Resend refused an email: HTTP ${res.status}${attempt ? ` after ${attempt + 1} tries` : ""}`);
+    health().failedAt = Date.now();
     throw new Error("The email could not be sent. Try again in a minute.");
   }
 }
 
 const RETRIES = 5;
+
+/**
+ * Whether the site's own direct sends are failing (the fallback when the email queue can't be reached), for pages that just asked for an email (check-email, a sign-in that needs
+ * the email check, the password reset): the last send failed, within the last few minutes, and none has worked since.
+ * It is about the email service, never about one address, so it can't tell anyone whether an account exists (TAL-62).
+ * Kept on globalThis so every route in this server process shares it.
+ */
+const DOWN_FOR_MS = 10 * 60 * 1000;
+function health(): { okAt: number; failedAt: number } {
+  const g = globalThis as { __talkEmailHealth?: { okAt: number; failedAt: number } };
+  return (g.__talkEmailHealth ??= { okAt: 0, failedAt: 0 });
+}
+export function emailDown(now = Date.now()): boolean {
+  const h = health();
+  return h.failedAt > h.okAt && now - h.failedAt < DOWN_FOR_MS;
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** How long to wait before trying again: Resend's Retry-After (seconds) when it gives one, else a growing pause with jitter. */

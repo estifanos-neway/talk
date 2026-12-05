@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # The nightly check with the real services (end-to-end plan, step 5). Starts staging on the version that is live,
 # then: the live check with real speech scoring and AI feedback (a recording's feedback must arrive and be about what
-# was said), Google accepts the sign-in keys (staging's and production's), and staging's old test accounts are
-# cleared. Staging is stopped again. A failure is reported once to Slack (talk-say needs-you, held in quiet hours).
+# was said), payments in Stripe's test mode (the test learner pays for Pro and is refunded), Google accepts the
+# sign-in keys (staging's and production's), and staging's old test accounts are cleared. Staging is stopped again. A failure is reported once to Slack (talk-say needs-you, held in quiet hours).
 #
 #   sudo infra/bin/talk-nightly        # by talk-nightly.timer, 03:30 UTC
 #
 # Writes /var/lib/talk/nightly.json (the last run) and a line per run in /var/lib/talk/nightly.log.
-# Exit 0 all passed, 1 something failed, 4 skipped (a deploy is running). Not yet in it: a real email to a test inbox
-# and the Stripe test run (both need set-up first; see e2e/README.md).
+# Exit 0 all passed, 1 something failed, 4 skipped (a deploy is running). The email check is skipped until staging
+# has a test inbox (infra/README.md).
 set -uo pipefail
 
 INFRA="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
@@ -52,6 +52,18 @@ if [ ${#failed[@]} = 0 ]; then
     0) result "real speech and AI feedback" ok "$(printf '%s\n' "$out" | grep -o 'ok    feedback within[^(]*' | head -1)" ;;
     9) result "real speech and AI feedback" skipped "no TALK_LIVE_CHECK_KEY on staging (infra/README.md)" ;;
     *) result "real speech and AI feedback" failed "$(printf '%s\n' "$out" | grep 'FAIL' | head -2 | tr '\n' ' ')" ;;
+  esac
+  out=$(ds exec -T web sh -c 'exec node scripts/stripe-check.mjs --site http://127.0.0.1:${PORT:-3000} --db "$DATABASE_URL"' 2>&1); rc=$?
+  case "$rc" in
+    0) result "payments in Stripe's test mode" ok "" ;;
+    9) result "payments in Stripe's test mode" skipped "no STRIPE_SECRET_KEY on staging" ;;
+    *) result "payments in Stripe's test mode" failed "$(printf '%s\n' "$out" | grep -E 'FAIL|refusing|pass --site' | head -2 | tr '\n' ' ')" ;;
+  esac
+  out=$(ds exec -T web sh -c 'exec node scripts/email-check.mjs --site http://127.0.0.1:${PORT:-3000} --db "$DATABASE_URL"' 2>&1); rc=$?
+  case "$rc" in
+    0) result "a real sign-up email arrives and verifies" ok "$(printf '%s\n' "$out" | grep -o 'ok    the verification email arrives[^(]*' | head -1)" ;;
+    9) result "a real sign-up email arrives and verifies" skipped "no test inbox on staging (RESEND_INBOX_KEY, RESEND_INBOX_DOMAIN)" ;;
+    *) result "a real sign-up email arrives and verifies" failed "$(printf '%s\n' "$out" | grep -E 'FAIL|pass --site' | head -2 | tr '\n' ' ')" ;;
   esac
   for site in staging production; do
     if [ "$site" = staging ]; then out=$(ds exec -T web node scripts/google-keys-check.mjs 2>&1); rc=$?; else out=$(dp exec -T web node scripts/google-keys-check.mjs 2>&1); rc=$?; fi

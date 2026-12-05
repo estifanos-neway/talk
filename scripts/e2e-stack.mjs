@@ -5,6 +5,7 @@
  *
  *   node scripts/e2e-stack.mjs up      fresh database, build (unless E2E_SKIP_BUILD=1), start, wait until healthy
  *   node scripts/e2e-stack.mjs down    stop it
+ *   node scripts/e2e-stack.mjs restart-worker [waitMs]   kill the worker hard, wait, start it again
  *   node scripts/e2e-stack.mjs env     print the addresses tests use (also written to .e2e/stack.env)
  *
  * Settings (all optional):
@@ -13,6 +14,8 @@
  *   E2E_HOST           the address browsers and apps use for this machine, default 127.0.0.1. An Android emulator
  *                      uses 10.0.2.2: set E2E_HOST=10.0.2.2 so sign-in links, Google's page and cookies match it.
  *   E2E_SKIP_BUILD=1   use the build that is already there (CI builds once).
+ *   E2E_ADMIN=1        also build and start the admin dashboard (admin/, needs `npm ci` there once) on E2E_ADMIN_PORT
+ *                      (default 3300), reading the test database through a read-only login, password e2e-admin-pass.
  *   E2E_DIR            logs, process ids, the test clock and audio, default .e2e/
  *
  * Every outside service is a stand-in (e2e/README.md): speech, AI, email, Google and the clock. No keys are passed on,
@@ -31,6 +34,9 @@ const STANDIN_PORT = Number(process.env.E2E_STANDIN_PORT || 3901);
 const HOST = process.env.E2E_HOST || "127.0.0.1";
 const DB_URL = process.env.E2E_DATABASE_URL || "postgres://talk:talk@127.0.0.1:5432/talk_e2e";
 const PIDS = path.join(DIR, "pids.json");
+const ADMIN = process.env.E2E_ADMIN === "1";
+const ADMIN_PORT = Number(process.env.E2E_ADMIN_PORT || 3300);
+const ADMIN_PASSWORD = "e2e-admin-pass";
 
 const site = `http://${HOST}:${PORT}`;
 const standin = `http://127.0.0.1:${STANDIN_PORT}`;
@@ -56,6 +62,7 @@ function stackEnv() {
     TALK_STANDIN_URL: standin,
     TALK_STANDIN_PUBLIC_URL: standinPublic,
     TALK_TEST_CLOCK_FILE: path.join(DIR, "clock-offset-ms"),
+    TALK_STANDIN_FAULTS_FILE: path.join(DIR, "faults.json"),
     LLM_PROVIDER: "fake",
     TALK_FAKE_LLM: "1",
     SPEECH_LANGUAGE: "en-US",
@@ -65,6 +72,47 @@ function stackEnv() {
     TALK_RETENTION: "0",
     TALK_STRIPE_AUTO_SETUP: "0",
     WORKER_STOP_WAIT_MS: "2000",
+    // Like the server, three analyses at a time; quicker retries (2 s) and a stopped worker noticed in 10 s.
+    ANALYSIS_CONCURRENCY: process.env.E2E_ANALYSIS_CONCURRENCY || "3",
+    // Load tests (scripts/load-test.mjs) compare with the old behaviour by raising this.
+    PASSWORD_HASH_CONCURRENCY: process.env.E2E_PASSWORD_HASH_CONCURRENCY || "2",
+    JOB_RETRY_DELAY_SEC: "2",
+    JOB_HEARTBEAT_SEC: "10",
+    // The owner's alerts (spending, outages) go to a test address and a stand-in Slack.
+    TALK_OWNER_EMAIL: "owner@talk.test",
+    TALK_ALERT_SLACK_WEBHOOK: `${standin}/slack`,
+  };
+}
+
+/** A login that can only read, like the dashboard's on the server (admin/README.md). Returns its address. */
+async function readOnlyLogin() {
+  const sql = postgres(DB_URL, { max: 1, onnotice: () => {} });
+  const role = "talk_admin_e2e";
+  try {
+    const [exists] = await sql`select 1 from pg_roles where rolname = ${role}`;
+    if (!exists) await sql.unsafe(`CREATE ROLE ${role} LOGIN PASSWORD '${role}'`);
+    await sql.unsafe(`GRANT pg_read_all_data TO ${role}`);
+  } finally {
+    await sql.end();
+  }
+  const u = new URL(DB_URL);
+  u.username = role;
+  u.password = role;
+  return u.toString();
+}
+
+function adminEnv(readOnlyUrl) {
+  const base = Object.fromEntries(["PATH", "HOME", "TMPDIR", "LANG", "TZ", "SystemRoot"].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+  fs.mkdirSync(path.join(DIR, "state"), { recursive: true });
+  return {
+    ...base,
+    NODE_ENV: "production",
+    ADMIN_DATABASE_URL: readOnlyUrl,
+    TALK_ADMIN_PASSWORD: ADMIN_PASSWORD,
+    TALK_OWNER_EMAIL: "owner@talk.test",
+    TALK_SERVER_STATE_DIR: path.join(DIR, "state"),
+    TALK_SITE_URL: `http://127.0.0.1:${PORT}`,
+    NEXT_TELEMETRY_DISABLED: "1",
   };
 }
 
@@ -114,7 +162,7 @@ function stop() {
 }
 
 function writeEnvFile() {
-  const lines = { E2E_BASE_URL: site, E2E_STANDIN_URL: standin, E2E_STANDIN_PUBLIC_URL: standinPublic, E2E_DATABASE_URL: DB_URL, E2E_DIR: DIR };
+  const lines = { ...(ADMIN ? { E2E_ADMIN_URL: `http://127.0.0.1:${ADMIN_PORT}`, E2E_ADMIN_PASSWORD: ADMIN_PASSWORD } : {}), E2E_BASE_URL: site, E2E_STANDIN_URL: standin, E2E_STANDIN_PUBLIC_URL: standinPublic, E2E_DATABASE_URL: DB_URL, E2E_DIR: DIR };
   fs.writeFileSync(path.join(DIR, "stack.env"), Object.entries(lines).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
   return lines;
 }
@@ -124,6 +172,7 @@ async function up() {
   fs.mkdirSync(path.join(DIR, "data"), { recursive: true });
   for (const f of fs.readdirSync(DIR)) if (f.endsWith(".log")) fs.rmSync(path.join(DIR, f));
   fs.rmSync(path.join(DIR, "clock-offset-ms"), { force: true });
+  fs.rmSync(path.join(DIR, "faults.json"), { force: true });
   const env = stackEnv();
   console.log(`[e2e] fresh database ${new URL(DB_URL).pathname.slice(1)}`);
   await freshDatabase();
@@ -132,15 +181,30 @@ async function up() {
     console.log("[e2e] building (npm run build)");
     execFileSync("npm", ["run", "--silent", "build"], { cwd: ROOT, env, stdio: "inherit" });
   }
+  let adminUrl = null;
+  if (ADMIN) {
+    adminUrl = await readOnlyLogin();
+    if (process.env.E2E_SKIP_BUILD !== "1") {
+      console.log("[e2e] building the admin dashboard");
+      execFileSync("npm", ["run", "--silent", "build"], { cwd: path.join(ROOT, "admin"), env: adminEnv(adminUrl), stdio: "inherit" });
+    }
+  }
   const pids = {
     standins: start("standins", process.execPath, ["e2e/standins/server.mjs"], { ...env, STANDIN_PORT: String(STANDIN_PORT) }),
     web: start("web", process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0", "-p", String(PORT)], env),
     worker: start("worker", process.execPath, ["dist/worker.mjs"], env),
   };
+  if (ADMIN) {
+    const log = fs.openSync(path.join(DIR, "admin.log"), "a");
+    const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(ADMIN_PORT)], { cwd: path.join(ROOT, "admin"), env: adminEnv(adminUrl), stdio: ["ignore", log, log], detached: true });
+    child.unref();
+    pids.admin = child.pid;
+  }
   fs.writeFileSync(PIDS, JSON.stringify(pids));
   await waitFor("stand-in server", async () => (await fetch(`${standin}/_test/health`)).ok);
   await waitFor("site", async () => (await fetch(`http://127.0.0.1:${PORT}/api/health`)).ok);
   await waitFor("worker", async () => fs.readFileSync(path.join(DIR, "worker.log"), "utf8").includes("Worker ready"));
+  if (ADMIN) await waitFor("admin dashboard", async () => (await fetch(`http://127.0.0.1:${ADMIN_PORT}/login`)).ok);
   const lines = writeEnvFile();
   console.log(`[e2e] up: site ${site}, stand-ins ${standin}`);
   for (const [k, v] of Object.entries(lines)) console.log(`${k}=${v}`);
@@ -149,7 +213,7 @@ async function up() {
 const cmd = process.argv[2];
 if (cmd === "up") await up().catch((err) => {
   console.error(`[e2e] ${err.message}`);
-  for (const f of ["web.log", "worker.log", "standins.log"]) {
+  for (const f of ["web.log", "worker.log", "standins.log", "admin.log"]) {
     const p = path.join(DIR, f);
     if (fs.existsSync(p)) console.error(`--- ${f}\n` + fs.readFileSync(p, "utf8").split("\n").slice(-30).join("\n"));
   }
@@ -157,6 +221,17 @@ if (cmd === "up") await up().catch((err) => {
   process.exit(1);
 });
 else if (cmd === "down") stop();
+else if (cmd === "restart-worker") {
+  // For the journey where the worker stops in the middle of a recording.
+  const pids = JSON.parse(fs.readFileSync(PIDS, "utf8"));
+  try {
+    process.kill(-pids.worker, "SIGKILL");
+  } catch {}
+  await new Promise((r) => setTimeout(r, Number(process.argv[3] || 0)));
+  pids.worker = start("worker", process.execPath, ["dist/worker.mjs"], stackEnv());
+  fs.writeFileSync(PIDS, JSON.stringify(pids));
+  console.log(`[e2e] worker restarted (pid ${pids.worker})`);
+}
 else if (cmd === "env") for (const [k, v] of Object.entries(writeEnvFile())) console.log(`${k}=${v}`);
 else {
   console.error("Usage: node scripts/e2e-stack.mjs up | down | env");

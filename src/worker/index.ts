@@ -7,6 +7,7 @@
  * `node dist/worker.mjs --run-job <userId> <jobId>` runs one try and reports how it ended.
  */
 import { PgBoss } from "pg-boss";
+import { sendEmail } from "@/lib/accounts/email";
 import { billingEnabled, ensureStripeSetup } from "@/lib/billing/stripe";
 import { closeDb } from "@/lib/db";
 import { bossOptions } from "@/lib/jobs/boss";
@@ -58,10 +59,11 @@ async function main() {
         if (r.length) console.log("Reminders:", JSON.stringify(Object.fromEntries([...new Set(r)].map((k) => [k, r.filter((x) => x === k).length]))));
       },
       afterDone: async (job) => job.sessionId && goalNoteAfterRecording(job.userId, job.sessionId),
+      sendEmail,
     },
   );
   if (billingEnabled() && process.env.TALK_STRIPE_AUTO_SETUP !== "0") void stripeSetup();
-  console.log(`Worker ready: ${Object.values(QUEUES).map((q) => `${q.name} x${q.concurrency()}`).join(", ")}.`);
+  console.log(`Worker ready: ${Object.values(QUEUES).map((q) => `${q.name} x${q.concurrency()}`).join(", ")}, email x1.`);
 
   let stopping = false;
   const stop = async (signal: string) => {

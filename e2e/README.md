@@ -15,7 +15,13 @@ npx playwright show-report e2e/report  # what failed, with screenshots and a rep
 node scripts/e2e-stack.mjs down
 ```
 
-`E2E_SKIP_BUILD=1` reuses the last build. Logs are in `.e2e/web.log`, `.e2e/worker.log`, `.e2e/standins.log`.
+`E2E_SKIP_BUILD=1` reuses the last build. `E2E_ADMIN=1` also builds and starts the admin dashboard on :3300 (run
+`npm ci` in `admin/` once); the admin journeys need it, as CI does.
+
+Projects: `phone` and `desktop` run every `*.spec.ts`. `solo` runs the `*.solo.ts` journeys one at a time after them,
+because they disturb the whole stack (stopping the worker, moving the clock, failing everyone's email). `desktop-app`
+(only with `E2E_DESKTOP_APP=1`) starts the real Electron app on a virtual screen and sound card: Linux with Xvfb,
+openbox, PulseAudio and xmessage, and `npm ci` in `desktop/`. Its workflow is `.github/workflows/desktop-e2e.yml`. Logs are in `.e2e/web.log`, `.e2e/worker.log`, `.e2e/standins.log`.
 
 ## The stack
 
@@ -29,8 +35,10 @@ node scripts/e2e-stack.mjs down
 Plain Node, no Docker: it runs on GitHub's Ubuntu and Mac machines. On a Mac, install PostgreSQL first
 (`brew install postgresql@16 && brew services start postgresql@16`, then create the role `talk`) and ffmpeg.
 
-For the Android emulator, start it with `E2E_HOST=10.0.2.2` so email links, the stand-in Google page and cookies use the
-address the emulator sees. The iPhone simulator uses the default 127.0.0.1.
+For the Android emulator, start it with `E2E_HOST=localhost` and forward the two ports into the emulator
+(`adb reverse tcp:3200 tcp:3200`, same for 3901), so email links, the stand-in Google page and cookies use the address the
+emulator sees. Use localhost rather than 10.0.2.2: plain http there isn't a secure context, and the microphone would be
+hidden. The iPhone simulator uses the default 127.0.0.1.
 
 ## Stand-ins
 
@@ -45,6 +53,8 @@ so they can never run on the live site or staging (`src/lib/standins/guard.ts`).
 | Email (Resend) | Caught by the stand-in server; tests read it and follow its link | `src/lib/accounts/email.ts` |
 | Google sign-in | The stand-in server's own account chooser (Continue, Cancel), and its token exchange | `src/lib/standins/google.ts` |
 | Clock | The site and the worker run ahead by an offset the test sets | `src/lib/standins/clock.ts` |
+| Splitting speakers, spoken examples (OpenAI) | One speaker for uploads; hums as long as the sentence for `/api/speech` | `src/lib/speech/diarize.ts`, `standin.ts` |
+| Provider failures | One learner's AI or speech fails like the real provider (quota, down, slow) | `src/lib/standins/faults.ts` |
 | Payments, bot check | Off (no keys) | |
 
 Talk's own code does everything else: accounts, guests moving into accounts, limits, the job queue, storage (on disk).
@@ -61,6 +71,9 @@ From `e2e/lib/standins.ts`, or over HTTP to the stand-in server:
 | Move the clock | `moveClock({advanceMs})` | `POST /_test/clock {advanceMs}` or `{offsetMs}` |
 | Make emails fail for a while | `failEmails(times, status)` | `POST /_test/fail {service: "resend", times, status}` |
 | Put a learner at a limit | `setMinutesLeft({email}, leftSec)` | `POST <site>/api/standins/minutes {email or userId, leftSec}` (404 unless stand-ins are on) |
+| Run the daily reminders now, at the test clock's time | `runRemindersNow()` | `POST <site>/api/standins/reminders` (404 unless stand-ins are on) |
+| Make one learner's AI or speech fail | `setFault(userId, {llm, speech})` | `POST /_test/faults` |
+| Restart the worker hard | `restartWorker(waitMs)` | `node scripts/e2e-stack.mjs restart-worker` |
 | Read the database | `db()` | `E2E_DATABASE_URL` |
 
 The stand-in Google page has an Email field (filled with `nextGoogleAccount`'s address, or a fresh `@talk.test` one),
@@ -72,6 +85,8 @@ The stand-in Google page has an Email field (filled with `nextGoogleAccount`'s a
   words), not by test ids, so a journey breaks when a person would be stuck.
 - Use fresh learners at `*.test` addresses (`testEmail()`): they are marked as test accounts.
 - `onScreen(page, text)` skips Next's hidden route announcer, which repeats each page's heading.
+- Chapters need about 3 minutes of speech before they appear: upload `longVoiceWav(200)`. `walkChapter(page)`
+  (`lib/chapter.ts`) goes through the chapter player like a learner.
 - Never skip or switch off a journey to get green. A journey that passes only on its retry is listed as flaky.
 
 ## Test voice

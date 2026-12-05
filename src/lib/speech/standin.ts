@@ -145,3 +145,37 @@ export function standInAssessScripted(pcm: Buffer, referenceText: string) {
     },
   };
 }
+
+/**
+ * Stand-in for spoken examples (/api/speech): a WAV of soft hums, one per word, about as long as saying the text
+ * (at most 6 seconds), so players that wait for the audio to end move on. No network, no cost.
+ */
+export function standInSpeak(text: string): Buffer {
+  assertStandInsAllowed();
+  const words = Math.max(1, text.split(/\s+/).filter(Boolean).length);
+  const wordSec = 0.32;
+  const seconds = Math.min(6, 0.3 + words * wordSec);
+  const n = Math.round(seconds * REQUIRED_SAMPLE_RATE);
+  const pcm = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) {
+    const t = i / REQUIRED_SAMPLE_RATE;
+    const inWord = (t - 0.15) % wordSec;
+    const on = t > 0.15 && inWord < wordSec * 0.75;
+    const v = on ? Math.sin(2 * Math.PI * 180 * t) * 3000 * Math.sin((Math.PI * inWord) / (wordSec * 0.75)) : 0;
+    pcm.writeInt16LE(Math.round(v), i * 2);
+  }
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0);
+  h.writeUInt32LE(36 + pcm.length, 4);
+  h.write("WAVEfmt ", 8);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(REQUIRED_SAMPLE_RATE, 24);
+  h.writeUInt32LE(REQUIRED_SAMPLE_RATE * 2, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}

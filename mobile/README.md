@@ -7,7 +7,7 @@ an app icon and splash, microphone permission, and a home-screen app that stays 
 | | |
 | --- | --- |
 | App id | `app.talk.mobile` (change in `capacitor.config.js` before the first store upload; it can't change after) |
-| Loads | `server.url` in `capacitor.config.js` (the live site; `TALK_APP_URL` points a test build elsewhere). `www/offline.html` shows when there's no connection |
+| Loads | `server.url` in `capacitor.config.js` (the live site; `TALK_APP_URL` points a test build elsewhere). `www/offline.html` (made from `offline.template.html` on `npx cap sync`) shows when there's no connection |
 | Microphone | Android: `RECORD_AUDIO` in `android/app/src/main/AndroidManifest.xml`; iOS: `NSMicrophoneUsageDescription` in `ios/App/App/Info.plist`. The page asks with `getUserMedia`; the system prompt appears the first time |
 | Icon and splash | Made from the web app's painting and wordmark (`scripts/make-art.mjs` → `assets/`), then every size by `@capacitor/assets` |
 | Safe areas | The web app pads for the status bar and home indicator (`env(safe-area-inset-*)` in `src/app/globals.css`) |
@@ -24,8 +24,8 @@ Two workflows build and test the real apps; nothing is signed.
 
 | Workflow | Runs | What it does |
 | --- | --- | --- |
-| **Android app** (`android.yml`) | every pull request and merge | Debug APK (artifact `Talk-android-debug`), then the journeys in `e2e/` in an Android emulator; screenshots on the `android-screenshots` branch |
-| **Mobile app** (`mobile.yml`) | every merge, before a deploy (`workflow_call`), pull requests that touch the iPhone app | iPhone simulator build, the same journeys; screenshots on the `mobile-screenshots` branch |
+| **Android app** (`android.yml`) | pull requests and merges that change the app or sign-in | Debug APK (artifact `Talk-android-debug`), then the journeys in `e2e/` in an Android emulator; screenshots on the `android-screenshots` branch |
+| **Mobile app** (`mobile.yml`) | merges that change the app or sign-in, before a deploy (`workflow_call`), pull requests that touch the iPhone app | iPhone simulator build, the same journeys; screenshots on the `mobile-screenshots` branch |
 
 Both load the live site unless the `url` input (or repository variable `TALK_APP_TEST_URL`) names a test site:
 `TALK_APP_URL=<url> npx cap sync` bakes it into the build (`capacitor.config.js`). Journeys are Maestro flows in

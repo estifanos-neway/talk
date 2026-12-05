@@ -1,13 +1,13 @@
 import "server-only";
 import { fork, type ChildProcess } from "node:child_process";
-import type { JobWithMetadata, PgBoss } from "pg-boss";
-import { finishAnalysisJob, getAnalysisJob, pauseAnalysisJob, pausedAnalysisJobs, recordLimitAlert, requeueAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
-import { sendOutageAlert } from "../limits/alerts";
-import { dayKey } from "../limits/periods";
+import type { Job, JobWithMetadata, PgBoss } from "pg-boss";
+import { finishAnalysisJob, getAnalysisJob, pauseAnalysisJob, pausedAnalysisJobs, requeueAnalysisJob, retryAnalysisJob, startAnalysisJob, type AnalysisJobRow } from "../db";
+import { alertOutage } from "../limits/alerts";
 import { deletePendingAudio } from "../pending-audio";
 import { queuedAudioPrefix, store } from "../storage";
-import { CLEANUP_CRON, CLEANUP_QUEUE, QUEUES, REMINDERS_CRON, REMINDERS_QUEUE, timeLimitSec, type QueueName } from "./config";
+import { CLEANUP_CRON, CLEANUP_QUEUE, EMAIL_QUEUE, emailGapMs, priorityFor, QUEUES, REMINDERS_CRON, REMINDERS_QUEUE, timeLimitSec, type QueueName } from "./config";
 import type { JobData } from "./enqueue";
+import type { Email } from "../accounts/email";
 import { MESSAGES, providerOutage } from "./errors";
 import { ensureQueues } from "./queues";
 
@@ -111,15 +111,6 @@ export async function handleJob(
   throw new Error(outcome.message); // pg-boss puts it back on the queue after a pause
 }
 
-/** Tells the owner once a day per provider that it refuses requests and recordings are waiting. Never throws. */
-async function alertOutage(provider: "openai" | "azure", message: string) {
-  try {
-    const first = await recordLimitAlert({ period: dayKey(new Date()), kind: `${provider}-down`, spent: 0, cap: 0 });
-    if (first) await sendOutageAlert(provider, message);
-  } catch (err) {
-    console.error("[jobs] outage alert not sent:", (err as Error).message);
-  }
-}
 
 /** How long a paused job waits before it's tried again: 10 minutes, doubling with each try, at most 2 hours. */
 export const pauseDelayMs = (attempts: number) => Math.min(2 * 3600_000, 10 * 60_000 * 2 ** Math.max(0, attempts - 1));
@@ -138,7 +129,7 @@ export async function resumePaused(boss: PgBoss, opts: { all?: boolean; now?: nu
     // The finished queue entry keeps the job's id for a week; it goes, and an entry with the same id takes its place.
     await boss.deleteJob(j.queue, j.id);
     const data: JobData = { jobId: j.id, userId: j.userId };
-    await boss.send(j.queue, data, { id: j.id, expireInSeconds: timeLimitSec(queue, j.audioSec) + 120 });
+    await boss.send(j.queue, data, { id: j.id, priority: priorityFor(j.audioSec), expireInSeconds: timeLimitSec(queue, j.audioSec) + 120 });
     await requeueAnalysisJob(j.userId, j.id); // only if still paused: the worker may have started it already
   }
   if (due.length) console.log(`Resumed ${due.length} paused job${due.length === 1 ? "" : "s"}.`);
@@ -151,6 +142,8 @@ export interface WorkOptions {
   reminders?: () => Promise<void>;
   /** Called after a job finished well. */
   afterDone?: (job: AnalysisJobRow) => Promise<unknown>;
+  /** Sends one queued account email (throws to have it tried again later). */
+  sendEmail?: (email: Email) => Promise<void>;
 }
 
 /** Starts working the queues and the schedules (clean-up, reminders). */
@@ -168,6 +161,17 @@ export async function startWorking(boss: PgBoss, execute: Executor, cleanup: () 
           await opts.afterDone?.(row);
         }),
     );
+  }
+  if (opts.sendEmail) {
+    const send = opts.sendEmail;
+    // One at a time and a little apart, so a burst of sign-ups goes out at Resend's pace instead of being refused.
+    await boss.work(EMAIL_QUEUE, { batchSize: 1, localConcurrency: 1, pollingIntervalSeconds: 1 }, async ([job]: Job<Email>[]) => {
+      try {
+        await send(job.data);
+      } finally {
+        await new Promise((r) => setTimeout(r, emailGapMs()));
+      }
+    });
   }
   await boss.work(CLEANUP_QUEUE, { pollingIntervalSeconds: 30 }, async () => {
     await cleanup();

@@ -19,6 +19,11 @@ export function withUsage<T>(ctx: UsageContext, fn: () => Promise<T>): Promise<T
   return context.run(ctx, fn);
 }
 
+/** Whose work is running now, if any (the stand-in faults in end-to-end tests use it to fail one learner's calls). */
+export function currentUsageUserId(): string | null {
+  return context.getStore()?.userId ?? null;
+}
+
 export function recordUsage(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number }, purpose?: string) {
   try {
     const ctx = context.getStore();

@@ -33,6 +33,11 @@ npm run test:e2e                     # upload fixtures to a running server and c
 
 Keys live in `.env.local` (git-ignored). Never print them.
 
+## Public repository
+
+The repository is public. Follow `SECURITY.md`: no keys, no learner data, no secrets in pull-request workflows,
+no `pull_request_target`.
+
 ## Branches, checks and merging
 
 - `main` is the trunk. Branch from it, open pull requests against it, keep them small.
@@ -51,6 +56,8 @@ Keys live in `.env.local` (git-ignored). Never print them.
   address but this machine). The `e2e` CI job runs them on every pull request. Locally:
   `node scripts/e2e-stack.mjs up && npx playwright test -c e2e`. Details and the test hooks: `e2e/README.md`.
 - A change to a screen a journey walks through should keep the journey passing; add a journey for a new path.
+- Also there: admin dashboard journeys (`E2E_ADMIN=1`), the real desktop app on a virtual screen (`desktop-e2e.yml`),
+  and the deploy's live check script run against the stack.
 
 ## Containers
 
@@ -86,10 +93,14 @@ Keys live in `.env.local` (git-ignored). Never print them.
   `/etc/caddy/talk/` (copied from `infra/caddy/`) and proxies to 127.0.0.1:3010 (web) and :3310 (admin). Staging is
   the `talk-staging` project (`compose.staging.yml`, web on :3400), started only for tests. The old `talk` systemd
   service (`next start` on :3000) is retired. Details: `infra/README.md`.
-- The live checkout is `/srv/talk/repo` (root-owned); the timers (health every minute, backups) run from it.
+- The live checkout is `/srv/talk/repo` (root-owned); the timers (health every minute, backups, nightly) run from it.
+  A production `talk-deploy <commit>` moves it to that commit first and runs from there (back again if the deploy is
+  refused or rolled back); a checkout with local changes is left alone.
 - Deploy a merged commit with `sudo /srv/talk/repo/infra/bin/talk-deploy <commit>` (add `--staging` for staging): it
-  checks the image, refuses destructive migrations (exit 3), backs up, migrates, switches and rolls back by itself if
-  health fails. Log in `/var/lib/talk/deploys.log`. Once the server agent has its keys, it deploys through
+  checks the image, refuses destructive migrations (exit 3), rehearses on staging with the live check (a test
+  learner's recording must get feedback; failure = exit 5, production untouched), backs up, migrates, switches, runs
+  the live check on production and rolls back by itself if health or the check fails. Nightly, `talk-nightly` checks
+  the real services on staging. Details: `infra/README.md`. Log in `/var/lib/talk/deploys.log`. Once the server agent has its keys, it deploys through
   `sudo talk-ops deploy`.
 - A stopped Talk container is started again within about a minute by `talk-watch` (after each health check) and
   reported to Slack through the bridge (`ops/agent/`).

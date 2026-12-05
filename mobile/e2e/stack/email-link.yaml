@@ -1,0 +1,76 @@
+# The email link in the app: make an account by email; the link opens in the phone's browser (as from a mail app);
+# "Open the Talk app" there signs the app in (src/lib/accounts/app-auth.ts), and the app opens on the first steps.
+appId: app.talk.mobile
+---
+# A slow CI emulator sometimes leaves the first page blank: start the app again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I have an account"
+          timeout: 60000
+# The button works once the page's scripts have loaded; a tap before that does nothing, so tap again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "I have an account"
+          optional: true # already gone if the last tap was only slow
+      - extendedWaitUntil:
+          visible: ".*(make an account|Continue with Google|Welcome back|Forgot your password).*"
+          timeout: 30000
+# Android's view of the web page can lag well behind the screen (seen at over 15 s on a busy CI emulator).
+- extendedWaitUntil:
+    visible: ".*make an account.*"
+    timeout: 60000
+# A tap before the page's scripts have loaded does nothing: tap again until the sign-up form shows.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "make an account"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Make my account"
+          timeout: 30000 # the form can be on screen well before it reaches Android's view of the page
+- tapOn:
+    text: "Email"
+    index: 0
+- inputText: ${EMAIL}
+- tapOn:
+    text: "Password"
+    index: 0
+- inputText: "e2e-test-pass-1"
+# hideKeyboard is unreliable on iPhone; the button is reachable with the keyboard up (keyboard.yaml checks that).
+- scrollUntilVisible:
+    element: "Make my account"
+    timeout: 10000
+- tapOn: "Make my account"
+- extendedWaitUntil:
+    visible: ".*We sent a link.*"
+    timeout: 30000
+- takeScreenshot: shots/stack-07-check-email
+- runScript: email-link.js
+- openLink:
+    link: ${output.link}
+    browser: true
+- runFlow: browser-first-run.yaml
+- extendedWaitUntil:
+    visible: "Open the Talk app"
+    timeout: 45000
+- takeScreenshot: shots/stack-08-open-the-app
+- tapOn: "Open the Talk app"
+# Safari asks: Open in "Talk"?
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: ".*speak better for.*"
+    timeout: 45000
+- takeScreenshot: shots/stack-09-email-signed-in
+- assertNotVisible: "I have an account"

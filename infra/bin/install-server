@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Install Talk's server pieces from this checkout (expected at /srv/talk/repo). Safe to run again.
 #   sudo /srv/talk/repo/infra/bin/install-server [--with-db-backups]
-# - systemd units and timers from infra/systemd (health every minute, nightly file backup,
-#   nightly database backup with --with-db-backups)
+# - systemd units and timers from infra/systemd (health every minute, nightly file backup, the nightly check with the
+#   real services on staging, nightly database backup with --with-db-backups)
 # - log limits: journal capped (infra/logs), syslog rotated at 200 MB
 # - daily Docker cleanup of old Talk images (talk-prune.timer)
 # - Caddy site files from infra/caddy into /etc/caddy/talk, validated, then Caddy reloaded
@@ -16,7 +16,7 @@ for u in "$INFRA"/systemd/*.service "$INFRA"/systemd/*.timer; do
   install -m 644 "$u" /etc/systemd/system/
 done
 systemctl daemon-reload
-systemctl enable --now talk-health.timer talk-backup-files.timer talk-prune.timer
+systemctl enable --now talk-health.timer talk-backup-files.timer talk-nightly.timer talk-prune.timer
 if [ "${1:-}" = "--with-db-backups" ]; then
   systemctl enable --now talk-backup-db.timer
 fi

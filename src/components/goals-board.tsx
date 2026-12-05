@@ -109,6 +109,7 @@ const MESSAGES: Record<Exclude<GoalPreview, { ok: true }>["reason"], string> = {
   not_speaking: "That one isn't about speaking, so Talk can't practise it. Try something like “explain my work clearly in meetings”.",
   empty: "Say a little more: what do you want to do better when you speak?",
   failed: "Talk couldn't read that just now. Try again in a moment.",
+  paused: "Talk can't read goals right now because of a problem on our side. Please try again later.",
 };
 
 function AddGoal({ first }: { first: boolean }) {

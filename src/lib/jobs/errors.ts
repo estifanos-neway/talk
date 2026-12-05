@@ -23,6 +23,12 @@ export const MESSAGES = {
   interrupted: "Checking this recording was interrupted. Please record it again.",
 } as const;
 
+/** A lesson try or a chapter while the AI or speech service refuses every request (see OUTAGE below). */
+export const PAUSED = {
+  attempt: "Scoring is paused on our side for a little while, not because of anything you did. This try wasn't counted. Please try again later.",
+  chapter: "This chapter's exercises can't be made right now because of a problem on our side, not anything you did. We've been told and are fixing it. Please come back later.",
+} as const;
+
 /** Whether a recording's error is one of ours (above), not something about the recording itself. */
 export const isOurFailure = (error: string | null | undefined) => !!error && (Object.values(MESSAGES) as string[]).includes(error);
 

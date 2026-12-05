@@ -16,12 +16,21 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * hands that address back to this app (intent filter in AndroidManifest.xml) and it goes back to the page.
  * The same plugin exists for iPhone (WebAuthPlugin in ios/App/App/SceneDelegate.swift), so the page has one way in:
  * Capacitor.Plugins.WebAuth.start({ url, scheme }) resolves to { url } or rejects with CANCELLED.
+ *
+ * A talkapp://auth?token=... address that arrives on its own (the "Open the Talk app" button after an email link was
+ * opened in the browser) signs the app's web view in through /api/app-auth/claim.
  */
 @CapacitorPlugin(name = "WebAuth")
 public class WebAuthPlugin extends Plugin {
 
     private PluginCall pending;
     private String scheme;
+
+    @Override
+    public void load() {
+        Intent launch = getActivity().getIntent();
+        if (launch != null && openFromOutside(launch.getData())) getActivity().setIntent(new Intent(Intent.ACTION_MAIN));
+    }
 
     @PluginMethod
     public void start(PluginCall call) {
@@ -58,7 +67,11 @@ public class WebAuthPlugin extends Plugin {
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
         Uri data = intent == null ? null : intent.getData();
-        if (pending == null || data == null || !data.getScheme().equalsIgnoreCase(scheme)) return;
+        if (pending == null) {
+            openFromOutside(data);
+            return;
+        }
+        if (data == null || !data.getScheme().equalsIgnoreCase(scheme)) return;
         JSObject result = new JSObject();
         result.put("url", data.toString());
         pending.resolve(result);
@@ -70,6 +83,19 @@ public class WebAuthPlugin extends Plugin {
         super.handleOnResume();
         // Back in the app without the talkapp:// address: the person closed the browser tab.
         if (pending != null) getActivity().getWindow().getDecorView().postDelayed(this::cancelPending, 1000);
+    }
+
+    /** talkapp://auth?token=...&next=... from outside: open /api/app-auth/claim in the web view. */
+    private boolean openFromOutside(Uri data) {
+        if (data == null || !"talkapp".equals(data.getScheme()) || !"auth".equals(data.getHost())) return false;
+        String token = data.getQueryParameter("token");
+        if (token == null || token.isEmpty()) return false;
+        String next = data.getQueryParameter("next");
+        String claim = Uri.parse(getBridge().getServerUrl()).buildUpon().path("/api/app-auth/claim").clearQuery()
+            .appendQueryParameter("token", token).appendQueryParameter("next", next == null ? "/" : next).build().toString();
+        // After the app's first page starts loading, so this one wins.
+        getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl(claim));
+        return true;
     }
 
     private void cancelPending() {

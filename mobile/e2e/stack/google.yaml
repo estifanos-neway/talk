@@ -1,0 +1,69 @@
+# Google sign-in in the app, against the stand-in Google: the sign-in opens outside the app's web view (Apple's sheet on
+# iPhone, a Chrome tab on Android), Continue signs in, and the app comes back signed in to a new account (/start).
+appId: app.talk.mobile
+---
+- runScript: set-google.js
+# A slow CI emulator sometimes leaves the first page blank: start the app again if so.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      - extendedWaitUntil:
+          visible: "I have an account"
+          timeout: 60000
+# The button works once the page's scripts have loaded; a tap before that does nothing, so tap again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "I have an account"
+          optional: true # already gone if the last tap was only slow
+      # Android's view of the web page can lag behind the screen: any of the sign-in page's words will do.
+      - extendedWaitUntil:
+          visible: ".*(Continue with Google|make an account|Welcome back|Forgot your password).*"
+          timeout: 15000
+# On a slow emulator the page's buttons can take over a minute to reach Android's view of it (seen on main too, where
+# this flow often passed only on its last retry): wait for the button itself before tapping.
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "Continue with Google"
+# iOS asks once: "Talk" Wants to Use "..." to Sign In.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: ".*Wants to Use.*"
+          timeout: 15000
+          optional: true
+      - tapOn:
+          text: "Continue"
+          optional: true
+- runFlow: browser-first-run.yaml
+- extendedWaitUntil:
+    visible: "Choose an account"
+    timeout: 45000
+- takeScreenshot: shots/stack-05-google
+- tapOn: "Continue"
+# On iPhone, Maestro can keep reading Apple's closed sign-in sheet; bringing the app forward refreshes what it sees.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 10000
+      - launchApp:
+          stopApp: false
+- extendedWaitUntil:
+    visible: ".*(speak better for|Meetings at work).*"
+    timeout: 90000
+- takeScreenshot: shots/stack-06-google-signed-in
+- assertNotVisible: "I have an account"

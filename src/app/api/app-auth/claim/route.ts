@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
 import { auth, moveEverything } from "@/lib/accounts/auth";
-import { redirectWithCookies } from "@/lib/accounts/app-auth";
+import { redirectTo, redirectWithCookies } from "@/lib/accounts/app-auth";
 import { safeNext } from "@/lib/accounts/safe-next";
 import { deleteGuestUser } from "@/lib/db";
 
@@ -8,12 +7,17 @@ import { deleteGuestUser } from "@/lib/db";
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const token = params.get("token");
-  const failed = new URL("/login?error=google", request.url);
-  if (!token) return NextResponse.redirect(failed);
+  const failed = "/login?error=google";
+  if (!token) return redirectTo(failed);
 
   const before = await auth().api.getSession({ headers: request.headers }).catch(() => null);
   const res = await auth().api.verifyOneTimeToken({ body: { token }, headers: request.headers, asResponse: true });
-  if (!res.ok) return NextResponse.redirect(failed);
+  if (!res.ok) {
+    // Already signed in to an account here (the same link opened twice, e.g. a double tap on "Open the Talk app"):
+    // carry on rather than show an error.
+    const current = before?.user as { isAnonymous?: boolean | null } | undefined;
+    return redirectTo(current && !current.isAnonymous ? safeNext(params.get("next")) : failed);
+  }
   const signedIn = (await res.json()) as { user: { id: string } };
 
   // A guest in the app signing in with Google: their data follows them, as it does on the website.
@@ -22,5 +26,5 @@ export async function GET(request: Request) {
     await moveEverything(guest.id, signedIn.user.id);
     await deleteGuestUser(guest.id);
   }
-  return redirectWithCookies(new URL(safeNext(params.get("next")), request.url), res);
+  return redirectWithCookies(safeNext(params.get("next")), res);
 }

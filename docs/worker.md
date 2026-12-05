@@ -20,12 +20,22 @@ line, when it starts and when it should be done (`src/lib/jobs/estimate.ts`, lea
 
 | Queue      | What                                           | At a time                         |
 | ---------- | ---------------------------------------------- | --------------------------------- |
-| `analysis` | recordings, uploads, analysis after voice choice | `ANALYSIS_CONCURRENCY` (default 1) |
+| `analysis` | recordings, uploads, analysis after voice choice | `ANALYSIS_CONCURRENCY` (default 3) |
 | `light`    | kept chapter answers (one short AI call)        | `LIGHT_CONCURRENCY` (default 2)    |
 | `cleanup`  | every 10 minutes                                | 1                                 |
 | `reminders` | every 5 minutes: daily reminders due now ([reminders.md](reminders.md)) | 1                    |
+| `email`    | account emails (email check, password reset), queued by the site | 1, `EMAIL_GAP_MS` (400) apart |
 
-Raise `ANALYSIS_CONCURRENCY` on Talk's own server. Running two worker containers doubles it.
+Most of an analysis is waiting on Azure and OpenAI, so three run at once (TAL-48). Each try is its own process of about
+175 MB, so the worker's memory limit is 1 GB; raise both together. Running two worker containers doubles it.
+Recordings with up to 5 minutes of work (`priorityFor` in `config.ts`) go ahead of longer ones, so a short practice
+recording never waits behind meetings; the waiting screen's estimate follows the same order.
+
+Account emails go through the `email` queue so a burst of sign-ups never waits on Resend inside the site and goes out
+at about two a second; a refused email is tried again (TAL-49). Its payload holds the one-time link, so pg-boss
+deletes it an hour after it ends. Without `RESEND_API_KEY` emails go straight to the log, as before. Password hashing
+on the site runs at most two at a time (`src/lib/accounts/password-gate.ts`, `PASSWORD_HASH_CONCURRENCY`), so a burst
+of sign-ups can't take every thread that pages need.
 
 ## Failures
 
@@ -39,6 +49,9 @@ Raise `ANALYSIS_CONCURRENCY` on Talk's own server. Running two worker containers
   waited long enough (10 minutes, doubling, at most 2 hours); as soon as any job finishes well, every paused job goes
   back in line. After 24 hours the audio is deleted as usual and the learner is asked to record again. In
   "Getting to know you" a recording that failed on our side never counts as one of the learner's tries.
+  Work done inside a request has no queue to wait in: a lesson try, a chapter's exercises and a goal preview say it's
+  paused on our side (the try isn't counted or charged; `PAUSED` in `errors.ts`) and tell the owner the same way
+  (`noteIfOutage` in `src/lib/limits/alerts.ts`). The learner tries again later.
 - A try past its limit (5 min + 1.5 x the audio length, at most 4 h; 3 min on `light`) is killed and failed.
 - The worker dies mid-job: its heartbeat (30 s) stops, pg-boss puts the job back, and the next worker runs it again.
   The audio is still in the store, so nothing is lost. On a normal stop (deploy) the worker finishes running tries

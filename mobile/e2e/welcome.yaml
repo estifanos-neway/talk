@@ -13,10 +13,16 @@ appId: app.talk.mobile
     timeout: 60000
 - takeScreenshot: shots/01-welcome
 # Sign-in screen opens; then start the app again.
-- tapOn: "I have an account"
-- extendedWaitUntil:
-    visible: "Email"
-    timeout: 30000
+# The button works once the page's scripts have loaded; a tap before that does nothing, so tap again.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "I have an account"
+          optional: true # already gone if the last tap was only slow
+      - extendedWaitUntil:
+          visible: "Email"
+          timeout: 15000
 - takeScreenshot: shots/02-login
 - launchApp:
     stopApp: true

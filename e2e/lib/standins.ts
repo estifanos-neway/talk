@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import postgres from "postgres";
 
 /** Controls for the stand-in server and the test stack (e2e/standins/server.mjs, scripts/e2e-stack.mjs). */
@@ -21,6 +23,20 @@ export async function latestEmail(to: string, waitMs = 20_000): Promise<CaughtEm
   return (await res.json()) as CaughtEmail;
 }
 
+/**
+ * The newest email to this address with this subject, waiting up to `waitMs`. Account emails are sent by the worker's
+ * queue, a moment after the page answers, so an older email to the same address may still be the newest at first.
+ */
+export async function emailWithSubject(to: string, subject: string, waitMs = 20_000): Promise<CaughtEmail> {
+  const end = Date.now() + waitMs;
+  while (Date.now() < end) {
+    const found = (await allEmails(to)).filter((e) => e.subject === subject).pop();
+    if (found) return found;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`No email "${subject}" reached ${to} within ${waitMs / 1000} s.`);
+}
+
 export async function allEmails(to: string): Promise<CaughtEmail[]> {
   return (await (await fetch(`${STANDINS}/_test/emails?to=${encodeURIComponent(to)}`)).json()) as CaughtEmail[];
 }
@@ -33,6 +49,28 @@ export async function nextGoogleAccount(email: string, name = "Test Learner") {
 /** Moves the site's and the worker's clock forward (ms), or to an offset from real time. */
 export async function moveClock(by: { advanceMs?: number; offsetMs?: number }) {
   return post("/_test/clock", by) as Promise<{ offsetMs: number; now: string }>;
+}
+
+/** Runs the daily reminders now (as the worker does every 5 minutes), at the test clock's time. */
+export async function runRemindersNow(): Promise<Record<string, string>> {
+  const res = await fetch(`${SITE}/api/standins/reminders`, { method: "POST" });
+  if (!res.ok) throw new Error(`Couldn't run the reminders (${res.status}).`);
+  return (await res.json()) as Record<string, string>;
+}
+
+/** Makes one learner's AI or speech fail like the real provider: "quota", "error", "down", "slow", or null to clear. */
+export async function setFault(userId: string, fault: { llm?: string | null; speech?: string | null }) {
+  await post("/_test/faults", { userId, ...fault });
+}
+
+/** Messages the owner's alerts posted to the stand-in Slack. */
+export async function slackMessages(): Promise<{ text?: string }[]> {
+  return (await (await fetch(`${STANDINS}/_test/slack`)).json()) as { text?: string }[];
+}
+
+/** Kills the worker hard, waits, and starts it again (the stack script does it). */
+export function restartWorker(waitMs = 0) {
+  execFileSync(process.execPath, [path.resolve(__dirname, "../../scripts/e2e-stack.mjs"), "restart-worker", String(waitMs)], { stdio: "inherit" });
 }
 
 /** Refuse the next few emails, as Resend does in an outage. */
@@ -63,4 +101,15 @@ export function db() {
 /** A fresh test address. *.test addresses are marked as test accounts and left out of the admin numbers. */
 export function testEmail(what: string) {
   return `${what}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}@talk.test`;
+}
+
+/** Seconds of speech booked to a learner (what their minutes count). */
+export async function usedSeconds(userId: string): Promise<number> {
+  const [{ s }] = await db()`select coalesce(sum(seconds), 0)::float as s from speech_usage where user_id = ${userId}`;
+  return s;
+}
+
+/** A learner's recordings: id, status and error. */
+export async function recordingsOf(userId: string) {
+  return db()`select id, status, error from sessions where user_id = ${userId} order by created_at`;
 }

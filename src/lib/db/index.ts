@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNotNull, lt, notExists, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, notExists, notInArray, or, sql } from "drizzle-orm";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "../types";
 import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "../curriculum/evidence";
 import type { Plan } from "../curriculum/planner";
@@ -946,6 +946,25 @@ export async function recordAppError(e: { method?: string | null; path?: string 
   }
 }
 
+/**
+ * Whether the worker's account emails are failing right now (TAL-62): an email in the queue failed (waiting to retry,
+ * or given up) within `withinSec`, and none has been sent since it last tried. Reads pg-boss's own job table (the
+ * queue named `queue`). Never about one address: it only says whether email works. Not a person's data, so no user id.
+ */
+export async function emailQueueFailing(queue: string, withinSec: number): Promise<boolean> {
+  const rows = (await getDb().execute(sql`
+    SELECT
+      (SELECT max(coalesce(started_on, created_on)) FROM pgboss.job
+        WHERE name = ${queue} AND state IN ('retry', 'failed') AND created_on > now() - make_interval(secs => ${withinSec})) AS failed_at,
+      (SELECT max(completed_on) FROM pgboss.job
+        WHERE name = ${queue} AND state = 'completed' AND created_on > now() - make_interval(secs => ${withinSec})) AS sent_at`)) as unknown as
+    | { rows: { failed_at: Date | string | null; sent_at: Date | string | null }[] }
+    | { failed_at: Date | string | null; sent_at: Date | string | null }[];
+  const row = Array.isArray(rows) ? rows[0] : rows.rows[0];
+  if (!row?.failed_at) return false;
+  return !row.sent_at || new Date(row.sent_at).getTime() < new Date(row.failed_at).getTime();
+}
+
 /** Runs `fn` only if no other server is running the job of this name right now (a PostgreSQL advisory lock). */
 export async function withJobLock<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
   const db = getDb();
@@ -1351,14 +1370,45 @@ export async function pruneRateLimits(before: Date) {
 }
 
 /** Successful email sign-ups from addresses starting with `ipPrefix` (one network) since a time. */
+/** A sign-up still being made (reserveSignUp) counts for this long at most, in case its request never finished. */
+const PENDING_SIGNUP = sql`interval '10 minutes'`;
+
+const fromNetwork = (ipPrefix: string, since: Date) =>
+  and(
+    eq(t.signInEvents.method, "sign-up"),
+    or(eq(t.signInEvents.outcome, "ok"), and(eq(t.signInEvents.outcome, "pending"), sql`${t.signInEvents.at} > now() - ${PENDING_SIGNUP}`)),
+    gte(t.signInEvents.at, since),
+    sql`${t.signInEvents.ip} like ${ipPrefix.replace(/[\\%_]/g, "\\$&") + "%"}`,
+  );
+
+/** Accounts made from a network since `since`, counting the ones still being made. */
 export async function signUpsFromNetwork(ipPrefix: string, since: Date): Promise<number> {
-  const [row] = await getDb()
-    .select({ n: sql<number>`count(*)::int` })
-    .from(t.signInEvents)
-    .where(and(eq(t.signInEvents.method, "sign-up"), eq(t.signInEvents.outcome, "ok"), gte(t.signInEvents.at, since), sql`${t.signInEvents.ip} like ${ipPrefix.replace(/[\\%_]/g, "\\$&") + "%"}`));
+  const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(t.signInEvents).where(fromNetwork(ipPrefix, since));
   return Number(row.n);
 }
 
+/**
+ * Takes one of a network's sign-ups for the day, if any are left: counts and records a "pending" sign-up in one step,
+ * one network at a time (an advisory lock), so a burst of sign-ups can't all see room at the same moment (TAL-65).
+ * Returns the pending entry's id, for settleSignIn once the sign-up has finished, or null when the network is full.
+ */
+export async function reserveSignUp(ipPrefix: string, ip: string, since: Date, limit: number): Promise<number | null> {
+  return getDb().transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`signup:${ipPrefix}`}))`);
+    const [row] = await tx.select({ n: sql<number>`count(*)::int` }).from(t.signInEvents).where(fromNetwork(ipPrefix, since));
+    if (Number(row.n) >= limit) return null;
+    const [made] = await tx.insert(t.signInEvents).values({ userId: null, method: "sign-up", outcome: "pending", ip }).returning({ id: t.signInEvents.id });
+    return made.id;
+  });
+}
+
+/** The sign-up reserved with reserveSignUp has finished: its entry in the log gets the person and how it went. */
+export async function settleSignIn(id: number, e: { userId: string | null; outcome: string }) {
+  await getDb()
+    .update(t.signInEvents)
+    .set({ userId: e.userId, outcome: e.outcome })
+    .where(and(eq(t.signInEvents.id, id), eq(t.signInEvents.outcome, "pending")));
+}
 
 // --- Daily reminder ---------------------------------------------------------------------------------
 

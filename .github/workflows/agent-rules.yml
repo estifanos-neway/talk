@@ -9,6 +9,10 @@ on:
     branches: [main]
     paths: ["ops/agent/**", ".github/workflows/agent-rules.yml"]
 
+# Least privilege: this workflow only reads the repository.
+permissions:
+  contents: read
+
 jobs:
   agent-rules:
     runs-on: ubuntu-latest

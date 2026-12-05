@@ -540,7 +540,13 @@ function TryIt({ fix, onDone }: { fix: StartFix; onDone: (clear: boolean) => Pro
                   ? result.say || "Close. Have another go."
                   : "Tap and read it out at your normal speed"}
         </p>
-        {result && !result.ok && !recording && !scoring && tries >= 1 && (
+        {error && limit && !recording && !scoring && (
+          // Out of minutes before the try: they can still see their level and path (TAL-51), as after a missed try.
+          <button onClick={() => onDone(false)} className="py-1 text-[15px] underline underline-offset-[5px]">
+            Move on for now
+          </button>
+        )}
+        {result && !result.ok && !recording && !scoring && tries >= 1 && !(error && limit) && (
           <button onClick={() => keep(result)} className="py-1 text-[15px] underline underline-offset-[5px]">
             {tries >= 2 ? "Keep going" : "Move on for now"}
           </button>

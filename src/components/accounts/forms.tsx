@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/accounts/client";
@@ -30,6 +30,7 @@ export function SignInForm({ next, google, turnstileSite, notice }: Common & { n
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState(notice ?? "");
+  const [unverified, setUnverified] = useState(false);
   const captcha = useCaptcha(turnstileSite);
 
   async function submit(e: React.FormEvent) {
@@ -45,8 +46,11 @@ export function SignInForm({ next, google, turnstileSite, notice }: Common & { n
       return;
     }
     setBusy(false);
-    if (error.code === "EMAIL_NOT_VERIFIED") setNote(`Check your email first: we've sent a new link to ${email}. Open it on this device to finish.`);
-    else setError(messageFor(error));
+    if (error.code === "EMAIL_NOT_VERIFIED") {
+      setNote(`Check your email first: we've sent a new link to ${email}. Open it on this device to finish.`);
+      setUnverified(true);
+      emailAsked();
+    } else setError(messageFor(error));
   }
 
   return (
@@ -59,6 +63,7 @@ export function SignInForm({ next, google, turnstileSite, notice }: Common & { n
         {captcha.widget}
         <FormMessage>{error}</FormMessage>
         <FormMessage tone="note">{note}</FormMessage>
+        {unverified && <EmailTrouble action="Sign in" />}
         <Submit disabled={busy || captcha.waiting}>{busy ? "Signing in…" : "Sign in"}</Submit>
       </form>
       <div className="flex flex-wrap justify-between gap-x-6 gap-y-1">
@@ -154,21 +159,35 @@ export function ForgotForm({ turnstileSite }: Common) {
   const [error, setError] = useState("");
   const captcha = useCaptcha(turnstileSite);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submit(e?: React.FormEvent) {
+    e?.preventDefault();
     setBusy(true);
     setError("");
     const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" }, captcha.fetchOptions);
     captcha.used();
     setBusy(false);
     if (error) setError(messageFor(error));
-    else setSent(true);
+    else {
+      setSent(true);
+      emailAsked();
+    }
   }
 
   if (sent)
     return (
       <div className="flex flex-col gap-4">
         <p className="text-[17px]">If there&apos;s a Talk account for {email}, a link to choose a new password is on its way. It works for an hour.</p>
+        <EmailTrouble />
+        {/* No bot check on this screen: when one is turned on, sending again goes back to the form. */}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => (turnstileSite ? setSent(false) : submit())}
+          className="self-start text-[15px] underline underline-offset-[5px] disabled:no-underline disabled:opacity-70"
+        >
+          {busy ? "Sending…" : "Send it again"}
+        </button>
+        <FormMessage>{error}</FormMessage>
         <AltLine>
           <Link href="/login" className="text-ink underline underline-offset-[5px]">
             Back to sign in
@@ -241,6 +260,9 @@ export function ResendLink({ email }: { email: string }) {
         setState("busy");
         const { error } = await authClient.sendVerificationEmail({ email, callbackURL: verifiedLanding("/") });
         setState(error ? "error" : "sent");
+        emailAsked();
+        // Can be pressed again after a while: when email was down, the first press may not get through either.
+        if (!error) setTimeout(() => setState("idle"), 20_000);
       }}
       className="self-start text-[15px] underline underline-offset-[5px] disabled:no-underline disabled:opacity-70"
     >
@@ -310,5 +332,47 @@ function GoogleMark() {
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
       <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
     </svg>
+  );
+}
+
+/** Tell the email notice that an email was just asked for, so it watches again (TAL-62). */
+const EMAIL_ASKED = "talk:email-asked";
+const emailAsked = () => window.dispatchEvent(new Event(EMAIL_ASKED));
+
+/**
+ * Under a "we sent you an email" line: for a minute after the email was asked for, checks whether Talk's email is
+ * failing (/api/email-status), and if so says so plainly with what to do, instead of letting the person wait for an
+ * email that isn't coming. Says nothing about whether an account exists: the check is about the email service (TAL-62).
+ */
+export function EmailTrouble({ action = "Send it again" }: { action?: string }) {
+  const [down, setDown] = useState(false);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const again = () => setRound((r) => r + 1);
+    window.addEventListener(EMAIL_ASKED, again);
+    return () => window.removeEventListener(EMAIL_ASKED, again);
+  }, []);
+  useEffect(() => {
+    let stop = false;
+    const until = Date.now() + 60_000;
+    const check = async () => {
+      if (stop) return;
+      const res = await fetch("/api/email-status", { cache: "no-store" }).catch(() => null);
+      const json = res?.ok ? ((await res.json().catch(() => null)) as { down?: boolean } | null) : null;
+      if (stop) return;
+      if (json) setDown(Boolean(json.down));
+      if (Date.now() < until) timer = setTimeout(check, 3000);
+    };
+    let timer = setTimeout(check, round ? 1500 : 500);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [round]);
+  if (!down) return null;
+  return (
+    <p className="rounded-[7px] bg-tint px-4 py-3 text-[15px] text-ink" role="alert">
+      We couldn&apos;t send the email just now. Try {action} in a minute.
+    </p>
   );
 }

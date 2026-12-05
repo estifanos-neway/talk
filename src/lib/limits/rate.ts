@@ -22,6 +22,8 @@ export const RULES = {
   /** New guests (people starting without an account) per network per day. Their minutes are capped per network too. */
   guest: { max: Number(process.env.TALK_GUESTS_PER_NETWORK_DAILY) || 8, windowSec: 86400 },
   api: { max: 600, windowSec: 600 },
+  /** Error reports from the browser's error screens (/api/errors), per address. */
+  errors: { max: 30, windowSec: 600 },
 } as const;
 
 export type RateBucket = keyof typeof RULES;

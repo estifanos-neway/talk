@@ -7,6 +7,8 @@ import { chapterStep } from "@/lib/curriculum/service";
 import { NotHeard, scoreAttempt } from "@/lib/curriculum/scoring";
 import { decodeAudio } from "@/lib/speech/decode";
 import { recordingConsentRequired } from "@/lib/consent";
+import { noteIfOutage } from "@/lib/limits/alerts";
+import { PAUSED } from "@/lib/jobs/errors";
 
 /**
  * Scores one spoken attempt in a chapter step. Multipart form: audio (any format, at most 75 s) and step (its index).
@@ -71,6 +73,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   } catch (err) {
     if (err instanceof NotHeard) return Response.json({ error: "We couldn't hear you. Check your microphone and try again." }, { status: 422 });
     console.error("Chapter attempt scoring failed:", err);
+    // The AI or speech account refuses everything (no credit, a dead key): say so plainly, tell the owner. Nothing
+    // was charged (chargeSpeech runs only after scoring worked).
+    if (await noteIfOutage(err)) return Response.json({ error: PAUSED.attempt, paused: true }, { status: 503 });
     return Response.json({ error: "Scoring didn't work this time. Try again." }, { status: 502 });
   }
 }

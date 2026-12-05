@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { keepGoal, previewGoal, removeGoal, setAccentChoice, setAccentOk, setFocus } from "@/lib/curriculum/service";
+import { noteIfOutage } from "@/lib/limits/alerts";
 import type { Axis } from "@/lib/curriculum/skills";
 import { SKILLS_BY_ID } from "@/lib/curriculum/skills";
 import { currentUserId } from "@/lib/current-user";
 
 export type GoalPreview =
   | { ok: true; goal: { text: string; skills: { id: string; label: string; weight: 1 | 2 | 3 }[]; situations: string[] } }
-  | { ok: false; reason: "not_speaking" | "empty" | "failed" };
+  | { ok: false; reason: "not_speaking" | "empty" | "failed" | "paused" };
 
 /** What Talk takes from a goal, not saved yet. */
 export async function previewGoalAction(text: string): Promise<GoalPreview> {
@@ -29,6 +30,8 @@ export async function previewGoalAction(text: string): Promise<GoalPreview> {
     };
   } catch (e) {
     console.error("goal preview failed", e);
+    // The AI account refuses everything (no credit): the owner is told, and the page says it's on Talk's side.
+    if (await noteIfOutage(e)) return { ok: false, reason: "paused" };
     return { ok: false, reason: "failed" };
   }
 }

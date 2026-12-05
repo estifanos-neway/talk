@@ -48,6 +48,28 @@ log() { printf '[deploy %s] %s\n' "$(date -u +%T)" "$*"; }
 started=$(date +%s)
 record() { printf '%s %s %s %s %ss\n' "$(date -u +%FT%TZ)" "$project" "$tag" "$1" "$(( $(date +%s) - started ))" >> "$STATE/deploys.log"; }
 
+# 0. Run as the version being deployed. The checkout this script lives in (/srv/talk/repo) holds the compose files,
+# the timers' scripts and this script's live check, so it moves to the commit first and the script starts again from
+# there. A refused or rolled-back deploy moves it back. Skipped for tags, local changes, or when the commit can't be
+# fetched (then the checkout is used as it is, and the log says so), and for staging deploys.
+checkout="$(cd "$INFRA/.." && pwd)"
+if [ "$project" = talk ] && [ -z "${TALK_DEPLOY_FROM:-}" ] && [[ "$target" =~ ^[0-9a-f]{7,40}$ ]] && [ -e "$checkout/.git" ]; then
+  here=$(git -C "$checkout" rev-parse HEAD 2>/dev/null)
+  if [ -n "$(git -C "$checkout" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    log "$checkout has local changes: deploying with it as it is"
+  elif ! { git -C "$checkout" cat-file -e "$target^{commit}" 2>/dev/null || { git -C "$checkout" fetch -q origin main 2>/dev/null && git -C "$checkout" cat-file -e "$target^{commit}" 2>/dev/null; }; }; then
+    log "could not find commit $target in $checkout: deploying with it as it is"
+  elif [ "$(git -C "$checkout" rev-parse "$target^{commit}")" != "$here" ]; then
+    git -C "$checkout" checkout -q --detach "$target" || { log "could not move $checkout to $target"; record refused-checkout; exit 4; }
+    log "$checkout moved to $target"
+    TALK_DEPLOY_FROM="$here" exec bash "$checkout/infra/bin/talk-deploy" "$target" "$@"
+  fi
+fi
+if [ -n "${TALK_DEPLOY_FROM:-}" ]; then
+  # Started again from the new checkout: anything but a deploy that went live puts the checkout back.
+  trap 'rc=$?; if [ "$rc" != 0 ]; then git -C "$checkout" checkout -q --detach "$TALK_DEPLOY_FROM" && log "$checkout moved back"; fi' EXIT
+fi
+
 # What is live now: the tag we deployed last, else whatever the web container runs.
 prev=""
 [ -f "$tagfile" ] && prev=$(sed -n 's/^TALK_IMAGE_TAG=//p' "$tagfile")

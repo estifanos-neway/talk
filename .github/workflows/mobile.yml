@@ -56,6 +56,8 @@ jobs:
         working-directory: mobile
     env:
       TALK_APP_URL: ${{ inputs.url || vars.TALK_APP_TEST_URL }}
+      # A busy Mac runner can take minutes to start Maestro's iOS driver (it failed at the default 2 minutes).
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

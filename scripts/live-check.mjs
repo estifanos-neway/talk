@@ -6,7 +6,7 @@
  * the staging rehearsal before it, and by the nightly run with the real services.
  *
  *   TALK_LIVE_CHECK_KEY=talk_... node scripts/live-check.mjs --site http://127.0.0.1:3010 [--timeout 120]
- *       [--audio e2e/fixtures/live-check.wav] [--db postgres://...] [--expect onboarding,users]
+ *       [--audio e2e/fixtures/live-check.wav] [--db postgres://...] [--expect onboarding,numbers]
  *
  * --db with --expect also reads the finished report and checks the transcript has those words (real speech only).
  * Prints one line per step and a last JSON line; exit 0 when everything passed, 1 when something failed, 2 for bad

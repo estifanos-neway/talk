@@ -15,7 +15,7 @@ The same files rebuild the stack on a new server (see "New server" below).
 | `caddy/` | Site files copied into `/etc/caddy/talk/` (the main Caddyfile imports them) |
 | `server-secrets.sh` | Installs `talk-secret` (write-only key helper) |
 
-The live checkout is `/srv/talk/repo`; the systemd units point at `/srv/talk/repo/infra`.
+The live checkout is `/srv/talk/repo`; the systemd units point at `/srv/talk/repo/infra`. A production `talk-deploy <commit>` moves it to that commit before anything else (and back if the deploy is refused or rolled back), so the compose files, timers and live check always match what is live.
 
 ## Commands
 

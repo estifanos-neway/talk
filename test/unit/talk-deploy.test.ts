@@ -103,6 +103,50 @@ describe.skipIf(!hasBash)("talk-deploy: rehearsal and live check", () => {
   });
 });
 
+describe.skipIf(!hasBash)("talk-deploy: the checkout follows the deployed commit", () => {
+  // The temp dir becomes a git checkout at commit A, with commit B on main; deploying B moves it there first.
+  function checkoutWithNextCommit() {
+    const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+    git("init", "-q", "-b", "main");
+    git("-c", "user.email=t@e.st", "-c", "user.name=t", "add", "infra");
+    git("-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-q", "-m", "A");
+    const a = git("rev-parse", "HEAD");
+    fs.writeFileSync(path.join(dir, "infra/next.txt"), "B\n");
+    git("-c", "user.email=t@e.st", "-c", "user.name=t", "add", "infra");
+    git("-c", "user.email=t@e.st", "-c", "user.name=t", "commit", "-q", "-m", "B");
+    const b = git("rev-parse", "HEAD");
+    git("remote", "add", "origin", dir);
+    git("checkout", "-q", "--detach", a);
+    return { a, b, head: () => git("rev-parse", "HEAD") };
+  }
+
+  it("moves the checkout to the commit, and keeps it there once live", () => {
+    const { b, head } = checkoutWithNextCommit();
+    const r = deploy({}, b);
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain(`moved to ${b}`);
+    expect(head()).toBe(b);
+    expect(r.live).toBe(`TALK_IMAGE_TAG=sha-${b.slice(0, 7)}`);
+  });
+
+  it("moves it back when the deploy is refused", () => {
+    const { a, b, head } = checkoutWithNextCommit();
+    const r = deploy({ FAKE_LC_talk_staging: "1" }, b);
+    expect(r.code, r.out).toBe(5);
+    expect(r.out).toContain("moved back");
+    expect(head()).toBe(a);
+  });
+
+  it("leaves a checkout with local changes alone", () => {
+    const { a, b, head } = checkoutWithNextCommit();
+    fs.appendFileSync(path.join(dir, "infra/bin/talk-backup"), "# local edit\n");
+    const r = deploy({}, b);
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain("has local changes");
+    expect(head()).toBe(a);
+  });
+});
+
 it("talk-deploy is valid bash", () => {
   if (hasBash) execFileSync("bash", ["-n", SCRIPT]);
 });

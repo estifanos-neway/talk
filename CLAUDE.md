@@ -93,7 +93,9 @@ no `pull_request_target`.
   `/etc/caddy/talk/` (copied from `infra/caddy/`) and proxies to 127.0.0.1:3010 (web) and :3310 (admin). Staging is
   the `talk-staging` project (`compose.staging.yml`, web on :3400), started only for tests. The old `talk` systemd
   service (`next start` on :3000) is retired. Details: `infra/README.md`.
-- The live checkout is `/srv/talk/repo` (root-owned); the timers (health every minute, backups) run from it.
+- The live checkout is `/srv/talk/repo` (root-owned); the timers (health every minute, backups, nightly) run from it.
+  A production `talk-deploy <commit>` moves it to that commit first and runs from there (back again if the deploy is
+  refused or rolled back); a checkout with local changes is left alone.
 - Deploy a merged commit with `sudo /srv/talk/repo/infra/bin/talk-deploy <commit>` (add `--staging` for staging): it
   checks the image, refuses destructive migrations (exit 3), rehearses on staging with the live check (a test
   learner's recording must get feedback; failure = exit 5, production untouched), backs up, migrates, switches, runs

@@ -2,6 +2,7 @@ import "server-only";
 import { dataPath } from "../paths";
 import { fileStore, s3ConfigFromEnv, s3Store, type Store, type StoredObject } from "./store";
 import { userPrefix } from "./keys";
+import { bytesResponse } from "../audio/byte-range";
 
 export * from "./keys";
 export type { Store, StoredObject } from "./store";
@@ -32,7 +33,7 @@ export const LINK_SECONDS = 300;
  * Answers a signed-in request for one stored audio file: a redirect to a short-lived link when the store has a public
  * address, otherwise the bytes themselves (still private: the route checked who's asking).
  */
-export async function audioResponse(key: string, contentType: string, notFound = "No audio here."): Promise<Response> {
+export async function audioResponse(request: Request, key: string, contentType: string, notFound = "No audio here."): Promise<Response> {
   const s = store();
   const head = await s.head(key);
   if (!head) return Response.json({ error: notFound }, { status: 404 });
@@ -40,7 +41,8 @@ export async function audioResponse(key: string, contentType: string, notFound =
   if (url) return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store" } });
   const obj = await s.get(key);
   if (!obj) return Response.json({ error: notFound }, { status: 404 });
-  return new Response(new Uint8Array(obj.body), { headers: { "Content-Type": contentType, "Cache-Control": "private, max-age=86400" } });
+  // In byte ranges: Safari never finds the end of a clip it was sent in one piece (src/lib/audio/byte-range.ts).
+  return bytesResponse(request, new Uint8Array(obj.body), contentType, "private, max-age=86400");
 }
 
 /** Everything stored for one person (clips and waiting uploads), for export or a storage total. */

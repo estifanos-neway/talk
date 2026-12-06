@@ -21,6 +21,7 @@ import { LimitNotice, type LimitInfo } from "./limit-notice";
 import { UpgradePrompt } from "./upgrade-prompt";
 import { MicButton } from "./mic-button";
 import { ScoredSentence } from "./scored-sentence";
+import { playFailedForGood, watchPlaybackEnd } from "@/lib/audio/playback-end";
 
 const speech = (text: string) => `/api/speech?text=${encodeURIComponent(text)}`;
 
@@ -1322,9 +1323,11 @@ function useClip(clip: ClipRef, onEnded?: () => void) {
     };
     a.addEventListener("loadedmetadata", onMeta);
     a.addEventListener("timeupdate", onTime);
-    a.addEventListener("ended", finish);
     a.addEventListener("pause", () => setPlaying(false));
+    // "ended" alone isn't enough: Safari can stop at the last sound without saying so, and the step would never unlock.
+    const unwatch = watchPlaybackEnd(a, finish);
     return () => {
+      unwatch();
       a.pause();
       a.src = "";
     };
@@ -1339,10 +1342,12 @@ function useClip(clip: ClipRef, onEnded?: () => void) {
     if (a.currentTime < from || (to !== null && a.currentTime >= to) || a.ended)
       a.currentTime = from;
     try {
-      await a.play();
       setPlaying(true);
-    } catch {
+      await a.play();
+    } catch (e) {
       setPlaying(false);
+      // A clip that can't play at all must not keep the learner on the step.
+      if (playFailedForGood(e)) ended.current?.();
     }
   };
 

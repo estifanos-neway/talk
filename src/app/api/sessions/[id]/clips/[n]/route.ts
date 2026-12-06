@@ -8,5 +8,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id
   if (!userId) return unauthorized();
   const { id, n } = await ctx.params;
   if (!isValidId(id) || !/^\d{1,4}$/.test(n) || !(await getSession(userId, id))) return Response.json({ error: "No clip for this moment." }, { status: 404 });
-  return audioResponse(clipKey(userId, id, Number(n)), "audio/mpeg", "No clip for this moment.");
+  return audioResponse(request, clipKey(userId, id, Number(n)), "audio/mpeg", "No clip for this moment.");
 }

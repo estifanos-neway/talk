@@ -1,3 +1,4 @@
+import { bytesResponse } from "@/lib/audio/byte-range";
 import { requestUserId, unauthorized } from "@/lib/auth";
 import { getPending } from "@/lib/db";
 import { loadPendingAudio } from "@/lib/pending-audio";
@@ -36,5 +37,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id
     if (total >= limit) break;
   }
   if (!total) return Response.json({ error: "No sample available." }, { status: 404 });
-  return new Response(new Uint8Array(wavFromPcm(Buffer.concat(parts))), { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+  return bytesResponse(request, new Uint8Array(wavFromPcm(Buffer.concat(parts))), "audio/wav", "no-store");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { watchPlaybackEnd } from "@/lib/audio/playback-end";
 import { useEffect, useRef, useState } from "react";
 
 const BARS = 48;
@@ -55,7 +56,12 @@ export function AudioClip({ src, label, caption, compact = false }: { src: strin
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("ended", onEnd);
     a.addEventListener("loadedmetadata", onMeta);
+    const unwatch = watchPlaybackEnd(a, () => {
+      a.pause();
+      setPlaying(false);
+    });
     return () => {
+      unwatch();
       a.removeEventListener("timeupdate", onTime);
       a.removeEventListener("ended", onEnd);
       a.removeEventListener("loadedmetadata", onMeta);

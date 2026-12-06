@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Restore drill: restore the latest database backup from Backblaze into a scratch volume, start it on its own
-# port, and compare every table's row count with production. Never touches production data.
+# port, and compare every table's row count with production (small changes since the backup are allowed).
+# Never touches production data. Runs weekly from talk-restore-test.timer; the result lands in
+# /var/lib/talk/restore-test.ok, which talk-release-check and talk-ops read.
 #   sudo infra/bin/talk-restore-test
 # The scratch volume talk_restore-test is reused (restore --delta); the scratch container is removed afterwards.
 set -euo pipefail
@@ -23,11 +25,39 @@ done
 Q="select string_agg(c, chr(10) order by c) from (select table_name||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I', table_schema, table_name), false, true, '')))[1]::text as c from information_schema.tables where table_schema='public' and table_type='BASE TABLE') s"
 restored=$(docker exec "$NAME" psql -p 5499 -U talk -d talk -Atc "$Q")
 live=$("${DC[@]}" exec -T postgres psql -U talk -d talk -Atc "$Q")
-if [ "$restored" = "$live" ]; then
-  echo "Restore drill passed: $(printf '%s\n' "$restored" | wc -l) tables, row counts match production."
+# Production keeps changing after the backup (the deploy's own live check records right after the deploy's backup),
+# so an exact match would fail on any normal day. A table passes when it exists on both sides and its row count is
+# within max(10, 5%) of production's; a missing table, or an empty restore of a table that has rows, always fails.
+if verdict=$(python3 - "$restored" "$live" <<'PY'
+import sys
+def parse(s):
+    return {k: int(v) for k, v in (l.split("=", 1) for l in s.splitlines() if "=" in l)}
+r, l = parse(sys.argv[1]), parse(sys.argv[2])
+bad, moved = [], []
+for t in sorted(set(r) | set(l)):
+    if t not in r or t not in l:
+        bad.append(f"{t}: {'missing from the restore' if t not in r else 'missing from production'}")
+        continue
+    a, b = r[t], l[t]
+    if a == b:
+        continue
+    if (a == 0 and b > 0) or abs(a - b) > max(10, b * 0.05):
+        bad.append(f"{t}: {a} restored, {b} in production")
+    else:
+        moved.append(f"{t} {a}->{b}")
+note = "; ".join(x for x in [
+    f"changed since the backup (within limits): {', '.join(moved)}" if moved else "",
+    f"{len(bad)} table(s) wrong:" if bad else "",
+] if x) or "row counts match production"
+print(f"{len(l)} tables; {note}")
+for x in bad:
+    print("  " + x)
+sys.exit(1 if bad else 0)
+PY
+); then
+  echo "Restore drill passed: $verdict"
   date -u +%FT%TZ > /var/lib/talk/restore-test.ok
 else
-  echo "Restore drill: counts differ (production may have changed since the backup):"
-  diff <(printf '%s\n' "$restored") <(printf '%s\n' "$live") || true
+  echo "Restore drill FAILED: $verdict"
   exit 1
 fi

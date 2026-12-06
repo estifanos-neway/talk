@@ -2,7 +2,8 @@
 # Install Talk's server pieces from this checkout (expected at /srv/talk/repo). Safe to run again.
 #   sudo /srv/talk/repo/infra/bin/install-server [--with-db-backups]
 # - systemd units and timers from infra/systemd (health every minute, nightly file backup, the nightly check with the
-#   real services on staging, nightly database backup with --with-db-backups)
+#   real services on staging, nightly database backup with --with-db-backups, weekly restore drill once database
+#   backups are on)
 # - log limits: journal capped (infra/logs), syslog rotated at 200 MB
 # - daily Docker cleanup of old Talk images (talk-prune.timer)
 # - talk-release-check (read-only report for release reviews) as a root-owned copy in /usr/local/sbin
@@ -20,6 +21,10 @@ systemctl daemon-reload
 systemctl enable --now talk-health.timer talk-backup-files.timer talk-nightly.timer talk-prune.timer
 if [ "${1:-}" = "--with-db-backups" ]; then
   systemctl enable --now talk-backup-db.timer
+fi
+# The weekly restore drill needs database backups: on when they are (also on later runs without the flag).
+if systemctl is-enabled -q talk-backup-db.timer 2>/dev/null; then
+  systemctl enable --now talk-restore-test.timer
 fi
 
 # Logs: cap the journal and rotate syslog by size too, so a crash-looping service cannot fill the disk.

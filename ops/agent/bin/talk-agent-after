@@ -4,10 +4,12 @@
 code="${EXIT_STATUS:-0}"
 case "$1" in incident) what="the incident" ;; approved:*) what="the approved step" ;; ask:*) what="your question" ;; *) what="the $1 job" ;; esac
 case "$code" in
-  0|75) exit 0 ;;   # done, or busy/held (it runs later)
-  70) talk-say gave-up --text "I tried three times and could not fix it. See talk-ops status. Talk may still be down." ;;
+  0|75|77) exit 0 ;;   # done, busy/held (it runs later), or an incident already given up (he was told once)
+  70) talk-say gave-up --issue agent-gave-up --text "I tried three times and could not fix it. See talk-ops status. Talk may still be down." ;;
+  78) if [ "${1%%:*}" = ask ]; then talk-say answer --text "The AI agent is off (no Anthropic key yet), so I cannot answer questions. Alerts still come here."
+      else talk-say needs-you --issue agent-off --text "The AI agent is off: there is no Anthropic key in /etc/talk/agent.env. Alerts still reach Slack, but nobody investigates them or writes the morning summary. Add the key to turn it on."; fi ;;
   76) [ "$1" = incident ] || talk-say note --text "Skipped $what: the agent's daily budget is used up." ;;
   *)  if [ "${1%%:*}" = ask ]; then talk-say answer --text "I could not answer that just now (the agent run failed, exit $code)."
-      else talk-say needs-you --text "The agent could not run $what (exit $code). If the Anthropic key is not in /etc/talk/agent.env yet, that is why."; fi ;;
+      else talk-say needs-you --issue "agent-failed-${1%%:*}" --text "The agent could not run $what (exit $code). If the Anthropic key is not in /etc/talk/agent.env yet, that is why."; fi ;;
 esac
 exit 0

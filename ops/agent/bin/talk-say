@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """talk-say: hand a message for the owner to the bridge. The agent's only way to speak.
 
-  talk-say KIND --text "..." [--thread ID]
+  talk-say KIND --text "..." [--issue KEY] [--resolved]
   talk-ask --run "VERB ARGS" --why "..." --risk "..."      (same as: talk-say approval ...)
 
 It only writes a small file into the outbox. The bridge (a plain program, not a model, running as
 another user with the Slack tokens) decides the channel, applies quiet hours and limits from
 messages.json, and posts. The agent never holds a Slack token and cannot post anywhere else.
+
+Each problem is one Slack message. The bridge files a message under an issue key: --issue KEY when given (use the
+same key for the same problem, and for the message that says it is over), otherwise one made from the kind and the
+text with its numbers left out. Repeats update that message and go in its thread. --resolved (or the kind
+`recovered`) says the issue is over.
 
 Prints the message id. For an approval, that id is what `sudo talk-ops approved ID` takes later.
 """
@@ -20,6 +25,7 @@ import time
 
 OUTBOX = os.environ.get("TALK_AGENT_OUTBOX", "/var/spool/talk-agent/outbox")
 RULES = os.environ.get("TALK_AGENT_MESSAGES", "/etc/talk-agent/messages.json")
+ISSUE = re.compile(r"^[A-Za-z0-9._:-]{1,80}$")
 SECRET = re.compile(r"sk-ant-|sk_(live|test)_|rk_(live|test)_|xox[abpsr]-|xapp-|ghp_|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
@@ -30,12 +36,17 @@ def main(argv):
     parser.add_argument("kind", choices=sorted(rules["kinds"]))
     parser.add_argument("--text", default="")
     parser.add_argument("--thread", default="")
+    parser.add_argument("--issue", default="", help="a stable key for this problem, e.g. disk-full")
+    parser.add_argument("--resolved", action="store_true", help="the issue is over")
     parser.add_argument("--run", default="", help="approval only: the talk-ops command to approve")
     parser.add_argument("--why", default="")
     parser.add_argument("--risk", default="")
     args = parser.parse_args(argv)
 
-    message = {"kind": args.kind, "text": args.text.strip(), "thread": args.thread}
+    if args.issue and not ISSUE.match(args.issue):
+        sys.exit("Refused: --issue is letters, digits and . _ : - (at most 80).")
+    message = {"kind": args.kind, "text": args.text.strip(), "thread": args.thread, "issue": args.issue,
+               "resolved": bool(args.resolved)}
     if args.kind == "approval":
         verb = args.run.split()[0] if args.run.split() else ""
         if verb not in rules["approval_verbs"]:

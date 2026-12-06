@@ -11,6 +11,7 @@ Run as root by talk-watch.service after every talk-health run (installed at /usr
 
 It waits while a deploy is running: talk-deploy switches containers itself and rolls back by itself.
 """
+import hashlib
 import json
 import os
 import re
@@ -41,8 +42,15 @@ def save(state):
     os.replace(WATCH + ".tmp", WATCH)
 
 
-def say(kind, text):
-    p = subprocess.run([TALK_SAY, kind, "--text", text], capture_output=True, text=True, timeout=30)
+def issue_key(problems):
+    """One Slack thread per kind of trouble: the problems with their numbers left out ("disk #% full")."""
+    norm = "; ".join(sorted(re.sub(r"\d+", "#", p.lower()) for p in problems))
+    return "health-" + hashlib.sha1(norm.encode()).hexdigest()[:10]
+
+
+def say(kind, text, issue=""):
+    p = subprocess.run([TALK_SAY, kind, "--text", text] + (["--issue", issue] if issue else []),
+                       capture_output=True, text=True, timeout=30)
     log("said %s (%s): %s" % (kind, p.stdout.strip() or p.stderr.strip(), text))
 
 
@@ -69,7 +77,8 @@ def main():
     if h.get("status") == "ok":
         if state.get("outage"):
             mins = int((now - state["outage"]["since"]) / 60)
-            say("recovered", "Talk is healthy again after %d min. Was: %s." % (mins, "; ".join(state["outage"]["problems"])))
+            say("recovered", "Talk is healthy again after %d min. Was: %s." % (mins, "; ".join(state["outage"]["problems"])),
+                state["outage"].get("issue", ""))
             state["outage"] = None
         save(state)
         return 0
@@ -98,18 +107,20 @@ def main():
     ok, left = health() if fixed else (False, problems)
     if fixed and ok:
         say("fixed", "The %s container had stopped. I started it again and Talk is healthy (checked %s)." % (
-            " and ".join(fixed), time.strftime("%H:%M UTC", time.gmtime())))
+            " and ".join(fixed), time.strftime("%H:%M UTC", time.gmtime())), "restarted-" + "-".join(sorted(fixed)))
         if state.get("outage"):
-            say("recovered", "Talk is healthy again. Was: %s." % "; ".join(state["outage"]["problems"]))
+            say("recovered", "Talk is healthy again. Was: %s." % "; ".join(state["outage"]["problems"]),
+                state["outage"].get("issue", ""))
             state["outage"] = None
         save(state)
         return 0
 
     left = left or unfixable or problems
     if not state.get("outage"):
-        state["outage"] = {"since": now, "problems": left}
+        state["outage"] = {"since": now, "problems": left, "issue": issue_key(left)}
         tried = (" I restarted %s, but it did not help." % " and ".join(fixed)) if fixed else ""
-        say("outage", "Talk is not healthy: %s.%s The agent is looking into it." % ("; ".join(left), tried))
+        say("outage", "Talk is not healthy: %s.%s The agent is looking into it." % ("; ".join(left), tried),
+            state["outage"]["issue"])
     save(state)
     incident = os.path.join(STATE, "incident.txt")
     with open(incident, "w") as f:

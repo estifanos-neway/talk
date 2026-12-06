@@ -15,6 +15,8 @@ on its own, asks for level 3.
 
 1. Say it early if people are affected. If the site, sign-in, recording or analysis is down for everyone, send
    `talk-say outage` first: what is down, since when, that you are on it. One outage message per incident.
+   Give every message about one problem the same short `--issue KEY` (e.g. `disk-full`): the bridge keeps one Slack
+   message per key and puts repeats and changes in its thread. Close it with `--resolved` and the same key.
 2. Gather, in this order, and only what the question needs:
    `sudo talk-ops status`, `sudo talk-ops deploys` (did something just change?), `sudo talk-ops logs <failing
    service> --since 15m`, `sudo talk-ops report errors`, `sudo talk-ops report queue`.

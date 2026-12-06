@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# One read-only report on the live server for a release review (TAL-67). Prints plain text, never a key and never a
+# learner's words: database numbers are counts, log lines are shortened and have email addresses masked.
+#
+#   sudo talk-release-check            # everything, including one live check on production (a few cents of AI/speech)
+#   sudo talk-release-check --no-live  # everything but the live check
+#
+# Installed by infra/bin/install-server as /usr/local/sbin/talk-release-check (root-owned copy), and allowed in
+# .claude/settings.json, so a thread can run it with no permission prompt. It changes nothing: the only thing it writes
+# is the live check's test recording, which live-check.mjs deletes again. Exit 0 = report printed, 1 = something in it
+# is wrong (the lines start with "!!").
+set -uo pipefail
+export LC_ALL=C
+
+INFRA="${TALK_INFRA:-/srv/talk/repo/infra}"
+REPO="$(dirname "$INFRA")"
+STATE=/var/lib/talk
+SITE="${TALK_PUBLIC_URL:-https://talk.estifanos.dev}"
+live=1; [ "${1:-}" = "--no-live" ] && live=0
+bad=0
+say()  { printf '%s\n' "$*"; }
+ok()   { printf '   ok  %s\n' "$*"; }
+warn() { printf '   !!  %s\n' "$*"; bad=1; }
+head_() { printf '\n== %s\n' "$*"; }
+envf="$STATE/image-talk.env"
+dp() { docker compose -p talk -f "$INFRA/compose.yml" --env-file "$envf" "$@"; }
+psqlc() { dp exec -T postgres psql -U talk -d talk -AtF ' | ' -c "$1" 2>&1; }
+mask() { sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g'; }
+
+[ "$(id -u)" = 0 ] || { say "Run with sudo: sudo talk-release-check"; exit 2; }
+say "Talk release check, $(date -u '+%F %H:%M UTC') on $(hostname)"
+
+# 1. Version: what is live, and whether it is main's newest commit.
+head_ "Version"
+tag=$(sed -n 's/^TALK_IMAGE_TAG=//p' "$envf" 2>/dev/null)
+say "   live image: ${tag:-unknown}"
+main_sha=$(git -C "$REPO" ls-remote origin refs/heads/main 2>/dev/null | cut -c1-7)
+if [ -n "$main_sha" ]; then
+  if [ "$tag" = "sha-$main_sha" ]; then ok "live is main's newest commit ($main_sha)"
+  else warn "main's newest commit is $main_sha, live is ${tag:-unknown}"; fi
+else warn "could not ask GitHub for main's newest commit"; fi
+say "   server checkout: $(git -C "$REPO" log -1 --format='%h %cs %s' 2>/dev/null | cut -c1-90)"
+
+# 2. Containers.
+head_ "Containers (project talk)"
+while read -r svc st health restarts started image; do
+  line=$(printf '%-10s %-8s health=%-9s restarts=%-3s up since %s  %s' "$svc" "$st" "$health" "$restarts" "${started%.*}" "${image##*/}")
+  if [ "$st" = running ] && [ "$health" != unhealthy ] && [ "$restarts" -lt 3 ]; then ok "$line"
+  elif [ "$st" = exited ] && [ "$svc" = migrate ]; then ok "$line"
+  else warn "$line"; fi
+done < <(docker ps -a --filter label=com.docker.compose.project=talk --format '{{.ID}}' | while read -r id; do
+  docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} {{.RestartCount}} {{.State.StartedAt}} {{.Config.Image}}' "$id"
+done | sort)
+for svc in postgres garage web worker admin; do
+  [ -n "$(docker ps -q --filter label=com.docker.compose.project=talk --filter "label=com.docker.compose.service=$svc")" ] || warn "$svc is not running"
+done
+
+# 3. Deploys, nightly check, backups, restore drill.
+head_ "Deploys (last 5)"
+tail -5 "$STATE/deploys.log" 2>/dev/null | sed 's/^/   /' || warn "no deploy log"
+head_ "Nightly check, backups, restore drill"
+if [ -f "$STATE/nightly.json" ]; then
+  python3 - "$STATE/nightly.json" <<'PY'
+import json, sys
+n = json.load(open(sys.argv[1]))
+print(f"   {'ok ' if n.get('ok') else '!! '} nightly {n.get('at')} on {n.get('version')} ({n.get('seconds')}s)")
+for c in n.get("checks", []):
+    mark = {"ok": "ok", "skipped": "--", "failed": "!!"}.get(c.get("result"), "??")
+    d = (c.get("detail") or "").strip()
+    print(f"       {mark}  {c.get('name')}{': ' + d[:110] if d else ''}")
+PY
+  grep -q '"ok":true' "$STATE/nightly.json" || bad=1
+else warn "no nightly run yet"; fi
+now=$(date +%s)
+for f in backup-files backup-db restore-test; do
+  if [ -f "$STATE/$f.ok" ]; then
+    age=$(( (now - $(stat -c %Y "$STATE/$f.ok")) / 3600 ))
+    limit=26; [ $f = restore-test ] && limit=$((8 * 24))
+    line="$f: last success $(cat "$STATE/$f.ok") (${age}h ago)"
+    if [ "$age" -lt "$limit" ]; then ok "$line"; else warn "$line"; fi
+  else warn "$f: never succeeded"; fi
+done
+say "   timers:"; systemctl list-timers 'talk-*' --no-pager --all 2>/dev/null | awk 'NR>1 && /talk-/{print "     " $0}' | cut -c1-140
+
+# 4. Public pages through the real address, and the certificate.
+head_ "Public pages ($SITE)"
+for p in / /login /signup /pricing /privacy /terms /api/health; do
+  r=$(curl -s -o /dev/null -m 15 -w '%{http_code} %{time_total}' "$SITE$p")
+  code=${r%% *}; t=${r##* }
+  line=$(printf '%-12s %s in %.2fs' "$p" "$code" "$t")
+  if [ "$code" = 200 ] || { [ "$p" = / ] && [ "${code:0:1}" = 3 ]; }; then ok "$line"; else warn "$line"; fi
+done
+host=${SITE#https://}; host=${host%%/*}
+end=$(echo | timeout 10 openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+if [ -n "$end" ]; then
+  days=$(( ($(date -d "$end" +%s) - now) / 86400 ))
+  if [ "$days" -gt 14 ]; then ok "certificate ends $end ($days days)"; else warn "certificate ends $end ($days days)"; fi
+else warn "could not read the certificate"; fi
+
+# 5. One live check on production: the test learner's recording gets feedback.
+head_ "Live check on production"
+if [ "$live" = 1 ]; then
+  out=$(dp exec -T web sh -c '[ -n "${TALK_LIVE_CHECK_KEY:-}" ] || exit 9; exec node scripts/live-check.mjs --site http://127.0.0.1:${PORT:-3000} --timeout 150 --db "$DATABASE_URL" --expect onboarding,numbers' 2>&1); rc=$?
+  case $rc in
+    0) ok "$(printf '%s\n' "$out" | grep -o 'feedback within[^(]*' | head -1)" ;;
+    9) warn "skipped: no TALK_LIVE_CHECK_KEY on production" ;;
+    *) warn "failed (exit $rc): $(printf '%s\n' "$out" | grep -E 'FAIL' | head -2 | tr '\n' ' ' | mask | cut -c1-200)" ;;
+  esac
+else say "   --  skipped (--no-live)"; fi
+
+# 6. Google sign-in keys and Stripe, checked inside the web container so no key leaves it.
+head_ "Outside services"
+out=$(dp exec -T web node scripts/google-keys-check.mjs 2>&1); rc=$?
+line=$(printf '%s\n' "$out" | grep '^\[google-keys\]' | tail -1 | sed 's/^\[google-keys\] //')
+if [ $rc = 0 ]; then ok "Google accepts the sign-in keys"; else warn "Google sign-in keys (exit $rc): $line"; fi
+out=$(dp exec -T web node -e '
+const k=(process.env.STRIPE_SECRET_KEY||"").trim();
+if(!k){console.log("none");process.exit(0)}
+const mode=/^(sk|rk)_live_/.test(k)?"live":/^(sk|rk)_test_/.test(k)?"test":"unknown";
+fetch("https://api.stripe.com/v1/balance",{headers:{Authorization:"Bearer "+k},signal:AbortSignal.timeout(10000)})
+ .then(r=>console.log(r.status+" "+mode)).catch(e=>console.log("unreachable "+mode));' 2>&1 | tail -1)
+case "$out" in
+  "200 "*) ok "Stripe answers (HTTP 200), ${out#* } mode" ;;
+  none) warn "no STRIPE_SECRET_KEY on production" ;;
+  *) warn "Stripe: $out" ;;
+esac
+
+# 7. Server agent and Slack bridge.
+head_ "Server agent and Slack bridge"
+for u in talk-bridge.service talk-agent-summary.timer; do
+  if systemctl cat "$u" >/dev/null 2>&1; then
+    st=$(systemctl is-active "$u" 2>/dev/null)
+    if [ "$st" = active ]; then ok "$u active"; else warn "$u is $st"; fi
+  else warn "$u not installed"; fi
+done
+# talk-watch is a oneshot run after every health check: judge it by its last run, not by "active".
+if systemctl cat talk-watch.service >/dev/null 2>&1; then
+  res=$(systemctl show talk-watch.service -p Result --value); last=$(systemctl show talk-watch.service -p ExecMainExitTimestamp --value)
+  if [ "$res" = success ] && [ -n "$last" ]; then ok "talk-watch last ran $last (success)"; else warn "talk-watch: result $res, last run ${last:-never}"; fi
+else warn "talk-watch.service not installed"; fi
+if [ -x /usr/local/sbin/talk-ops ] || [ -x /usr/local/bin/talk-ops ]; then ok "talk-ops installed"; else warn "talk-ops not installed"; fi
+id talk-agent >/dev/null 2>&1 && ok "user talk-agent exists" || warn "no user talk-agent"
+
+# 8. Memory, swap, disk.
+head_ "Memory, swap, disk"
+free -m | awk 'NR==2{printf "   memory: %s MB used of %s, %s MB available\n",$3,$2,$7} NR==3{printf "   swap:   %s MB used of %s\n",$3,$2}'
+avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo); [ "$avail" -ge 1024 ] || warn "only $avail MB memory available"
+disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+line="disk: $(df -h --output=used,size,avail / | tail -1 | awk '{print $1" used of "$2", "$3" free"}') ($disk%)"
+if [ "$disk" -lt 80 ]; then ok "$line"; else warn "$line"; fi
+say "   docker: $(docker system df --format '{{.Type}} {{.Size}} ({{.Reclaimable}} reclaimable)' 2>/dev/null | paste -sd ';' | sed 's/;/; /g')"
+
+# 9. Database counts (no words, no addresses). Test and anonymous accounts are counted apart.
+head_ "Database (counts only)"
+psqlc "select 'accounts', count(*) filter (where not is_test and not is_anonymous), 'test', count(*) filter (where is_test), 'anonymous', count(*) filter (where is_anonymous and not is_test) from \"user\"" | sed 's/^/   /'
+psqlc "select 'sign-ups in 7 days', count(*) from \"user\" where not is_test and not is_anonymous and created_at > now() - interval '7 days'" | sed 's/^/   /'
+psqlc "select 'recordings in 7 days', count(*), 'by learners', count(distinct s.user_id) from sessions s join \"user\" u on u.id = s.user_id where not u.is_test and s.created_at > now() - interval '7 days'" | sed 's/^/   /'
+psqlc "select 'jobs in 7 days by status', string_agg(status || '=' || n, ', ') from (select status, count(*) n from analysis_jobs where queued_at > now() - interval '7 days' group by status order by status) x" | sed 's/^/   /'
+stuck=$(psqlc "select count(*) from analysis_jobs where (status = 'running' and started_at < now() - interval '30 minutes') or (status in ('queued','retrying') and queued_at < now() - interval '30 minutes')")
+if [ "$stuck" = 0 ]; then ok "no stuck jobs (queued or running over 30 minutes)"; else warn "stuck jobs: $stuck"; fi
+say "   failed jobs in 7 days, by reason:"
+psqlc "select count(*), left(coalesce(error, '(no reason)'), 100) from analysis_jobs where status = 'failed' and queued_at > now() - interval '7 days' group by 2 order by 1 desc limit 8" | mask | sed 's/^/     /'
+say "   site errors in 24 hours (app_errors), most frequent:"
+psqlc "select count(*), coalesce(kind,'-'), coalesce(regexp_replace(path, '[0-9a-f-]{8,}', ':id', 'g'),'-'), left(message, 90) from app_errors where at > now() - interval '24 hours' group by 2,3,4 order by 1 desc limit 6" | mask | sed 's/^/     /'
+
+# 10. The most frequent errors in the web and worker logs over 24 hours.
+head_ "Log errors in 24 hours (web, worker)"
+for svc in web worker; do
+  n=$(dp logs --no-color --no-log-prefix --since 24h "$svc" 2>&1 | grep -ciE 'error|fail|unhandled|exception')
+  say "   $svc: $n matching lines"
+  dp logs --no-color --no-log-prefix --since 24h "$svc" 2>&1 | grep -iE 'error|fail|unhandled|exception' | mask \
+    | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z?//g; s/[0-9a-f]{8}-[0-9a-f-]{27,}/:id/g; s/\b[0-9a-zA-Z_-]{20,}\b/:id/g; s/[0-9]+/N/g' \
+    | cut -c1-110 | sort | uniq -c | sort -rn | head -5 | sed 's/^/     /'
+done
+
+say ""
+if [ $bad = 0 ]; then say "Result: nothing wrong found."; else say "Result: see the lines marked !!"; fi
+exit $bad

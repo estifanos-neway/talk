@@ -34,6 +34,8 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 860 } } },
     // Journeys that disturb the whole stack (stopping the worker, moving the clock) run one at a time, after the others.
     { name: "solo", workers: 1, testMatch: /\.solo\.ts$/, dependencies: ["phone", "desktop"], use: { ...devices["Desktop Chrome"] } },
+    // Safari's engine at iPhone size, for the journeys about playing audio (E2E_WEBKIT=1; needs `playwright install webkit`).
+    ...(process.env.E2E_WEBKIT === "1" ? [{ name: "iphone", testMatch: /listen\.spec\.ts$/, use: { ...devices["iPhone 15"], permissions: [], launchOptions: { args: [] } } }] : []),
     // The real desktop app on a virtual screen and sound card (Linux with Xvfb and PulseAudio): E2E_DESKTOP_APP=1.
     ...(process.env.E2E_DESKTOP_APP === "1" ? [{ name: "desktop-app", testMatch: /\.desktop\.ts$/, workers: 1, use: { ...devices["Desktop Chrome"] } }] : []),
   ],

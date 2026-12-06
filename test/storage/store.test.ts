@@ -117,9 +117,9 @@ describe.each(stores)("%s store", (_name, make) => {
 
   it("serves audio only through the response helper, as bytes or a short-lived link", async () => {
     const key = clipKey(a, "s9", 2);
-    expect((await audioResponse(key, "audio/mpeg")).status).toBe(404);
+    expect((await audioResponse(new Request("http://t/"), key, "audio/mpeg")).status).toBe(404);
     await s.put(key, Buffer.from("clip"), "audio/mpeg");
-    const res = await audioResponse(key, "audio/mpeg");
+    const res = await audioResponse(new Request("http://t/"), key, "audio/mpeg");
     if (res.status === 302) {
       const url = new URL(res.headers.get("Location")!);
       expect(url.searchParams.get("X-Amz-Expires")).toBe("300");
@@ -132,6 +132,11 @@ describe.each(stores)("%s store", (_name, make) => {
     } else {
       expect(res.status).toBe(200);
       expect(await res.text()).toBe("clip");
+      // Safari asks for pieces and needs a 206 to find the clip's end.
+      const part = await audioResponse(new Request("http://t/", { headers: { Range: "bytes=0-1" } }), key, "audio/mpeg");
+      expect(part.status).toBe(206);
+      expect(part.headers.get("Content-Range")).toBe("bytes 0-1/4");
+      expect(await part.text()).toBe("cl");
     }
   });
 });

@@ -94,7 +94,7 @@ jobs:
     # End-to-end journeys (e2e/README.md): the production build, the worker, a fresh database and the stand-in server
     # start here, and a real browser goes through Talk at phone and desktop size. A failing journey blocks the merge.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18
@@ -141,6 +141,13 @@ jobs:
           E2E_ADMIN: "1"
       - name: Journeys
         run: npx playwright test -c e2e
+      # Safari's engine, at iPhone size: audio must play to its end there too (Chrome forgives what Safari doesn't).
+      - name: Journeys in WebKit (iPhone)
+        run: |
+          npx playwright install --with-deps webkit
+          npx playwright test -c e2e --project=iphone
+        env:
+          E2E_WEBKIT: "1"
       - name: Stop the test stack
         if: always()
         run: node scripts/e2e-stack.mjs down

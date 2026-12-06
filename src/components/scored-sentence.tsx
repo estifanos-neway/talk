@@ -1,5 +1,6 @@
 "use client";
 
+import { watchPlaybackEnd } from "@/lib/audio/playback-end";
 import { useEffect, useRef, useState } from "react";
 import {
   alignToSentence,
@@ -291,6 +292,10 @@ function PlayChip({
       };
     }
     a.onended = () => setPlaying(false);
+    watchPlaybackEnd(a, () => {
+      a.pause();
+      setPlaying(false);
+    });
     setPlaying(true);
     try {
       await a.play();

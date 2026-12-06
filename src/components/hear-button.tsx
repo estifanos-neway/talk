@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { watchPlaybackEnd } from "@/lib/audio/playback-end";
 
 /**
  * Plays text in Talk's clear example voice. Tap again to stop; the icon shows play or pause, and goes back to play
@@ -36,7 +37,12 @@ export function useClipAudio(url: string) {
 
 function load(url: string, onStop: () => void) {
   const a = new Audio(url);
-  for (const e of ["ended", "error", "pause"]) a.addEventListener(e, onStop);
+  a.addEventListener("pause", onStop);
+  // Also when Safari stops at the last sound without saying "ended" (src/lib/audio/playback-end.ts).
+  watchPlaybackEnd(a, () => {
+    a.pause();
+    onStop();
+  });
   return a;
 }
 

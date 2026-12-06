@@ -15,13 +15,15 @@ and `TALK_DICTATION=1`.
 
 ## Install (test builds)
 
-Builds come from GitHub Actions: open the repository's **Actions** tab, choose the latest **Desktop app** run, and
-download **Talk-mac** or **Talk-windows** from its Artifacts.
+Download the newest build from the [latest release](https://github.com/estifanos-neway/talk/releases/latest):
+`Talk-mac-arm64.zip` (Apple silicon), `Talk-mac-x64.zip` (Intel Mac) or `Talk-windows-setup.exe`. Every
+**Desktop app** run on `main` publishes one; runs on other branches keep theirs in the run's Artifacts.
 
 The builds aren't code-signed yet, so your computer warns about them:
 
-- **Mac**: unzip, move `Talk.app` to Applications, then run `xattr -cr /Applications/Talk.app` in Terminal once
-  and open it. (Pick the `arm64` zip for Apple silicon, `x64` for Intel.)
+- **Mac**: unzip, move `Talk.app` to Applications and open it once. macOS refuses; open **System Settings >
+  Privacy & Security**, scroll down and choose **Open Anyway**. (Or run `xattr -cr /Applications/Talk.app` in
+  Terminal once, then open it.)
 - **Windows**: run the installer; on the SmartScreen warning choose **More info**, then **Run anyway**.
 
 ## Set up

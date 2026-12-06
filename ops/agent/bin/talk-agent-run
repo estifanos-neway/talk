@@ -15,8 +15,9 @@
 #   - An incident that arrives during a deploy waits for it; the deploy script finishes or rolls back by itself.
 #   - Each job has a model, a turn limit, a dollar limit and a time limit (jobs.conf).
 #
-# Exit codes: 0 done, 64 bad usage, 70 incident given up, 75 busy or held, 76 over the daily budget,
-# anything else is the model run failing. The caller (the bridge or a timer) turns 70, 75, 76 and
+# Exit codes: 0 done, 64 bad usage, 70 incident given up (once per incident), 75 busy or held, 76 over the daily
+# budget, 77 incident already given up (stay quiet: the owner was told once), 78 no Anthropic key (the agent is off;
+# alerts still reach Slack through the bridge), anything else is the model run failing. The caller (the bridge or a timer) turns 70, 75, 76 and
 # failures into fixed messages; no model is needed for those.
 #
 # Started by systemd as talk-agent. The agent itself cannot start it (allow list and hook).
@@ -48,13 +49,19 @@ log() { echo "$(date -u +%FT%TZ) talk-agent-run[$$] $job: $*" >&2; }
 
 hold_deploy() { echo "$arg" > "$pending.tmp" && mv "$pending.tmp" "$pending"; log "held: an incident is open; queued $arg"; exit 75; }
 
+# No Anthropic key: the agent is off. A deploy still runs as the plain script; everything else stops here.
+no_key=0; [[ -n "${ANTHROPIC_API_KEY:-}" ]] || no_key=1
+
 # An incident raises its flag before it waits for the lock, so no new deploy starts in front of it.
 if [[ "$job" == incident ]]; then
+  if (( no_key )); then log "no Anthropic key: the agent is off"; exit 78; fi   # nobody works on it: no flag
   [[ -f "$flag" ]] || date -u +%FT%TZ > "$flag"
   runs=$(( $(cat "$flag.runs" 2>/dev/null || echo 0) + 1 ))
-  if (( runs > INCIDENT_MAX_RUNS )); then log "given up after $INCIDENT_MAX_RUNS runs"; exit 70; fi
   echo "$runs" > "$flag.runs"
+  if (( runs > INCIDENT_MAX_RUNS + 1 )); then log "already given up on this incident; staying quiet"; exit 77; fi
+  if (( runs > INCIDENT_MAX_RUNS )); then log "given up after $INCIDENT_MAX_RUNS runs"; exit 70; fi
 fi
+if (( no_key )) && [[ "$job" != deploy ]]; then log "no Anthropic key: the agent is off"; exit 78; fi
 [[ "$job" == deploy && -f "$flag" ]] && hold_deploy
 
 # Daily budget: over the soft limit, questions and routine jobs wait; a deploy runs as the plain script.
@@ -111,11 +118,12 @@ run_model() {
 }
 
 status=0
-if (( over_budget )) && [[ "$job" == deploy ]]; then
-  # Over budget: the deploy is a fixed script anyway, so run it without the model and report its last line.
-  log "over the daily budget: deploying $arg with the script alone"
-  if out=$(sudo talk-ops deploy "$arg" 2>&1 9>&-); then talk-say deploy --text "Deployed $arg (script only, daily agent budget reached). ${out##*$'\n'}" 9>&- || true
-  else status=$?; talk-say deploy-failed --text "Deploy of $arg failed (script only, daily agent budget reached). ${out##*$'\n'}" 9>&- || true; fi
+if (( over_budget || no_key )) && [[ "$job" == deploy ]]; then
+  # Over budget or no key: the deploy is a fixed script anyway, so run it without the model and report its last line.
+  why="daily agent budget reached"; (( no_key )) && why="the agent is off: no Anthropic key"
+  log "$why: deploying $arg with the script alone"
+  if out=$(sudo talk-ops deploy "$arg" 2>&1 9>&-); then talk-say deploy --text "Deployed $arg (script only, $why). ${out##*$'\n'}" 9>&- || true
+  else status=$?; talk-say deploy-failed --text "Deploy of $arg failed (script only, $why). ${out##*$'\n'}" 9>&- || true; fi
 else
   log "start $run_id model=$model"
   run_model || status=$?

@@ -84,6 +84,14 @@ run incident; run incident; run incident; run incident; code=$?
 check "an incident that stays unhealthy is given up after 3 runs (70)" "[[ $code == 70 && \$(grep -c '^start' '$t/trace') == 3 ]]"
 check "the incident stays open while unhealthy" "[[ -f '$t/run/incident.open' ]]"
 run deploy abc1234; check "and deploys stay held" "[[ $? == 75 ]]"
+run incident; check "later runs on a given-up incident stay quiet (77), so the owner is told once" "[[ $? == 77 ]]"
+
+reset
+ANTHROPIC_API_KEY="" run incident; check "with no Anthropic key the agent is off (78)" "[[ $? == 78 ]] && ! grep -q '^start' '$t/trace'"
+check "and an incident it cannot work on holds no deploys" "[[ ! -f '$t/run/incident.open' ]]"
+ANTHROPIC_API_KEY="" run summary; check "a routine job is off too (78)" "[[ $? == 78 ]]"
+ANTHROPIC_API_KEY="" run deploy abc1234; code=$?
+check "with no key a deploy runs as the plain script" "[[ $code == 0 ]] && grep -q 'sudo talk-ops deploy abc1234' '$t/trace' && grep -q 'no Anthropic key' '$t/trace'"
 
 reset; mkdir -p "$t/state/ledger"; echo "3.10 earlier" > "$t/state/ledger/$(date -u +%F).usd"
 run ask "$t/q.txt"; check "over the daily budget, a question is turned away (76)" "[[ $? == 76 ]]"

@@ -6,7 +6,9 @@ Slack tokens (SLACK_BOT_TOKEN xoxb-..., SLACK_APP_TOKEN xapp-..., from /etc/talk
 
   Outbox  /var/spool/talk-agent/outbox/*.json, written by talk-say/talk-ask (agent) and talk-watch (root).
           Each message goes to the channel its kind names in messages.json, with quiet hours and limits applied.
-          Approval requests get Approve and Not now buttons.
+          One Slack message per problem: repeats update it and go in its thread (see "outbox" below and
+          messages.md). Approval requests get Approve and Not now buttons.
+          Posting needs only SLACK_BOT_TOKEN; no model and no Anthropic key are involved.
   Slack   Socket Mode (it connects out; no port is opened). Only the owner counts (SLACK_OWNER_ID):
           - pressing Approve writes /var/lib/talk-bridge/approvals/<id>.json and starts the agent with `approved <id>`;
           - his message in #talk-ops, a mention or a direct message starts an `ask` job; the answer goes to his thread.
@@ -15,6 +17,7 @@ Slack tokens (SLACK_BOT_TOKEN xoxb-..., SLACK_APP_TOKEN xapp-..., from /etc/talk
 Starting a job goes through `sudo talk-agent-start`, a root-owned script that accepts only fixed job names and ids.
 """
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -36,7 +39,8 @@ OWNER = os.environ.get("SLACK_OWNER_ID", "")
 START = ["sudo", "-n", "/usr/local/sbin/talk-agent-start"]
 ID = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 
-rules = json.load(open(RULES))
+with open(RULES) as _f:
+    rules = json.load(_f)
 TZ = ZoneInfo(rules["timezone"])
 lock = threading.Lock()
 
@@ -96,6 +100,27 @@ def channel_id(name):
 
 
 # ------------------------------------------------------------------------------------------------- outbox
+#
+# One Slack message per problem ("issue"). The first message about it is posted; repeats raise its count and last
+# seen time in that message (chat.update, which notifies nobody) and go as replies in its thread: at once when the
+# text changes, otherwise a "still happening" line after 1 h, 2 h, 4 h ... up to a day. When it is over (a
+# `recovered` message, `talk-say --resolved`, or no repeat for auto_resolve_hours) the thread says so and the message
+# is marked resolved. If it comes back within reopen_within_days it reopens in the same thread.
+#
+# Without a bot token nothing can be posted, so messages are counted into their issues and kept in the archive
+# (state/archive/YYYY-MM.jsonl) instead of piling up in the outbox. When the token arrives, issues still happening in
+# the last hour get their own message and the rest become one digest in #talk-ops, never one post per old alert.
+
+ISSUES = os.path.join(STATE, "issues.json")
+PASSTHROUGH = ("approval", "answer", "summary")
+
+
+def cfg(name):
+    return rules.get("issues", {}).get(name, {
+        "reply_gap_minutes": 10, "still_happening_first_minutes": 60, "still_happening_max_minutes": 1440,
+        "parent_update_every_seconds": 60, "auto_resolve_hours": 6, "reopen_within_days": 7,
+        "backlog_after_minutes": 60}[name])
+
 
 def quiet_now(now=None):
     now = (now or datetime.datetime.now(TZ)).astimezone(TZ)
@@ -118,16 +143,8 @@ def held(kind_rule):
     return True
 
 
-def over_limit(msg, kind_rule, sent):
-    today = datetime.datetime.now(TZ).date().isoformat()
-    if kind_rule.get("counts_toward_limit") and kind_rule["channel"] == "#talk-alerts":
-        if sum(1 for s in sent if s["day"] == today and s.get("counts")) >= rules["limits"]["alerts_per_day"]:
-            return "alerts_per_day"
-    window = rules["limits"]["same_message_again_after_hours"] * 3600
-    if msg["kind"] not in ("approval", "answer", "summary", "recovered") and any(
-            s["kind"] == msg["kind"] and s["text"] == msg.get("text") and time.time() - s["at"] < window for s in sent):
-        return "same message again"
-    return None
+LABELS = {"outage": "Outage", "recovered": "Recovered", "gave-up": "I could not fix it", "data-at-risk": "Data at risk",
+          "security": "Security", "needs-you": "Needs you", "deploy-failed": "Deploy failed"}
 
 
 def render(msg):
@@ -142,12 +159,104 @@ def render(msg):
                       {"type": "button", "text": {"type": "plain_text", "text": "Not now"},
                        "action_id": "decline", "value": msg["id"]}]}]
         return text, blocks
-    label = {"outage": "Outage", "recovered": "Recovered", "gave-up": "I could not fix it", "data-at-risk": "Data at risk",
-             "security": "Security", "needs-you": "Needs you", "deploy-failed": "Deploy failed"}.get(kind)
+    label = LABELS.get(kind)
     return ("*%s.* %s" % (label, msg["text"]) if label else msg["text"]), None
 
 
-def deliver(msg):
+def normalise(text):
+    """The text with its numbers, case and spacing left out: 'disk 97% full' and 'disk 98% full' are one problem."""
+    return re.sub(r"\s+", " ", re.sub(r"\d+", "#", (text or "").lower())).strip(" .")
+
+
+def issue_key(msg):
+    if msg.get("issue") and re.match(r"^[A-Za-z0-9._:-]{1,80}$", msg["issue"]):
+        return msg["issue"]
+    return "%s:%s" % (msg["kind"], hashlib.sha1(normalise(msg.get("text")).encode()).hexdigest()[:12])
+
+
+def when(t):
+    return datetime.datetime.fromtimestamp(t, TZ).strftime("%-d %b %H:%M")
+
+
+def created_at(msg):
+    try:
+        return datetime.datetime.strptime(msg["created"], "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=datetime.timezone.utc).timestamp()
+    except Exception:
+        return time.time()
+
+
+def times(n):
+    return "once" if n == 1 else "{:,} times".format(n)
+
+
+def parent_text(issue):
+    head = render({"kind": issue["kind"], "text": issue["text"]})[0]
+    if issue["count"] == 1 and not issue.get("resolved_at"):
+        if rules["kinds"].get(issue["kind"], {}).get("tracks") != "issue":
+            return head                                # a one-off deploy or note stays one plain line
+        return "%s\n_Seen %s (Addis Ababa). Updates will go in the thread._" % (head, when(issue["first_at"]))
+    seen = "Seen %s, first %s, last %s (Addis Ababa)." % (times(issue["count"]), when(issue["first_at"]), when(issue["last_at"]))
+    if issue.get("resolved_at"):
+        return "*Resolved.* ~%s~\n_%s Resolved %s._" % (head.replace("~", ""), seen, when(issue["resolved_at"]))
+    return "%s\n_%s Updates in the thread._" % (head, seen)
+
+
+def archive(msg):
+    d = os.path.join(STATE, "archive")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, time.strftime("%Y-%m.jsonl", time.gmtime())), "a") as f:
+        f.write(json.dumps(msg) + "\n")
+
+
+class Issues:
+    """issues.json: one record per problem, keyed by issue key."""
+
+    def __init__(self):
+        self.all = load(ISSUES, {})
+
+    def save(self):
+        save(ISSUES, self.all)
+
+    def open_outage(self):
+        live = [i for i in self.all.values() if i["kind"] == "outage" and not i.get("resolved_at")]
+        return max(live, key=lambda i: i["last_at"]) if live else None
+
+
+def post(channel, text, thread=None, broadcast=False, blocks=None):
+    params = {"channel": channel, "text": text, "unfurl_links": False, "unfurl_media": False}
+    if blocks:
+        params["blocks"] = blocks
+    if thread:
+        params["thread_ts"] = thread
+        if broadcast:
+            params["reply_broadcast"] = True
+    return slack("chat.postMessage", **params)["ts"]
+
+
+def update_parent(issue):
+    try:
+        slack("chat.update", channel=issue["channel"], ts=issue["ts"], text=parent_text(issue))
+        issue["dirty"] = False
+        issue["updated_at"] = time.time()
+    except RuntimeError as e:
+        log("could not update the message for %s: %s" % (issue["key"], e))
+        if "message_not_found" in str(e) or "channel_not_found" in str(e):
+            issue["ts"] = None                         # deleted in Slack: the next repeat posts a new message
+
+
+def reply(issue, text, broadcast=False):
+    post(issue["channel"], text, thread=issue["ts"], broadcast=broadcast)
+    issue["last_reply_at"] = time.time()
+
+
+def alerts_today(sent):
+    today = datetime.datetime.now(TZ).date().isoformat()
+    return sum(1 for s in sent if s["day"] == today and s.get("counts"))
+
+
+def deliver_plain(msg):
+    """Approvals, answers and summaries: posted as they are, never folded."""
     kind_rule = rules["kinds"][msg["kind"]]
     text, blocks = render(msg)
     thread = None
@@ -159,66 +268,258 @@ def deliver(msg):
             channel = channel_id("#talk-ops")
     else:
         channel = channel_id(kind_rule["channel"])
-    if kind_rule.get("in_thread_of") == "outage":
-        thread = load(os.path.join(STATE, "outage.json"), {}).get("ts")
-    params = {"channel": channel, "text": text, "unfurl_links": False, "unfurl_media": False}
-    if blocks:
-        params["blocks"] = blocks
-    if thread:
-        params["thread_ts"] = thread
-    r = slack("chat.postMessage", **params)
-    if msg["kind"] == "outage":
-        save(os.path.join(STATE, "outage.json"), {"ts": r["ts"], "channel": channel})
-    if msg["kind"] == "recovered":
-        save(os.path.join(STATE, "outage.json"), {})
+    ts = post(channel, text, thread=thread, blocks=blocks)
     if msg["kind"] == "approval":
         save(os.path.join(STATE, "requests", msg["id"] + ".json"),
              {"id": msg["id"], "run": msg["run"], "why": msg["why"], "risk": msg["risk"], "asked_at": time.time(),
-              "channel": channel, "ts": r["ts"]})
-    return r["ts"]
+              "channel": channel, "ts": ts})
+    return ts
+
+
+def resolve(issues, msg, now):
+    """A `recovered` message or --resolved: close the issue it names (or the open outage) and say so in its thread."""
+    issue = issues.all.get(msg["issue"]) if msg.get("issue") else None
+    if not issue and msg.get("resolved") and msg["kind"] != "recovered":
+        issue = issues.all.get(issue_key(dict(msg, issue="")))
+    if not issue and msg["kind"] == "recovered":
+        issue = issues.open_outage()
+    if not issue:
+        return False                                   # nothing to close: post it as a plain message
+    if not issue.get("resolved_at"):
+        issue["resolved_at"] = now
+    issue["dirty"] = True
+    if issue.get("ts") and BOT:
+        reply(issue, ("*Recovered.* " if msg["kind"] == "recovered" else "*Resolved.* ") + msg.get("text", ""))
+        update_parent(issue)
+    if issue["kind"] == "outage":
+        save(os.path.join(STATE, "outage.json"), {})
+    return True
+
+
+def fold(issues, msg, key, now, at):
+    """Count a repeat into its issue. Replies wait for flush(), which spaces them out."""
+    issue = issues.all[key]
+    issue["count"] += 1
+    issue["last_at"] = max(issue["last_at"], at)
+    issue["dirty"] = True
+    if normalise(msg["text"]) != normalise(issue.get("shown_text") or issue["text"]):
+        issue["pending_text"] = msg["text"]
+        issue["shown_text"] = msg["text"]
+
+
+def backlog_age(kind_rule):
+    """Older than this when first seen, a message is backlog (for the digest). Held kinds may wait out quiet hours."""
+    return cfg("backlog_after_minutes") * 60 if kind_rule.get("quiet_hours") == "send now" else 12 * 3600
+
+
+def open_new(issues, msg, key, sent, now, at, reopen=None, count=1, first_at=None):
+    kind_rule = rules["kinds"][msg["kind"]]
+    channel_name = kind_rule["channel"]
+    if reopen:
+        issue = reopen
+        issue.update(count=issue["count"] + 1, replied_count=issue["count"] + 1, last_at=at, resolved_at=None,
+                     still_replies=0, pending_text=None, shown_text=msg["text"])
+        reply(issue, "*Back again.* " + msg["text"], broadcast=True)
+        update_parent(issue)
+        return
+    moved = ""
+    counts = bool(kind_rule.get("counts_toward_limit")) and channel_name == "#talk-alerts"
+    if counts and alerts_today(sent) >= rules["limits"]["alerts_per_day"]:
+        channel_name, counts = "#talk-ops", False
+        moved = "\n_(Here instead of #talk-alerts: today's %d alerts are used.)_" % rules["limits"]["alerts_per_day"]
+    issue = {"key": key, "kind": msg["kind"], "text": msg["text"], "shown_text": msg["text"], "count": count,
+             "replied_count": count, "first_at": first_at or at, "last_at": at, "channel": channel_id(channel_name), "ts": None, "last_reply_at": now,
+             "still_replies": 0, "resolved_at": None, "dirty": False, "updated_at": now}
+    issue["ts"] = post(issue["channel"], parent_text(issue) + moved)
+    issues.all[key] = issue
+    sent.append({"at": now, "day": datetime.datetime.now(TZ).date().isoformat(), "kind": msg["kind"],
+                 "counts": counts, "ts": issue["ts"]})
+    if msg["kind"] == "outage":
+        save(os.path.join(STATE, "outage.json"), {"ts": issue["ts"], "channel": issue["channel"]})
+
+
+def count_unposted(issues, msg, key, at):
+    """No token yet: keep the count, post nothing."""
+    issue = issues.all.get(key)
+    if issue:
+        if at >= issue["last_at"]:
+            issue["text"] = msg["text"] if not issue.get("ts") else issue["text"]
+            if issue.get("resolved_at") and at >= issue["resolved_at"]:
+                issue["resolved_at"] = None
+        issue["count"] += 1
+        issue["first_at"] = min(issue["first_at"], at)
+        issue["last_at"] = max(issue["last_at"], at)
+        issue["dirty"] = bool(issue.get("ts"))
+        return
+    issues.all[key] = {"key": key, "kind": msg["kind"], "text": msg["text"], "shown_text": msg["text"], "count": 1,
+                       "first_at": at, "last_at": at, "channel": None, "ts": None, "last_reply_at": 0,
+                       "still_replies": 0, "resolved_at": None, "dirty": False, "unposted": True}
+
+
+def handle(issues, msg, sent, now):
+    """Returns True when the message is dealt with and can leave the outbox."""
+    kind_rule = rules["kinds"][msg["kind"]]
+    at = created_at(msg)
+    if msg["kind"] in PASSTHROUGH:
+        if held(kind_rule) or not BOT:
+            return False
+        deliver_plain(msg)
+        sent.append({"at": now, "day": datetime.datetime.now(TZ).date().isoformat(), "kind": msg["kind"],
+                     "counts": bool(kind_rule.get("counts_toward_limit")), "ts": None})
+        return True
+    if msg["kind"] == "recovered" or msg.get("resolved"):
+        if resolve(issues, msg, now):
+            return True
+        if msg["kind"] == "recovered" and not msg.get("issue") and not BOT:
+            return True                                # an old recovery with nothing to close: archive only
+        if not BOT:
+            return False
+        if held(kind_rule):
+            return False
+        post(channel_id(kind_rule["channel"]), render(msg)[0])
+        return True
+    key = issue_key(msg)
+    if not BOT:
+        count_unposted(issues, msg, key, at)
+        return True
+    issue = issues.all.get(key)
+    if issue and issue.get("ts") and not issue.get("resolved_at"):
+        fold(issues, msg, key, now, at)
+        return True
+    if issue and issue.get("unposted") or not issue and now - at > backlog_age(kind_rule):
+        count_unposted(issues, msg, key, at)           # old news: flush() puts it in the digest
+        return True
+    if held(kind_rule):
+        return False                                   # quiet hours: a new problem waits in the outbox until 09:00
+    reopen = None
+    if issue and issue.get("ts") and kind_rule.get("tracks") == "issue" and \
+            now - issue["resolved_at"] < cfg("reopen_within_days") * 86400:
+        reopen = issue
+    open_new(issues, msg, key, sent, now, at, reopen)
+    return True
+
+
+def flush(issues, sent, now):
+    """Thread replies, parent updates, auto-resolve and the backlog digest. Needs the token."""
+    if not BOT:
+        return
+    quiet = quiet_now()
+    backlog = []
+    for key, issue in list(issues.all.items()):
+        rule = rules["kinds"].get(issue["kind"], {})
+        if issue.get("unposted"):
+            if issue.get("resolved_at") or now - issue["last_at"] > backlog_age(rule):
+                backlog.append(issue)
+            elif not held(rule):                       # still happening: it gets its own message
+                del issues.all[key]
+                open_new(issues, {"kind": issue["kind"], "text": issue["text"]}, key, sent, now, issue["last_at"],
+                         count=issue["count"], first_at=issue["first_at"])
+            continue
+        if not issue.get("ts"):
+            continue
+        talk = rule.get("quiet_hours") == "send now" or not quiet
+        if not issue.get("resolved_at"):
+            since_reply = now - issue.get("last_reply_at", 0)
+            if issue.get("pending_text") and talk and since_reply >= cfg("reply_gap_minutes") * 60:
+                reply(issue, issue.pop("pending_text"))
+                issue["replied_count"] = issue["count"]
+            else:
+                wait = min(cfg("still_happening_first_minutes") * 2 ** issue.get("still_replies", 0),
+                           cfg("still_happening_max_minutes")) * 60
+                more = issue["count"] - issue.get("replied_count", 1)
+                if more > 0 and talk and since_reply >= wait:
+                    reply(issue, "Still happening: %s more %s since %s." % (
+                        "{:,}".format(more), "time" if more == 1 else "times",
+                        when(issue.get("last_reply_at") or issue["first_at"])))
+                    issue["replied_count"] = issue["count"]
+                    issue["still_replies"] = issue.get("still_replies", 0) + 1
+            if rule.get("tracks") == "issue" and now - issue["last_at"] > cfg("auto_resolve_hours") * 3600:
+                issue["resolved_at"] = now
+                reply(issue, "Not seen for %d h, so I marked it resolved. If it comes back, it reopens here." %
+                      cfg("auto_resolve_hours"))
+                issue["dirty"] = True
+                if issue["kind"] == "outage":
+                    save(os.path.join(STATE, "outage.json"), {})
+        if issue.get("dirty") and now - issue.get("updated_at", 0) >= cfg("parent_update_every_seconds"):
+            update_parent(issue)
+        old = issue.get("resolved_at") or (issue["last_at"] if rule.get("tracks") != "issue" else None)
+        if old and now - old > cfg("reopen_within_days") * 86400:
+            del issues.all[key]                        # long over: a new occurrence starts a new message
+    if backlog and not quiet:
+        digest(issues, backlog)
+
+
+def digest(issues, backlog):
+    """The alerts that came in while Slack was not connected: one message in #talk-ops, the list in its thread."""
+    backlog.sort(key=lambda i: (-i["count"], i["first_at"]))
+    total = sum(i["count"] for i in backlog)
+    first = min(i["first_at"] for i in backlog)
+    channel = channel_id("#talk-ops")
+    ts = post(channel, "While Slack was not connected (since %s), %s alerts came in about %d %s. The list is in this "
+                       "thread. If any of them happens again, it gets its own message." % (
+                           when(first), "{:,}".format(total), len(backlog), "problem" if len(backlog) == 1 else "problems"))
+    lines = []
+    for i in backlog:
+        span = when(i["first_at"]) if i["count"] == 1 else "%s to %s" % (when(i["first_at"]), when(i["last_at"]))
+        state = ", resolved" if i.get("resolved_at") else ""
+        lines.append("- %s (%s%s): %s" % (times(i["count"]).capitalize(), span, state,
+                                          render({"kind": i["kind"], "text": i["text"][:600]})[0]))
+    chunk = ""
+    for line in lines:
+        if len(chunk) + len(line) > rules["max_chars"] - 100:
+            post(channel, chunk, thread=ts)
+            chunk = ""
+        chunk += line + "\n"
+    if chunk:
+        post(channel, chunk, thread=ts)
+    for i in backlog:
+        del issues.all[i["key"]]
+    log("posted the digest of %d held alert(s) about %d problem(s)" % (total, len(backlog)))
 
 
 def outbox_once():
     sent_path = os.path.join(STATE, "sent.json")
     sent = [s for s in load(sent_path, []) if time.time() - s["at"] < 3 * 86400]
+    issues = Issues()
     names = sorted(n for n in os.listdir(OUTBOX) if n.endswith(".json") and not n.startswith("."))
-    for name in names:
-        path = os.path.join(OUTBOX, name)
-        msg = load(path, None)
-        if not msg or msg.get("kind") not in rules["kinds"]:
-            log("dropped a malformed message %s" % name)
-            os.replace(path, os.path.join(STATE, "rejected", name))
-            continue
-        kind_rule = rules["kinds"][msg["kind"]]
-        if held(kind_rule):
-            continue                                   # quiet hours: it stays in the outbox until 09:00
-        why = over_limit(msg, kind_rule, sent)
-        if why:
-            log("not sent (%s): %s %s" % (why, msg["kind"], msg["id"]))
-            os.replace(path, os.path.join(STATE, "rejected", name))
-            continue
-        if not BOT:
-            return len(names)                          # no token yet: everything waits in the outbox
-        try:
-            ts = deliver(msg)
-        except Exception as e:
-            log("could not post %s: %s" % (msg["id"], e))
-            return len(names)
-        sent.append({"at": time.time(), "day": datetime.datetime.now(TZ).date().isoformat(), "kind": msg["kind"],
-                     "text": msg.get("text"), "counts": bool(kind_rule.get("counts_toward_limit")), "ts": ts})
+    waiting = 0
+    try:
+        for name in names:
+            path = os.path.join(OUTBOX, name)
+            msg = load(path, None)
+            if not msg or msg.get("kind") not in rules["kinds"]:
+                log("dropped a malformed message %s" % name)
+                os.replace(path, os.path.join(STATE, "rejected", name))
+                continue
+            msg.setdefault("text", "")
+            now = time.time()
+            try:
+                done = handle(issues, msg, sent, now)
+            except Exception as e:
+                log("could not post %s: %s" % (msg.get("id"), e))
+                return len(names)
+            if not done:
+                waiting += 1
+                continue
+            archive(msg)
+            issues.save()
+            save(sent_path, sent)
+            os.remove(path)
+        flush(issues, sent, time.time())
+    finally:
+        issues.save()
         save(sent_path, sent)
-        os.remove(path)
-        log("posted %s %s" % (msg["kind"], msg["id"]))
-    return 0
+    return waiting
 
 
 def outbox_loop():
     warned = 0
     while True:
         try:
-            waiting = outbox_once()
-            if waiting and not BOT and time.time() - warned > 3600:
-                log("no Slack bot token in /etc/talk/agent.env: %d message(s) wait in the outbox" % waiting)
+            outbox_once()
+            if not BOT and time.time() - warned > 3600:
+                unposted = sum(i["count"] for i in load(ISSUES, {}).values() if i.get("unposted"))
+                log("no Slack bot token in /etc/talk/agent.env: %d alert(s) counted, to be posted as a digest" % unposted)
                 warned = time.time()
         except Exception as e:
             log("outbox: %s" % e)

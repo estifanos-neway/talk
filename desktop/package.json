@@ -52,13 +52,15 @@
           "from": "native/bin/mic-users",
           "to": "mic-users"
         }
-      ]
+      ],
+      "artifactName": "Talk-mac-${arch}.${ext}"
     },
     "win": {
       "target": [
         "nsis"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.png",
+      "artifactName": "Talk-windows-setup.${ext}"
     },
     "nsis": {
       "oneClick": true,

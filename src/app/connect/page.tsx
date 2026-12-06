@@ -10,6 +10,9 @@ import { currentAccount, currentUserId } from "@/lib/current-user";
 import { NeedsAccount } from "@/components/needs-account";
 import { googleEnabled } from "@/lib/accounts/config";
 
+/** The newest desktop build, published by the "Desktop app" workflow on every change to main. */
+const DESKTOP_DOWNLOAD = "https://github.com/estifanos-neway/talk/releases/latest/download";
+
 export default function ConnectPage() {
   return (
     <Suspense fallback={<div className="screen" />}>
@@ -91,6 +94,24 @@ async function Connect() {
               </li>
             ))}
           </ol>
+        )}
+
+        {!connected && (
+          <p className="mb-2 text-[14px] text-muted">
+            Download it for{" "}
+            <a className="font-medium text-ink underline underline-offset-2" href={`${DESKTOP_DOWNLOAD}/Talk-mac-arm64.zip`}>
+              Mac with Apple silicon
+            </a>
+            ,{" "}
+            <a className="font-medium text-ink underline underline-offset-2" href={`${DESKTOP_DOWNLOAD}/Talk-mac-x64.zip`}>
+              Intel Mac
+            </a>{" "}
+            or{" "}
+            <a className="font-medium text-ink underline underline-offset-2" href={`${DESKTOP_DOWNLOAD}/Talk-windows-setup.exe`}>
+              Windows
+            </a>
+            . On a Mac, open it once, then choose Open Anyway in System Settings, Privacy &amp; Security.
+          </p>
         )}
 
         {!connected && (

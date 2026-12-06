@@ -176,7 +176,9 @@ sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml run --rm b2-admi
 
 Database: `sudo /srv/talk/repo/infra/bin/talk-restore-test` restores the latest backup from Backblaze into the scratch
 volume `talk_restore-test`, starts it on port 5499 inside a throwaway container, and compares every table's row count
-with production. First passed on 2026-11-29 (26 tables). A real restore uses the same `pgbackrest restore` with the
+with production. A table passes when its count is within max(10 rows, 5%) of production's (production keeps changing
+after the backup, e.g. the deploy's live check); a missing table or an empty restore of a non-empty table fails.
+`talk-restore-test.timer` runs it every Sunday at 04:30 UTC once database backups are on. First passed on 2026-11-29. A real restore uses the same `pgbackrest restore` with the
 production volume, with web and worker stopped.
 
 Files: `$P run --rm restic restore latest --target /tmp/restore --include /data/garage-data` (inside the container),

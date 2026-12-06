@@ -1,0 +1,10 @@
+[Unit]
+Description=Talk restore drill: latest database backup into a scratch database, row counts compared with production
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/talk/repo/infra/bin/talk-restore-test
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

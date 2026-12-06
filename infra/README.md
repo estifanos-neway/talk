@@ -10,7 +10,7 @@ The same files rebuild the stack on a new server (see "New server" below).
 | `postgres/` | PostgreSQL 18 image with pgBackRest (built by CI as `ghcr.io/estifanos-neway/talk-postgres:main`) |
 | `garage/garage.toml` | Garage (S3-compatible store for audio) |
 | `backup/` | restic script and the Backblaze bucket tool |
-| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health`, `talk-deploy`, `talk-prune`, `talk-restore-test` |
+| `bin/` | `install-server`, `garage-init`, `talk-backup`, `talk-health`, `talk-deploy`, `talk-prune`, `talk-release-check`, `talk-restore-test` |
 | `systemd/` | Timers: health every minute, file backup 02:30 UTC, database backup 02:00 UTC |
 | `caddy/` | Site files copied into `/etc/caddy/talk/` (the main Caddyfile imports them) |
 | `server-secrets.sh` | Installs `talk-secret` (write-only key helper) |
@@ -191,3 +191,13 @@ or mount a scratch volume at the target.
 4. Log in to GHCR, start postgres and garage, `sudo /srv/talk/repo/infra/bin/garage-init talk`.
 5. Restore the database with pgBackRest and the store with restic, then `$P up -d`.
 6. `sudo /srv/talk/repo/infra/bin/install-server --with-db-backups`, then point DNS with `talk-dns`.
+
+## Release check
+
+`sudo talk-release-check` prints one read-only report for a release review: the live version against main's newest
+commit, containers, the last deploys, nightly check, backups and restore drill, the public pages and certificate, one
+live check on production (a few cents of speech and AI; `--no-live` skips it), Google's sign-in keys, Stripe (test or
+live mode), the server agent and Slack bridge, memory and disk, counts from the database and the most frequent errors
+in the web and worker logs. It reads no key and prints no learner's words (counts only, email addresses masked). Lines
+starting with `!!` need a look; exit 1 when there are any. `install-server` installs it in `/usr/local/sbin`, and
+`.claude/settings.json` allows it, so a thread runs it with no permission prompt.

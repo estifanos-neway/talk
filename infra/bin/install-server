@@ -5,6 +5,7 @@
 #   real services on staging, nightly database backup with --with-db-backups)
 # - log limits: journal capped (infra/logs), syslog rotated at 200 MB
 # - daily Docker cleanup of old Talk images (talk-prune.timer)
+# - talk-release-check (read-only report for release reviews) as a root-owned copy in /usr/local/sbin
 # - Caddy site files from infra/caddy into /etc/caddy/talk, validated, then Caddy reloaded
 # It never touches data, volumes or the env files in /etc/talk.
 set -euo pipefail
@@ -29,6 +30,9 @@ if [ -f /etc/logrotate.d/rsyslog ] && ! grep -q maxsize /etc/logrotate.d/rsyslog
   sed -i 's/^\(\s*\)weekly$/\1weekly\n\1maxsize 200M/' /etc/logrotate.d/rsyslog
   logrotate -d /etc/logrotate.conf 2>&1 | grep -q "^error" && echo "Check /etc/logrotate.d/rsyslog: logrotate -d reports errors" >&2 || true
 fi
+
+# The release-check report: a root-owned copy, so a thread can run `sudo talk-release-check` but not change it.
+install -o root -g root -m 755 "$INFRA/bin/talk-release-check" /usr/local/sbin/talk-release-check
 
 install -d -m 755 /etc/caddy/talk
 backup=$(mktemp -d)

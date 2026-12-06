@@ -3,6 +3,8 @@
 #   sudo /srv/talk/repo/infra/bin/install-server [--with-db-backups]
 # - systemd units and timers from infra/systemd (health every minute, nightly file backup, the nightly check with the
 #   real services on staging, nightly database backup with --with-db-backups)
+# - log limits: journal capped (infra/logs), syslog rotated at 200 MB
+# - daily Docker cleanup of old Talk images (talk-prune.timer)
 # - Caddy site files from infra/caddy into /etc/caddy/talk, validated, then Caddy reloaded
 # It never touches data, volumes or the env files in /etc/talk.
 set -euo pipefail
@@ -14,9 +16,18 @@ for u in "$INFRA"/systemd/*.service "$INFRA"/systemd/*.timer; do
   install -m 644 "$u" /etc/systemd/system/
 done
 systemctl daemon-reload
-systemctl enable --now talk-health.timer talk-backup-files.timer talk-nightly.timer
+systemctl enable --now talk-health.timer talk-backup-files.timer talk-nightly.timer talk-prune.timer
 if [ "${1:-}" = "--with-db-backups" ]; then
   systemctl enable --now talk-backup-db.timer
+fi
+
+# Logs: cap the journal and rotate syslog by size too, so a crash-looping service cannot fill the disk.
+install -d -m 755 /etc/systemd/journald.conf.d
+install -m 644 "$INFRA/logs/journald-size.conf" /etc/systemd/journald.conf.d/talk-size.conf
+systemctl restart systemd-journald
+if [ -f /etc/logrotate.d/rsyslog ] && ! grep -q maxsize /etc/logrotate.d/rsyslog; then
+  sed -i 's/^\(\s*\)weekly$/\1weekly\n\1maxsize 200M/' /etc/logrotate.d/rsyslog
+  logrotate -d /etc/logrotate.conf 2>&1 | grep -q "^error" && echo "Check /etc/logrotate.d/rsyslog: logrotate -d reports errors" >&2 || true
 fi
 
 install -d -m 755 /etc/caddy/talk

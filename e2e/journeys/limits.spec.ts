@@ -33,7 +33,7 @@ test("a learner with 15 seconds left: only 15 seconds are analysed, then the nex
 
 test("a guest who has used the 5 free minutes is asked to make a free account", async ({ page }) => {
   await go(page, "/welcome");
-  await page.getByRole("button", { name: "I'm new here" }).click();
+  await page.getByRole("button", { name: "Explore Talk" }).click();
   await expect(page.getByRole("heading", { name: "What would you like to speak better for?" })).toBeVisible();
   const guest = await sessionUser(page);
   expect(guest?.isAnonymous).toBe(true);

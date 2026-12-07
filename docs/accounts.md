@@ -47,8 +47,8 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
 Better Auth's anonymous plugin is on: `POST /api/auth/sign-in/anonymous` makes a guest user with a session, and
 every table keys on the user id, so a guest is an ordinary user with limits. Nothing removes a guest on a timer.
 
-- **Starting.** Opening Talk without a session shows `/welcome` ("I'm new here" / "I have an account"). "I'm new
-  here" makes a guest (Turnstile when its keys are set; at most `TALK_GUESTS_PER_NETWORK_DAILY`, default 8, new
+- **Starting.** Opening Talk without a session shows `/welcome` ("Explore Talk" / "Sign in" / "Create an account"). "Explore
+  Talk" makes a guest (Turnstile when its keys are set; at most `TALK_GUESTS_PER_NETWORK_DAILY`, default 8, new
   guests per network a day, and in the phone apps 3 per phone, see `docs/limits.md`) and goes to `/start`, "Getting to know you" (`src/lib/onboarding/`): why you're here,
   a warm-up talk, a second ask if needed, one fix in your own voice, your level, then the path. New accounts with no
   recordings go through the same steps. The reason picked becomes the first goal, without an AI call.

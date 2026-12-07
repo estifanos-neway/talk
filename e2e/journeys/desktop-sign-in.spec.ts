@@ -19,7 +19,7 @@ async function toSignIn(page: Page) {
   await expect(page).toHaveURL(/\/(welcome|login)\?next=%2Fdesktop%2Fconnect/);
   await page.waitForLoadState("networkidle");
   if (page.url().includes("/welcome")) {
-    await page.getByRole("button", { name: "I have an account" }).or(page.getByRole("link", { name: "I have an account" })).first().click();
+    await page.getByRole("link", { name: "Sign in", exact: true }).click();
   }
   await expect(page).toHaveURL(/\/login\?next=%2Fdesktop%2Fconnect/);
   await page.waitForLoadState("networkidle");

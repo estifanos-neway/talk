@@ -3,7 +3,7 @@ import { agreeToRecording, onScreen, sessionUser, signUpByEmail, talkThenFinish 
 import { db, latestEmail, SITE, testEmail } from "../lib/standins";
 
 /**
- * A new visitor: I'm new here, the warm-up recording, feedback, a try at a better version, their level and path,
+ * A new visitor: Explore Talk, the warm-up recording, feedback, a try at a better version, their level and path,
  * then Create an account by email. The email link signs them in, and everything they did as a guest is in the account.
  * Plan: "Guest start" and "Guest into account". Runs at phone and desktop size.
  */
@@ -12,12 +12,12 @@ test("a guest reaches a level, makes an account by email, and keeps their work",
     await page.goto("/");
     await expect(page).toHaveURL(/\/welcome/);
     await page.waitForLoadState("networkidle"); // the buttons work once the page has loaded its scripts
-    await page.getByRole("button", { name: "I'm new here" }).click();
+    await page.getByRole("button", { name: "Explore Talk" }).click();
     await expect(onScreen(page, "What would you like to speak better for?")).toBeVisible();
   });
 
   const guest = await sessionUser(page);
-  expect(guest?.isAnonymous, "I'm new here makes a guest").toBe(true);
+  expect(guest?.isAnonymous, "Explore Talk makes a guest").toBe(true);
 
   await test.step("warm-up recording", async () => {
     await page.getByRole("button", { name: "Meetings at work" }).click();

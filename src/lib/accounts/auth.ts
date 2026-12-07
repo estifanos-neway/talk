@@ -46,7 +46,7 @@ async function sendAccountEmail(email: Email) {
  * - Google, when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set (the button hides otherwise).
  * - Guests: Better Auth's anonymous plugin. A visitor can be a user without an account; when they sign up or sign in,
  *   all their data moves into the account (moveUserData) and the empty guest is removed. Nothing removes a guest on
- *   a timer. "I'm new here" (/welcome) makes one, at most a few per network a day. A guest who signs up by email has
+ *   a timer. "Explore Talk" (/welcome) makes one, at most a few per network a day. A guest who signs up by email has
  *   their data follow them when the link is opened, in this browser or another (claimGuestData).
  * - The built-in user: until accounts, everything belonged to "owner". When the address in TALK_OWNER_EMAIL is
  *   checked (email link or Google), that data moves into the owner's real account, once.

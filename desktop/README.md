@@ -42,6 +42,8 @@ The builds aren't code-signed yet, so your computer warns about them:
 - Every 5 seconds the app checks window titles for a call: Google Meet tabs, Zoom and Teams meeting windows,
   Slack huddles. When one stays open for 10 seconds, recording starts; 15 seconds after it closes, recording stops.
 - **Record this call now** and **Record just my voice** in the menu cover calls that aren't detected.
+- **Each call waits an hour** on the server before it is checked. Until then it is listed in the menu with
+  **Remove this call** (also on the website and in the phone app), which deletes it for good: never checked, no minutes used.
 - **Always-on dictation** (off until you say yes to its question during set-up; switch it in the menu or Settings): while another app is using your
   microphone (dictating into Slack or Notes, talking to an assistant), Talk listens too, and stops when that app
   does. It never listens during a call recording, while paused ("Pause dictation for an hour"), or in apps you've

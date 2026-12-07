@@ -111,6 +111,8 @@ test("the desktop app records a meeting in two tracks, uploads it, and the feedb
 
   await test.step("the analysis finishes and the app says so", async () => {
     const id = (await waitForLog(log, /uploaded, session [0-9a-f-]{36}/, 1000)).split(" ").pop()!;
+    // Calls wait before checking (an hour for real, a few seconds here) and are listed in the menu with Remove.
+    if (Number(process.env.E2E_MEETING_HOLD_SEC ?? 0) > 0) await waitForLog(log, new RegExp(`call ${id} held until`), 10_000);
     await waitForLog(log, /analysis ready: \S+/, 120_000);
     const [rec] = await db()`select status, topic, user_id, jsonb_path_query_array(report::jsonb, '$.conversation[*].speaker') as speakers from sessions where id = ${id}`;
     expect(rec.user_id, "the recording is in the learner's account").toBe(me.id);

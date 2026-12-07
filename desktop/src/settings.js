@@ -1,24 +1,22 @@
-// The Talk window: connect with one key, then switches for what Talk does. Switches save as they're flipped.
+// The Talk window: sign in with Talk, then switches for what Talk does. Switches save as they're flipped.
 const $ = (id) => document.getElementById(id);
-const DEFAULT_SERVER = "https://talk.estifanos.dev";
 let current = null;
 let optOut = [];
 /** The consent question on screen ("call", "dictation") or null. */
 let asking = null;
-
-const serverOf = () => ($("serverUrl").value.trim() || DEFAULT_SERVER).replace(/\/+$/, "");
 
 function show(connected) {
   $("connect").hidden = connected;
   $("settings").hidden = !connected || Boolean(asking);
   $("askCall").hidden = !connected || asking !== "call";
   $("askDictation").hidden = !connected || asking !== "dictation";
-  document.body.classList.toggle("asking", connected && Boolean(asking));
+  // The dictation question is long: the painting shrinks so it fits. The call question is just a checkbox.
+  document.body.classList.toggle("asking", connected && asking === "dictation");
 }
 
 /** The next set-up question still to ask, as in consent.cjs nextQuestion. */
 function nextQuestion(s) {
-  if (!s.serverUrl || !s.token) return null;
+  if (!s.token) return null;
   if (!s.callConsentAsked) return "call";
   if (!s.dictationAsked) return "dictation";
   return null;
@@ -108,8 +106,7 @@ function renderOptOut() {
 
 function render() {
   const s = current;
-  show(Boolean(s.serverUrl && s.token));
-  $("serverName").textContent = s.serverUrl.replace(/^https?:\/\//, "");
+  show(Boolean(s.token));
   $("autoRecord").checked = Boolean(s.autoRecord && s.callConsent);
   $("recordCallAudio").checked = s.recordCallAudio;
   $("recordCallAudio").disabled = !(s.autoRecord && s.callConsent);
@@ -139,56 +136,29 @@ async function loadDevices() {
 
 // --- Connect ---
 
-$("connectForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const values = { serverUrl: serverOf(), token: $("token").value.trim() };
-  $("connectButton").disabled = true;
-  setStatus("Checking…");
-  const check = await window.talk.testConnection(values);
-  $("connectButton").disabled = false;
-  if (!check.ok) return setStatus(check.message, true);
-  setStatus("");
-  await save(values, "Connected. Talk is ready.");
-  loadDevices();
-  const next = nextQuestion(current);
-  if (next) ask(next);
-});
-
-$("showServer").addEventListener("click", () => {
-  $("serverBox").hidden = false;
-  $("showServer").hidden = true;
-  $("serverUrl").focus();
-});
-
 // Sign in with Talk: the browser does the signing in, the app receives its own key (see main.cjs).
 $("browserSignIn").addEventListener("click", async () => {
   $("browserSignIn").disabled = true;
   $("waiting").hidden = false;
   $("browserHint").hidden = true;
   setStatus("");
-  const r = await window.talk.signInWithBrowser(serverOf());
+  const r = await window.talk.signInWithBrowser();
   $("browserSignIn").disabled = false;
   $("waiting").hidden = true;
   $("browserHint").hidden = false;
   if (!r.ok) return r.cancelled ? undefined : setStatus(r.message, true);
-  await save({ serverUrl: serverOf(), token: r.token }, "Connected. Talk is ready.");
+  await save({ token: r.token }, "Connected. Talk is ready.");
   loadDevices();
   const next = nextQuestion(current);
   if (next) ask(next);
 });
 $("cancelWait").addEventListener("click", () => window.talk.cancelSignIn());
+for (const el of document.querySelectorAll(".open-site")) el.addEventListener("click", () => window.talk.openSite());
 
-$("showKey").addEventListener("click", () => {
-  $("connectForm").hidden = false;
-  $("token").focus();
-});
-
-$("disconnect").addEventListener("click", () => {
-  $("token").value = "";
-  $("serverUrl").value = current.serverUrl === DEFAULT_SERVER ? "" : current.serverUrl;
-  $("serverBox").hidden = !$("serverUrl").value;
-  $("showServer").hidden = !$("serverBox").hidden;
-  show(false);
+// Sign out: this computer forgets its key. (The key stays listed on the Connect page, where it can be disconnected.)
+$("disconnect").addEventListener("click", async () => {
+  asking = null;
+  await save({ token: "" }, "");
 });
 
 // --- Switches and more ---
@@ -245,10 +215,6 @@ window.talk.onSettingsChanged((s) => {
   await fillTexts();
   current = await window.talk.getSettings();
   asking = await window.talk.pendingQuestion();
-  $("serverUrl").value = current.serverUrl && current.serverUrl !== DEFAULT_SERVER ? current.serverUrl : "";
-  $("serverBox").hidden = !$("serverUrl").value;
-  $("showServer").hidden = !$("serverBox").hidden;
-  $("serverUrl").placeholder = DEFAULT_SERVER;
   render();
-  if (current.serverUrl && current.token) loadDevices();
+  if (current.token) loadDevices();
 })();

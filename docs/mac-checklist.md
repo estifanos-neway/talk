@@ -17,8 +17,8 @@ npm start
 
 ## 2. Connect
 
-1. The Talk window opens on first start. Click **Open the Connect page**, copy your key there, paste it and click
-   **Connect** (the server is talk.estifanos.dev unless you click "Different server?").
+1. The Talk window opens on first start, and Talk shows in the Dock. Click **Sign in with Talk**, confirm with
+   **Connect** in the browser, and come back.
 2. It should switch to "Talk, quietly." with a **Connected** card and three switches.
 
 ## 3. Check each of these

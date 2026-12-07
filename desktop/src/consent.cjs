@@ -3,22 +3,18 @@
  * from the website's src/lib/legal/consent.ts (DESKTOP_CONSENT, DESKTOP_CALL_REMINDER, DESKTOP_DICTATION_CONSENT):
  * the app shares no code with the site, so change both together. See docs/legal.md.
  *
+ * The call question is just its title and the checkbox (Estifanos, 2026-12-07); the fuller explanation stays on the
+ * site's privacy page.
+ *
  * Rules: nothing is ticked or switched on in advance. Call recording stays off until the person ticks the box and
  * turns it on; dictation stays off until they turn it on.
  */
 
 const CALL = {
   title: "Tell people you are recording",
-  points: [
-    "Talk records your microphone and the call audio as two separate tracks. Only your voice is scored.",
-    "The other people's words are turned into text so Talk knows what you were answering. Their audio is deleted once that is done and is never kept.",
-    "In many places everyone on a call has to agree before it is recorded. Tell people at the start of the call, and do not record if anyone says no.",
-  ],
   checkbox: "I will tell the people on my calls that I am recording",
   agree: "Turn on call recording",
   decline: "Not now",
-  whatToSayLabel: "What to say",
-  whatToSay: "Just so you know, I use a speaking coach that records my calls to help me speak more clearly. It only scores my voice. Is that OK with everyone?",
 };
 
 const CALL_REMINDER = {
@@ -46,7 +42,7 @@ const dictationOn = (s) => Boolean(s.dictation && s.dictationConsent);
 
 /** The question the settings window should show now, if any: during set-up, each is asked once. */
 function nextQuestion(s) {
-  if (!s.serverUrl || !s.token) return null;
+  if (!s.token) return null;
   if (!s.callConsentAsked) return "call";
   if (!s.dictationAsked) return "dictation";
   return null;

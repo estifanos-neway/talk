@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { DictationTracker, HourBucket, allowed } = require("../src/dictation.cjs");
-const { isTalk, parsePactl, parseWindowsConsent, parseMacHelper } = require("../src/mic-activity.cjs");
+const { isSystemListener, isTalk, parsePactl, parseWindowsConsent, parseMacHelper } = require("../src/mic-activity.cjs");
 
 const on = { ok: true, why: null };
 const slack = [{ app: "Slack", pid: 10 }];
@@ -89,4 +89,13 @@ test("Talk's own helper processes never count as another app using the mic", () 
     assert.strictEqual(isTalk(u), true, JSON.stringify(u));
   for (const u of [{ app: "Slack", bundleId: "com.tinyspeck.slackmacgap" }, { app: "Talkdesk" }, { app: "Notes", bundleId: "com.apple.Notes" }])
     assert.strictEqual(isTalk(u), false, JSON.stringify(u));
+});
+
+test("macOS's always-on listeners (Hey Siri, Sound Recognition) don't count as someone dictating", () => {
+  // Seen on a real Mac: the Swift helper reports CoreSpeech by bundle id, with no app name.
+  for (const u of parseMacHelper('{"pid":412,"bundleId":"com.apple.CoreSpeech","name":"com.apple.CoreSpeech"}\n')) assert.strictEqual(isSystemListener(u), true);
+  for (const u of [{ app: "corespeechd" }, { app: "x", bundleId: "com.apple.corespeechd" }, { app: "x", bundleId: "com.apple.accessibility.heard" }])
+    assert.strictEqual(isSystemListener(u), true, JSON.stringify(u));
+  for (const u of [{ app: "Notes", bundleId: "com.apple.Notes" }, { app: "Siri", bundleId: "com.apple.siri" }, { app: "Slack", bundleId: "com.tinyspeck.slackmacgap" }])
+    assert.strictEqual(isSystemListener(u), false, JSON.stringify(u));
 });

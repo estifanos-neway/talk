@@ -88,8 +88,15 @@ async function micUsers({ ownPids = [], helperPath } = {}) {
   }
   if (!users) return null;
   const own = new Set(ownPids);
-  return users.filter((u) => !(u.pid && own.has(u.pid)) && !isTalk(u));
+  return users.filter((u) => !(u.pid && own.has(u.pid)) && !isTalk(u) && !isSystemListener(u));
 }
+
+/**
+ * Parts of macOS that keep the mic open all the time without anyone dictating: "Hey Siri" / "Siri" wake-word
+ * listening (CoreSpeech, corespeechd) and Sound Recognition (heard). Counting them made dictation listen nonstop, with
+ * the mic indicator on, on every Mac with Siri listening turned on.
+ */
+const isSystemListener = (u) => /^com\.apple\.(corespeech|corespeechd|accessibility\.heard|hearingd)\b/i.test(u.bundleId || u.app) || /^(corespeechd|heard)$/i.test(u.app);
 
 /**
  * Talk itself, by name or bundle id. Its microphone is opened by helper processes ("Talk Helper", "Talk Helper
@@ -98,4 +105,4 @@ async function micUsers({ ownPids = [], helperPath } = {}) {
  */
 const isTalk = (u) => /^(talk|electron)( helper\b.*)?$/i.test(u.app.trim()) || /^(app\.talk\.desktop|com\.github\.electron)(\.|$)/i.test(u.bundleId || "");
 
-module.exports = { micUsers, isTalk, parsePactl, parseWindowsConsent, parseMacHelper };
+module.exports = { micUsers, isTalk, isSystemListener, parsePactl, parseWindowsConsent, parseMacHelper };

@@ -24,11 +24,15 @@ adb shell "echo '_ --use-fake-device-for-media-stream' > /data/local/tmp/webview
 adb reverse tcp:${E2E_PORT:-3200} tcp:${E2E_PORT:-3200} || true
 adb reverse tcp:${E2E_STANDIN_PORT:-3901} tcp:${E2E_STANDIN_PORT:-3901} || true
 
+# Maestro sometimes loses its own helper on the phone before a flow's first step ("Device server died", the iOS
+# driver not answering). That says nothing about the app, so such a flow runs once more; any other failure counts.
+lost_driver() { grep -qE "DeviceServerDiedException|Device server died|Failed to connect to the driver|XCTestDriver.*(unreachable|not running)" "shots/maestro-$1.xml" 2>/dev/null; }
 failed=0
 run() { # run <flow> <name> [allowed] [maestro -e options...]
   local flow=$1 name=$2 allowed=${3:-}
   shift 3 2>/dev/null || shift $#
-  if maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; then
+  if maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml" ||
+    { lost_driver "$name" && echo "RETRY $name (Maestro lost its helper on the phone)" && maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; }; then
     echo "PASS $name"
   elif [ "$allowed" = allowed ]; then
     echo "FAIL $name (allowed for now)"

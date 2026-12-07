@@ -13,11 +13,15 @@ xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/App.app
 # The microphone permission is asked once per install; grant it up front so the journey reaches the page's own steps.
 xcrun simctl privacy "$udid" grant microphone app.talk.mobile || true
 
+# Maestro sometimes loses its own helper on the phone before a flow's first step ("Device server died", the iOS
+# driver not answering). That says nothing about the app, so such a flow runs once more; any other failure counts.
+lost_driver() { grep -qE "DeviceServerDiedException|Device server died|Failed to connect to the driver|XCTestDriver.*(unreachable|not running)" "shots/maestro-$1.xml" 2>/dev/null; }
 failed=0
 run() { # run <flow> <name> [allowed] [maestro -e options...]
   local flow=$1 name=$2 allowed=${3:-}
   shift 3 2>/dev/null || shift $#
-  if maestro --device "$udid" test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; then
+  if maestro --device "$udid" test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml" ||
+    { lost_driver "$name" && echo "RETRY $name (Maestro lost its helper on the phone)" && maestro --device "$udid" test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; }; then
     echo "PASS $name"
   elif [ "$allowed" = allowed ]; then
     echo "FAIL $name (allowed for now)"

@@ -5,8 +5,7 @@
  * <server>/desktop/connect?port=…&state=… in the browser, where the user (already signed in, usually) taps Connect.
  * The page sends the browser back to http://127.0.0.1:<port>/callback with a one-time code; the app checks the
  * state, swaps the code for its own key (POST /api/desktop/exchange) and shows a "you can close this tab" page.
-
- * The other way in is a key made on the Connect page ("Use a key").
+ * This is the only way the app signs in.
  */
 const crypto = require("node:crypto");
 const http = require("node:http");

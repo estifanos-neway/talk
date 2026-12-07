@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "./accounts/auth";
 import { userIdFromHeaders } from "./auth";
+import { safeNext } from "./accounts/safe-next";
+import { PATH_HEADER } from "./path-header";
 
 /**
  * Whose data this request reads and writes: the signed-in person (or guest). Pages that call it send signed-out
@@ -13,7 +15,11 @@ import { userIdFromHeaders } from "./auth";
  */
 export async function currentUserId(): Promise<string> {
   const id = await resolve();
-  if (!id) redirect("/login");
+  if (!id) {
+    // Back to the page they opened once signed in (an ended session on a deep link, e.g. the desktop app's Connect).
+    const back = safeNext((await headers()).get(PATH_HEADER));
+    redirect(back === "/" ? "/login" : `/login?next=${encodeURIComponent(back)}`);
+  }
   return id;
 }
 

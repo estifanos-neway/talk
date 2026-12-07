@@ -24,8 +24,7 @@
       .lead { margin: 0 0 18px; color: var(--muted); }
       [hidden] { display: none !important; }
 
-      /* Connect: three pictured steps, then one field, the key. */
-      .more-ways { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 14px; }
+      /* Connect: one button, Sign in with Talk. */
       #connect .primary { margin-top: 6px; }
       .steps { display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr; align-items: start; margin: 4px 0 20px; padding: 0; list-style: none; }
       .steps li { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; line-height: 1.25; text-align: center; }
@@ -100,7 +99,7 @@
   <body>
     <img class="art" src="../assets/painting.jpg" alt="" />
     <main>
-      <!-- Not connected yet: paste one key. -->
+      <!-- Not connected yet: sign in through the browser. -->
       <section id="connect" hidden>
         <h1>Let calls come to you.</h1>
         <p class="lead">Sign in once, then Talk listens in the background.</p>
@@ -111,22 +110,6 @@
           <p class="hint on">Waiting for you in the browser… <button class="link" id="cancelWait" type="button">Cancel</button></p>
         </div>
 
-
-        <!-- For advanced setups: a key from the Connect page. -->
-        <form id="connectForm" hidden>
-          <label class="small" for="token">Key from Talk's Connect page</label>
-          <input id="token" type="password" placeholder="Paste it here" autocomplete="off" required />
-          <button class="primary" id="connectButton" type="submit">Connect</button>
-        </form>
-
-        <div id="serverBox" hidden>
-          <label class="small" for="serverUrl">Server address</label>
-          <input id="serverUrl" type="text" />
-        </div>
-        <div class="more-ways">
-          <button class="link" id="showKey" type="button">Use a key</button>
-          <button class="link" id="showServer" type="button">Different server?</button>
-        </div>
         <p id="status" role="status"></p>
       </section>
 
@@ -162,7 +145,7 @@
             <div class="title">Connected</div>
             <div class="sub" id="serverName"></div>
           </div>
-          <button class="link" id="disconnect" type="button">Change key</button>
+          <button class="link" id="disconnect" type="button">Sign out</button>
         </div>
 
         <div class="row">

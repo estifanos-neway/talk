@@ -46,7 +46,7 @@ const dictationOn = (s) => Boolean(s.dictation && s.dictationConsent);
 
 /** The question the settings window should show now, if any: during set-up, each is asked once. */
 function nextQuestion(s) {
-  if (!s.serverUrl || !s.token) return null;
+  if (!s.token) return null;
   if (!s.callConsentAsked) return "call";
   if (!s.dictationAsked) return "dictation";
   return null;

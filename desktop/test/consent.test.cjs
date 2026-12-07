@@ -43,6 +43,6 @@ test("dictation that was on by default before the questions starts off", () => {
 
 test("the app's words match the website's", () => {
   const site = fs.readFileSync(path.join(__dirname, "../../src/lib/legal/consent.ts"), "utf8");
-  for (const text of [...consent.CALL.points, consent.CALL.checkbox, consent.CALL.whatToSay, consent.CALL_REMINDER.title, consent.CALL_REMINDER.body, consent.CALL_REMINDER.stopAction, ...consent.DICTATION.points])
+  for (const text of [consent.CALL.checkbox, consent.CALL_REMINDER.title, consent.CALL_REMINDER.body, consent.CALL_REMINDER.stopAction, ...consent.DICTATION.points])
     assert.ok(site.includes(JSON.stringify(text).slice(1, -1)), `not in src/lib/legal/consent.ts: ${text}`);
 });

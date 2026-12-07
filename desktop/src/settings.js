@@ -10,7 +10,8 @@ function show(connected) {
   $("settings").hidden = !connected || Boolean(asking);
   $("askCall").hidden = !connected || asking !== "call";
   $("askDictation").hidden = !connected || asking !== "dictation";
-  document.body.classList.toggle("asking", connected && Boolean(asking));
+  // The dictation question is long: the painting shrinks so it fits. The call question is just a checkbox.
+  document.body.classList.toggle("asking", connected && asking === "dictation");
 }
 
 /** The next set-up question still to ask, as in consent.cjs nextQuestion. */

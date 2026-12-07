@@ -25,10 +25,11 @@ appId: app.talk.mobile
       - extendedWaitUntil:
           visible: ".*(make an account|Continue with Google|Welcome back|Forgot your password).*"
           timeout: 30000
-# Android's view of the web page can lag well behind the screen (seen at over 15 s on a busy CI emulator).
+# Android's view of the web page can lag well behind the screen (seen at over 60 s on a busy CI emulator, with the
+# sign-in page already on screen).
 - extendedWaitUntil:
     visible: ".*make an account.*"
-    timeout: 60000
+    timeout: 90000
 # A tap before the page's scripts have loaded does nothing: tap again until the sign-up form shows.
 - retry:
     maxRetries: 3

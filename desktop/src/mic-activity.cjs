@@ -61,7 +61,7 @@ function parseMacHelper(text) {
     .map((l) => {
       try {
         const o = JSON.parse(l);
-        return { app: String(o.name || o.bundleId || "Unknown app"), pid: Number(o.pid) || null };
+        return { app: String(o.name || o.bundleId || "Unknown app"), pid: Number(o.pid) || null, bundleId: String(o.bundleId || "") };
       } catch {
         return null;
       }
@@ -73,7 +73,7 @@ function parseMacHelper(text) {
  * Returns [{ app, pid }] for apps other than Talk using a microphone, or null when this computer can't tell (then
  * dictation stays off rather than guessing).
  */
-async function micUsers({ ownPids = [], ownNames = ["talk", "electron"], helperPath } = {}) {
+async function micUsers({ ownPids = [], helperPath } = {}) {
   let users = null;
   if (process.platform === "linux") {
     const out = await run("pactl", ["-f", "json", "list", "source-outputs"]);
@@ -88,7 +88,14 @@ async function micUsers({ ownPids = [], ownNames = ["talk", "electron"], helperP
   }
   if (!users) return null;
   const own = new Set(ownPids);
-  return users.filter((u) => !(u.pid && own.has(u.pid)) && !ownNames.some((n) => u.app.toLowerCase() === n));
+  return users.filter((u) => !(u.pid && own.has(u.pid)) && !isTalk(u));
 }
 
-module.exports = { micUsers, parsePactl, parseWindowsConsent, parseMacHelper };
+/**
+ * Talk itself, by name or bundle id. Its microphone is opened by helper processes ("Talk Helper", "Talk Helper
+ * (Renderer)", bundle id app.talk.desktop.helper…), which must never count as another app: dictation would then keep
+ * itself listening (and the mic indicator on) after the real app stopped.
+ */
+const isTalk = (u) => /^(talk|electron)( helper\b.*)?$/i.test(u.app.trim()) || /^(app\.talk\.desktop|com\.github\.electron)(\.|$)/i.test(u.bundleId || "");
+
+module.exports = { micUsers, isTalk, parsePactl, parseWindowsConsent, parseMacHelper };

@@ -24,11 +24,15 @@ adb shell "echo '_ --use-fake-device-for-media-stream' > /data/local/tmp/webview
 adb reverse tcp:${E2E_PORT:-3200} tcp:${E2E_PORT:-3200} || true
 adb reverse tcp:${E2E_STANDIN_PORT:-3901} tcp:${E2E_STANDIN_PORT:-3901} || true
 
+# Maestro sometimes loses its own helper on the phone before a flow's first step ("Device server died", the iOS
+# driver not answering). That says nothing about the app, so such a flow runs once more; any other failure counts.
+lost_driver() { grep -qE "DeviceServerDiedException|Device server died|Failed to connect to the driver|XCTestDriver.*(unreachable|not running)" "shots/maestro-$1.xml" 2>/dev/null; }
 failed=0
 run() { # run <flow> <name> [allowed] [maestro -e options...]
   local flow=$1 name=$2 allowed=${3:-}
   shift 3 2>/dev/null || shift $#
-  if maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; then
+  if maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml" ||
+    { lost_driver "$name" && echo "RETRY $name (Maestro lost its helper on the phone)" && maestro test "$@" "e2e/$flow" --format junit --output "shots/maestro-$name.xml"; }; then
     echo "PASS $name"
   elif [ "$allowed" = allowed ]; then
     echo "FAIL $name (allowed for now)"
@@ -46,15 +50,15 @@ if [ "${E2E_STACK:-}" = 1 ]; then
   run stack/google.yaml google "" "${vars[@]}" -e EMAIL="android-google-$stamp@talk.test"
   run stack/email-link.yaml email-link "" "${vars[@]}" -e EMAIL="android-email-$stamp@talk.test"
   limit_email="android-limit-$stamp@talk.test"
-  if link=$(bash e2e/stack/signed-in-link.sh "$limit_email" /practice); then
-    run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e LINK="$link"
+  if session=$(bash e2e/stack/signed-in-link.sh --session "$limit_email"); then
+    run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e SESSION="$session"
   else
     echo "FAIL limit (could not make a signed-in learner)"; failed=1
   fi
   run stack/keyboard.yaml keyboard "" "${vars[@]}" -e EMAIL="android-keyboard-$stamp@talk.test"
   reminder_email="android-reminder-$stamp@talk.test"
-  if link=$(bash e2e/stack/signed-in-link.sh "$reminder_email" /settings); then
-    run stack/reminder.yaml reminder "" "${vars[@]}" -e EMAIL="$reminder_email" -e LINK="$link"
+  if session=$(bash e2e/stack/signed-in-link.sh --session "$reminder_email"); then
+    run stack/reminder.yaml reminder "" "${vars[@]}" -e EMAIL="$reminder_email" -e SESSION="$session"
   else
     echo "FAIL reminder (could not make a signed-in learner)"; failed=1
   fi

@@ -21,6 +21,8 @@ export function proxy(request: NextRequest) {
   // Without a cookie we can't tell a new visitor from someone signed out, so both get the first screen: "I'm new here"
   // starts as a guest, and "I have an account" signs in and comes back to the page they asked for.
   // The desktop app's "Sign in with Talk" is only for people with an account: straight to the sign-in page.
+  // On the test stack only: which pages arrive without a session (the phone journeys check sign-ins with it).
+  if (process.env.TALK_STANDINS === "1") console.info(`[proxy] no session cookie: ${path}`);
   const url = new URL(path === "/desktop/connect" ? "/login" : "/welcome", request.url);
   const next = path + request.nextUrl.search;
   if (path !== "/" && path !== "/start") url.searchParams.set("next", next);

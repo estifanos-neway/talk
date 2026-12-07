@@ -33,8 +33,9 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
   in `mobile/ios/App/App/SceneDelegate.swift` and `mobile/android/app/src/main/java/app/talk/mobile/WebAuthPlugin.java`.
 - **Desktop app.** "Sign in with Talk" in the app opens `/desktop/connect` in the browser; one tap sends a one-time
   code (2 minutes, one use) to the app on that computer, which swaps it for its own key at `/api/desktop/exchange`.
-  Keys are stored as hashes, listed on the Connect page and can be disconnected there. The old shared
-  `TALK_API_TOKEN` no longer works.
+  This is the only way a computer gets a key (no keys to copy, no server address to pick, since TAL-73). Keys are
+  stored as hashes, listed on the Connect page and can be disconnected there. The old shared `TALK_API_TOKEN` no
+  longer works.
 - **Sign-in log.** Every attempt (password, sign-up, email link, Google, reset) goes to `sign_in_events` with the
   account id when one matched, the outcome and the IP. Never the typed email or password. Pruned after the policy's
   log retention (30 days). For the admin dashboard (TAL-16).

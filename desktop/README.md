@@ -1,8 +1,8 @@
 # Talk desktop app
 
-Lives in the menu bar (Mac) or system tray (Windows). Set it up once and it records your calls in the
+Lives in the menu bar and the Dock (Mac) or the system tray (Windows). Set it up once and it records your calls in the
 background: your microphone and the call audio as two separate tracks, so the coach always knows which voice is
-yours and what you were asked. Recordings upload to your Talk server and appear on the Today page about a minute later.
+yours and what you were asked. Recordings upload to Talk and appear on the Today page about a minute later.
 
 ## Consent
 
@@ -28,8 +28,12 @@ The builds aren't code-signed yet, so your computer warns about them:
 
 ## Set up
 
-1. Open Talk from the menu bar and choose **Settings…** (it opens by itself the first time).
-2. Paste the **server address** and **key** from the web app's **Desktop app** page, then **Save**.
+1. Open Talk (the Talk window opens by itself the first time; later, click the Dock icon or choose **Settings…** in
+   the menu bar).
+2. Choose **Sign in with Talk**. Your browser opens Talk; confirm with **Connect** and the app signs itself in. This
+   is the only way in: there are no keys to paste and no server to pick (the app always uses talk.estifanos.dev;
+   tests point it elsewhere with `TALK_SERVER_URL`). **Sign out** in the Talk window forgets this computer's key;
+   the Connect page's **Connected computers** disconnects it for good.
 3. Allow **Microphone** and **Screen recording** when asked (Mac: System Settings, Privacy & Security). Screen
    recording is how the app gets call audio and sees when a call starts.
 

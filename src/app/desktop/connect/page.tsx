@@ -28,7 +28,7 @@ async function Confirm({ searchParams }: { searchParams: PageProps<"/desktop/con
       <p className="text-[16px] text-muted">
         Open this from the Talk app on your computer: choose <b className="font-medium text-ink">Sign in with Talk</b> there.{" "}
         <Link href="/connect" className="text-ink underline underline-offset-4">
-          Other ways to connect
+          Get the app
         </Link>
       </p>
     );
@@ -53,7 +53,7 @@ async function Confirm({ searchParams }: { searchParams: PageProps<"/desktop/con
       <input type="hidden" name="port" value={port} />
       <input type="hidden" name="state" value={state} />
       <p className="text-[16px] text-muted">
-        The Talk app on this computer will send your calls and dictation to {account && !account.isGuest ? <b className="font-medium text-ink">{account.email}</b> : "your Talk"}. You can
+        The Talk app on this computer will send your calls and dictation {account && !account.isGuest ? <>as <b className="font-medium text-ink">{account.email}</b></> : "to your Talk"}. You can
         disconnect it any time on the Connect page.
       </p>
       <Submit>Connect</Submit>

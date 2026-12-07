@@ -137,7 +137,7 @@ function refreshTray() {
           settingsChanged();
         },
       },
-      { label: "Open Talk", enabled: configured, click: () => shell.openExternal(settings.get("serverUrl")) },
+      { label: "Open Talk website", click: () => shell.openExternal(settings.get("serverUrl")) },
       { label: "Settings…", click: openSettings },
       { type: "separator" },
       { label: "Quit Talk", click: () => app.quit() },
@@ -402,12 +402,10 @@ ipcMain.handle("consent:pending", () => {
   pendingQuestion = null;
   return q;
 });
-ipcMain.handle("signin:browser", (_e, serverUrl) => signin.signInWithBrowser(String(serverUrl), (url) => shell.openExternal(url)));
+ipcMain.handle("signin:browser", () => signin.signInWithBrowser(settings.get("serverUrl"), (url) => shell.openExternal(url)));
 ipcMain.handle("signin:cancel", () => signin.cancel());
-// The Talk window's "Open the Connect page": web addresses only.
-ipcMain.handle("app:open", (_e, url) => {
-  if (/^https?:\/\//.test(String(url))) shell.openExternal(String(url));
-});
+// The Talk window's "Open Talk website": always Talk's own site, never an address from the window.
+ipcMain.handle("app:open-site", () => shell.openExternal(settings.get("serverUrl")));
 ipcMain.handle("settings:save", (_e, values) => {
   const saved = settings.update(values);
   refreshTray();
@@ -415,25 +413,13 @@ ipcMain.handle("settings:save", (_e, values) => {
   uploader.flush();
   return saved;
 });
-ipcMain.handle("settings:test", async (_e, { serverUrl, token }) => {
-  try {
-    const base = serverUrl.replace(/\/+$/, "");
-    const res = await fetch(`${base}/api/health`, { headers: { Authorization: `Bearer ${token}` } });
-    if (res.status === 401) return { ok: false, message: "The server rejected this key. Copy it again from the Desktop app page." };
-    const json = await res.json().catch(() => null);
-    if (res.ok && json?.app === "talk") return { ok: true, message: "Connected." };
-    return { ok: false, message: `Unexpected response from the server (${res.status}). Check the address.` };
-  } catch {
-    return { ok: false, message: "Couldn't reach the server. Check the address and your internet connection." };
-  }
-});
-
 // --- Startup -------------------------------------------------------------------------------------
 
 app.whenReady().then(() => {
   settings = new Settings(app.getPath("userData"));
   uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: (s) => watchSession(s) });
-  app.dock?.hide();
+  // Mac: Talk shows in the Dock like any app (as well as in the menu bar); the Dock icon opens the Talk window.
+  app.dock?.show();
 
   // Allow the app's own windows to use the microphone and screen audio.
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(["media", "display-capture"].includes(permission) && wc.getURL().startsWith("file://")));
@@ -472,8 +458,10 @@ app.whenReady().then(() => {
   checkIn();
   setInterval(checkIn, 5 * 60 * 1000);
   uploader.flush();
-  log(`started (${app.getVersion()}, ${process.platform}); server ${settings.get("serverUrl") || "not set"}`);
+  log(`started (${app.getVersion()}, ${process.platform}); server ${settings.get("serverUrl")}`);
 });
+
+app.on("activate", () => settings && openSettings());
 
 // Closing the settings window shouldn't quit the app: it keeps running in the tray.
 app.on("window-all-closed", () => {});

@@ -2,7 +2,8 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
-import { go, signedInLearner } from "../lib/learner";
+import { desktopKey } from "../lib/desktop";
+import { signedInLearner } from "../lib/learner";
 import { db, SITE, testEmail } from "../lib/standins";
 
 /**
@@ -16,10 +17,7 @@ const DB_URL = process.env.E2E_DATABASE_URL || "postgres://talk:talk@127.0.0.1:5
 
 test("the live check passes against a working site and cleans up after itself", async ({ page }) => {
   const me = await signedInLearner(page, testEmail("live-check"));
-  await go(page, "/connect");
-  await page.getByText("Use a key instead").filter({ visible: true }).click();
-  await page.getByRole("button", { name: "Make a key" }).click();
-  const key = (await page.locator("code").filter({ hasText: /^talk_\S{20,}$/ }).filter({ visible: true }).first().innerText()).trim();
+  const key = await desktopKey(page);
 
   const { stdout } = await run(process.execPath, ["scripts/live-check.mjs", "--site", SITE, "--timeout", "90", "--db", DB_URL, "--expect", "project"], {
     cwd: ROOT,

@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { DictationTracker, HourBucket, allowed } = require("../src/dictation.cjs");
-const { parsePactl, parseWindowsConsent, parseMacHelper } = require("../src/mic-activity.cjs");
+const { isSystemListener, isTalk, parsePactl, parseWindowsConsent, parseMacHelper } = require("../src/mic-activity.cjs");
 
 const on = { ok: true, why: null };
 const slack = [{ app: "Slack", pid: 10 }];
@@ -81,5 +81,21 @@ test("reads which apps use the mic on Linux, Windows and macOS", () => {
     "    LastUsedTimeStop    REG_QWORD    0x1db3d",
   ].join("\r\n");
   assert.deepStrictEqual(parseWindowsConsent(reg), [{ app: "slack", pid: null }]);
-  assert.deepStrictEqual(parseMacHelper('{"pid":7,"bundleId":"com.apple.Notes","name":"Notes"}\n'), [{ app: "Notes", pid: 7 }]);
+  assert.deepStrictEqual(parseMacHelper('{"pid":7,"bundleId":"com.apple.Notes","name":"Notes"}\n'), [{ app: "Notes", pid: 7, bundleId: "com.apple.Notes" }]);
+});
+
+test("Talk's own helper processes never count as another app using the mic", () => {
+  for (const u of [{ app: "Talk" }, { app: "Talk Helper" }, { app: "Talk Helper (Renderer)" }, { app: "Electron Helper" }, { app: "x", bundleId: "app.talk.desktop.helper" }, { app: "x", bundleId: "app.talk.desktop" }])
+    assert.strictEqual(isTalk(u), true, JSON.stringify(u));
+  for (const u of [{ app: "Slack", bundleId: "com.tinyspeck.slackmacgap" }, { app: "Talkdesk" }, { app: "Notes", bundleId: "com.apple.Notes" }])
+    assert.strictEqual(isTalk(u), false, JSON.stringify(u));
+});
+
+test("macOS's always-on listeners (Hey Siri, Sound Recognition) don't count as someone dictating", () => {
+  // Seen on a real Mac: the Swift helper reports CoreSpeech by bundle id, with no app name.
+  for (const u of parseMacHelper('{"pid":412,"bundleId":"com.apple.CoreSpeech","name":"com.apple.CoreSpeech"}\n')) assert.strictEqual(isSystemListener(u), true);
+  for (const u of [{ app: "corespeechd" }, { app: "x", bundleId: "com.apple.corespeechd" }, { app: "x", bundleId: "com.apple.accessibility.heard" }])
+    assert.strictEqual(isSystemListener(u), true, JSON.stringify(u));
+  for (const u of [{ app: "Notes", bundleId: "com.apple.Notes" }, { app: "Siri", bundleId: "com.apple.siri" }, { app: "Slack", bundleId: "com.tinyspeck.slackmacgap" }])
+    assert.strictEqual(isSystemListener(u), false, JSON.stringify(u));
 });

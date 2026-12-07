@@ -1,10 +1,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+/** The Talk server. Fixed: only tests point the app elsewhere, through TALK_SERVER_URL. */
+const SERVER = (process.env.TALK_SERVER_URL || "https://talk.estifanos.dev").replace(/\/+$/, "");
+
 const DEFAULTS = {
-  /** Address of the Talk web app, e.g. https://talk.example.com */
-  serverUrl: "",
-  /** Key from the web app's "Desktop app" page. */
+  /** Always SERVER (an address saved by an older version is replaced on start). */
+  serverUrl: SERVER,
+  /** This computer's own key, received through "Sign in with Talk" (signin.cjs). */
   token: "",
   /** Start and stop recording automatically when a call is detected. */
   autoRecord: true,
@@ -53,8 +56,10 @@ class Settings {
     } catch {
       // First run: defaults.
     }
-    // Test and managed setups can preset values through the environment.
-    if (process.env.TALK_SERVER_URL) this.values.serverUrl = process.env.TALK_SERVER_URL;
+    // A key from another server (older versions let people pick one) doesn't work here: sign in again.
+    if (this.values.serverUrl && this.values.serverUrl.replace(/\/+$/, "") !== SERVER) Object.assign(this.values, { token: "" });
+    this.values.serverUrl = SERVER;
+    // Tests preset a key through the environment.
     if (process.env.TALK_API_TOKEN) this.values.token = process.env.TALK_API_TOKEN;
     if (process.env.TALK_CALL_AUDIO_DEVICE) this.values.callAudioDeviceLabel = process.env.TALK_CALL_AUDIO_DEVICE;
     if (process.env.TALK_MIN_CALL_SECONDS) this.values.minCallSeconds = Number(process.env.TALK_MIN_CALL_SECONDS);
@@ -73,15 +78,15 @@ class Settings {
   }
 
   update(patch) {
-    for (const key of Object.keys(patch)) if (key in DEFAULTS) this.values[key] = patch[key];
+    for (const key of Object.keys(patch)) if (key in DEFAULTS && key !== "serverUrl") this.values[key] = patch[key];
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(this.file, JSON.stringify(this.values, null, 2));
     return this.all();
   }
 
   isConfigured() {
-    return Boolean(this.values.serverUrl && this.values.token);
+    return Boolean(this.values.token);
   }
 }
 
-module.exports = { Settings, DEFAULTS };
+module.exports = { Settings, DEFAULTS, SERVER };

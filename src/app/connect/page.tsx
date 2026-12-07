@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { headers } from "next/headers";
-import { CopyField } from "@/components/copy-field";
 import { ForgetVoiceButton } from "@/components/forget-voice";
 import { DesktopKeys } from "@/components/desktop-keys";
 import { getVoiceProfile, listDesktopKeys } from "@/lib/db";
@@ -38,8 +36,6 @@ function recentlySeen(iso: string | null) {
 
 async function Connect() {
   await connection();
-  const h = await headers();
-  const server = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
   const userId = await currentUserId();
   if ((await currentAccount())?.isGuest) return <NeedsAccount google={googleEnabled()} next="/connect" />;
   // Each connected computer has its own key; the app checks in every 5 minutes, which marks its key as used.
@@ -120,15 +116,11 @@ async function Connect() {
           </p>
         )}
 
-        <Disclosure
-          title={keys.length ? "Connected computers" : "Use a key instead"}
-          detail={keys.length ? `${keys.length} computer${keys.length === 1 ? "" : "s"}, each with its own key` : "For setups where signing in from the app isn't possible"}
-        >
-          <div className="flex flex-col gap-3">
-            <CopyField label="Server address" value={server} />
+        {keys.length > 0 && (
+          <Disclosure title="Connected computers" detail={`${keys.length} computer${keys.length === 1 ? "" : "s"}`}>
             <DesktopKeys keys={keys} />
-          </div>
-        </Disclosure>
+          </Disclosure>
+        )}
 
         <Disclosure title="Your voice" detail={!voiceReady ? "Not set up on this server" : profile ? `Ready, learned from ${profile.recordings} recording${profile.recordings === 1 ? "" : "s"}` : "Learned from your next recordings"}>
           <p className="pb-3 text-[15px] text-muted">

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { PATH_HEADER } from "@/lib/path-header";
 
 /**
  * Sends visitors without a session cookie to the first screen (/welcome: Explore Talk, Sign in or Create an account),
@@ -8,11 +9,19 @@ import { getSessionCookie } from "better-auth/cookies";
  * desktop app's key) and are left out here so large uploads aren't buffered by the proxy.
  */
 export function proxy(request: NextRequest) {
-  if (process.env.TALK_ALLOW_OPEN === "1" || getSessionCookie(request)) return NextResponse.next();
   const path = request.nextUrl.pathname;
+  if (process.env.TALK_ALLOW_OPEN === "1") return NextResponse.next();
+  if (getSessionCookie(request)) {
+    // A cookie whose session has ended still gets here: the page then sends them to sign in (currentUserId), and this
+    // tells it which page to come back to.
+    const headers = new Headers(request.headers);
+    headers.set(PATH_HEADER, path + request.nextUrl.search);
+    return NextResponse.next({ request: { headers } });
+  }
   // Without a cookie we can't tell a new visitor from someone signed out, so both get the first screen: "Explore Talk"
   // starts as a guest, and "Sign in" signs in and comes back to the page they asked for.
-  const url = new URL("/welcome", request.url);
+  // The desktop app's "Sign in with Talk" is only for people with an account: straight to the sign-in page.
+  const url = new URL(path === "/desktop/connect" ? "/login" : "/welcome", request.url);
   const next = path + request.nextUrl.search;
   if (path !== "/" && path !== "/start") url.searchParams.set("next", next);
   return NextResponse.redirect(url);

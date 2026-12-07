@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
+import { PASSWORD, signedInLearner } from "../lib/learner";
 import { latestEmail, nextGoogleAccount, SITE, testEmail } from "../lib/standins";
 
 /**
@@ -14,13 +15,8 @@ const { signInWithBrowser } = createRequire(__filename)("../../desktop/src/signi
 
 test.skip(({ isMobile }) => isMobile, "the desktop app runs on computers");
 
-/** Signed out, Connect sends them to sign in (through the first screen), keeping where to come back to. */
+/** Signed out, Connect sends them straight to the sign-in page (not the first screen), keeping where to come back to. */
 async function toSignIn(page: Page) {
-  await expect(page).toHaveURL(/\/(welcome|login)\?next=%2Fdesktop%2Fconnect/);
-  await page.waitForLoadState("networkidle");
-  if (page.url().includes("/welcome")) {
-    await page.getByRole("link", { name: "Sign in", exact: true }).click();
-  }
   await expect(page).toHaveURL(/\/login\?next=%2Fdesktop%2Fconnect/);
   await page.waitForLoadState("networkidle");
 }
@@ -68,6 +64,28 @@ test("the desktop app signs in with a new account made by email", async ({ page 
   const mail = await latestEmail(email);
   await page.goto(mail.link!);
   await expect(page.getByRole("heading", { name: "Connect this computer?" })).toBeVisible();
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("You're connected.")).toBeVisible();
+  const got = await app.result;
+  expect(got.ok, got.message).toBe(true);
+  expect(await keyWorks(got.token!)).toBe(200);
+});
+
+test("an ended session still comes back to Connect after signing in", async ({ page, context }) => {
+  const email = testEmail("desktop-ended");
+  await signedInLearner(page, email);
+  // The browser still holds a session cookie, but the session behind it is gone (expired, or signed out elsewhere).
+  const cookies = await context.cookies();
+  await context.clearCookies();
+  await context.addCookies(cookies.filter((c) => c.name.includes("session_token")).map((c) => ({ ...c, value: "ended" })));
+  const app = startAppSignIn(page);
+  await app.open();
+  await toSignIn(page);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Connect this computer?" })).toBeVisible();
+  await expect(page.getByText(`send your calls and dictation as ${email}`)).toBeVisible();
   await page.getByRole("button", { name: "Connect" }).click();
   await expect(page.getByText("You're connected.")).toBeVisible();
   const got = await app.result;

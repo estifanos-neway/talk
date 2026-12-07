@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import Link from "next/link";
 import { BuyButton } from "@/components/buy-button";
@@ -5,7 +6,7 @@ import { billingEnabled, CATALOG } from "@/lib/billing";
 import { sitePath } from "@/lib/billing/paths";
 import { currentAccount, maybeUserId } from "@/lib/current-user";
 import { getBillingPlan } from "@/lib/db";
-import { minutesStatus, minutesView } from "@/lib/limits";
+import { meterFrom, minutesStatus, minutesView } from "@/lib/limits";
 import { PLAN_SECONDS, TOP_UP_SECONDS } from "@/lib/limits/config";
 import { isProActive } from "@/lib/limits/periods";
 import { minutesLine, renewLine, type MinutesView } from "@/lib/limits/words";
@@ -44,7 +45,7 @@ type Viewer = { kind: "visitor" } | { kind: "guest"; view: MinutesView } | { kin
 async function viewer(): Promise<Viewer> {
   const userId = await maybeUserId();
   if (!userId) return { kind: "visitor" };
-  const [account, status, plan] = await Promise.all([currentAccount(), minutesStatus(userId), getBillingPlan(userId)]);
+  const [account, status, plan] = await Promise.all([currentAccount(), minutesStatus(userId, new Date(), meterFrom(await headers())), getBillingPlan(userId)]);
   const view = minutesView(status);
   if (account?.isGuest || view.plan === "guest") return { kind: "guest", view };
   const pro = isProActive(plan, new Date());

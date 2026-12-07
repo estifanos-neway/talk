@@ -85,6 +85,13 @@
       "when": 1795975831568,
       "tag": "0011_test_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796638180199,
+      "tag": "0012_guest_device",
+      "breakpoints": true
     }
   ]
 }

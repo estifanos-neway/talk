@@ -1,6 +1,9 @@
 import UIKit
 import Capacitor
 import AuthenticationServices
+import CryptoKit
+import Security
+import WebKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -34,6 +37,7 @@ class TalkBridgeViewController: CAPBridgeViewController {
     private var lastAuthToken: String?
 
     override func capacitorDidLoad() {
+        if let webView = webView, let site = bridge?.config.serverURL { DeviceId.setCookie(in: webView, for: site) }
         bridge?.registerPluginInstance(WebAuthPlugin())
         if let url = waitingAuthURL {
             waitingAuthURL = nil
@@ -107,5 +111,58 @@ public class WebAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPres
 
     public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         return bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+}
+
+/// Free minutes without an account follow the phone, not the install: the cookie talk_device holds a hash of a random
+/// ID kept in the keychain, which stays when the app is deleted and installed again (and never leaves this phone:
+/// "ThisDeviceOnly"). The site hashes it again and keeps only that (src/lib/limits/meter.ts). The Android half is
+/// DeviceIdPlugin.java. The cookie is set before the first page loads; it is in place well before anyone can start.
+enum DeviceId {
+    private static let service = "app.talk.mobile.device"
+    private static let account = "device-id"
+
+    static func setCookie(in webView: WKWebView, for site: URL) {
+        guard let host = site.host else { return }
+        let digest = SHA256.hash(data: Data("talk-device:ios:\(rawId())".utf8))
+        let value = Data(digest).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        var properties: [HTTPCookiePropertyKey: Any] = [
+            .domain: host,
+            .path: "/",
+            .name: "talk_device",
+            .value: value,
+            .expires: Date().addingTimeInterval(365 * 24 * 3600),
+            .sameSitePolicy: HTTPCookieStringPolicy.sameSiteLax,
+        ]
+        if site.scheme == "https" { properties[.secure] = "TRUE" }
+        guard let cookie = HTTPCookie(properties: properties) else { return }
+        webView.configuration.websiteDataStore.httpCookieStore.setCookie(cookie)
+    }
+
+    /// The keychain's ID, made the first time. If the keychain can't be read, a fresh ID (never blocks anyone).
+    private static func rawId() -> String {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var found: CFTypeRef?
+        if SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
+           let data = found as? Data, let id = String(data: data, encoding: .utf8), !id.isEmpty {
+            return id
+        }
+        let id = UUID().uuidString
+        let add: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecValueData as String: Data(id.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        SecItemAdd(add as CFDictionary, nil)
+        return id
     }
 }

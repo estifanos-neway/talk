@@ -19,7 +19,7 @@ export const MINIMUM_AGE = 16;
  * the terms or the consent step changes, not for spelling fixes. The consent step saves this with the date, and
  * asks again when it no longer matches.
  */
-export const POLICY_VERSION = "2026-12-01";
+export const POLICY_VERSION = "2026-12-07";
 
 /** POLICY_VERSION as shown on the pages: "29 November 2026". */
 export function policyDate(version: string = POLICY_VERSION): string {

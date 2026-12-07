@@ -1,10 +1,11 @@
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import Link from "next/link";
 import { checkout, managePayments } from "./actions";
 import { billingEnabled, liveMode } from "@/lib/billing";
 import { currentAccount, currentUserId } from "@/lib/current-user";
 import { getBillingCustomer, getBillingPlan } from "@/lib/db";
-import { minutesStatus, minutesView } from "@/lib/limits";
+import { meterFrom, minutesStatus, minutesView } from "@/lib/limits";
 import { isProActive } from "@/lib/limits/periods";
 import { minutesLine, renewLine } from "@/lib/limits/words";
 
@@ -34,7 +35,7 @@ const day = (d: Date | string) => new Date(d).toLocaleDateString("en-GB", { day:
 async function Plan({ searchParams }: { searchParams: PageProps<"/plan">["searchParams"] }) {
   const params = await searchParams;
   const userId = await currentUserId();
-  const [account, status, plan, customer] = await Promise.all([currentAccount(), minutesStatus(userId), getBillingPlan(userId), getBillingCustomer(userId)]);
+  const [account, status, plan, customer] = await Promise.all([currentAccount(), minutesStatus(userId, new Date(), meterFrom(await headers())), getBillingPlan(userId), getBillingCustomer(userId)]);
   const view = minutesView(status);
   const guest = account?.isGuest ?? view.plan === "guest";
   const pro = isProActive(plan, new Date());

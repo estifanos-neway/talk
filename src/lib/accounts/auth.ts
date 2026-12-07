@@ -158,10 +158,14 @@ function build() {
     },
     hooks: {
       // Throwaway email domains and too many sign-ups from one network are refused (see signup-guard.ts).
-      // A new guest: at most a few per network a day (their minutes are capped per network as well).
+      // A new guest: at most a few per network (and per phone, in the apps) a day; their minutes are capped there too.
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-in/anonymous") {
-          const network = meterFrom(ctx.request?.headers ?? ctx.headers ?? new Headers()).network;
+          const { network, device } = meterFrom(ctx.request?.headers ?? ctx.headers ?? new Headers());
+          // The phone apps also send a device ID that survives a reinstall: a few new guests per phone a day.
+          if (device && !(await rateLimit("guestDevice", `dev:${device}`)).ok) {
+            throw new APIError("TOO_MANY_REQUESTS", { message: GUEST_REFUSED_DEVICE, code: "TOO_MANY_GUESTS" });
+          }
           if (network && !(await rateLimit("guest", `net:${network}`)).ok) {
             throw new APIError("TOO_MANY_REQUESTS", { message: GUEST_REFUSED, code: "TOO_MANY_GUESTS" });
           }
@@ -206,6 +210,7 @@ function build() {
 const VERIFY_EMAIL_SEC = 60 * 60 * 24;
 
 export const GUEST_REFUSED = "Many people have started Talk from this network today. Make a free account to start, or try again tomorrow.";
+export const GUEST_REFUSED_DEVICE = "Talk has been started without an account several times on this phone today. Make a free account to start, or try again tomorrow.";
 
 type Auth = ReturnType<typeof build>;
 const g = globalThis as unknown as { talkAuth?: Auth };

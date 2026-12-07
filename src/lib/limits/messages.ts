@@ -2,7 +2,7 @@ import type { Allowance } from "./periods";
 
 /** What a learner reads when a limit stops them, and where the button goes. No numbers they can't act on. */
 
-export type LimitCode = "minutes" | "guest-network" | "daily" | "busy";
+export type LimitCode = "minutes" | "guest-network" | "guest-device" | "daily" | "busy";
 
 export interface LimitAction {
   label: string;
@@ -37,6 +37,10 @@ export function minutesMessage(a: Allowance): { message: string; action: LimitAc
 export const MESSAGES = {
   guestNetwork: {
     message: "The free minutes without an account are used up on this network for today. Create a free account to keep going.",
+    action: { label: "Create a free account", href: "/signup" },
+  },
+  guestDevice: {
+    message: "The free minutes without an account are used up on this phone. Create a free account to keep going.",
     action: { label: "Create a free account", href: "/signup" },
   },
   daily: { message: "You've practised a lot today. To keep Talk fair for everyone, new checks pause until tomorrow. Your minutes are safe." },

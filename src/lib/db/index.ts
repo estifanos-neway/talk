@@ -1282,6 +1282,15 @@ export async function guestNetworkSeconds(network: string, since: Date): Promise
   return Number(row.s);
 }
 
+/** Guest minutes ever used on one phone (the phone apps' hashed device ID), by all guests on it together. */
+export async function guestDeviceSeconds(device: string): Promise<number> {
+  const [row] = await getDb()
+    .select({ s: sql<number>`coalesce(sum(${t.speechUsage.seconds}), 0)::float8` })
+    .from(t.speechUsage)
+    .where(and(eq(t.speechUsage.guest, true), eq(t.speechUsage.device, device)));
+  return Number(row.s);
+}
+
 /**
  * Books speaking minutes once (a repeated call for the same recording, drill or try does nothing). Inside one
  * transaction, locked per person: what the plan's minutes for the period don't cover comes from top-up minutes.
@@ -1289,7 +1298,7 @@ export async function guestNetworkSeconds(network: string, since: Date): Promise
  */
 export async function insertSpeechUsage(
   userId: string,
-  u: { kind: string; ref: string; seconds: number; guest: boolean; network: string | null; periodStart: Date; planSeconds: number },
+  u: { kind: string; ref: string; seconds: number; guest: boolean; network: string | null; device?: string | null; periodStart: Date; planSeconds: number },
 ): Promise<boolean> {
   return getDb().transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"speech:" + userId}))`);
@@ -1298,7 +1307,7 @@ export async function insertSpeechUsage(
     const fromCredits = Math.min(creditsSec, Math.max(0, u.seconds - planLeft));
     const rows = await tx
       .insert(t.speechUsage)
-      .values({ userId, kind: u.kind, ref: u.ref, seconds: u.seconds, fromCredits, guest: u.guest, network: u.network })
+      .values({ userId, kind: u.kind, ref: u.ref, seconds: u.seconds, fromCredits, guest: u.guest, network: u.network, device: u.device ?? null })
       .onConflictDoNothing()
       .returning({ id: t.speechUsage.id });
     return rows.length > 0;

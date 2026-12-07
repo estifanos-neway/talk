@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WebAuthPlugin.class);
+        registerPlugin(DeviceIdPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

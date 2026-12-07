@@ -49,14 +49,14 @@ every table keys on the user id, so a guest is an ordinary user with limits. Not
 
 - **Starting.** Opening Talk without a session shows `/welcome` ("I'm new here" / "I have an account"). "I'm new
   here" makes a guest (Turnstile when its keys are set; at most `TALK_GUESTS_PER_NETWORK_DAILY`, default 8, new
-  guests per network a day) and goes to `/start`, "Getting to know you" (`src/lib/onboarding/`): why you're here,
+  guests per network a day, and in the phone apps 3 per phone, see `docs/limits.md`) and goes to `/start`, "Getting to know you" (`src/lib/onboarding/`): why you're here,
   a warm-up talk, a second ask if needed, one fix in your own voice, your level, then the path. New accounts with no
   recordings go through the same steps. The reason picked becomes the first goal, without an AI call.
 - **While a guest.** A small "Sign in" beside the menu and a box in the menu (no Sign out: they couldn't get back).
   Invite card after the first fix, after the first full stop, then at most once a day after a win
   (`src/lib/guest/invites.ts`). Uploads work; the desktop app needs an account (`/connect` and `/desktop/connect`
-  say so, and desktop codes are refused for guests). Limits: 5 speaking minutes, 15 a day per network
-  (`docs/limits.md`); when they're used, Today and the path show "You've come a long way".
+  say so, and desktop codes are refused for guests). Limits: 5 speaking minutes, 15 a day per network, and in the
+  phone apps 5 in total per phone (`docs/limits.md`); when they're used, Today and the path show "You've come a long way".
 - **Signing up or in.** `moveEverything` moves all their rows and audio into the account in one step, then the
   empty guest is removed. Where both have the same row (a setting, a voice, a chapter's content or step) the
   account's wins; the path moves only when the account has none. Google and password sign-in move at once. An

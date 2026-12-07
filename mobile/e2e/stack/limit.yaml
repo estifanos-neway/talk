@@ -13,7 +13,7 @@ appId: app.talk.mobile
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "I'm new here"
+          visible: "Explore Talk"
           timeout: 60000
 # What "Open the Talk app" sends, made for this learner by signed-in-link.sh with next=/practice.
 - openLink: ${LINK}

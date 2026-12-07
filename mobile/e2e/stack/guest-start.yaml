@@ -1,4 +1,4 @@
-# Guest start in the app: I'm new here makes a guest on the test stack and reaches the first question and the warm-up.
+# Guest start in the app: Explore Talk makes a guest on the test stack and reaches the first question and the warm-up.
 appId: app.talk.mobile
 ---
 # A slow CI emulator sometimes leaves the first page blank: start the app again if so.
@@ -11,7 +11,7 @@ appId: app.talk.mobile
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "I'm new here"
+          visible: "Explore Talk"
           timeout: 60000
 - takeScreenshot: shots/stack-01-welcome
 # A tap before the page's scripts have loaded does nothing (seen on a cold iPhone simulator): tap again.
@@ -19,7 +19,7 @@ appId: app.talk.mobile
     maxRetries: 3
     commands:
       - tapOn:
-          text: "I'm new here"
+          text: "Explore Talk"
           optional: true
       - extendedWaitUntil:
           visible: ".*speak better for.*"

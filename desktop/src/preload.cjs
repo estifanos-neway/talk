@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("talk", {
   saveSettings: (values) => ipcRenderer.invoke("settings:save", values),
   signInWithBrowser: () => ipcRenderer.invoke("signin:browser"),
   cancelSignIn: () => ipcRenderer.invoke("signin:cancel"),
+  openSite: () => ipcRenderer.invoke("app:open-site"),
   onSettingsChanged: (fn) => ipcRenderer.on("settings:changed", (_e, s) => fn(s)),
   consentTexts: () => ipcRenderer.invoke("consent:texts"),
   pendingQuestion: () => ipcRenderer.invoke("consent:pending"),

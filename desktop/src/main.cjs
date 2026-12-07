@@ -137,7 +137,7 @@ function refreshTray() {
           settingsChanged();
         },
       },
-      { label: "Open Talk", enabled: configured, click: () => shell.openExternal(settings.get("serverUrl")) },
+      { label: "Open Talk website", click: () => shell.openExternal(settings.get("serverUrl")) },
       { label: "Settings…", click: openSettings },
       { type: "separator" },
       { label: "Quit Talk", click: () => app.quit() },
@@ -404,6 +404,8 @@ ipcMain.handle("consent:pending", () => {
 });
 ipcMain.handle("signin:browser", () => signin.signInWithBrowser(settings.get("serverUrl"), (url) => shell.openExternal(url)));
 ipcMain.handle("signin:cancel", () => signin.cancel());
+// The Talk window's "Open Talk website": always Talk's own site, never an address from the window.
+ipcMain.handle("app:open-site", () => shell.openExternal(settings.get("serverUrl")));
 ipcMain.handle("settings:save", (_e, values) => {
   const saved = settings.update(values);
   refreshTray();

@@ -95,6 +95,7 @@
       body.asking .art { height: 48px; }
       body.asking h1 { margin-top: 16px; font-size: 32px; }
       .ask .decline { display: block; margin: 6px auto 0; }
+      .site { margin: 18px 0 0; text-align: center; }
     </style>
   </head>
   <body>
@@ -112,6 +113,7 @@
         </div>
 
         <p id="status" role="status"></p>
+        <p class="site"><button class="link open-site" type="button">Open Talk website</button></p>
       </section>
 
       <!-- Before calls are recorded: the person agrees to tell the others. Asked once during set-up. -->
@@ -142,7 +144,7 @@
           </svg>
           <div style="flex: 1; min-width: 0">
             <div class="title">Connected</div>
-            <div class="sub" id="serverName"></div>
+            <button class="link open-site" type="button" style="padding: 0">Open Talk website</button>
           </div>
           <button class="link" id="disconnect" type="button">Sign out</button>
         </div>

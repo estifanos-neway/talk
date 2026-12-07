@@ -107,7 +107,6 @@ function renderOptOut() {
 function render() {
   const s = current;
   show(Boolean(s.token));
-  $("serverName").textContent = s.serverUrl.replace(/^https?:\/\//, "");
   $("autoRecord").checked = Boolean(s.autoRecord && s.callConsent);
   $("recordCallAudio").checked = s.recordCallAudio;
   $("recordCallAudio").disabled = !(s.autoRecord && s.callConsent);
@@ -154,6 +153,7 @@ $("browserSignIn").addEventListener("click", async () => {
   if (next) ask(next);
 });
 $("cancelWait").addEventListener("click", () => window.talk.cancelSignIn());
+for (const el of document.querySelectorAll(".open-site")) el.addEventListener("click", () => window.talk.openSite());
 
 // Sign out: this computer forgets its key. (The key stays listed on the Connect page, where it can be disconnected.)
 $("disconnect").addEventListener("click", async () => {

@@ -41,6 +41,8 @@ const DEFAULTS = {
   dictationPausedUntil: 0,
   /** The one-time "Talk is learning from your dictation" notice was shown. */
   dictationNoticeShown: false,
+  /** Calls uploaded and still in their hour before checking, so they can be removed from the menu (held.cjs). */
+  heldCalls: [],
 };
 
 class Settings {

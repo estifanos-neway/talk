@@ -12,6 +12,7 @@ const signin = require("./signin.cjs");
 const { Settings } = require("./settings.cjs");
 const consent = require("./consent.cjs");
 const { Uploader } = require("./uploader.cjs");
+const { HeldCalls, minutesLeft } = require("./held.cjs");
 
 const TEST = process.env.TALK_TEST === "1";
 const POLL_MS = TEST ? 1000 : 5000;
@@ -28,6 +29,7 @@ let recorderWin = null;
 let settingsWin = null;
 let settings = null;
 let uploader = null;
+let heldCalls = null;
 const tracker = new CallTracker(TEST ? { startAfter: 2, stopAfter: 2 } : { startAfter: 2, stopAfter: 3 });
 // Tests shorten the quiet time before an hour's dictation is uploaded, and the minimum worth uploading.
 const DICTATION_OPTS = {
@@ -112,15 +114,31 @@ function refreshTray() {
     ...(configured && consent.dictationOn(settings.all()) && !state.micKnown ? [{ label: "Dictation: this computer can't tell when the mic is in use", enabled: false }] : []),
   ];
   const pending = uploader.pendingCount();
+  // Calls the server holds for an hour before checking: each can still be removed from here.
+  const held = heldCalls.list();
+  const heldItems = held.length
+    ? [
+        { type: "separator" },
+        { label: held.length === 1 ? "A call waits an hour before checking" : `${held.length} calls wait an hour before checking`, enabled: false },
+        ...held.map((c) => ({
+          label: `${c.topic || "Call"} · starts in ${minutesLeft(c.startsAt - Date.now())}`,
+          submenu: [
+            { label: "Open in Talk", click: () => shell.openExternal(c.url) },
+            { label: "Remove this call", click: () => removeHeld(c) },
+          ],
+        })),
+      ]
+    : [];
 
   tray.setToolTip(`Talk: ${status}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: status, enabled: false },
       ...(pending ? [{ label: `${pending} recording${pending > 1 ? "s" : ""} waiting to upload`, enabled: false }] : []),
+      ...heldItems,
       { type: "separator" },
       r
-        ? { label: "Stop and analyse", click: () => stopRecording("manual") }
+        ? { label: r.source === "meeting" ? "Stop recording" : "Stop and analyse", click: () => stopRecording("manual") }
         : { label: "Record this call now", enabled: configured, click: () => startRecording({ app: "Call", title: "Call", source: "meeting", auto: false }) },
       ...(r ? [] : [{ label: "Record just my voice", enabled: configured, click: () => startRecording({ app: "Voice", title: "Voice recording", source: "dictation", auto: false }) }]),
       ...(r ? [{ label: r.source === "meeting" ? consent.CALL_REMINDER.stopAction : "Discard this recording", click: () => stopRecording("discard") }] : []),
@@ -337,18 +355,35 @@ ipcMain.on("dictation:failed", (_e, message) => {
 // --- Results -------------------------------------------------------------------------------------
 
 /** After an upload, waits for the analysis and tells the user when it's ready. */
-async function watchSession({ id, url, topic, quiet }) {
+async function watchSession({ id, url, topic, quiet, startsAt }) {
   if (quiet) return; // hourly dictation: no notifications, it just shows up in Talk
-  notify("Analysing your call", `${topic ?? "Your recording"} will be ready in about a minute.`, url);
+  const name = topic ?? "your call";
+  if (startsAt) {
+    // A call waits an hour on the server before checking, so the person can remove it first.
+    heldCalls.add({ id, topic, startsAt, url });
+    refreshTray();
+    log(`call ${id} held until ${startsAt}: removable from the menu`);
+    notify("Call saved", `Talk checks ${name} in an hour. If you don't want it included, remove it from the Talk menu before then.`, url);
+    const until = Date.parse(startsAt);
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, Math.min(60_000, Math.max(1000, until - Date.now()))));
+      refreshTray(); // the minutes left in the menu
+      if (!heldCalls.list().some((c) => c.id === id)) return; // removed from the menu
+    }
+    refreshTray();
+  } else {
+    notify("Analysing your call", `${topic ?? "Your recording"} will be ready in about a minute.`, url);
+  }
   const base = settings.get("serverUrl").replace(/\/+$/, "");
   for (let i = 0; i < 120; i++) {
     await new Promise((r) => setTimeout(r, 5000));
     try {
       const res = await fetch(`${base}/api/sessions/${id}`, { headers: { Authorization: `Bearer ${settings.get("token")}` } });
+      if (res.status === 404) return; // removed on the website or the phone
       const json = await res.json();
       if (json.status === "done") {
         log(`analysis ready: ${url}`);
-        notify("Your feedback is ready", `See how you did in ${topic ?? "your recording"}.`, url);
+        notify("Your feedback is ready", `See how you did in ${name}.`, url);
         return;
       }
       if (json.status === "failed") {
@@ -360,6 +395,19 @@ async function watchSession({ id, url, topic, quiet }) {
       // Keep waiting; the server may be busy.
     }
   }
+}
+
+/** "Remove this call" in the menu: deleted on the server before it is checked (audio and recording, no minutes used). */
+async function removeHeld(call) {
+  try {
+    await heldCalls.remove(call.id);
+    log(`removed held call ${call.id}`);
+    notify("Call removed", `${call.topic || "The call"} was deleted and won't be checked.`);
+  } catch (err) {
+    log(`couldn't remove call ${call.id}: ${err.message}`);
+    notify("Talk couldn't remove the call", "Check your connection and try again, or remove it on the Talk website.", call.url);
+  }
+  refreshTray();
 }
 
 // --- Settings window -----------------------------------------------------------------------------
@@ -417,6 +465,14 @@ ipcMain.handle("settings:save", (_e, values) => {
 
 app.whenReady().then(() => {
   settings = new Settings(app.getPath("userData"));
+  heldCalls = new HeldCalls({ settings });
+  // Keep the "starts in N min" of held calls current (also after a restart, when no upload is being watched).
+  let heldShown = 0;
+  setInterval(() => {
+    const n = heldCalls.list().length;
+    if (n || heldShown) refreshTray();
+    heldShown = n;
+  }, 60_000);
   uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: (s) => watchSession(s) });
   // Mac: Talk shows in the Dock like any app (as well as in the menu bar); the Dock icon opens the Talk window.
   app.dock?.show();

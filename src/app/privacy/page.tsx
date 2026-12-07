@@ -80,7 +80,7 @@ const SECTIONS: LegalSection[] = [
             },
             {
               label: "Technical records",
-              note: "IP address, browser and device type, times of requests and errors, and how many minutes of analysis you have used. Without an account, the minutes are stored with a scrambled form of your network address, so the free minutes can't be claimed again and again from one place.",
+              note: "IP address, browser and device type, times of requests and errors, and how many minutes of analysis you have used. Without an account, the minutes are stored with a scrambled form of your network address, and in the iPhone and Android apps with a scrambled form of an ID for your phone, so the free minutes can't be claimed again and again from one place or by installing the app again.",
               value: "Logs",
             },
           ]}
@@ -216,6 +216,10 @@ const SECTIONS: LegalSection[] = [
         <p>
           Without an account, Talk knows you only by a random ID stored in your browser. When you create an account, everything you have done moves into it. If you clear your browser or change device before
           creating one, Talk can no longer tell that the data is yours, so it cannot show it to you again. Delete and download work from the browser you used.
+        </p>
+        <p>
+          In the iPhone and Android apps, the app also sends an ID for your phone that stays the same if you delete the app and install it again. Talk keeps only a scrambled form of it, with the minutes you
+          used without an account, so the free minutes go with the phone and not with each install. It is never used for anything else and is not shared.
         </p>
       </>
     ),

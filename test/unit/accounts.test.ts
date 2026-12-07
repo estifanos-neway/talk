@@ -230,4 +230,19 @@ describe.skipIf(!BASE)("accounts", () => {
     expect((await db.getSession(me, sid))?.topic).toBe("Old data");
     expect(await db.getSession("owner", sid)).toBeNull();
   });
+  it("allows only a few new guests a day from one phone in the app", async () => {
+    const phone = () => {
+      const b = new Browser();
+      b.cookies.set("talk_device", "phone-app-device-id-0123456789");
+      return b;
+    };
+    for (let i = 0; i < 3; i++) expect((await phone().call("/sign-in/anonymous", {})).status).toBe(200);
+    const refused = await phone().call("/sign-in/anonymous", {});
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).message).toBe(accounts.GUEST_REFUSED_DEVICE);
+    // Another phone on the same network still starts.
+    const other = new Browser();
+    other.cookies.set("talk_device", "another-phone-device-id-98765");
+    expect((await other.call("/sign-in/anonymous", {})).status).toBe(200);
+  });
 });

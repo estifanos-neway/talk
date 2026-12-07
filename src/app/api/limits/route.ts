@@ -1,5 +1,5 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
-import { minutesStatus, minutesView } from "@/lib/limits";
+import { meterFrom, minutesStatus, minutesView } from "@/lib/limits";
 import { minutesLine, renewLine } from "@/lib/limits/words";
 
 /**
@@ -9,6 +9,6 @@ import { minutesLine, renewLine } from "@/lib/limits/words";
 export async function GET(request: Request) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
-  const view = minutesView(await minutesStatus(userId));
+  const view = minutesView(await minutesStatus(userId, new Date(), meterFrom(request.headers)));
   return Response.json({ ...view, line: minutesLine(view), renewLine: renewLine(view) }, { headers: { "Cache-Control": "no-store" } });
 }

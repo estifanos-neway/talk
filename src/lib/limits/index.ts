@@ -2,6 +2,7 @@ import "server-only";
 import {
   getBillingPlan,
   getLimitUser,
+  guestDeviceSeconds,
   guestNetworkSeconds,
   insertSpeechUsage,
   listLimitAlerts,
@@ -41,7 +42,7 @@ export class LimitError extends LearnerError {
     super(message);
   }
   get status() {
-    return this.code === "minutes" || this.code === "guest-network" ? 402 : this.code === "daily" ? 429 : 503;
+    return this.code === "minutes" || this.code === "guest-network" || this.code === "guest-device" ? 402 : this.code === "daily" ? 429 : 503;
   }
 }
 
@@ -75,16 +76,20 @@ async function allowance(userId: string, now: Date): Promise<Allowance> {
   return allowanceFor({ createdAt: user.createdAt, isAnonymous: user.isAnonymous, unlimited }, plan, now);
 }
 
-/** How many speaking minutes this person has used and has left. */
-export async function minutesStatus(userId: string, now = new Date()): Promise<MinutesStatus> {
+/**
+ * How many speaking minutes this person has used and has left. For a guest in the phone app (`meter.device`), what
+ * is left is also bounded by the guest minutes already used on that phone, so a fresh install shows what is really left.
+ */
+export async function minutesStatus(userId: string, now = new Date(), meter: Meter | null = null): Promise<MinutesStatus> {
   const a = await allowance(userId, now);
-  return statusOf(userId, a);
+  return statusOf(userId, a, meter);
 }
 
-async function statusOf(userId: string, a: Allowance): Promise<MinutesStatus> {
+async function statusOf(userId: string, a: Allowance, meter: Meter | null): Promise<MinutesStatus> {
   if (a.plan === "unlimited") return { plan: a.plan, planSec: Infinity, usedSec: 0, creditsSec: 0, leftSec: Infinity, renews: null, firstMonth: false };
   const { usedSec, creditsSec } = await speechTotals(userId, a.start);
-  const planLeft = Math.max(0, a.seconds - usedSec);
+  let planLeft = Math.max(0, a.seconds - usedSec);
+  if (a.plan === "guest" && meter?.device) planLeft = Math.min(planLeft, Math.max(0, caps().guestDeviceSeconds - (await guestDeviceSeconds(meter.device))));
   return {
     plan: a.plan,
     planSec: a.seconds,
@@ -99,11 +104,11 @@ async function statusOf(userId: string, a: Allowance): Promise<MinutesStatus> {
 /**
  * Checks that this person may have their voice checked now, and returns how many seconds of speech are left (the
  * caller cuts longer audio to that). Throws LimitError when a limit stops them: their minutes, the guest minutes on
- * their network, their own daily spending, or (free and guest checks only) a provider's month being fully spent.
+ * their network or phone, their own daily spending, or (free and guest checks only) a provider's month being fully spent.
  */
 export async function checkCanAnalyse(userId: string, meter: Meter | null, now = new Date()): Promise<{ leftSec: number; status: MinutesStatus }> {
   const a = await allowance(userId, now);
-  const status = await statusOf(userId, a);
+  const status = await statusOf(userId, a, null);
   if (a.plan === "unlimited") return { leftSec: Infinity, status };
 
   let leftSec = status.leftSec;
@@ -112,6 +117,12 @@ export async function checkCanAnalyse(userId: string, meter: Meter | null, now =
     throw new LimitError("minutes", m.message, m.action);
   }
   const c = caps();
+  // From the phone apps: all guests on one phone share one guest's minutes, so a new install brings no new ones.
+  if (a.plan === "guest" && meter?.device) {
+    const deviceLeft = c.guestDeviceSeconds - (await guestDeviceSeconds(meter.device));
+    if (deviceLeft < MIN_USEFUL_SECONDS) throw new LimitError("guest-device", MESSAGES.guestDevice.message, MESSAGES.guestDevice.action);
+    leftSec = Math.min(leftSec, deviceLeft);
+  }
   if (a.plan === "guest" && meter?.network) {
     const used = await guestNetworkSeconds(meter.network, dayStart(now));
     const networkLeft = c.guestNetworkDailySeconds - used;
@@ -145,6 +156,7 @@ export async function chargeSpeech(userId: string, u: { kind: "recording" | "dri
     seconds,
     guest: a.plan === "guest",
     network: a.plan === "guest" ? (u.meter?.network ?? null) : null,
+    device: a.plan === "guest" ? (u.meter?.device ?? null) : null,
     periodStart: a.start,
     planSeconds: a.plan === "guest" ? 0 : a.seconds, // guests never have top-ups
   });

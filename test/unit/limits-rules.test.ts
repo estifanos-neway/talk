@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addMonths, allowanceFor, monthsSince } from "../../src/lib/limits/periods";
 import { cutToSpeech } from "../../src/lib/limits/clip";
-import { hashNetwork, networkPrefix } from "../../src/lib/limits/meter";
+import { deviceId, hashDevice, hashNetwork, meterFrom, networkPrefix } from "../../src/lib/limits/meter";
 import { minutesMessage } from "../../src/lib/limits/messages";
 import { minutesLine, renewLine, type MinutesView } from "../../src/lib/limits/words";
 import { isThrowawayEmail } from "../../src/lib/accounts/signup-guard";
@@ -83,6 +83,25 @@ describe("guest networks", () => {
     expect(a).not.toContain("203");
     expect(a).toBe(hashNetwork("203.0.113."));
     expect(a).not.toBe(hashNetwork("203.0.114."));
+  });
+});
+
+describe("phone app device IDs", () => {
+  const id = "Q2hhbmdlZC1pbi10aGUtYXBwLW9ubHk_abc-123";
+  it("reads the phone app's cookie and nothing else", () => {
+    expect(deviceId(new Headers({ cookie: `a=1; talk_device=${id}; b=2` }))).toBe(id);
+    expect(deviceId(new Headers({ cookie: "talk_device=short" }))).toBeNull();
+    expect(deviceId(new Headers({ cookie: "talk_device=has spaces and ; things" }))).toBeNull();
+    expect(deviceId(new Headers({ cookie: "other=1" }))).toBeNull();
+    expect(deviceId(new Headers())).toBeNull();
+  });
+
+  it("keeps only a hash, and websites have none", () => {
+    const m = meterFrom(new Headers({ cookie: `talk_device=${id}`, "x-forwarded-for": "203.0.113.9" }));
+    expect(m.device).toBe(hashDevice(id));
+    expect(m.device).not.toContain(id.slice(0, 8));
+    expect(m.device).not.toBe(m.network);
+    expect(meterFrom(new Headers({ "x-forwarded-for": "203.0.113.9" })).device).toBeNull();
   });
 });
 

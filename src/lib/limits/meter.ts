@@ -2,10 +2,33 @@ import crypto from "node:crypto";
 
 /**
  * Where a request comes from, for the guest limits: a one-way hash of the caller's network (the first three parts
- * of an IPv4 address, the first four groups of an IPv6 one). The address itself is never stored by the limits.
+ * of an IPv4 address, the first four groups of an IPv6 one) and, from the phone apps, a one-way hash of the phone's
+ * ID. The address and the phone's ID themselves are never stored by the limits.
  */
 export interface Meter {
   network: string | null;
+  /** Only from the iPhone and Android apps (cookie `talk_device`, set by the app's native code). */
+  device?: string | null;
+}
+
+/**
+ * The cookie the phone apps set before the site loads: an ID that stays the same when the app is deleted and
+ * installed again (iPhone: a random ID kept in the keychain; Android: the system's ANDROID_ID), already hashed on the
+ * phone. Websites never set it. See mobile/README.md.
+ */
+export const DEVICE_COOKIE = "talk_device";
+
+/** The phone app's device ID from the request's cookies, or null. Only plain letters, digits, - and _. */
+export function deviceId(headers: Headers): string | null {
+  const cookie = headers.get("cookie");
+  if (!cookie) return null;
+  for (const part of cookie.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name !== DEVICE_COOKIE) continue;
+    const value = rest.join("=").trim();
+    return /^[A-Za-z0-9_-]{16,128}$/.test(value) ? value : null;
+  }
+  return null;
 }
 
 /** The caller's address. Caddy replaces X-Forwarded-For with the real client address, so its first entry is trusted. */
@@ -36,12 +59,18 @@ function expandIPv6(ip: string): string[] | null {
   return all.map((g) => g.toLowerCase().replace(/^0+(?=.)/, ""));
 }
 
+const secret = () => process.env.BETTER_AUTH_SECRET || process.env.TALK_SESSION_SECRET || "talk-development-secret-not-for-production";
+
 export function hashNetwork(prefix: string | null): string | null {
   if (!prefix) return null;
-  const secret = process.env.BETTER_AUTH_SECRET || process.env.TALK_SESSION_SECRET || "talk-development-secret-not-for-production";
-  return crypto.createHmac("sha256", secret).update(`network:${prefix}`).digest("base64url").slice(0, 22);
+  return crypto.createHmac("sha256", secret()).update(`network:${prefix}`).digest("base64url").slice(0, 22);
+}
+
+export function hashDevice(id: string | null): string | null {
+  if (!id) return null;
+  return crypto.createHmac("sha256", secret()).update(`device:${id}`).digest("base64url").slice(0, 22);
 }
 
 export function meterFrom(headers: Headers): Meter {
-  return { network: hashNetwork(networkPrefix(clientIp(headers))) };
+  return { network: hashNetwork(networkPrefix(clientIp(headers))), device: hashDevice(deviceId(headers)) };
 }

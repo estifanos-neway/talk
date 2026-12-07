@@ -1,6 +1,7 @@
 import "server-only";
+import { headers } from "next/headers";
 import { currentAccount } from "../current-user";
-import { minutesStatus } from "../limits";
+import { meterFrom, minutesStatus } from "../limits";
 import { MIN_USEFUL_SECONDS } from "../limits/config";
 
 /**
@@ -10,6 +11,6 @@ import { MIN_USEFUL_SECONDS } from "../limits/config";
 export async function guestStatus(userId: string): Promise<{ guest: boolean; out: boolean }> {
   const account = await currentAccount();
   if (!account?.isGuest || account.id !== userId) return { guest: false, out: false };
-  const minutes = await minutesStatus(userId).catch(() => null);
+  const minutes = await minutesStatus(userId, new Date(), meterFrom(await headers())).catch(() => null);
   return { guest: true, out: Boolean(minutes && minutes.leftSec < MIN_USEFUL_SECONDS) };
 }

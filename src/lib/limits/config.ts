@@ -46,6 +46,11 @@ export function caps() {
     },
     /** Guest minutes per network per day, all guests on it together. */
     guestNetworkDailySeconds: num("TALK_GUEST_NETWORK_DAILY_MIN", 15) * MIN,
+    /**
+     * Guest minutes per phone (the phone apps' device ID), all guests on it together, in total: the same as one
+     * guest's minutes, so deleting and installing the app again doesn't bring new free minutes.
+     */
+    guestDeviceSeconds: num("TALK_GUEST_DEVICE_MIN", 5) * MIN,
     /** The owner is told when a provider's month reaches each of these shares of its limit. */
     alertAt: [0.5, 0.8, 1] as const,
     /** "Unusually fast": one hour that spends this share of a provider's whole month (36 times the even pace). */

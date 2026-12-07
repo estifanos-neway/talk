@@ -433,8 +433,9 @@ export const minuteCredits = pgTable(
 
 /**
  * Speaking minutes used: one row per analysed recording, practice sentence or chapter try, written once its scoring
- * worked. `fromCredits` is the part paid from top-up minutes. Guests' rows carry a one-way hash of their network so
- * free minutes without an account can't be claimed again and again from one place.
+ * worked. `fromCredits` is the part paid from top-up minutes. Guests' rows carry a one-way hash of their network (and,
+ * in the phone apps, of the phone's ID) so free minutes without an account can't be claimed again and again from one
+ * place or by installing the app again.
  */
 export const speechUsage = pgTable(
   "speech_usage",
@@ -451,11 +452,14 @@ export const speechUsage = pgTable(
     /** True when it was used without an account. Stays true after the guest's data moves into an account. */
     guest: boolean("guest").notNull().default(false),
     network: text("network"),
+    /** Phone apps only: a one-way hash of the phone's ID (src/lib/limits/meter.ts). */
+    device: text("device"),
   },
   (t) => [
     uniqueIndex("speech_usage_ref").on(t.kind, t.ref),
     index("speech_usage_user_at").on(t.userId, t.at),
     index("speech_usage_guest_network").on(t.network, t.at).where(sql`${t.guest}`),
+    index("speech_usage_guest_device").on(t.device).where(sql`${t.guest}`),
   ],
 );
 

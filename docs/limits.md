@@ -7,7 +7,7 @@ silences are cut. Never clips, days or recordings. Code: `src/lib/limits/`. Tabl
 
 | Who | Minutes | Period |
 | --- | --- | --- |
-| Guest (no account) | 5 in total | never renews; plus at most 15 a day for all guests on one network |
+| Guest (no account) | 5 in total | never renews; plus at most 15 a day for all guests on one network, and in the phone apps 5 in total for all guests on one phone |
 | Free account | 60 in the first month, then 15 a month | monthly from the day the account was made |
 | Pro | 150 | Stripe's billing period, while it lasts (`billing_plan`) |
 | Top-up | +75 each, never expire | used after the plan's minutes (`minute_credits`) |
@@ -66,8 +66,22 @@ the usage log (`usage_events`), in US dollars.
 - Pro and the owner are never paused by Talk. At 100% the provider itself may start refusing requests.
 - **Raising a limit** (spending money, so the owner does it): raise it at OpenAI or Azure, then set the matching
   `TALK_*_MONTHLY_USD` on the server with `sudo talk-secret set` and restart web and worker.
-- What still bounds abuse: each person's speaking minutes, one account's daily spending, guest minutes per network,
-  and the rate and sign-up limits below.
+- What still bounds abuse: each person's speaking minutes, one account's daily spending, guest minutes per network
+  (and per phone in the apps), and the rate and sign-up limits below.
+
+## Guests in the phone apps
+
+Deleting the iPhone or Android app and installing it again makes a new guest, so the apps also send an ID for the
+phone that survives a reinstall: before the site loads, the native code sets the cookie `talk_device` (iPhone: a
+random ID kept in the keychain, "this device only"; Android: `ANDROID_ID`, fixed per phone, user and signing key;
+both hashed on the phone). The site hashes it again (`hashDevice` in `src/lib/limits/meter.ts`) and keeps only that,
+in `speech_usage.device` on guests' rows. Then:
+
+- All guests on one phone share one guest's minutes, in total (`TALK_GUEST_DEVICE_MIN`, default 5). A fresh install
+  on a phone that used them shows the guest limit at once; the refusal code is `guest-device` (402).
+- At most `TALK_GUESTS_PER_DEVICE_DAILY` (default 3) new guests per phone a day (rate bucket `guestDevice`).
+- Android backups are off (`allowBackup="false"`), so a reinstall starts clean rather than restoring an old guest.
+- The website sends no device ID and keeps the network limits only. Accounts are not limited per phone.
 
 ## Rate limits and sign-up
 

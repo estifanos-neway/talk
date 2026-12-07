@@ -130,6 +130,27 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     expect(row).toEqual({ guest: true, network: "net-a" });
   });
 
+  it("shares one guest's minutes among all guests on one phone, ever, whatever the network", async () => {
+    const phone = { network: "net-p1", device: "phone-1" };
+    await makeUser("pguest1", { guest: true });
+    await limits.chargeSpeech("pguest1", { kind: "recording", ref: "p1", seconds: 200, meter: phone });
+    // The app deleted and installed again: a new guest on the same phone, on another network, has what's left.
+    await makeUser("pguest2", { guest: true });
+    const moved = { network: "net-p2", device: "phone-1" };
+    expect((await limits.checkCanAnalyse("pguest2", moved)).leftSec).toBe(100);
+    expect((await limits.minutesStatus("pguest2", NOW, moved)).leftSec).toBe(100);
+    expect((await limits.minutesStatus("pguest2")).leftSec).toBe(300);
+    await limits.chargeSpeech("pguest2", { kind: "recording", ref: "p2", seconds: 98, meter: moved });
+    await makeUser("pguest3", { guest: true });
+    expect(await limits.checkCanAnalyse("pguest3", { network: "net-p3", device: "phone-1" }).catch((e) => e.code)).toBe("guest-device");
+    expect(await limits.checkCanAnalyse("pguest3", { network: "net-p3", device: "phone-1" }).catch((e) => e.status)).toBe(402);
+    // Another phone, and the website (no device), are untouched.
+    expect((await limits.checkCanAnalyse("pguest3", { network: "net-p3", device: "phone-2" })).leftSec).toBe(300);
+    expect((await limits.checkCanAnalyse("pguest3", { network: "net-p3" })).leftSec).toBe(300);
+    const [row] = await sql`SELECT device FROM speech_usage WHERE ref = 'p1'`;
+    expect(row.device).toBe("phone-1");
+  });
+
   it("stops one account that spends too much in a day", async () => {
     await makeUser("busy1");
     await spend("busy1", 1.6);

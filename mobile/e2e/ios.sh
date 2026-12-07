@@ -39,6 +39,7 @@ if [ "${E2E_STACK:-}" = 1 ]; then
   limit_email="iphone-limit-$stamp@talk.test"
   if session=$(bash e2e/stack/signed-in-link.sh --session "$limit_email"); then
     run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e SESSION="$session"
+    [ "$failed" = 0 ] || node e2e/stack/server-saw.mjs "$limit_email" || true
   else
     echo "FAIL limit (could not make a signed-in learner)"; failed=1
   fi

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { desktopKey } from "../lib/desktop";
 import { go, onScreen, signedInLearner } from "../lib/learner";
 import { db, SITE, testEmail } from "../lib/standins";
 
@@ -45,14 +46,8 @@ test("the desktop app records a meeting in two tracks, uploads it, and the feedb
   const me = await signedInLearner(page, testEmail("desktop"));
 
   let key = "";
-  await test.step("make a key for this computer on the Connect page", async () => {
-    await go(page, "/connect");
-    await page.getByText("Use a key instead").filter({ visible: true }).click();
-    await page.getByRole("button", { name: "Make a key" }).click();
-    const field = page.locator("code").filter({ hasText: /^talk_\S{20,}$/ }).filter({ visible: true }).first();
-    await expect(field).toBeVisible();
-    key = (await field.innerText()).trim();
-    expect(key).toMatch(/^talk_[A-Za-z0-9_-]{20,}$/);
+  await test.step("sign this computer in with Talk", async () => {
+    key = await desktopKey(page);
   });
 
   await test.step("a virtual screen and sound card", async () => {
@@ -76,7 +71,7 @@ test("the desktop app records a meeting in two tracks, uploads it, and the feedb
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "talk-desktop-"));
   const log = path.join(work, "app.log");
-  await test.step("the app starts, signed in with the key", async () => {
+  await test.step("the app starts, signed in", async () => {
     const out = fs.openSync(log, "a");
     const electron = path.join(ROOT, "desktop/node_modules/.bin/electron");
     bg.push(

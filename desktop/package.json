@@ -42,7 +42,6 @@
       "icon": "assets/icon.png",
       "identity": null,
       "extendInfo": {
-        "LSUIElement": true,
         "NSMicrophoneUsageDescription": "Talk records your voice during calls so your speaking coach can give you feedback.",
         "NSAudioCaptureUsageDescription": "Talk records the call audio so the coach knows what you were asked.",
         "NSScreenCaptureUsageDescription": "Talk uses screen recording permission to capture call audio and to notice when a call starts."

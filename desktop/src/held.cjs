@@ -9,6 +9,8 @@ class HeldCalls {
     this.settings = settings;
     this.fetch = fetch;
     this.now = now;
+    /** Ids removed from the menu in this run, so the watcher of an upload stops waiting for it. */
+    this.removed = new Set();
   }
 
   /** The calls still in their hour, soonest first: [{ id, topic, startsAt (ms), url }]. */
@@ -34,10 +36,15 @@ class HeldCalls {
     const base = this.settings.get("serverUrl").replace(/\/+$/, "");
     const res = await this.fetch(`${base}/api/sessions/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${this.settings.get("token")}` } });
     if (!res.ok && res.status !== 404) throw new Error(`The server answered ${res.status}.`);
+    this.removed.add(id);
     this.forget(id);
     return true;
   }
 }
+
+HeldCalls.prototype.wasRemoved = function (id) {
+  return this.removed.has(id);
+};
 
 /** "less than a minute", "1 min", "42 min". */
 function minutesLeft(ms) {

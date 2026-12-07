@@ -30,6 +30,16 @@ test("Remove deletes the call on the server with the computer's key and forgets 
   assert.strictEqual(calls[0][1].method, "DELETE");
   assert.strictEqual(calls[0][1].headers.Authorization, "Bearer k");
   assert.deepStrictEqual(held.list(), []);
+  assert.strictEqual(held.wasRemoved("x"), true);
+});
+
+test("a call whose hour is over is not mistaken for a removed one", () => {
+  let now = 1_000_000;
+  const held = new HeldCalls({ settings: fakeSettings(), now: () => now });
+  held.add({ id: "y", topic: null, startsAt: new Date(now + 1000).toISOString(), url: "u/y" });
+  now += 2000;
+  assert.deepStrictEqual(held.list(), []);
+  assert.strictEqual(held.wasRemoved("y"), false);
 });
 
 test("a failed Remove keeps the call listed", async () => {

@@ -368,7 +368,7 @@ async function watchSession({ id, url, topic, quiet, startsAt }) {
     while (Date.now() < until) {
       await new Promise((r) => setTimeout(r, Math.min(60_000, Math.max(1000, until - Date.now()))));
       refreshTray(); // the minutes left in the menu
-      if (!heldCalls.list().some((c) => c.id === id)) return; // removed from the menu
+      if (heldCalls.wasRemoved(id)) return; // removed from the menu
     }
     refreshTray();
   } else {

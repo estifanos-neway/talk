@@ -13,14 +13,15 @@ appId: app.talk.mobile
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "I have an account"
+          visible: "Explore Talk"
           timeout: 60000
 # The button works once the page's scripts have loaded; a tap before that does nothing, so tap again.
 - retry:
     maxRetries: 3
     commands:
       - tapOn:
-          text: "I have an account"
+          text: "Sign in"
+          below: "Explore Talk" # the welcome screen's Sign in, not the sign-in page's
           optional: true # already gone if the last tap was only slow
       # Android's view of the web page can lag behind the screen: any of the sign-in page's words will do.
       - extendedWaitUntil:
@@ -66,4 +67,4 @@ appId: app.talk.mobile
     visible: ".*(speak better for|Meetings at work).*"
     timeout: 90000
 - takeScreenshot: shots/stack-06-google-signed-in
-- assertNotVisible: "I have an account"
+- assertNotVisible: "Explore Talk"

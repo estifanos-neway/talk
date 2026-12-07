@@ -9,7 +9,7 @@ import { db } from "../lib/standins";
 test("a page that breaks in the browser: Talk's error screen, the way back, and the error is recorded", async ({ page }) => {
   await go(page, "/welcome");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "I'm new here" }).click();
+  await page.getByRole("button", { name: "Explore Talk" }).click();
   await expect(page.getByRole("heading", { name: "What would you like to speak better for?" })).toBeVisible();
   expect((await sessionUser(page))?.isAnonymous).toBe(true);
 

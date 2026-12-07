@@ -11,7 +11,7 @@ const VOICE = path.resolve(__dirname, "../fixtures/voice.wav");
 
 async function guestWithRecording(page: Page) {
   await go(page, "/welcome");
-  await page.getByRole("button", { name: "I'm new here" }).click();
+  await page.getByRole("button", { name: "Explore Talk" }).click();
   await expect(onScreen(page, "What would you like to speak better for?")).toBeVisible();
   const guest = (await sessionUser(page))!;
   expect(guest.isAnonymous).toBe(true);

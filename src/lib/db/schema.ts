@@ -344,6 +344,10 @@ export const analysisJobs = pgTable(
     error: text("error"),
     /** The technical error behind a failure or retry, for the admin dashboard. Never shown to learners. */
     detail: text("detail"),
+    /**
+     * When it joined the line. For a call recording this is an hour after it arrived (meetingHoldSec): until then it
+     * is "held", its owner can remove it, and it doesn't count as waiting.
+     */
     queuedAt: at("queued_at").notNull(),
     startedAt: at("started_at"),
     finishedAt: at("finished_at"),

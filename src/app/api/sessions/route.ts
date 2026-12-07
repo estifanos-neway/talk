@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { enqueueRecording } from "@/lib/jobs/enqueue";
 import { QUEUE_DOWN } from "@/lib/jobs/errors";
+import { meetingHoldSec } from "@/lib/jobs/config";
 import { requestUserId, unauthorized } from "@/lib/auth";
 import { checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
 import { guardRate } from "@/lib/limits/rate";
@@ -18,7 +19,9 @@ const SOURCES: SessionSource[] = ["practice", "meeting", "dictation"];
  *   others - optional: everyone else on the call (call-audio track), same length/timeline as `audio`.
  *   topic  - optional prompt or meeting title
  *   source - "practice" (default), "meeting" or "dictation"
- * Returns { id } immediately; the worker analyses it in turn. Poll GET /api/sessions/:id for status and the wait.
+ *   start  - optional "now": check a call recording at once instead of after the hour's hold (for test scripts)
+ * Returns { id } immediately; the worker analyses it in turn. A call recording ("meeting") is held for an hour first
+ * (meetingHoldSec), so its owner can remove it before anything is checked; the reply then has { startsAt }. Poll GET /api/sessions/:id for status and the wait.
  */
 export async function POST(request: NextRequest) {
   const userId = await requestUserId(request);
@@ -57,15 +60,16 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: `Recordings of this type can be at most ${MAX_DURATION_SEC[source] / 60} minutes.` }, { status: 400 });
   }
 
+  const holdSec = source === "meeting" && form.get("start") !== "now" ? meetingHoldSec() : 0;
   const id = await createSession(userId, { source, topic, durationSec: mic.durationSec });
   // The audio waits in the store until the worker has analysed it (then it's deleted; 24 hours at most).
   try {
-    await enqueueRecording(userId, id, { source, topic, mic, others, meter });
+    await enqueueRecording(userId, id, { source, topic, mic, others, meter, holdSec });
   } catch (err) {
     console.error(`Couldn't queue recording ${id}:`, err);
     await failSession(userId, id, QUEUE_DOWN).catch(() => {});
     return Response.json({ error: QUEUE_DOWN }, { status: 503 });
   }
 
-  return Response.json({ id }, { status: 202 });
+  return Response.json(holdSec ? { id, startsAt: new Date(Date.now() + holdSec * 1000).toISOString() } : { id }, { status: 202 });
 }

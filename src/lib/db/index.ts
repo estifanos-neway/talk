@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNotNull, lt, notExists, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, lte, notExists, notInArray, or, sql } from "drizzle-orm";
 import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from "../types";
 import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "../curriculum/evidence";
 import type { Plan } from "../curriculum/planner";
@@ -994,9 +994,11 @@ const ownJob = (userId: string, id: string) => and(eq(t.analysisJobs.userId, use
  */
 export async function createAnalysisJob(
   userId: string,
-  job: { id: string; kind: JobKind; queue: string; sessionId?: string | null; attemptId?: string | null; input: unknown; audioSec?: number; peaks?: number[] | null },
+  job: { id: string; kind: JobKind; queue: string; sessionId?: string | null; attemptId?: string | null; input: unknown; audioSec?: number; peaks?: number[] | null; holdSec?: number },
   enqueue: (tx: Tx) => Promise<void>,
 ) {
+  // A held job (a call recording, which its owner can still remove) joins the line when its hold ends.
+  const queuedAt = new Date(Date.now() + Math.max(0, job.holdSec ?? 0) * 1000);
   await getDb().transaction(async (tx) => {
     await tx.insert(t.analysisJobs).values({
       id: job.id,
@@ -1009,7 +1011,7 @@ export async function createAnalysisJob(
       peaks: job.peaks ?? null,
       input: job.input,
       audioSec: job.audioSec ?? 0,
-      queuedAt: now(),
+      queuedAt,
     });
     if (job.sessionId) await tx.update(t.sessions).set({ status: "processing", error: null }).where(ownSession(userId, job.sessionId));
     await enqueue(tx);
@@ -1087,9 +1089,34 @@ export async function queueSnapshot(queue: string) {
   const rows = await getDb()
     .select({ id: t.analysisJobs.id, status: t.analysisJobs.status, audioSec: t.analysisJobs.audioSec, queuedAt: t.analysisJobs.queuedAt, startedAt: t.analysisJobs.startedAt })
     .from(t.analysisJobs)
-    .where(and(eq(t.analysisJobs.queue, queue), inArray(t.analysisJobs.status, IN_LINE)))
+    .where(and(eq(t.analysisJobs.queue, queue), inArray(t.analysisJobs.status, IN_LINE), lte(t.analysisJobs.queuedAt, new Date())))
     .orderBy(asc(t.analysisJobs.queuedAt));
   return rows;
+}
+
+/**
+ * Recordings whose analysis hasn't started because they are still held (call recordings wait an hour, so their owner
+ * can remove them first): session id -> when checking starts.
+ */
+export async function heldSessions(userId: string): Promise<Map<string, Date>> {
+  const rows = await getDb()
+    .select({ sessionId: t.analysisJobs.sessionId, queuedAt: t.analysisJobs.queuedAt })
+    .from(t.analysisJobs)
+    .where(and(eq(t.analysisJobs.userId, userId), eq(t.analysisJobs.status, "queued"), gt(t.analysisJobs.queuedAt, new Date()), isNotNull(t.analysisJobs.sessionId)));
+  return new Map(rows.map((r) => [r.sessionId!, r.queuedAt]));
+}
+
+/** A recording's jobs that haven't finished (to call off when the recording is removed). */
+export async function unfinishedSessionJobs(userId: string, sessionId: string): Promise<AnalysisJobRow[]> {
+  return getDb()
+    .select()
+    .from(t.analysisJobs)
+    .where(and(eq(t.analysisJobs.userId, userId), eq(t.analysisJobs.sessionId, sessionId), inArray(t.analysisJobs.status, UNFINISHED)));
+}
+
+/** Forgets a job that never ran (its recording was removed while it waited). */
+export async function deleteAnalysisJob(userId: string, id: string) {
+  await getDb().delete(t.analysisJobs).where(ownJob(userId, id));
 }
 
 /** How long recent jobs on a queue took to run, against how much audio they had. */

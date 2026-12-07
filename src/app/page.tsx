@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Artwork } from "@/components/gallery";
 import { LevelScale } from "@/components/level-scale";
 import { FirstStep, Icons, RowLink } from "@/components/next-step";
-import { getAppState, getLessonStatuses, listDrills, listSessions } from "@/lib/db";
+import { getAppState, getLessonStatuses, heldSessions, listDrills, listSessions } from "@/lib/db";
 import { levelFor, type LevelCode } from "@/lib/levels";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { waitingUploadIds } from "@/lib/pending-audio";
@@ -48,13 +48,14 @@ async function Today() {
       </div>
     );
   }
-  const [sessions, drills, statuses, waiting, goalChoice, account] = await Promise.all([
+  const [sessions, drills, statuses, waiting, goalChoice, account, held] = await Promise.all([
     listSessions(userId),
     listDrills(userId),
     getLessonStatuses(userId),
     waitingUploadIds(userId),
     chosenGoal(userId),
     currentAccount(),
+    heldSessions(userId),
   ]);
   // The daily goal picker shows once, right after creating an account. Guests keep the default until they sign up.
   if (goalChoice === null && !account?.isGuest) redirect("/goal?next=/");
@@ -96,7 +97,7 @@ async function Today() {
           href={`/sessions/${pending.id}`}
           icon={pending.status === "needs_speaker" ? Icons.meeting : <span className="h-2 w-2 animate-pulse rounded-full bg-olive" />}
           title={pending.topic ?? "New recording"}
-          detail={pending.status === "needs_speaker" ? "Pick your voice to finish" : "Listening to it now…"}
+          detail={pending.status === "needs_speaker" ? "Pick your voice to finish" : held.has(pending.id) ? heldNote(held.get(pending.id)!) : "Listening to it now…"}
         />
       ) : (
         <RowLink
@@ -152,4 +153,10 @@ function GoalLine({ goal }: { goal: GoalStatus }) {
       </span>
     </Link>
   );
+}
+
+/** A call recording in its hour before checking: when it starts, and that it can still be removed. */
+function heldNote(startsAt: Date): string {
+  const min = Math.max(1, Math.ceil((startsAt.getTime() - Date.now()) / 60_000));
+  return `Checked in ${min} min. You can remove it until then`;
 }

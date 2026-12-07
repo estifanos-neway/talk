@@ -447,7 +447,9 @@ export function analysisStats(accounts: AccountData[], range: DateRange): Analys
     finished: done.length,
     failed: ranged.filter(({ j }) => j.status === "failed").length,
     retried: ranged.filter(({ j }) => j.attempts > 1 || j.status === "retrying").length,
-    waiting: all.filter(({ j }) => j.status === "queued" || j.status === "retrying").length,
+    // A call recording's job is queued an hour ahead (queued_at in the future: held so its owner can remove it); it
+    // isn't waiting for the worker yet.
+    waiting: all.filter(({ j }) => (j.status === "queued" && t(j.queuedAt) <= Date.now()) || j.status === "retrying").length,
     running: all.filter(({ j }) => j.status === "running").length,
     paused: all.filter(({ j }) => j.status === "paused").length,
     avgRunSec: mean(runs),

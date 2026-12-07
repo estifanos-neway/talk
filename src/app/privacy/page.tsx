@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, Mail, Points, Rows, type LegalSection } from "@/components/legal";
 import { PROCESSORS, TURNSTILE_PRIVACY_URL } from "@/lib/legal/processors";
-import { RETENTION, days, hours } from "@/lib/legal/retention";
+import { CALL_HOLD_HOURS, RETENTION, days, hours } from "@/lib/legal/retention";
 import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
 
 export const metadata = {
@@ -245,6 +245,10 @@ const SECTIONS: LegalSection[] = [
         <p>
           The desktop app records your microphone and the call audio as two separate tracks. Your track is scored. The call track is turned into text by OpenAI or Microsoft so Talk knows what you were
           answering, then deleted. The text stays with your recording for as long as its transcript does.
+        </p>
+        <p>
+          A call recording waits {hours(CALL_HOLD_HOURS)} after the call ends before anything is checked. Until then you can remove it from the desktop app, the phone app or this site: its
+          audio is deleted at once, nothing is sent to anyone and no minutes are used.
         </p>
         <p>
           In many places everyone on a call has to agree before it is recorded. You are responsible for telling the people you talk to and for not recording when someone says no. The desktop app reminds you

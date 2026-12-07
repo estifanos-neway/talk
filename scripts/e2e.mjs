@@ -27,7 +27,7 @@ const has = (text, needle) => lower(text).includes(lower(needle));
 
 const CASES = {
   "standup-two-track": {
-    form: { audio: "standup/mic.wav", others: "standup/others.wav", source: "meeting", topic: "Team stand-up" },
+    form: { audio: "standup/mic.wav", others: "standup/others.wav", source: "meeting", start: "now", topic: "Team stand-up" },
     checks: (r) => [
       ["has a conversation with other speakers", r.conversation?.some((t) => t.speaker === "others")],
       ["caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
@@ -42,14 +42,14 @@ const CASES = {
     ],
   },
   "standup-leaky-mic": {
-    form: { audio: "standup/mic-leak.wav", others: "standup/others.wav", source: "meeting", topic: "Team stand-up" },
+    form: { audio: "standup/mic-leak.wav", others: "standup/others.wav", source: "meeting", start: "now", topic: "Team stand-up" },
     checks: (r) => [
       ["mic transcript has no colleague lines", !has(r.pronunciation.transcript, "is anything blocking you") && !has(r.pronunciation.transcript, "let's move on")],
       ["still caught 'users was'", r.coach.grammarIssues.some((g) => has(g.original, "users was"))],
     ],
   },
   "explain-jargon": {
-    form: { audio: "explain/mic.wav", others: "explain/others.wav", source: "meeting", topic: "Database migration review" },
+    form: { audio: "explain/mic.wav", others: "explain/others.wav", source: "meeting", start: "now", topic: "Database migration review" },
     checks: (r) => [
       ["flagged jargon for a non-technical listener", has(JSON.stringify(r.coach.conversationFeedback) + JSON.stringify(r.coach.lessons), "jargon") || has(JSON.stringify(r.coach.conversationFeedback), "technical")],
       ["caught 'more faster' or 'much more better'", r.coach.grammarIssues.some((g) => has(g.original, "more faster") || has(g.original, "more better"))],

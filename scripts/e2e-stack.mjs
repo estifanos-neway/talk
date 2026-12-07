@@ -72,6 +72,8 @@ function stackEnv() {
     TALK_RETENTION: "0",
     TALK_STRIPE_AUTO_SETUP: "0",
     WORKER_STOP_WAIT_MS: "2000",
+    // Call recordings are checked at once here (the real hour is covered by test/unit/jobs.test.ts).
+    TALK_MEETING_HOLD_SEC: process.env.E2E_MEETING_HOLD_SEC ?? "0",
     // Like the server, three analyses at a time; quicker retries (2 s) and a stopped worker noticed in 10 s.
     ANALYSIS_CONCURRENCY: process.env.E2E_ANALYSIS_CONCURRENCY || "3",
     // Load tests (scripts/load-test.mjs) compare with the old behaviour by raising this.

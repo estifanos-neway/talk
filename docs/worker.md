@@ -16,6 +16,21 @@ site and no recording gets stuck.
 The waiting screen polls `GET /api/sessions/:id`, which returns the stage, the voice shape and an honest wait: place in
 line, when it starts and when it should be done (`src/lib/jobs/estimate.ts`, learned from recent jobs).
 
+## Call recordings wait an hour
+
+A call recording from the desktop app (`POST /api/sessions` with `source=meeting`) is held for an hour before it is
+checked (`meetingHoldSec` in `src/lib/jobs/config.ts`, `CALL_HOLD_HOURS` in `src/lib/legal/retention.ts`), so its
+owner can remove one they don't want included (Estifanos, 2026-12-07). Practice and dictation are never held.
+
+- The pg-boss job is sent with `startAfter`, and its `analysis_jobs.queued_at` is the time the hold ends, so a held
+  job is not in line (the estimate and the admin dashboard's "waiting" skip it) and wait times stay honest.
+- `GET /api/sessions/:id` reports `wait.state = "held"` with `startsInSec`; the recording page, the recordings list
+  and Today say "Starts in 42 min" and offer Remove. The desktop app's menu lists its waiting calls with Remove.
+- Remove is the usual `DELETE /api/sessions/:id`: `removeSessionJobs` takes jobs that haven't started off the queue,
+  forgets them and deletes the queued audio. Nothing is checked and no minutes are charged.
+- `TALK_MEETING_HOLD_SEC` changes the hold (the e2e stack uses 0); an upload with `start=now` skips it (the live
+  check, the load test and `scripts/e2e.mjs` use that).
+
 ## Queues
 
 | Queue      | What                                           | At a time                         |

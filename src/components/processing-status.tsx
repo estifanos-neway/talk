@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { minutesLeft, RemoveHeld } from "./remove-held";
 
 type Stage = "sounds" | "words" | "moments";
 
@@ -15,7 +16,7 @@ const SAYS: Record<Stage, string> = {
 };
 
 interface Wait {
-  state: "queued" | "running" | "retrying" | "paused";
+  state: "queued" | "running" | "retrying" | "paused" | "held";
   ahead: number;
   startsInSec: number;
   doneInSec: number;
@@ -28,6 +29,13 @@ const roughly = (sec: number) => (sec < 60 ? "less than a minute" : `about ${Mat
 function words(stage: Stage, wait: Wait | null): { title: string; says: string; note: string } {
   const title = "Checking your recording.";
   if (!wait) return { title, says: SAYS[stage], note: "This takes about a minute. You can leave." };
+  if (wait.state === "held") {
+    return {
+      title: "Waiting an hour.",
+      says: `Checking starts in ${minutesLeft(wait.startsInSec)}.`,
+      note: "You can leave. Your feedback will be ready here once it's checked.",
+    };
+  }
   if (wait.state === "paused") {
     return {
       title: "Saved. Checking it soon.",
@@ -92,9 +100,9 @@ export function ProcessingStatus({ id, title: ownTitle, onDone }: { id: string; 
         if (json.peaks?.length) setPeaks(json.peaks);
         setWait(json.wait ?? null);
         movingRef.current = !json.wait || json.wait.state === "running";
-        if (json.wait?.state === "paused") setPos(0);
-        // Paused can last hours: ask now and then, not every two seconds.
-        every = json.wait?.state === "paused" ? 15000 : 2000;
+        if (json.wait?.state === "paused" || json.wait?.state === "held") setPos(0);
+        // Paused can last hours, held an hour: ask now and then, not every two seconds.
+        every = json.wait?.state === "paused" || json.wait?.state === "held" ? 15000 : 2000;
       } catch {
         // Network blip: keep polling.
       }
@@ -140,6 +148,12 @@ export function ProcessingStatus({ id, title: ownTitle, onDone }: { id: string; 
         <p key={says} className="step-in text-center text-[18px]" role="status">
           {says}
         </p>
+        {wait?.state === "held" && (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <p className="max-w-md text-[15px] leading-[1.45] text-muted">Talk waits an hour after a call before checking it. Until then you can remove it, and nothing from this call is kept.</p>
+            <RemoveHeld id={id} />
+          </div>
+        )}
       </div>
       <p className="pb-2 text-center text-[13px] text-muted">{note}</p>
     </div>

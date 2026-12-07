@@ -37,15 +37,15 @@ if [ "${E2E_STACK:-}" = 1 ]; then
   # reported but allowed to fail on iPhone; the same journey must pass on Android (TAL-60).
   run stack/email-link.yaml email-link allowed "${vars[@]}" -e EMAIL="iphone-email-$stamp@talk.test"
   limit_email="iphone-limit-$stamp@talk.test"
-  if link=$(bash e2e/stack/signed-in-link.sh "$limit_email" /practice); then
-    run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e LINK="$link"
+  if session=$(bash e2e/stack/signed-in-link.sh --session "$limit_email"); then
+    run stack/limit.yaml limit "" "${vars[@]}" -e EMAIL="$limit_email" -e SESSION="$session"
   else
     echo "FAIL limit (could not make a signed-in learner)"; failed=1
   fi
   run stack/keyboard.yaml keyboard "" "${vars[@]}" -e EMAIL="iphone-keyboard-$stamp@talk.test"
   reminder_email="iphone-reminder-$stamp@talk.test"
-  if link=$(bash e2e/stack/signed-in-link.sh "$reminder_email" /settings); then
-    run stack/reminder.yaml reminder "" "${vars[@]}" -e EMAIL="$reminder_email" -e LINK="$link"
+  if session=$(bash e2e/stack/signed-in-link.sh --session "$reminder_email"); then
+    run stack/reminder.yaml reminder "" "${vars[@]}" -e EMAIL="$reminder_email" -e SESSION="$session"
   else
     echo "FAIL reminder (could not make a signed-in learner)"; failed=1
   fi

@@ -15,8 +15,13 @@ appId: app.talk.mobile
       - extendedWaitUntil:
           visible: "I'm new here"
           timeout: 60000
-# What "Open the Talk app" sends, made for this learner by signed-in-link.sh with next=/practice.
-- openLink: ${LINK}
+# What "Open the Talk app" sends, for this learner (SESSION, from signed-in-link.sh --session) with next=/practice. Made
+# here, not before the flow: its token lasts 2 minutes, and starting the app on a slow CI simulator can take longer.
+- runScript:
+    file: fresh-link.js
+    env:
+      NEXT: /practice
+- openLink: ${output.link}
 # iOS may ask: Open in "Talk"?
 - tapOn:
     text: "Open"

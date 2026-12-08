@@ -1,15 +1,15 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { fromDrizzle } from "pg-boss";
-import { createAnalysisJob, latestSessionJob, queueSnapshot, recentRunTimes, type JobKind } from "../db";
-import { store, queuedAudioKey, type QueuedTrack } from "../storage";
+import { createAnalysisJob, deleteAnalysisJob, latestSessionJob, queueSnapshot, recentRunTimes, unfinishedSessionJobs, type JobKind } from "../db";
+import { store, queuedAudioKey, queuedAudioPrefix, type QueuedTrack } from "../storage";
 import { peaksOf } from "../analysis/progress";
 import type { SessionSource } from "../types";
 import type { Meter } from "../limits/meter";
 import { siteBoss } from "./boss";
 import { EMAIL_QUEUE, priorityFor, QUEUES, timeLimitSec, type QueueName } from "./config";
 import type { Email } from "../accounts/email";
-import { estimateWait, runModel, type Wait } from "./estimate";
+import { estimateWait, runModel, runSecFor, type Wait } from "./estimate";
 import { ensureQueues } from "./queues";
 
 /**
@@ -50,7 +50,7 @@ async function boss() {
 async function enqueue(
   userId: string,
   queue: QueueName,
-  job: { kind: JobKind; sessionId?: string; attemptId?: string; input: JobInput; audioSec?: number; peaks?: number[] | null },
+  job: { kind: JobKind; sessionId?: string; attemptId?: string; input: JobInput; audioSec?: number; peaks?: number[] | null; holdSec?: number },
 ): Promise<string> {
   const b = await boss();
   const id = crypto.randomUUID();
@@ -58,7 +58,8 @@ async function enqueue(
   await createAnalysisJob(userId, { id, queue: name, ...job }, async (tx) => {
     const data: JobData = { jobId: id, userId };
     // The worker enforces the time limit itself; pg-boss's expiry is only the backstop if the worker is gone.
-    await b.send(name, data, { id, priority: priorityFor(job.audioSec ?? 0), expireInSeconds: timeLimitSec(queue, job.audioSec ?? 0) + 120, db: fromDrizzle(tx, sql) });
+    const startAfter = job.holdSec && job.holdSec > 0 ? job.holdSec : undefined;
+    await b.send(name, data, { id, priority: priorityFor(job.audioSec ?? 0), expireInSeconds: timeLimitSec(queue, job.audioSec ?? 0) + 120, startAfter, db: fromDrizzle(tx, sql) });
   });
   return id;
 }
@@ -71,7 +72,15 @@ async function putAudio(userId: string, sessionId: string, track: QueuedTrack, p
 export async function enqueueRecording(
   userId: string,
   sessionId: string,
-  input: { source: SessionSource; topic: string | null; mic: { pcm: Buffer; durationSec: number }; others: { pcm: Buffer; durationSec: number } | null; meter?: Meter | null },
+  input: {
+    source: SessionSource;
+    topic: string | null;
+    mic: { pcm: Buffer; durationSec: number };
+    others: { pcm: Buffer; durationSec: number } | null;
+    meter?: Meter | null;
+    /** Seconds before checking starts (call recordings: an hour, so their owner can remove them first). */
+    holdSec?: number;
+  },
 ) {
   await putAudio(userId, sessionId, "mic", input.mic.pcm);
   if (input.others) await putAudio(userId, sessionId, "others", input.others.pcm);
@@ -81,7 +90,25 @@ export async function enqueueRecording(
     input: { source: input.source, topic: input.topic, durationSec: input.mic.durationSec, hasOthers: !!input.others, meter: input.meter ?? null },
     audioSec: input.mic.durationSec + (input.others?.durationSec ?? 0) * 0.3,
     peaks: peaksOf(input.mic.pcm),
+    holdSec: input.holdSec,
   });
+}
+
+/**
+ * Calls off a recording's analysis because its owner removed it: jobs that haven't started are taken off the queue
+ * and forgotten, and its queued audio is deleted. A job already running finds its audio or row gone and stops.
+ */
+export async function removeSessionJobs(userId: string, sessionId: string) {
+  const jobs = await unfinishedSessionJobs(userId, sessionId);
+  if (jobs.length) {
+    const b = await boss();
+    for (const j of jobs) {
+      if (j.status === "running") continue;
+      await b.deleteJob(j.queue, j.id).catch((err) => console.error(`Couldn't take job ${j.id} off the queue:`, err));
+      await deleteAnalysisJob(userId, j.id);
+    }
+  }
+  await store().deletePrefix(queuedAudioPrefix(userId, sessionId));
 }
 
 /** An uploaded recording with everyone on one track: the worker splits it by speaker first. */
@@ -126,6 +153,12 @@ export async function analysisStatus(userId: string, sessionId: string): Promise
   // Waiting for a service to work again: no honest time to give, only that it will be checked (within 24 hours).
   if (job.status === "paused") return { stage: null, peaks: job.peaks, wait: { state: "paused", ahead: 0, startsInSec: 0, doneInSec: 0 } };
   const queue = (Object.keys(QUEUES) as QueueName[]).find((q) => QUEUES[q].name === job.queue) ?? "analysis";
+  // Held (a call recording in its hour to be removed): not in line yet. Starts when the hold ends.
+  const holdLeftSec = Math.round((job.queuedAt.getTime() - Date.now()) / 1000);
+  if (job.status === "queued" && holdLeftSec > 0) {
+    const model = runModel(await recentRunTimes(job.queue));
+    return { stage: null, peaks: job.peaks, wait: { state: "held", ahead: 0, startsInSec: holdLeftSec, doneInSec: Math.round(holdLeftSec + runSecFor(model, job.audioSec)) } };
+  }
   const [entries, history] = await Promise.all([queueSnapshot(job.queue), recentRunTimes(job.queue)]);
   const wait = estimateWait(entries, job.id, runModel(history), QUEUES[queue].concurrency());
   return { stage: job.stage, peaks: job.peaks, wait };

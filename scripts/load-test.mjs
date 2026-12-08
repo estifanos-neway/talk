@@ -86,6 +86,7 @@ async function recordings() {
       const body = new FormData();
       body.append("audio", new Blob([audio], { type: "audio/wav" }), "load.wav");
       body.append("source", "meeting");
+      body.append("start", "now");
       body.append("topic", "Load test");
       const res = await fetch(`${SITE}/api/sessions`, { method: "POST", headers: auth, body });
       const json = await res.json().catch(() => ({}));

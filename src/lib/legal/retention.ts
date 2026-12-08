@@ -26,6 +26,12 @@ export const RETENTION = {
 } as const;
 
 /**
+ * A call recording from the desktop app waits this long before it is checked, so the person can remove it first
+ * (nothing checked, nothing sent on, no minutes used). Enforced by meetingHoldSec in src/lib/jobs/config.ts.
+ */
+export const CALL_HOLD_HOURS = 1;
+
+/**
  * What is kept until the person removes it or deletes their account (no timer):
  * - the account itself (email, name, sign-in method, plan), or the guest profile for someone without an account
  * - level, path progress, minutes spoken, goals and scores as numbers, with no words from a recording

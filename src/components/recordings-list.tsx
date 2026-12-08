@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { minutesLeft, RemoveHeld } from "./remove-held";
 
 export interface RecordingRow {
   id: string;
@@ -17,6 +19,8 @@ export interface RecordingRow {
   practised: boolean;
   /** "Today", "Yesterday", "This week", or a month. */
   group: string;
+  /** A call recording still in its hour before checking starts (ISO time it starts): it can be removed until then. */
+  heldUntil?: string | null;
 }
 
 /**
@@ -24,7 +28,19 @@ export interface RecordingRow {
  * not practised yet; each row says where its moments went. Searchable; each row opens one recording.
  */
 export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
+  // Held calls count down to their start; once one starts the page is refreshed so it reads "Analysing".
+  const [now, setNow] = useState(() => Date.now());
+  const held = rows.some((r) => r.heldUntil);
+  useEffect(() => {
+    if (!held) return;
+    const timer = setInterval(() => setNow(Date.now()), 20_000);
+    return () => clearInterval(timer);
+  }, [held]);
+  useEffect(() => {
+    if (rows.some((r) => r.heldUntil && Date.parse(r.heldUntil) <= now)) router.refresh();
+  }, [now, rows, router]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? rows.filter((r) => `${r.title} ${r.kind} ${r.status} ${r.date}`.toLowerCase().includes(q)) : rows;
@@ -60,25 +76,40 @@ export function RecordingsList({ rows }: { rows: RecordingRow[] }) {
         {shown.map((r, i) => (
           <li key={r.id}>
             {(i === 0 || shown[i - 1].group !== r.group) && <p className={`mb-0.5 text-[12px] tracking-[0.08em] text-muted uppercase ${i === 0 ? "mt-1" : "mt-5"}`}>{r.group}</p>}
-            <Link href={`/sessions/${r.id}`} className="group flex items-center gap-4 border-b border-line py-4">
-              <Glyph kind={r.icon} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[18px] font-medium group-hover:underline group-hover:underline-offset-4">{r.title}</span>
-                <span className={`block truncate text-[14px] ${r.attention ? "text-olive" : "text-muted"}`}>
-                  {r.kind} · {r.status}
-                  {r.group === "Today" || r.group === "Yesterday" || r.group === "This week" ? "" : ` · ${r.date}`}
+            {r.heldUntil ? (
+              <div className="flex items-center gap-4 border-b border-line py-4">
+                <Link href={`/sessions/${r.id}`} className="group flex min-w-0 flex-1 items-center gap-4">
+                  <Glyph kind={r.icon} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[18px] font-medium group-hover:underline group-hover:underline-offset-4">{r.title}</span>
+                    <span className="block truncate text-[14px] text-olive">
+                      {r.kind} · Starts in {minutesLeft(Math.max(0, (Date.parse(r.heldUntil) - now) / 1000))}
+                    </span>
+                  </span>
+                </Link>
+                <RemoveHeld id={r.id} compact onRemoved={() => router.refresh()} />
+              </div>
+            ) : (
+              <Link href={`/sessions/${r.id}`} className="group flex items-center gap-4 border-b border-line py-4">
+                <Glyph kind={r.icon} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[18px] font-medium group-hover:underline group-hover:underline-offset-4">{r.title}</span>
+                  <span className={`block truncate text-[14px] ${r.attention ? "text-olive" : "text-muted"}`}>
+                    {r.kind} · {r.status}
+                    {r.group === "Today" || r.group === "Yesterday" || r.group === "This week" ? "" : ` · ${r.date}`}
+                  </span>
                 </span>
-              </span>
-              {r.fresh ? (
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-olive" aria-label="Not practised yet" />
-              ) : r.practised ? (
-                <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted"><svg width="12" height="12" viewBox="0 0 24 24" className="inline-block fill-none stroke-current stroke-[2.8]" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>Practised</span>
-              ) : (
-                <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
-                  <path d="m1.5 1.5 5 5-5 5" />
-                </svg>
-              )}
-            </Link>
+                {r.fresh ? (
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-olive" aria-label="Not practised yet" />
+                ) : r.practised ? (
+                  <span className="flex shrink-0 items-center gap-1 text-[13px] text-muted"><svg width="12" height="12" viewBox="0 0 24 24" className="inline-block fill-none stroke-current stroke-[2.8]" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>Practised</span>
+                ) : (
+                  <svg width="8" height="13" viewBox="0 0 8 13" className="shrink-0 fill-none stroke-muted stroke-[1.5]" aria-hidden>
+                    <path d="m1.5 1.5 5 5-5 5" />
+                  </svg>
+                )}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

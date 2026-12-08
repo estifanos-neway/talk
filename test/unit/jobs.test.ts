@@ -207,6 +207,51 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
     }
   }, 60_000);
 
+  it("holds a call recording for its hour: not in line, not run, and removing it takes it off the queue with its audio", async () => {
+    const meeting = async (holdSec: number) => {
+      const id = await m.db.createSession(A, { source: "meeting", topic: "Weekly call", durationSec: 30 });
+      const jobId = await m.enqueue.enqueueRecording(A, id, { source: "meeting", topic: "Weekly call", mic: { pcm: second(30), durationSec: 30 }, others: { pcm: second(30), durationSec: 30 }, holdSec });
+      return { id, jobId };
+    };
+    const held = await meeting(3600);
+    const later = await meeting(2);
+    const practice = await newRecording(30);
+
+    // Held: says when checking starts, and doesn't stand in line ahead of anyone.
+    const status = await m.enqueue.analysisStatus(A, held.id);
+    expect(status!.wait).toMatchObject({ state: "held", ahead: 0 });
+    expect(status!.wait!.startsInSec).toBeGreaterThan(3590);
+    expect(status!.wait!.doneInSec).toBeGreaterThan(status!.wait!.startsInSec);
+    expect((await m.enqueue.analysisStatus(A, practice.id))!.wait).toMatchObject({ state: "queued", ahead: 0, startsInSec: 0 });
+    expect([...(await m.db.heldSessions(A)).keys()].sort()).toEqual([held.id, later.id].sort());
+
+    const ran: string[] = [];
+    const boss = await startWorker(async ({ jobId }) => {
+      ran.push(jobId);
+      return finish(jobId);
+    });
+    try {
+      // The practice recording goes at once; the 2-second hold starts once it's over; the hour's hold doesn't.
+      await until(async () => (await m.db.getSession(A, practice.id))?.status === "done");
+      expect(ran).not.toContain(later.jobId);
+      await until(async () => (await m.db.getSession(A, later.id))?.status === "done", 20_000);
+      expect(ran).not.toContain(held.jobId);
+      expect((await m.db.getSession(A, held.id))?.status).toBe("processing");
+
+      // Removed during its hour: off the queue, its job forgotten, its audio gone, so it is never checked.
+      expect((await m.storage.store().list(m.storage.queuedAudioPrefix(A, held.id))).length).toBe(2);
+      await m.enqueue.removeSessionJobs(A, held.id);
+      await m.db.deleteSession(A, held.id);
+      expect(await m.db.getAnalysisJob(A, held.jobId)).toBeNull();
+      expect(await sql`SELECT 1 FROM pgboss.job WHERE id::text = ${held.jobId}`).toHaveLength(0);
+      expect(await m.storage.store().list(m.storage.queuedAudioPrefix(A, held.id))).toEqual([]);
+      expect(await m.db.getSession(A, held.id)).toBeNull();
+    } finally {
+      await boss.stop({ graceful: false });
+    }
+    expect(ran).not.toContain(held.jobId);
+  }, 60_000);
+
   it("sends a burst of account emails one at a time, a little apart, and tries a refused one again", async () => {
     process.env.EMAIL_GAP_MS = "50";
     const sent: { to: string; at: number }[] = [];

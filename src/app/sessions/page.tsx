@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Artwork, PageTitle } from "@/components/gallery";
 import { AddOptions, AddRecording } from "@/components/add-recording";
 import { RecordingsList, type RecordingRow } from "@/components/recordings-list";
-import { listSessions, setAppState } from "@/lib/db";
+import { heldSessions, listSessions, setAppState } from "@/lib/db";
 import { momentLedger } from "@/lib/curriculum/service";
 import { RECORDINGS_SEEN_KEY } from "@/lib/recordings-seen";
 import { waitingUploadIds } from "@/lib/pending-audio";
@@ -56,7 +56,7 @@ async function Library() {
   const guest = Boolean(account?.isGuest);
   // Visiting the library counts as having seen what's new (for "3 new since your last visit" on Today).
   await setAppState(userId, RECORDINGS_SEEN_KEY, new Date().toISOString());
-  const [ledger, waiting] = await Promise.all([momentLedger(userId), waitingUploadIds(userId)]);
+  const [ledger, waiting, held] = await Promise.all([momentLedger(userId), waitingUploadIds(userId), heldSessions(userId)]);
   const momentsOf = (id: string) => {
     const mine = ledger.filter((m) => m.sessionId === id);
     return { open: mine.filter((m) => !m.practised).length, total: mine.length };
@@ -84,6 +84,7 @@ async function Library() {
       group: dayGroup(s.createdAt, now),
       date: new Date(s.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       icon: s.source,
+      heldUntil: s.status === "processing" ? (held.get(s.id)?.toISOString() ?? null) : null,
     };
   });
   return (

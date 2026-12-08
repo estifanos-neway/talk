@@ -40,6 +40,8 @@ jobs:
     env:
       E2E_DATABASE_URL: postgres://talk:talk@localhost:5432/talk_e2e
       E2E_DESKTOP_APP: "1"
+      # A short version of the hour a call waits before checking, so the app's waiting-call menu path runs.
+      E2E_MEETING_HOLD_SEC: "8"
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4

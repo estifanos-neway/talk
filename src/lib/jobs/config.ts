@@ -1,3 +1,5 @@
+import { CALL_HOLD_HOURS } from "../legal/retention";
+
 /**
  * The queues and their settings, shared by the site (which adds jobs) and the worker (which runs them).
  *
@@ -27,6 +29,16 @@ export const priorityFor = (audioSec: number) => (audioSec <= SHORT_JOB_SEC ? 1 
 export const EMAIL_QUEUE = "email";
 /** Pause after each email: with the request itself, about 2 a second (Resend's default rate). */
 export const emailGapMs = () => envInt("EMAIL_GAP_MS", 400);
+
+/**
+ * Call recordings from the desktop app wait this long after the call ends before they are checked, so their owner can
+ * remove one they don't want included (Estifanos, 2026-12-07). Practice and dictation are never held. Test stacks set
+ * TALK_MEETING_HOLD_SEC=0; scripts that need feedback at once send `start=now` with the upload.
+ */
+export function meetingHoldSec(): number {
+  const n = Number(process.env.TALK_MEETING_HOLD_SEC);
+  return process.env.TALK_MEETING_HOLD_SEC !== undefined && process.env.TALK_MEETING_HOLD_SEC !== "" && Number.isInteger(n) && n >= 0 ? n : CALL_HOLD_HOURS * 3600;
+}
 
 /** Cron for the clean-up: every 10 minutes. */
 export const CLEANUP_CRON = "*/10 * * * *";

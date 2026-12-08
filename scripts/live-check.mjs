@@ -77,6 +77,7 @@ const passed =
     const body = new FormData();
     body.append("audio", new Blob([fs.readFileSync(AUDIO)], { type: "audio/wav" }), "live-check.wav");
     body.append("source", "meeting");
+    body.append("start", "now"); // skip the hour a real call waits before checking
     body.append("topic", "Live check");
     const res = await fetch(`${SITE}/api/sessions`, { method: "POST", headers: auth, body, signal: AbortSignal.timeout(60_000) });
     const json = await res.json().catch(() => ({}));

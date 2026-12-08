@@ -79,7 +79,7 @@ class Uploader {
       }
       fs.rmSync(folder, { recursive: true, force: true });
       this.log(`uploaded, session ${json.id}`);
-      this.onUploaded({ id: json.id, url: `${base}/sessions/${json.id}`, topic: meta.topic, quiet: Boolean(meta.quiet) });
+      this.onUploaded({ id: json.id, url: `${base}/sessions/${json.id}`, topic: meta.topic, quiet: Boolean(meta.quiet), startsAt: json.startsAt ?? null });
       return true;
     } catch (err) {
       this.log(`server unreachable (${err.message}), will retry`);

@@ -1,6 +1,6 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
 import { deleteSession, getSession } from "@/lib/db";
-import { analysisStatus } from "@/lib/jobs/enqueue";
+import { analysisStatus, removeSessionJobs } from "@/lib/jobs/enqueue";
 import { deletePendingAudio } from "@/lib/pending-audio";
 import { sessionClipsPrefix, store } from "@/lib/storage";
 
@@ -18,12 +18,17 @@ export async function GET(request: Request, ctx: RouteContext<"/api/sessions/[id
   return Response.json({ status: session.status, error: session.error, stage: progress?.stage ?? null, peaks: progress?.peaks ?? null, wait: progress?.wait ?? null });
 }
 
-/** Deletes one recording: its row and everything from it, its clips, and its upload if one is still waiting. */
+/**
+ * Deletes one recording: its row and everything from it, its clips, and its upload if one is still waiting. A
+ * recording still waiting to be checked (a call in its hour's hold) is taken off the queue with its audio, so it is
+ * never checked or charged.
+ */
 export async function DELETE(request: Request, ctx: RouteContext<"/api/sessions/[id]">) {
   const userId = await requestUserId(request);
   if (!userId) return unauthorized();
   const { id } = await ctx.params;
   if (!(await getSession(userId, id))) return Response.json({ error: "Not found" }, { status: 404 });
+  await removeSessionJobs(userId, id);
   await store().deletePrefix(sessionClipsPrefix(userId, id));
   await deletePendingAudio(userId, id);
   await deleteSession(userId, id);

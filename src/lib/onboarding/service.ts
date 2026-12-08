@@ -22,6 +22,8 @@ const KEY = "onboarding";
 
 export interface StartState {
   reason: ReasonId | null;
+  /** What they typed under "Something else", if anything: offered as the first warm-up topic. */
+  own: string | null;
   /** The warm-up recordings, oldest first (one, or two after the second ask). */
   sessions: string[];
   /** The fix was said (clear, or they moved on). */
@@ -30,7 +32,14 @@ export interface StartState {
   done: boolean;
 }
 
-const EMPTY: StartState = { reason: null, sessions: [], fixed: false, done: false };
+const EMPTY: StartState = { reason: null, own: null, sessions: [], fixed: false, done: false };
+
+/** Their own words under "Something else": one line, at most 120 characters. Null when nothing is left. */
+export function cleanOwn(text: unknown): string | null {
+  if (typeof text !== "string") return null;
+  const one = text.replace(/\s+/g, " ").trim().slice(0, 120).trim();
+  return one || null;
+}
 
 export async function getStartState(userId: string): Promise<StartState> {
   const raw = await getAppState(userId, KEY);
@@ -39,6 +48,7 @@ export async function getStartState(userId: string): Promise<StartState> {
     const v = JSON.parse(raw) as Partial<StartState>;
     return {
       reason: reasonById(v.reason)?.id ?? null,
+      own: cleanOwn(v.own),
       sessions: Array.isArray(v.sessions) ? v.sessions.filter((s): s is string => typeof s === "string").slice(-4) : [],
       fixed: Boolean(v.fixed),
       done: Boolean(v.done),
@@ -52,8 +62,11 @@ async function save(userId: string, state: StartState) {
   await setAppState(userId, KEY, JSON.stringify(state));
 }
 
-/** The learner picked why they're here. A reason with a goal keeps it as their first goal (no AI call). */
-export async function chooseReason(userId: string, id: unknown): Promise<boolean> {
+/**
+ * The learner picked why they're here. A reason with a goal keeps it as their first goal (no AI call). "Something
+ * else" may come with their own words (kept as a warm-up topic), or without (they chose "Skip, set this later").
+ */
+export async function chooseReason(userId: string, id: unknown, own?: unknown): Promise<boolean> {
   const reason = reasonById(id);
   if (!reason) return false;
   const state = await getStartState(userId);
@@ -61,7 +74,7 @@ export async function chooseReason(userId: string, id: unknown): Promise<boolean
     const prefs = await getPreferences(userId);
     if (!prefs.goals.some((g) => g.text === reason.goal!.text)) await keepGoal(userId, reason.goal);
   }
-  await save(userId, { ...state, reason: reason.id });
+  await save(userId, { ...state, reason: reason.id, own: reason.id === "other" ? cleanOwn(own) : null });
   return true;
 }
 

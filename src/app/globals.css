@@ -331,3 +331,90 @@ dialog::backdrop {
     animation: none;
   }
 }
+
+@layer components {
+/*
+ * The pages before Today (welcome, sign in, sign up, the other account screens): giant Anton words and a strip of the
+ * painting that they run into. Inside the strip a white copy of the words (aria-hidden) sits exactly over the real
+ * ones, so the letters turn white where they cross the painting. --f is the words' size; BETTER is 2.569 of it wide.
+ */
+.big-words {
+  font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif;
+  font-size: var(--f);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.big-words .stop {
+  color: var(--olive);
+}
+.word-strip .big-words {
+  position: absolute;
+  z-index: 1;
+  color: var(--paper);
+}
+
+/* "in meetings." under Talk better: the place changes every two seconds (seven places, one 14.28% slot each). */
+.place-rotate {
+  display: inline-grid;
+}
+.place-rotate > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+.place-rotate > span:first-child {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .place-rotate > span {
+    animation: place-rotate 14s infinite;
+    animation-delay: calc(var(--i) * 2s - 0.001s);
+  }
+}
+@keyframes place-rotate {
+  0% { opacity: 0; transform: translateY(0.25em); }
+  2%, 12% { opacity: 1; transform: none; }
+  14.28%, 100% { opacity: 0; transform: translateY(-0.25em); }
+}
+
+/* Three steps: dots joined by a thin line that stops short of each dot. Even spacing, whatever a step's length. */
+.dot-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.dot-steps li {
+  position: relative;
+  padding: 0 0 1.3em 1.3em;
+}
+.dot-steps li:last-child {
+  padding-bottom: 0;
+}
+.dot-steps li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.4em;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.dot-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(0.225em - 0.625px);
+  top: calc(0.85em + 0.45em);
+  bottom: calc(0.45em - 0.4em);
+  width: 1.25px;
+  background: var(--rule);
+}
+.dot-steps small {
+  display: block;
+  margin-top: 0.1em;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+}

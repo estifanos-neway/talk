@@ -122,7 +122,7 @@ describe.skipIf(!BASE)("guests on PostgreSQL", () => {
     await admin.unsafe(`CREATE DATABASE "${scratch}"`);
     sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
     await migrate(drizzle(sql), { migrationsFolder: path.join(__dirname, "../../drizzle") });
-    await sql`INSERT INTO "user" (id, name, email, is_anonymous) VALUES ('guest-1', 'Guest', 'temp-1@guest.test', true), ('guest-2', 'Guest', 'temp-2@guest.test', true), ('acct', 'A', 'a@example.test', false)`;
+    await sql`INSERT INTO "user" (id, name, email, is_anonymous) VALUES ('guest-1', 'Guest', 'temp-1@guest.test', true), ('guest-2', 'Guest', 'temp-2@guest.test', true), ('acct', 'A', 'a@example.test', false), ('own-1', 'O', 'o1@example.test', false), ('own-2', 'O', 'o2@example.test', false), ('own-3', 'O', 'o3@example.test', false), ('own-4', 'O', 'o4@example.test', false)`;
     process.env.DATABASE_URL = urlFor(scratch);
     db = await import("../../src/lib/db");
     onboarding = await import("../../src/lib/onboarding/service");
@@ -167,6 +167,17 @@ describe.skipIf(!BASE)("guests on PostgreSQL", () => {
     expect(await onboarding.needsStart("acct")).toBe(false);
     const users = await sql`SELECT id FROM "user" WHERE id IN ('guest-2', 'acct') ORDER BY id`;
     expect(users.map((u) => u.id)).toEqual(["acct"]);
+  });
+
+  it("keeps their own words under Something else, cleaned, and nothing when they skip", async () => {
+    expect(await onboarding.chooseReason("own-1", "other", "  Talking to my\n kids' teachers  ")).toBe(true);
+    expect(await onboarding.getStartState("own-1")).toMatchObject({ reason: "other", own: "Talking to my kids' teachers" });
+    expect(await onboarding.chooseReason("own-2", "other", "x".repeat(300))).toBe(true);
+    expect((await onboarding.getStartState("own-2")).own).toHaveLength(120);
+    expect(await onboarding.chooseReason("own-3", "other")).toBe(true);
+    expect(await onboarding.getStartState("own-3")).toMatchObject({ reason: "other", own: null });
+    expect(await onboarding.chooseReason("own-4", "meetings", "ignored")).toBe(true);
+    expect((await onboarding.getStartState("own-4")).own).toBeNull();
   });
 
   it("keeps a reason as the learner's first goal, without an AI call", async () => {

@@ -18,7 +18,7 @@
       }
       * { box-sizing: border-box; }
       body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-      main { padding: 0 28px 28px; min-height: 100vh; }
+      main { padding: 0 28px 28px; }
       /* The website's look (8 December 2026): giant Anton words running into a tall strip of the painting at the top
          right edge; inside the strip a white copy of the words sits over the real ones, so the letters turn white there. */
       @font-face { font-family: "Anton"; src: url("../assets/anton.woff2") format("woff2"); font-display: block; }
@@ -40,9 +40,7 @@
       .dots li:not(:last-child)::after { content: ""; position: absolute; left: calc(0.225em - 0.625px); top: 1.3em; bottom: 0.05em; width: 1.25px; background: #8b8983; }
       .wait-title { margin: 44px 0 6px; font: italic 30px/1.1 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; letter-spacing: -0.03em; max-width: 310px; }
       .wait-title i { color: var(--olive); font-style: normal; }
-      .wm { display: block; padding-top: 22px; font-size: 30px; font-weight: 700; letter-spacing: -0.065em; line-height: 1; }
-      .short { height: 150px; }
-      #settings .card { margin-top: 104px; }
+      #settings .card { margin-top: 24px; }
       a.olive, .link.olive { color: var(--olive); }
       h1 { margin: 22px 0 4px; font: italic 450 38px/1.04 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; letter-spacing: -0.04em; }
       .lead { margin: 0 0 18px; color: var(--muted); }
@@ -117,8 +115,10 @@
       #askCall h1 { margin-bottom: 20px; }
       /* While a question is open the painting is a thin band, so the whole question fits without scrolling. */
       body.asking h1 { margin-top: 16px; font-size: 32px; }
-      #askCall .check { margin: 120px 0 0; max-width: 300px; font-size: 15px; }
-      #askCall .primary { margin-top: 28px; }
+      /* The call question is a small pop-up: the checkbox, the button, Not now. */
+      #askCall { padding-top: 28px; }
+      #askCall .check { font-size: 15px; }
+      #askCall .primary { margin-top: 22px; }
       .ask .decline { display: block; margin: 6px auto 0; }
       .site { margin: 18px 0 0; text-align: center; }
     </style>
@@ -154,8 +154,6 @@
 
       <!-- Before calls are recorded: the person agrees to tell the others. Asked once during set-up. -->
       <section id="askCall" class="ask" hidden>
-        <div class="strip short" aria-hidden="true"></div>
-        <span class="wm">talk</span>
         <label class="check"><input id="callCheck" type="checkbox" /><span data-text="call.checkbox"></span></label>
         <button class="primary" id="callAgree" type="button" disabled data-text="call.agree"></button>
         <button class="link decline" id="callDecline" type="button" data-text="call.decline"></button>
@@ -171,8 +169,6 @@
 
       <!-- Connected: what Talk does, as switches that save as you flip them. -->
       <section id="settings" hidden>
-        <div class="strip short" aria-hidden="true"></div>
-        <span class="wm">talk</span>
         <div class="card">
           <svg width="56" height="42" viewBox="0 0 96 72" aria-hidden="true">
             <rect x="14" y="8" width="62" height="40" rx="3" fill="none" stroke="#292929" stroke-width="2.4" />

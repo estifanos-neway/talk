@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:; font-src 'self' file:; script-src 'self'; style-src 'self' 'unsafe-inline'" />
     <title>Talk</title>
     <style>
       /* Modern Gallery, as in the web app: warm white, charcoal, olive only for what's on, the painting for colour. */
@@ -18,8 +18,32 @@
       }
       * { box-sizing: border-box; }
       body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-      main { padding: 0 28px 28px; }
-      .art { display: block; width: 100%; height: 132px; object-fit: cover; }
+      main { padding: 0 28px 28px; min-height: 100vh; }
+      /* The website's look (8 December 2026): giant Anton words running into a tall strip of the painting at the top
+         right edge; inside the strip a white copy of the words sits over the real ones, so the letters turn white there. */
+      @font-face { font-family: "Anton"; src: url("../assets/anton.woff2") format("woff2"); font-display: block; }
+      main { position: relative; }
+      .strip { position: absolute; z-index: 2; top: 0; right: 0; width: 120px; overflow: hidden; background: url("../assets/painting.jpg") 50% 40% / cover; }
+      .big { margin: 0; font-family: "Anton", Impact, sans-serif; font-style: normal; font-weight: 400; font-size: 150px; line-height: 0.9; letter-spacing: -0.005em; text-transform: uppercase; white-space: nowrap; }
+      .hero { padding-top: 40px; }
+      #waiting { max-width: 300px; }
+      .strip .big { position: absolute; top: 40px; left: -332px; color: var(--paper); }
+      #connect .strip { height: 470px; }
+      .place { margin: 12px 0 0; font: italic 30px/1.1 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; color: var(--muted); letter-spacing: -0.03em; }
+      .place span { color: var(--ink); }
+      .place i { color: var(--olive); font-style: normal; }
+      /* Three steps: dots joined by a line that stops short of each dot. */
+      .dots { list-style: none; margin: 34px 0 30px; padding: 0; font-size: 16px; line-height: 1.25; max-width: 300px; }
+      .dots li { position: relative; padding: 0 0 1.3em 1.3em; }
+      .dots li:last-child { padding-bottom: 0; }
+      .dots li::before { content: ""; position: absolute; left: 0; top: 0.4em; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--ink); }
+      .dots li:not(:last-child)::after { content: ""; position: absolute; left: calc(0.225em - 0.625px); top: 1.3em; bottom: 0.05em; width: 1.25px; background: #8b8983; }
+      .wait-title { margin: 44px 0 6px; font: italic 30px/1.1 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; letter-spacing: -0.03em; max-width: 310px; }
+      .wait-title i { color: var(--olive); font-style: normal; }
+      .wm { display: block; padding-top: 22px; font-size: 30px; font-weight: 700; letter-spacing: -0.065em; line-height: 1; }
+      .short { height: 150px; }
+      #settings .card { margin-top: 104px; }
+      a.olive, .link.olive { color: var(--olive); }
       h1 { margin: 22px 0 4px; font: italic 450 38px/1.04 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; letter-spacing: -0.04em; }
       .lead { margin: 0 0 18px; color: var(--muted); }
       [hidden] { display: none !important; }
@@ -92,33 +116,46 @@
       .ask .primary { margin-top: 12px; }
       #askCall h1 { margin-bottom: 20px; }
       /* While a question is open the painting is a thin band, so the whole question fits without scrolling. */
-      body.asking .art { height: 48px; }
       body.asking h1 { margin-top: 16px; font-size: 32px; }
+      #askCall .check { margin: 120px 0 0; max-width: 300px; font-size: 15px; }
+      #askCall .primary { margin-top: 28px; }
       .ask .decline { display: block; margin: 6px auto 0; }
       .site { margin: 18px 0 0; text-align: center; }
     </style>
   </head>
   <body>
-    <img class="art" src="../assets/painting.jpg" alt="" />
     <main>
       <!-- Not connected yet: sign in through the browser. -->
       <section id="connect" hidden>
-        <h1>Let calls come to you.</h1>
-        <p class="lead">Sign in once, then Talk listens in the background.</p>
-        <!-- The main way: sign in in the browser, where you're probably signed in already. -->
-        <button class="primary" id="browserSignIn" type="button">Sign in with Talk</button>
-        <p class="hint" id="browserHint">Opens Talk in your browser. Confirm there and come back.</p>
+        <div class="strip" aria-hidden="true"><p class="big">Talk<br />better</p></div>
+        <div class="hero">
+          <h1 class="big">Talk<br />better</h1>
+          <p class="place">in <span>meetings<i>.</i></span></p>
+        </div>
+        <div id="signInPart">
+          <ol class="dots">
+            <li>Sign in once</li>
+            <li>Join your calls as usual</li>
+            <li>Hear what to fix after</li>
+          </ol>
+          <!-- The main way: sign in in the browser, where you're probably signed in already. -->
+          <button class="primary" id="browserSignIn" type="button">Sign in with Talk</button>
+          <p class="hint" id="browserHint">Opens Talk in your browser. Confirm there and come back.</p>
+        </div>
         <div id="waiting" hidden>
-          <p class="hint on">Waiting for you in the browser… <button class="link" id="cancelWait" type="button">Cancel</button></p>
+          <p class="wait-title">Finish in your browser<i>.</i></p>
+          <p class="hint">Talk opened in your browser. Confirm there, then come back.</p>
+          <p class="hint on">Waiting for you… <button class="link" id="cancelWait" type="button">Cancel</button></p>
         </div>
 
         <p id="status" role="status"></p>
-        <p class="site"><button class="link open-site" type="button">Open Talk website</button></p>
+        <p class="site"><button class="link olive open-site" type="button">Open Talk website</button></p>
       </section>
 
       <!-- Before calls are recorded: the person agrees to tell the others. Asked once during set-up. -->
       <section id="askCall" class="ask" hidden>
-        <h1 data-text="call.title"></h1>
+        <div class="strip short" aria-hidden="true"></div>
+        <span class="wm">talk</span>
         <label class="check"><input id="callCheck" type="checkbox" /><span data-text="call.checkbox"></span></label>
         <button class="primary" id="callAgree" type="button" disabled data-text="call.agree"></button>
         <button class="link decline" id="callDecline" type="button" data-text="call.decline"></button>
@@ -134,7 +171,8 @@
 
       <!-- Connected: what Talk does, as switches that save as you flip them. -->
       <section id="settings" hidden>
-        <h1>Talk, quietly.</h1>
+        <div class="strip short" aria-hidden="true"></div>
+        <span class="wm">talk</span>
         <div class="card">
           <svg width="56" height="42" viewBox="0 0 96 72" aria-hidden="true">
             <rect x="14" y="8" width="62" height="40" rx="3" fill="none" stroke="#292929" stroke-width="2.4" />
@@ -144,7 +182,7 @@
           </svg>
           <div style="flex: 1; min-width: 0">
             <div class="title">Connected</div>
-            <button class="link open-site" type="button" style="padding: 0">Open Talk website</button>
+            <button class="link olive open-site" type="button" style="padding: 0">Open Talk website</button>
           </div>
           <button class="link" id="disconnect" type="button">Sign out</button>
         </div>

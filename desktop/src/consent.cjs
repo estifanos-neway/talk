@@ -3,8 +3,8 @@
  * from the website's src/lib/legal/consent.ts (DESKTOP_CONSENT, DESKTOP_CALL_REMINDER, DESKTOP_DICTATION_CONSENT):
  * the app shares no code with the site, so change both together. See docs/legal.md.
  *
- * The call question is just its title and the checkbox (Estifanos, 2026-12-07); the fuller explanation stays on the
- * site's privacy page.
+ * The call question shows just the checkbox (Estifanos, 2026-12-08; the title stays for the site's copy); the fuller
+ * explanation stays on the site's privacy page.
  *
  * Rules: nothing is ticked or switched on in advance. Call recording stays off until the person ticks the box and
  * turns it on; dictation stays off until they turn it on.

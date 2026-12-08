@@ -140,12 +140,12 @@ async function loadDevices() {
 $("browserSignIn").addEventListener("click", async () => {
   $("browserSignIn").disabled = true;
   $("waiting").hidden = false;
-  $("browserHint").hidden = true;
+  $("signInPart").hidden = true;
   setStatus("");
   const r = await window.talk.signInWithBrowser();
   $("browserSignIn").disabled = false;
   $("waiting").hidden = true;
-  $("browserHint").hidden = false;
+  $("signInPart").hidden = false;
   if (!r.ok) return r.cancelled ? undefined : setStatus(r.message, true);
   await save({ token: r.token }, "Connected. Talk is ready.");
   loadDevices();

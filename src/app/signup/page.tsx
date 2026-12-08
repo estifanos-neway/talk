@@ -11,7 +11,7 @@ export const metadata = { title: "Make an account: Talk" };
 
 export default function SignupPage({ searchParams }: PageProps<"/signup">) {
   return (
-    <AuthShell title={"Glad you\ncame."}>
+    <AuthShell title={"Let's get\nyou started."}>
       <Suspense fallback={null}>
         <Signup searchParams={searchParams} />
       </Suspense>

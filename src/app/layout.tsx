@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Figtree, Newsreader } from "next/font/google";
+import { Anton, Figtree, Newsreader, Roboto } from "next/font/google";
 import { Suspense } from "react";
 import { Nav, NavView } from "@/components/nav";
 import { RecordingConsent } from "@/components/recording-consent";
@@ -9,6 +9,8 @@ const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 // The giant words on the pages before Today (welcome, sign in, sign up and the other account screens).
 const anton = Anton({ variable: "--font-anton", subsets: ["latin"], weight: "400" });
+// Google's own sign-in button uses Roboto Medium (Google's branding rules).
+const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin"], weight: "500" });
 
 export const metadata: Metadata = {
   title: "Talk",
@@ -25,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${newsreader.variable} ${figtree.variable} ${anton.variable} h-full antialiased`}>
+    <html lang="en" className={`${newsreader.variable} ${figtree.variable} ${anton.variable} ${roboto.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans text-[17px] leading-normal">
         <Suspense fallback={<NavView pathname={null} />}>
           <Nav />

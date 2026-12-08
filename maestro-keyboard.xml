@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="41.273" timestamp="2026-12-08T22:09:57">
+    <testcase id="keyboard" name="keyboard" classname="keyboard" file="e2e/stack/keyboard.yaml" time="41.256" timestamp="2026-12-08T22:09:57" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

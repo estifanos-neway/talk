@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="80.596" timestamp="2026-12-08T22:07:51">
+    <testcase id="email-link" name="email-link" classname="email-link" file="e2e/stack/email-link.yaml" time="80.567" timestamp="2026-12-08T22:07:51" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

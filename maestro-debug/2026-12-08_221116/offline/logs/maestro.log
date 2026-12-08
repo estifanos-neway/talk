@@ -1,0 +1,20 @@
+22:11:25.053 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+22:11:25.057 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+22:11:25.058 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+22:11:25.058 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+22:11:25.059 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+22:11:25.060 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+22:11:26.354 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+22:11:26.355 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+22:11:26.479 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+22:11:26.480 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+22:11:33.718 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: Wait
+22:11:34.007 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:11:34.010 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:11:34.354 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+22:11:34.355 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "No connection." is visible RUNNING
+22:11:34.443 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "No connection." is visible COMPLETED
+22:11:34.444 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-12-offline RUNNING
+22:11:34.446 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:11:34.446 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:11:34.639 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-12-offline COMPLETED

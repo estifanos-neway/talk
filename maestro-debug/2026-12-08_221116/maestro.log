@@ -1,0 +1,38 @@
+22:11:16.980 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /home/runner/.maestro/tests/2026-12-08_221116
+22:11:16.986 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+22:11:16.987 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.13.0
+22:11:16.988 [ INFO] MAESTRO.logSystemInfo: CI: github
+22:11:16.988 [ INFO] MAESTRO.logSystemInfo: OS Name: Linux
+22:11:16.989 [ INFO] MAESTRO.logSystemInfo: OS Version: 7.0.0-1020-azure
+22:11:16.989 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+22:11:16.991 [ INFO] MAESTRO.logSystemInfo: Java Version: 21
+22:11:16.998 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+22:11:17.004 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+22:11:17.006 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+22:11:17.006 [ INFO] MAESTRO.logSystemInfo: ---------------------
+22:11:17.189 [DEBUG] io.micrometer.common.util.internal.logging.InternalLoggerFactory.newDefaultFactory: Using SLF4J as the default logging framework
+22:11:21.097 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 33051 with execution plan ExecutionPlan(flowsToRun=[/home/runner/work/talk/talk/mobile/e2e/stack/offline.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=false), ios=IOSConfiguration(disableAnimations=false, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+22:11:24.676 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow offline
+22:11:24.688 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+22:11:24.936 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+22:11:25.053 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+22:11:25.057 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+22:11:25.058 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+22:11:25.058 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+22:11:25.059 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+22:11:25.060 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+22:11:26.354 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+22:11:26.355 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+22:11:26.479 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+22:11:26.480 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+22:11:33.718 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: Wait
+22:11:34.007 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:11:34.010 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:11:34.354 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+22:11:34.355 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "No connection." is visible RUNNING
+22:11:34.443 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "No connection." is visible COMPLETED
+22:11:34.444 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-12-offline RUNNING
+22:11:34.446 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:11:34.446 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:11:34.639 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-12-offline COMPLETED
+22:11:35.253 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /home/runner/.maestro/tests

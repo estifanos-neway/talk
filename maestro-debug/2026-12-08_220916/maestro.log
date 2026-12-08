@@ -1,0 +1,66 @@
+22:09:16.464 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /home/runner/.maestro/tests/2026-12-08_220916
+22:09:16.470 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+22:09:16.471 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.13.0
+22:09:16.472 [ INFO] MAESTRO.logSystemInfo: CI: github
+22:09:16.472 [ INFO] MAESTRO.logSystemInfo: OS Name: Linux
+22:09:16.472 [ INFO] MAESTRO.logSystemInfo: OS Version: 7.0.0-1020-azure
+22:09:16.473 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+22:09:16.478 [ INFO] MAESTRO.logSystemInfo: Java Version: 21
+22:09:16.481 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+22:09:16.483 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+22:09:16.485 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+22:09:16.486 [ INFO] MAESTRO.logSystemInfo: ---------------------
+22:09:16.636 [DEBUG] io.micrometer.common.util.internal.logging.InternalLoggerFactory.newDefaultFactory: Using SLF4J as the default logging framework
+22:09:20.658 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 40035 with execution plan ExecutionPlan(flowsToRun=[/home/runner/work/talk/talk/mobile/e2e/stack/limit.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=false), ios=IOSConfiguration(disableAnimations=false, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+22:09:24.361 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow limit
+22:09:24.376 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+22:09:24.561 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+22:09:24.656 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+22:09:24.660 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+22:09:24.661 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+22:09:24.662 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+22:09:24.662 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run no-minutes.js RUNNING
+22:09:25.561 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run no-minutes.js COMPLETED
+22:09:25.562 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+22:09:25.563 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+22:09:25.564 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+22:09:26.913 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+22:09:26.913 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+22:09:27.012 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+22:09:27.013 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+22:09:34.228 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+22:09:34.532 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:09:34.534 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:09:35.042 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+22:09:35.043 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Explore Talk" is visible RUNNING
+22:09:35.198 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Explore Talk" is visible COMPLETED
+22:09:35.199 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+22:09:35.199 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run fresh-link.js RUNNING
+22:09:35.235 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run fresh-link.js COMPLETED
+22:09:35.235 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Open ${output.link} RUNNING
+22:09:35.248 [ INFO] maestro.Maestro.openLink: Opening link talkapp://auth?token=2gsC6Jj6CgJR0aW1bqDo61dzhrBSIx4p&next=%2Fpractice for app: app.talk.mobile with autoVerify config as false
+22:09:35.605 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Open ${output.link} COMPLETED
+22:09:35.605 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Open" RUNNING
+22:09:42.802 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: Open
+22:09:42.905 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:09:42.906 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:09:43.108 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Open" WARNED
+22:09:43.109 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*minutes are used.*" is visible RUNNING
+22:09:43.246 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*minutes are used.*" is visible COMPLETED
+22:09:43.247 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-10-limit RUNNING
+22:09:43.248 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:09:43.249 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:09:43.429 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-10-limit COMPLETED
+22:09:43.429 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Get Pro" RUNNING
+22:09:43.583 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Get Pro, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[112,2180][357,2299], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=112, y=2180, width=245, height=119))
+22:09:44.867 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+22:09:44.871 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (234, 2239) using hierarchy based logic for wait
+22:09:46.272 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+22:09:46.273 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Get Pro" COMPLETED
+22:09:46.273 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*Payments aren't open yet.*" is visible RUNNING
+22:09:46.388 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*Payments aren't open yet.*" is visible COMPLETED
+22:09:46.388 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-11-get-pro RUNNING
+22:09:46.388 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:09:46.389 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:09:46.579 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-11-get-pro COMPLETED
+22:09:47.122 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /home/runner/.maestro/tests

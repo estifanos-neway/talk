@@ -1,0 +1,34 @@
+22:11:37.937 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /home/runner/.maestro/tests/2026-12-08_221137
+22:11:37.943 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+22:11:37.943 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.13.0
+22:11:37.946 [ INFO] MAESTRO.logSystemInfo: CI: github
+22:11:37.946 [ INFO] MAESTRO.logSystemInfo: OS Name: Linux
+22:11:37.946 [ INFO] MAESTRO.logSystemInfo: OS Version: 7.0.0-1020-azure
+22:11:37.946 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+22:11:37.952 [ INFO] MAESTRO.logSystemInfo: Java Version: 21
+22:11:37.955 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+22:11:37.957 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+22:11:37.959 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+22:11:37.960 [ INFO] MAESTRO.logSystemInfo: ---------------------
+22:11:38.156 [DEBUG] io.micrometer.common.util.internal.logging.InternalLoggerFactory.newDefaultFactory: Using SLF4J as the default logging framework
+22:11:41.872 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 34735 with execution plan ExecutionPlan(flowsToRun=[/home/runner/work/talk/talk/mobile/e2e/stack/offline-back.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=false), ios=IOSConfiguration(disableAnimations=false, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+22:11:45.538 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow offline-back
+22:11:45.554 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+22:11:45.768 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+22:11:45.872 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+22:11:45.875 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+22:11:45.876 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+22:11:45.876 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+22:11:45.877 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Try again" RUNNING
+22:11:46.073 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Try again, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[63,1385][364,1514], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.Button, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=63, y=1385, width=301, height=129))
+22:11:47.342 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+22:11:47.347 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (213, 1449) using hierarchy based logic for wait
+22:11:49.068 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+22:11:49.069 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Try again" COMPLETED
+22:11:49.069 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Explore Talk" is visible RUNNING
+22:11:49.200 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Explore Talk" is visible COMPLETED
+22:11:49.200 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-13-back-online RUNNING
+22:11:49.203 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+22:11:49.204 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+22:11:49.720 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-13-back-online COMPLETED
+22:11:50.523 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /home/runner/.maestro/tests

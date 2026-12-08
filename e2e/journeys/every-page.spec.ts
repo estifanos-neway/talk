@@ -40,7 +40,7 @@ async function crawl(page: Page) {
 
 test("every page opens for a guest", async ({ page }) => {
   await go(page, "/welcome");
-  await page.getByRole("button", { name: "I'm new here" }).click();
+  await page.getByRole("button", { name: "Explore Talk" }).click();
   await expect(onScreen(page, "What would you like to speak better for?")).toBeVisible();
   const opened = await crawl(page);
   expect(opened.length).toBeGreaterThan(15);

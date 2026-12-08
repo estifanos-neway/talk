@@ -10,8 +10,9 @@ export const metadata = { title: "Talk" };
 export const viewport = paintingViewport;
 
 /**
- * The first screen (approved screen 18): the painting, the wordmark and two buttons, nothing else. "I'm new here"
- * starts Talk straight away as a guest; "I have an account" goes to sign-in, then back to the page they first opened.
+ * The first screen (approved screen 18): the painting, the wordmark and three buttons, nothing else. "Explore Talk"
+ * starts Talk straight away as a guest; "Sign in" and "Create an account" go to those pages, then back to the page
+ * they first opened.
  */
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (

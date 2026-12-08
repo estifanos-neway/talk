@@ -5,7 +5,7 @@ fresh database, stand-ins for Google, email, speech and the clock. Plan step 2 (
 
 | Flow | Journey |
 | --- | --- |
-| `guest-start.yaml` | I'm new here makes a guest and reaches the first question, then the warm-up |
+| `guest-start.yaml` | Explore Talk makes a guest and reaches the first question, then the warm-up |
 | `microphone.yaml` | The warm-up recording starts: consent, the phone's microphone permission, the counter runs |
 | `google.yaml` | Continue with Google opens outside the app (Apple's sheet / Chrome tab), the stand-in Google signs in, the app is signed in |
 | `email-link.yaml` | Make an account by email in the app; the email's link opens in the phone's browser; "Open the Talk app" signs the app in |

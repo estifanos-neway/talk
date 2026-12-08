@@ -11,31 +11,19 @@ appId: app.talk.mobile
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "I have an account"
+          visible: "Explore Talk"
           timeout: 60000
+# The welcome screen's Create an account opens the sign-up form. A tap before the page's scripts have loaded does
+# nothing: tap again until the form shows (Android's view of the page can lag well behind the screen).
 - retry:
     maxRetries: 3
     commands:
       - tapOn:
-          text: "I have an account"
-          optional: true
-      - extendedWaitUntil:
-          visible: ".*(make an account|Continue with Google|Welcome back|Forgot your password).*"
-          timeout: 30000
-# Android's view of the web page can lag well behind the screen (seen at over 15 s on a busy CI emulator).
-- extendedWaitUntil:
-    visible: ".*make an account.*"
-    timeout: 60000
-# A tap before the page's scripts have loaded does nothing: tap again until the sign-up form shows.
-- retry:
-    maxRetries: 3
-    commands:
-      - tapOn:
-          text: "make an account"
-          optional: true
+          text: "Create an account"
+          optional: true # already gone if the last tap was only slow
       - extendedWaitUntil:
           visible: "Make my account"
-          timeout: 15000
+          timeout: 30000
 - tapOn:
     text: "Email"
     index: 0

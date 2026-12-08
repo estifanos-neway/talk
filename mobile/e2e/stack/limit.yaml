@@ -13,7 +13,7 @@ appId: app.talk.mobile
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "I'm new here"
+          visible: "Explore Talk"
           timeout: 60000
 # What "Open the Talk app" sends, for this learner (SESSION, from signed-in-link.sh --session) with next=/practice. Made
 # here, not before the flow: its token lasts 2 minutes, and starting the app on a slow CI simulator can take longer.

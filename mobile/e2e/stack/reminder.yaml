@@ -12,7 +12,7 @@ appId: app.talk.mobile
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: "I'm new here"
+          visible: "Explore Talk"
           timeout: 60000
 - takeScreenshot: shots/stack-15-notch-welcome
 # What "Open the Talk app" sends, for this learner (SESSION, from signed-in-link.sh --session) with next=/settings. Made

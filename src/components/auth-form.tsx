@@ -19,13 +19,13 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
       <WordStrip
         words={lines}
         sizes="(min-width: 1024px) 170px, 24vw"
-        className="-top-[72px] right-[calc(50%-50vw)] h-[88vw] max-h-[420px] w-[24vw] max-w-[150px] lg:-top-[88px] lg:right-auto lg:left-[calc(var(--f)*2.82)] lg:h-dvh lg:max-h-none lg:w-[calc(var(--f)*0.94)] lg:max-w-none"
+        className="-top-[72px] right-[calc(50%-50vw)] h-[62vw] max-h-[300px] w-[24vw] max-w-[150px] lg:-top-[88px] lg:right-auto lg:left-[calc(var(--f)*2.82)] lg:h-dvh lg:max-h-none lg:w-[calc(var(--f)*0.94)] lg:max-w-none"
         wordsClassName={`hidden lg:block lg:top-[calc(88px+14dvh)] lg:left-[calc(var(--f)*-2.82)] ${words}`}
         wordsStyle={size}
       />
       <div className="flex-1" />
       {/* On phones the words start low enough that the form below them clears the strip. */}
-      <div className="flex min-h-[calc(min(88vw,420px)-72px)] flex-col justify-end pb-5 lg:min-h-0 lg:pt-[14dvh] lg:pb-0">
+      <div className="flex min-h-[calc(min(62vw,300px)-72px)] flex-col justify-end pb-5 lg:min-h-0 lg:pt-[14dvh] lg:pb-0">
         <BigWords lines={lines} style={size} className={`max-w-[calc(100%-min(24vw,150px)-12px)] lg:max-w-none ${words}`} />
       </div>
       <div className="flex flex-col gap-5 lg:absolute lg:top-[14dvh] lg:left-[calc(var(--f)*3.76+80px)] lg:w-[400px] lg:pb-8">{children}</div>

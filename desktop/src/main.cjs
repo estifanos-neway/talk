@@ -427,7 +427,7 @@ function openSettings() {
   if (settingsWin) return settingsWin.focus();
   settingsWin = new BrowserWindow({
     width: 480,
-    height: 640,
+    height: 680,
     title: "Talk",
     resizable: false,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
@@ -443,6 +443,10 @@ function openSettings() {
 }
 
 ipcMain.handle("settings:get", () => settings.all());
+ipcMain.on("settings:fit", (_e, height) => {
+  if (!settingsWin || settingsWin.isDestroyed() || !Number.isFinite(height)) return;
+  settingsWin.setContentSize(480, Math.max(180, Math.min(760, Math.round(height))), true);
+});
 ipcMain.handle("consent:texts", () => ({ call: consent.CALL, dictation: consent.DICTATION }));
 // The question the window should open on: one asked from the menu, else the next set-up question.
 ipcMain.handle("consent:pending", () => {

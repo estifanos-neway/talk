@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld("talk", {
   consentTexts: () => ipcRenderer.invoke("consent:texts"),
   pendingQuestion: () => ipcRenderer.invoke("consent:pending"),
   onAsk: (fn) => ipcRenderer.on("consent:ask", (_e, question) => fn(question)),
+  // The window takes the height of what it shows: the sign-in screen is tall, the call question a small pop-up.
+  fitWindow: (height) => ipcRenderer.send("settings:fit", height),
   listAudioInputs: async () => {
     const devices = await navigator.mediaDevices.enumerateDevices();
     return devices.filter((d) => d.kind === "audioinput").map((d) => d.label).filter(Boolean);

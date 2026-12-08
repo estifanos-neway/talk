@@ -12,7 +12,14 @@ function show(connected) {
   $("askDictation").hidden = !connected || asking !== "dictation";
   // The dictation question is long: the painting shrinks so it fits. The call question is just a checkbox.
   document.body.classList.toggle("asking", connected && asking === "dictation");
+  fit();
 }
+
+/** The window is as tall as what it shows (opening More grows it). */
+function fit() {
+  requestAnimationFrame(() => window.talk.fitWindow?.(document.querySelector("main").offsetHeight));
+}
+document.addEventListener("toggle", fit, true);
 
 /** The next set-up question still to ask, as in consent.cjs nextQuestion. */
 function nextQuestion(s) {
@@ -140,12 +147,12 @@ async function loadDevices() {
 $("browserSignIn").addEventListener("click", async () => {
   $("browserSignIn").disabled = true;
   $("waiting").hidden = false;
-  $("browserHint").hidden = true;
+  $("signInPart").hidden = true;
   setStatus("");
   const r = await window.talk.signInWithBrowser();
   $("browserSignIn").disabled = false;
   $("waiting").hidden = true;
-  $("browserHint").hidden = false;
+  $("signInPart").hidden = false;
   if (!r.ok) return r.cancelled ? undefined : setStatus(r.message, true);
   await save({ token: r.token }, "Connected. Talk is ready.");
   loadDevices();

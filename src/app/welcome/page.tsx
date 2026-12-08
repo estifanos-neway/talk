@@ -1,30 +1,43 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { PageArtwork, paintingViewport } from "@/components/gallery";
+import { BigWords, RotatingPlace, TalkSteps, WordStrip } from "@/components/big-words";
 import { WelcomeChoice } from "@/components/welcome-choice";
 import { turnstileKeys } from "@/lib/accounts/config";
 import { maybeUserId } from "@/lib/current-user";
 import { safeNext } from "@/lib/accounts/safe-next";
 
 export const metadata = { title: "Talk" };
-export const viewport = paintingViewport;
+
+const WORDS = ["Talk", "better"];
 
 /**
- * The first screen (approved screen 18): the painting, the wordmark and three buttons, nothing else. "Explore Talk"
- * starts Talk straight away as a guest; "Sign in" and "Create an account" go to those pages, then back to the page
- * they first opened.
+ * The first screen (owner's pick, 8 December 2026): giant TALK BETTER running into a strip of the painting, the place
+ * it helps with changing underneath, three steps, and the three ways in: Explore Talk (start straight away as a guest),
+ * Sign in and Create an account, which go back to the page first opened.
+ *
+ * Phones: the strip hangs from the top right edge. Computers: it stands between the words and the actions.
+ * --f is the words' size; BETTER is 2.569 of it wide, so the strip starts at 2.089 of it to catch the last letters.
  */
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
-    <section className="relative -mx-6 flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col justify-between px-6 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
-      <PageArtwork drift />
-      <p className="flex h-[72px] items-center text-[34px] leading-none font-bold tracking-[-0.065em] text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.25)] lg:h-[88px] lg:text-[40px]">
-        talk
-      </p>
-      <div className="pb-6 lg:mx-auto lg:w-full lg:max-w-[400px] lg:pb-16">
-        <Suspense fallback={<WelcomeChoice />}>
-          <Choice searchParams={searchParams} />
-        </Suspense>
+    <section className="relative flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col [--f:min(33vw,200px,17dvh)] lg:min-h-[calc(100dvh-2rem)] lg:[--f:min(230px,17vw)]">
+      <p className="flex h-[72px] items-center text-[34px] leading-none font-bold tracking-[-0.065em] lg:h-[88px]">talk</p>
+      <BigWords lines={WORDS} className="mt-[calc(var(--f)*0.08)] lg:mt-[10dvh]" />
+      <WordStrip
+        words={WORDS}
+        sizes="(min-width: 1024px) 160px, 34vw"
+        className="top-0 right-[calc(50%-50vw)] left-[calc(var(--f)*2.089)] h-[calc(72px+var(--f)*3.15+3rem)] lg:right-auto lg:h-dvh lg:w-[calc(var(--f)*0.7)]"
+        wordsClassName="top-[calc(72px+var(--f)*0.08)] left-[calc(var(--f)*-2.089)] lg:top-[calc(88px+10dvh)]"
+      />
+      <RotatingPlace className="mt-[calc(var(--f)*0.1)] text-[calc(var(--f)*0.27)] lg:mt-6 lg:text-[44px]" />
+      <div className="flex flex-1 flex-col lg:absolute lg:top-[calc(88px+10dvh+var(--f)*0.3)] lg:left-[calc(var(--f)*2.789+80px)] lg:w-[360px]">
+        <TalkSteps className="mt-[calc(var(--f)*0.2)] max-w-[calc(var(--f)*2.089-16px)] text-[clamp(15px,calc(var(--f)*0.13),19px)] lg:mt-0 lg:max-w-none lg:text-[21px]" />
+        <div className="min-h-5 flex-1 lg:min-h-12 lg:flex-none" />
+        <div className="pb-4 lg:pb-6">
+          <Suspense fallback={<WelcomeChoice />}>
+            <Choice searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </section>
   );

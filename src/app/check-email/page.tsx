@@ -1,14 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { paintingViewport } from "@/components/gallery";
 import { AltLine, AuthShell } from "@/components/auth-form";
 import { EmailTrouble, ResendLink } from "@/components/accounts/forms";
 import { safeNext } from "@/lib/accounts/safe-next";
 import { currentAccount } from "@/lib/current-user";
 
 export const metadata = { title: "Check your email: Talk" };
-export const viewport = paintingViewport;
 
 /**
  * After sign-up: "check your email". Also where the email's link lands: signed in by then, so it sends them on to

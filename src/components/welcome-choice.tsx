@@ -53,7 +53,7 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
   return (
     <div className="flex flex-col gap-3">
       {asking && (
-        <p className="rounded-[7px] bg-paper/95 px-4 py-3 text-[15px] text-ink">
+        <p className="rounded-[7px] bg-tint px-4 py-3 text-[15px] text-ink">
           One tap to show you&apos;re a person. It keeps bots from using up the free practice minutes.
         </p>
       )}
@@ -73,7 +73,7 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
         />
       )}
       {error && (
-        <p className="rounded-[7px] bg-paper/95 px-4 py-3 text-[15px] text-ink" role="alert">
+        <p className="rounded-[7px] bg-tint px-4 py-3 text-[15px] text-ink" role="alert">
           {error}{" "}
           <Link href="/signup" className="underline underline-offset-4">
             Make a free account
@@ -83,10 +83,11 @@ export function WelcomeChoice({ turnstileSite, next = "/" }: { turnstileSite?: s
       <button onClick={start} disabled={busy || (tapped && waiting)} aria-live="polite" className={`${button} bg-ink text-white hover:bg-[#41413e] disabled:opacity-80`}>
         {busy ? "Starting…" : tapped && waiting ? (asking ? "Tick the box above to start" : "Getting ready…") : "Explore Talk"}
       </button>
-      <Link href={withNext("/login", next)} className={`${button} bg-paper text-ink hover:bg-white`}>
+      <Link href={withNext("/login", next)} className={`${button} bg-white text-ink shadow-[inset_0_0_0_1.5px_var(--line)] hover:bg-tint`}>
         Sign in
       </Link>
-      <Link href={withNext("/signup", next)} className={`${button} bg-paper text-ink hover:bg-white`}>
+      {/* The page's olive touch: links are olive on the pages before Today. */}
+      <Link href={withNext("/signup", next)} className="mx-auto py-1.5 text-[17px] font-medium text-olive underline underline-offset-[5px]">
         Create an account
       </Link>
     </div>

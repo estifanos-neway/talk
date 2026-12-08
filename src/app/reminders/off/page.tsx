@@ -1,10 +1,8 @@
 import { Suspense } from "react";
-import { paintingViewport } from "@/components/gallery";
 import { AuthShell } from "@/components/auth-form";
 import { ReminderOff } from "@/components/reminder-setting";
 
 export const metadata = { title: "Reminders off: Talk" };
-export const viewport = paintingViewport;
 
 /**
  * Behind "Stop these reminders" in every reminder email: turns the daily reminder off in one step, without signing

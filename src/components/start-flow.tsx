@@ -42,7 +42,7 @@ type Status =
   | { kind: "level" };
 
 export interface StartData {
-  state: { reason: ReasonId | null; sessions: string[]; fixed: boolean; done: boolean };
+  state: { reason: ReasonId | null; own: string | null; sessions: string[]; fixed: boolean; done: boolean };
   status: Status;
   level: string | null;
 }
@@ -117,9 +117,9 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
       <div key={step.name} className="step-in flex flex-1 flex-col pt-6 pb-4 lg:mx-auto lg:w-full lg:max-w-[560px] lg:pt-10">
         {step.name === "why" && (
           <Why
-            onPick={async (r) => {
-              await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reason", reason: r.id }) });
-              setData((d) => ({ ...d, state: { ...d.state, reason: r.id } }));
+            onPick={async (id, own) => {
+              await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reason", reason: id, own }) });
+              setData((d) => ({ ...d, state: { ...d.state, reason: id, own: own ?? null } }));
               setStep({ name: "warm" });
             }}
           />
@@ -127,6 +127,7 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
         {step.name === "warm" && (
           <WarmUp
             reason={data.state.reason}
+            own={data.state.own}
             onSent={(sessionId, topic) => {
               setLastTopic(topic);
               setStep({ name: "listening", sessionId });
@@ -201,21 +202,28 @@ function Title({ eyebrow, children, sub }: { eyebrow?: string; children: ReactNo
 
 // --- 19. Why are you here? ---------------------------------------------------------------------------------------
 
-function Why({ onPick }: { onPick: (r: Reason) => Promise<void> }) {
-  const [busy, setBusy] = useState<ReasonId | null>(null);
+/**
+ * Why they're here: eight reasons, or their own words under "Something else" (Continue appears once something is
+ * typed), or "Skip, set this later", so nobody is stuck on this step.
+ */
+function Why({ onPick }: { onPick: (id: ReasonId, own?: string) => Promise<void> }) {
+  const [busy, setBusy] = useState<ReasonId | "skip" | null>(null);
+  const [own, setOwn] = useState("");
+  const typed = own.trim();
+  async function pick(id: ReasonId, mark: ReasonId | "skip", words?: string) {
+    setBusy(mark);
+    await onPick(id, words).catch(() => setBusy(null));
+  }
   return (
     <div className="flex flex-col gap-7">
       <Title>What would you like to speak better for?</Title>
       <ul className="grid grid-cols-2 gap-2.5">
-        {REASONS.map((r) => (
-          <li key={r.id} className={r.id === "other" ? "col-span-2" : undefined}>
+        {REASONS.filter((r) => r.id !== "other").map((r) => (
+          <li key={r.id}>
             <button
               disabled={Boolean(busy)}
-              onClick={async () => {
-                setBusy(r.id);
-                await onPick(r).catch(() => setBusy(null));
-              }}
-              className={`flex h-full w-full rounded-[14px] p-3.5 text-left text-[16px] transition-colors ${r.id === "other" ? "items-center gap-3" : "min-h-[96px] flex-col items-start justify-between gap-3"} ${busy === r.id ? "bg-ink text-white" : "bg-tint hover:bg-tint-strong"}`}
+              onClick={() => pick(r.id, r.id)}
+              className={`flex h-full min-h-[96px] w-full flex-col items-start justify-between gap-3 rounded-[14px] p-3.5 text-left text-[16px] transition-colors ${busy === r.id ? "bg-ink text-white" : "bg-tint hover:bg-tint-strong"}`}
             >
               <span className={`grid h-10 w-10 place-items-center rounded-full ${busy === r.id ? "bg-white/15" : "bg-paper"}`}>
                 <ReasonIcon name={r.icon} />
@@ -225,6 +233,27 @@ function Why({ onPick }: { onPick: (r: Reason) => Promise<void> }) {
           </li>
         ))}
       </ul>
+      <form
+        className="-mt-3 flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (typed && !busy) pick("other", "other", typed);
+        }}
+      >
+        <input
+          value={own}
+          onChange={(e) => setOwn(e.target.value)}
+          maxLength={120}
+          disabled={Boolean(busy)}
+          aria-label="Something else"
+          placeholder="Something else? Type it here"
+          className="min-h-[54px] rounded-[14px] bg-white px-4 text-[16px] shadow-[inset_0_0_0_1.5px_var(--line)] outline-none placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_var(--ink)]"
+        />
+        {typed && <PrimaryButton disabled={Boolean(busy)}>{busy === "other" ? "Saving…" : "Continue"}</PrimaryButton>}
+      </form>
+      <button type="button" disabled={Boolean(busy)} onClick={() => pick("other", "skip")} className="-mt-2 self-center py-1 text-[16px] text-olive underline underline-offset-[5px]">
+        {busy === "skip" ? "One moment…" : "Skip, set this later"}
+      </button>
     </div>
   );
 }
@@ -328,10 +357,11 @@ function Speak({ topic, onSent, hint }: { topic: string | null; onSent: (session
   );
 }
 
-function WarmUp({ reason, onSent }: { reason: ReasonId | null; onSent: (sessionId: string, topic: string | null) => void }) {
+function WarmUp({ reason, own, onSent }: { reason: ReasonId | null; own: string | null; onSent: (sessionId: string, topic: string | null) => void }) {
   const [round, setRound] = useState(0);
-  const [topic, setTopic] = useState(ANYTHING);
-  const options = [ANYTHING, ...warmUpTopics(reason, round)];
+  // What they typed under "Something else" comes first, ready to talk about.
+  const [topic, setTopic] = useState(own ?? ANYTHING);
+  const options = [ANYTHING, ...(own && round === 0 ? [own] : []), ...warmUpTopics(reason, round)];
   return (
     <div className="flex flex-1 flex-col gap-6">
       <Title eyebrow="Let's warm up" sub="No right or wrong answers. Just talk to me like you would to a friend.">

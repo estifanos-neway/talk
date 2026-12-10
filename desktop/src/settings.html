@@ -32,6 +32,19 @@
       .place { margin: 12px 0 0; font: italic 30px/1.1 "Newsreader", "New York", "Iowan Old Style", Georgia, serif; color: var(--muted); letter-spacing: -0.03em; }
       .place span { color: var(--ink); }
       .place i { color: var(--olive); font-style: normal; }
+      .place .rot { display: inline-grid; }
+      .place .rot > span { grid-area: 1 / 1; opacity: 0; }
+      .place .rot > span:first-child { opacity: 1; }
+      @media (prefers-reduced-motion: no-preference) {
+        .place .rot > span { animation: place-rotate 14s infinite; animation-delay: -0.001s; }
+        .place .rot > span:nth-child(2) { animation-delay: 2s; }
+        .place .rot > span:nth-child(3) { animation-delay: 4s; }
+        .place .rot > span:nth-child(4) { animation-delay: 6s; }
+        .place .rot > span:nth-child(5) { animation-delay: 8s; }
+        .place .rot > span:nth-child(6) { animation-delay: 10s; }
+        .place .rot > span:nth-child(7) { animation-delay: 12s; }
+      }
+      @keyframes place-rotate { 0% { opacity: 0; transform: translateY(0.25em); } 2%, 12% { opacity: 1; transform: none; } 14.28%, 100% { opacity: 0; transform: translateY(-0.25em); } }
       /* Three steps: dots joined by a line that stops short of each dot. */
       .dots { list-style: none; margin: 34px 0 30px; padding: 0; font-size: 16px; line-height: 1.25; max-width: 300px; }
       .dots li { position: relative; padding: 0 0 1.3em 1.3em; }
@@ -130,7 +143,7 @@
         <div class="strip" aria-hidden="true"><p class="big">Talk<br />better</p></div>
         <div class="hero">
           <h1 class="big">Talk<br />better</h1>
-          <p class="place">in <span>meetings<i>.</i></span></p>
+          <p class="place" aria-label="in meetings, interviews, presentations, calls, stand-ups, small talk and pitches.">in <span class="rot" aria-hidden="true"><span>meetings<i>.</i></span><span>interviews<i>.</i></span><span>presentations<i>.</i></span><span>calls<i>.</i></span><span>stand-ups<i>.</i></span><span>small talk<i>.</i></span><span>pitches<i>.</i></span></span></p>
         </div>
         <div id="signInPart">
           <ol class="dots">

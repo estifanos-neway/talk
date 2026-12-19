@@ -16,6 +16,11 @@ export interface LanguageModel {
   /** e.g. "anthropic/claude-opus-5-5"; stored with each report so providers can be compared later. */
   readonly id: string;
   generateObject<T extends z.ZodType>(request: StructuredRequest<T>): Promise<z.infer<T>>;
+  /**
+   * A tiny request that throws when the provider refuses everything (no credit, a dead key). Called before paying for
+   * speech scoring, so an AI outage doesn't spend Azure money on recordings that can't be finished (TAL-76).
+   */
+  ready?(): Promise<void>;
 }
 
 /** Tokens used by one call, reported so spending can be tracked. */

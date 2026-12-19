@@ -163,9 +163,9 @@ function refreshTray() {
   );
 }
 
-function notify(title, body, url) {
+function notify(title, body, url, { sound = false } = {}) {
   if (!Notification.isSupported()) return;
-  const n = new Notification({ title, body, silent: true });
+  const n = new Notification({ title, body, silent: !sound });
   if (url) n.on("click", () => shell.openExternal(url));
   n.show();
 }
@@ -354,9 +354,14 @@ ipcMain.on("dictation:failed", (_e, message) => {
 
 // --- Results -------------------------------------------------------------------------------------
 
+/** Today's date on this computer, e.g. "2026-12-19". */
+const localDay = (at = new Date()) => `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+
 /** After an upload, waits for the analysis and tells the user when it's ready. */
 async function watchSession({ id, url, topic, quiet, startsAt }) {
-  if (quiet) return; // hourly dictation: no notifications, it just shows up in Talk
+  // Hourly dictation: one "feedback is ready" a day at most (TAL-78: someone who forgot the app should still hear
+  // that Talk has something for them), the rest just shows up in Talk.
+  if (quiet && settings.get("dictationReadyDay") === localDay()) return;
   const name = topic ?? "your call";
   if (startsAt) {
     // A call waits an hour on the server before checking, so the person can remove it first.
@@ -371,11 +376,12 @@ async function watchSession({ id, url, topic, quiet, startsAt }) {
       if (heldCalls.wasRemoved(id)) return; // removed from the menu
     }
     refreshTray();
-  } else {
+  } else if (!quiet) {
     notify("Analysing your call", `${topic ?? "Your recording"} will be ready in about a minute.`, url);
   }
   const base = settings.get("serverUrl").replace(/\/+$/, "");
-  for (let i = 0; i < 120; i++) {
+  // Up to 30 minutes: a long dictation hour can take a while to check when others are in line.
+  for (let i = 0; i < 360; i++) {
     await new Promise((r) => setTimeout(r, 5000));
     try {
       const res = await fetch(`${base}/api/sessions/${id}`, { headers: { Authorization: `Bearer ${settings.get("token")}` } });
@@ -383,8 +389,18 @@ async function watchSession({ id, url, topic, quiet, startsAt }) {
       const json = await res.json();
       if (json.status === "done") {
         log(`analysis ready: ${url}`);
-        notify("Your feedback is ready", `See how you did in ${name}.`, url);
+        if (quiet) {
+          if (settings.get("dictationReadyDay") === localDay()) return;
+          settings.update({ dictationReadyDay: localDay() });
+          notify("Your feedback is ready", "Talk listened while you dictated. See what went well and what to work on next.", url, { sound: true });
+        } else {
+          notify("Your feedback is ready", `See how you did in ${name}.`, url, { sound: true });
+        }
         return;
+      }
+      if (quiet) {
+        if (json.status === "failed") return; // a dictation clip that couldn't be checked: no alarm for it
+        continue;
       }
       if (json.status === "failed") {
         log(`analysis failed: ${json.error}`);

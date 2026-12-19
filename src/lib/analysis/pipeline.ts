@@ -17,6 +17,7 @@ import { setStage } from "./progress";
 import { LearnerError } from "../jobs/errors";
 import { chargeSpeech, checkCanAnalyse, type Meter } from "../limits";
 import { cutToSpeech, slicePcm } from "../limits/clip";
+import { hasKept, keptForRetry } from "./kept";
 
 /** Minimum words from the user before analysis is worthwhile. */
 const MIN_WORDS = 15;
@@ -62,10 +63,17 @@ async function analyse({ userId, sessionId, source, topic, mic, others, meter = 
     if (others) others = { pcm: slicePcm(others.pcm, fitted.endMs), durationSec: Math.min(others.durationSec, fitted.endMs / 1000) };
   }
   const othersCut = others ? shortenSilences(others.pcm) : null;
+  const model = getLanguageModel();
+  // The coach step needs the AI model: if it refuses everything (no credit), stop before paying for speech scoring.
+  // A retry that already has the scoring kept skips this, since it pays nothing until the coach step anyway.
+  if (!(await hasKept(userId, sessionId, "pronunciation", micCut.pcm))) await model.ready?.();
   const [assessed, othersResult, hesitations] = await Promise.all([
-    assessPronunciation(micCut.pcm).then((r) => remapPronunciation(r, micCut.spans)),
+    keptForRetry(userId, sessionId, "pronunciation", micCut.pcm, () => assessPronunciation(micCut.pcm)).then((r) => remapPronunciation(r, micCut.spans)),
     othersCut
-      ? transcribeOthers(othersCut.pcm).then((r) => ({ ...r, segments: r.segments.map((seg) => remapSegment(seg, othersCut.spans)) }))
+      ? keptForRetry(userId, sessionId, "others", othersCut.pcm, () => transcribeOthers(othersCut.pcm)).then((r) => ({
+          ...r,
+          segments: r.segments.map((seg) => remapSegment(seg, othersCut.spans)),
+        }))
       : Promise.resolve({ segments: [] as TranscriptSegment[], service: null }),
     countHesitations(micCut.pcm).catch((err) => {
       console.warn("Hesitation detection skipped:", err);
@@ -94,7 +102,6 @@ async function analyse({ userId, sessionId, source, topic, mic, others, meter = 
 
   const conversation = others ? buildConversation(pronunciation.segments, othersSegments) : null;
   const fluency = computeFluency(pronunciation.words, mic.durationSec, hesitations, othersSegments);
-  const model = getLanguageModel();
   setStage(userId, sessionId, "words");
   const coach = await getCoachFeedback(model, { source, topic, pronunciation, fluency, conversation });
 

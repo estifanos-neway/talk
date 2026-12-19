@@ -76,3 +76,6 @@ export const REMINDER_NOTE = "One reminder a day at most, and none once you have
 /** The last line of every reminder email, with "Stop these reminders" as a one-step link. */
 export const REMINDER_EMAIL_FOOTER = "You get this because you turned on a daily reminder in Talk.";
 export const REMINDER_UNSUBSCRIBE = "Stop these reminders";
+/** The last line of the "Your feedback is ready" email (TAL-78); its link stops these and the daily reminder. */
+export const FEEDBACK_EMAIL_FOOTER = "You get this because you record with the Talk desktop app.";
+export const FEEDBACK_UNSUBSCRIBE = "Stop these emails";

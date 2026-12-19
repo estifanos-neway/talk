@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { LanguageModel } from "./types";
-import { actOnFault } from "../standins/faults";
+import { actOnFault, faultFor } from "../standins/faults";
 
 /**
  * A stand-in model for load tests and rehearsals on staging (`LLM_PROVIDER=fake`): it answers every request at once,
@@ -11,6 +11,10 @@ export function createFakeModel(): LanguageModel {
   if (process.env.TALK_FAKE_LLM !== "1") throw new Error('LLM_PROVIDER "fake" needs TALK_FAKE_LLM=1 (staging and load tests only).');
   return {
     id: "fake/stand-in",
+    // Like the real check before paid speech scoring: only an account problem (no credit) stops it.
+    async ready() {
+      if (faultFor("llm") === "quota") await actOnFault("llm");
+    },
     async generateObject({ schema, prompt }) {
       await actOnFault("llm"); // end-to-end outage journeys (src/lib/standins/faults.ts)
       // Words of what the learner said, when the prompt carries it, so quotes point at real words (and clips can be

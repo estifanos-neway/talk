@@ -233,6 +233,10 @@ const SECTIONS: LegalSection[] = [
           If you turn on the daily reminder, Talk sends at most one a day, as a notification or an email, and none once you have met your goal. A notification passes through your browser or phone maker&apos;s
           notification service. You can turn reminders off in one step in Talk, or with the link at the bottom of any reminder email.
         </p>
+        <p>
+          If you record with the desktop app, Talk emails you when your feedback is ready, at most once a day and never at night. The link at the bottom of that email stops it, together with the daily
+          reminder.
+        </p>
         <p>Emails about your account itself, such as sign-in links, receipts and notices of changes to this policy, are sent whenever they are needed. Talk sends no marketing email.</p>
       </>
     ),

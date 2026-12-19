@@ -32,7 +32,7 @@ export function spendAlertWords(a: SpendAlert): { subject: string; text: string 
   if (a.level === "fast") {
     return {
       subject: `Talk: ${name} spending is unusually fast`,
-      text: `Talk spent ${usd(a.spent)} on ${name} in the last hour. The limit for the whole month is ${usd(a.cap)}, and ${usd(a.monthSpent)} of it is used so far.\n\nNothing is stopped.\n\n${raise}`,
+      text: `Talk spent ${usd(a.spent)} on ${name} in the last hour. The limit for the whole month is ${usd(a.cap)}, and ${usd(a.monthSpent)} of it is used so far.\n\n${a.monthSpent >= a.cap ? `Free and guest voice checks are paused until the limit is raised or the month ends. Pro learners carry on.` : "Nothing is stopped."}\n\n${raise}`,
     };
   }
   const pct = Math.round(a.level * 100);

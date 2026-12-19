@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
@@ -8,7 +9,8 @@ import { captcha } from "better-auth/plugins/captcha";
 import { oneTimeToken } from "better-auth/plugins/one-time-token";
 import { getDb } from "../db/client";
 import * as schema from "../db/schema";
-import { deleteGuestUser, findUserIdByEmail, logSignIn, settleSignIn, markTestUser, moveUserData, saveGuestClaim, takeGuestClaim } from "../db";
+import { deleteGuestUser, findUserIdByEmail, logSignIn, settleSignIn, markTestUser, moveUserData, reminderOnByDefault, saveGuestClaim, takeGuestClaim } from "../db";
+import { DEFAULT_MINUTE } from "../reminders/schedule";
 import { meterFrom } from "../limits/meter";
 import { rateLimit } from "../limits/rate";
 import { RETENTION } from "../legal/retention";
@@ -132,8 +134,16 @@ function build() {
         create: {
           // Google accounts arrive already checked.
           after: async (user) => {
-            if (isTestEmail(user.email)) await markTestUser(user.id);
+            const test = isTestEmail(user.email);
+            if (test) await markTestUser(user.id);
             if (user.emailVerified) await claimBuiltInData(user);
+            // The daily reminder starts on for accounts, by email (owner's decision, 2026-12-19). It goes out only
+            // once the address is checked (remindersOn), and one step in any reminder turns it off.
+            if (!test && !(user as { isAnonymous?: boolean | null }).isAnonymous) {
+              await reminderOnByDefault(user.id, DEFAULT_MINUTE, () => randomBytes(24).toString("base64url")).catch((err) =>
+                console.error("[reminder] couldn't turn the default reminder on:", (err as Error).message),
+              );
+            }
           },
         },
       },

@@ -230,7 +230,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          If you turn on the daily reminder, Talk sends at most one a day, as a notification or an email, and none once you have met your goal. A notification passes through your browser or phone maker&apos;s
+          With an account, the daily reminder is on from the start, by email: at most one a day, and none once you have met your goal. You can switch it to a notification, or turn it off. A notification passes through your browser or phone maker&apos;s
           notification service. You can turn reminders off in one step in Talk, or with the link at the bottom of any reminder email.
         </p>
         <p>

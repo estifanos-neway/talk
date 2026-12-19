@@ -97,7 +97,7 @@ describe.skipIf(!BASE)("sending reminders", () => {
     await admin.unsafe(`CREATE DATABASE "${scratch}"`);
     const sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
     await migrate(drizzle(sql), { migrationsFolder: path.join(__dirname, "../../drizzle") });
-    await sql`INSERT INTO "user" (id, name, email, is_anonymous) VALUES ('ana', 'Ana', 'ana@example.test', false), ('guest', 'G', 'guest@anon.test', true), ('met', 'M', 'met@example.test', false), ('dee', 'D', 'dee@example.test', false)`;
+    await sql`INSERT INTO "user" (id, name, email, is_anonymous, email_verified) VALUES ('ana', 'Ana', 'ana@example.test', false, true), ('guest', 'G', 'guest@anon.test', true, false), ('met', 'M', 'met@example.test', false, true), ('dee', 'D', 'dee@example.test', false, true), ('una', 'U', 'una@example.test', false, false), ('neu', 'N', 'neu@example.test', false, true)`;
     await sql.end();
     process.env.DATABASE_URL = urlFor(scratch);
     process.env.VAPID_PUBLIC_KEY = "test-public";
@@ -187,6 +187,19 @@ describe.skipIf(!BASE)("sending reminders", () => {
     expect(await svc.goalNoteAfterRecording("dee", id, new Date(), senders)).toBe(true);
     expect(await svc.goalNoteAfterRecording("dee", id, new Date(), senders)).toBe(false); // once a day
     expect(sent).toEqual([expect.objectContaining({ kind: "push", title: "Today's goal, done" })]);
+  });
+
+  it("starts on for a new account, by email, but never overrides a choice", async () => {
+    await db.reminderOnByDefault("neu", 19 * 60, () => "tok-neu");
+    expect(await db.getReminder("neu")).toMatchObject({ enabled: true, channel: "email", minuteOfDay: 19 * 60 });
+    await svc.setReminder("neu", { enabled: false, minuteOfDay: 19 * 60, channel: "email" });
+    await db.reminderOnByDefault("neu", 19 * 60, () => "tok-neu-2");
+    expect((await db.getReminder("neu"))?.enabled).toBe(false);
+  });
+
+  it("never emails an address that wasn't checked", async () => {
+    await db.reminderOnByDefault("una", 19 * 60, () => "tok-una");
+    expect((await db.remindersOn()).map((r) => r.userId)).not.toContain("una");
   });
 
   it("moves with a guest's data into their account, and is part of their download", async () => {

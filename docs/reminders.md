@@ -2,6 +2,14 @@
 
 One gentle nudge a day for learners who turn it on (Linear TAL-39). Code in `src/lib/reminders/`.
 
+## On by default for accounts (owner's decision, 2026-12-19)
+
+- A new account (not a guest, not a test address) starts with the reminder on, by email at 19:00 in their time
+  zone (`reminderOnByDefault`, from the sign-up hook in `src/lib/accounts/auth.ts`). Migration
+  `0013_reminder_on_by_default` did the same for existing checked accounts that had never chosen.
+- Email goes only to checked addresses (`remindersOn` filters on `email_verified`). A choice made in Settings or by
+  the email's link is never overridden.
+
 ## What the learner sees
 
 - **Settings > Daily reminder**: one switch turns it on or off. It starts at the half hour the learner usually

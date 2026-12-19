@@ -15,6 +15,16 @@ One gentle nudge a day for learners who turn it on (Linear TAL-39). Code in `src
 - Every email ends with "Stop these reminders" (`/reminders/off?t=<token>`, works without signing in) and carries
   `List-Unsubscribe` + one-click (`POST /api/reminders/off?t=<token>`) for the mail app's own button.
 
+## "Your feedback is ready" email (`feedback.ts`, TAL-78)
+
+- When a recording from the desktop app (dictation or a call) is checked, the worker emails the learner (accounts
+  only) a short note with the coach's summary and a "See your feedback" button. At most one a day
+  (`app_state.feedback_email_day`, claimed before sending), never between 22:00 and 08:00 in their time zone.
+- It carries the same "Stop" link as the reminder (a reminder row, switched off, is made for its token). That link
+  turns off both; turning the reminder on in Settings brings the feedback email back (`app_state.feedback_email`).
+- The desktop app also shows one "Your feedback is ready" notification a day for dictation, with a sound.
+- Why: the owner used the desktop app for nine days and heard nothing from Talk.
+
 ## When it stays quiet (`schedule.ts`)
 
 - At most one a day: `reminders.last_sent_day` is claimed in one UPDATE before sending, so overlapping runs can't

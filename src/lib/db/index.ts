@@ -190,6 +190,19 @@ export async function setAppState(userId: string, key: string, value: string) {
     .onConflictDoUpdate({ target: [t.appState.userId, t.appState.key], set: { value } });
 }
 
+/**
+ * Sets a value only if it differs from the stored one, in one statement: true for the first caller with that value
+ * (e.g. "today" for a once-a-day email), so two workers finishing at once can never both send.
+ */
+export async function claimAppState(userId: string, key: string, value: string): Promise<boolean> {
+  const rows = await getDb()
+    .insert(t.appState)
+    .values({ userId, key, value })
+    .onConflictDoUpdate({ target: [t.appState.userId, t.appState.key], set: { value }, setWhere: sql`${t.appState.value} IS DISTINCT FROM ${value}` })
+    .returning({ userId: t.appState.userId });
+  return rows.length > 0;
+}
+
 export async function getAppState(userId: string, key: string): Promise<string | null> {
   const [row] = await getDb()
     .select({ value: t.appState.value })
@@ -1480,6 +1493,19 @@ export async function saveReminder(userId: string, r: { enabled: boolean; minute
     .insert(t.reminders)
     .values({ userId, ...r, token: newToken(), updatedAt: now() })
     .onConflictDoUpdate({ target: t.reminders.userId, set: { ...r, updatedAt: now() } });
+}
+
+/**
+ * The learner's unsubscribe token, making a reminder row (switched off) when there is none, so emails that aren't the
+ * daily reminder (the feedback note) can carry the same one-step "Stop these emails" link.
+ */
+export async function reminderToken(userId: string, defaults: { minuteOfDay: number; channel: ReminderChannel }, newToken: () => string): Promise<string> {
+  await getDb()
+    .insert(t.reminders)
+    .values({ userId, enabled: false, ...defaults, token: newToken(), updatedAt: now() })
+    .onConflictDoNothing({ target: t.reminders.userId });
+  const [row] = await getDb().select({ token: t.reminders.token }).from(t.reminders).where(eq(t.reminders.userId, userId));
+  return row.token;
 }
 
 /** The reminder's owner, from the secret in an email's unsubscribe link (no sign-in needed to turn it off). */

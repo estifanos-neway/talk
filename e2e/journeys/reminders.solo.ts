@@ -81,7 +81,7 @@ test("the daily reminder comes once at the chosen time, stays quiet when the goa
     const stranger = await browser.newContext();
     const p = await stranger.newPage();
     await p.goto(offLink.replace(/^https?:\/\/[^/]+/, SITE));
-    await expect(p.getByText("Talk won't send you daily reminders any more.")).toBeVisible();
+    await expect(p.getByText("Talk won't send you daily reminders or feedback emails any more.")).toBeVisible();
     await stranger.close();
     await moveClock({ offsetMs: offsetTo(8, 5, 3) });
     expect((await runRemindersNow())[me.id]).toBeUndefined();

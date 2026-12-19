@@ -33,5 +33,12 @@ export function createOpenAIModel(onUsage?: OnUsage): LanguageModel {
       }
       return response.output_parsed as z.infer<T>;
     },
+    async ready() {
+      // About 20 tokens. An answer cut short is fine: only a refusal (no credit, bad key) throws.
+      const response = await client.responses.create({ model, input: "Reply with OK.", max_output_tokens: 16 });
+      if (response.usage) {
+        onUsage?.({ input: response.usage.input_tokens, output: response.usage.output_tokens, cached: 0, purpose: "ready_check" });
+      }
+    },
   };
 }

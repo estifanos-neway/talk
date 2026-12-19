@@ -179,7 +179,7 @@ export function ReminderOff({ token }: { token: string }) {
     );
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[17px]">Talk won&apos;t send you daily reminders any more.</p>
+      <p className="text-[17px]">Talk won&apos;t send you daily reminders or feedback emails any more.</p>
       <p className="text-[15px] text-muted">
         Changed your mind? Turn them back on in{" "}
         <Link href="/settings" className="text-ink underline underline-offset-[5px]">

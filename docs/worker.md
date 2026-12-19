@@ -103,3 +103,11 @@ bumping pg-boss, `npm test` fails until you add a migration:
 free, with a plain object that fits each schema (`src/lib/llm/fake.ts`). Add `HESITATION_DETECTION=off` so no OpenAI
 transcription runs either, and `ANALYSIS_CACHE=1` so repeated audio is scored by Azure only once. The feedback it gives
 is not real: use it to measure the platform (queue, worker, database, pages), never to judge the coaching.
+
+## Paid steps are paid once per recording (TAL-76)
+
+- Before Azure scores a recording, the worker asks the AI model for a tiny answer (`LanguageModel.ready`). If it refuses
+  everything (no credit, a dead key), the job pauses before any Azure money is spent.
+- Azure's results (the learner's scoring, the call audio's transcript) are kept next to the queued audio
+  (`src/lib/analysis/kept.ts`), so a retry or a resumed job reuses them. They're deleted with the audio when the job ends.
+- Found 2026-12-19: with OpenAI out of credit, each retry paid Azure in full, 12 to 14 times per recording.

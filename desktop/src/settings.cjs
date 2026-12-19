@@ -41,6 +41,8 @@ const DEFAULTS = {
   dictationPausedUntil: 0,
   /** The one-time "Talk is learning from your dictation" notice was shown. */
   dictationNoticeShown: false,
+  /** The day (this computer's date) the last "feedback is ready" for dictation was shown: one a day at most. */
+  dictationReadyDay: "",
   /** Calls uploaded and still in their hour before checking, so they can be removed from the menu (held.cjs). */
   heldCalls: [],
 };

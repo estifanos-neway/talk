@@ -7,6 +7,7 @@ import {
   getAppState,
   getReminder,
   getSession,
+  setAppState,
   listPractice,
   listPushSubscriptions,
   reminderUserByToken,
@@ -56,12 +57,17 @@ export async function getReminderSettings(userId: string): Promise<ReminderSetti
   return { enabled: row?.enabled ?? false, minuteOfDay, channel: row?.channel ?? (canPush ? "push" : "email"), canPush, canEmail: email !== null, email, timeZone };
 }
 
+/** app_state key: "off" once the learner stopped the "Your feedback is ready" emails (./feedback.ts). */
+export const FEEDBACK_EMAIL = "feedback_email";
+
 /** Turns the reminder off from an email's link, without signing in. False when the link is not (or no longer) valid. */
 export async function turnOffByToken(token: string): Promise<boolean> {
   const userId = await reminderUserByToken(token);
   if (!userId) return false;
   const row = await getReminder(userId);
   if (row) await saveReminder(userId, { enabled: false, minuteOfDay: row.minuteOfDay, channel: row.channel }, () => row.token);
+  // The same link stops the feedback emails too: one "stop" is enough for everything Talk sends unasked.
+  await setAppState(userId, FEEDBACK_EMAIL, "off");
   return true;
 }
 
@@ -70,6 +76,8 @@ export async function setReminder(userId: string, r: { enabled: boolean; minuteO
   if (r.channel !== "push" && r.channel !== "email") throw new Error("Pick a notification or an email.");
   if (r.enabled && r.channel === "email" && !(await emailOf(userId))) throw new Error("Make an account to get the reminder by email.");
   await saveReminder(userId, r, () => randomBytes(24).toString("base64url"));
+  // Turning the reminder on in Settings also brings back the feedback emails an email's "Stop" link switched off.
+  if (r.enabled) await setAppState(userId, FEEDBACK_EMAIL, "on");
 }
 
 /** How a reminder reaches someone. Replaceable in tests. */

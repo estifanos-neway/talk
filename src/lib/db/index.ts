@@ -1496,6 +1496,17 @@ export async function saveReminder(userId: string, r: { enabled: boolean; minute
 }
 
 /**
+ * The daily reminder starts on for a new account (owner's decision, 2026-12-19): by email at the default time, unless
+ * the learner already chose (a guest's own setting moves in with their data and wins).
+ */
+export async function reminderOnByDefault(userId: string, minuteOfDay: number, newToken: () => string) {
+  await getDb()
+    .insert(t.reminders)
+    .values({ userId, enabled: true, minuteOfDay, channel: "email", token: newToken(), updatedAt: now() })
+    .onConflictDoNothing({ target: t.reminders.userId });
+}
+
+/**
  * The learner's unsubscribe token, making a reminder row (switched off) when there is none, so emails that aren't the
  * daily reminder (the feedback note) can carry the same one-step "Stop these emails" link.
  */
@@ -1521,7 +1532,9 @@ export async function remindersOn(): Promise<{ userId: string; minuteOfDay: numb
     .select({ userId: t.reminders.userId, minuteOfDay: t.reminders.minuteOfDay, channel: t.reminders.channel, lastSentDay: t.reminders.lastSentDay, timeZone: t.appState.value })
     .from(t.reminders)
     .leftJoin(t.appState, and(eq(t.appState.userId, t.reminders.userId), eq(t.appState.key, "time_zone")))
-    .where(eq(t.reminders.enabled, true));
+    .innerJoin(t.user, eq(t.user.id, t.reminders.userId))
+    // Email only to addresses that were checked (an unchecked one may not be theirs); notifications need no address.
+    .where(and(eq(t.reminders.enabled, true), or(eq(t.reminders.channel, "push"), eq(t.user.emailVerified, true))));
   return rows.map((r) => ({ ...r, channel: r.channel as ReminderChannel }));
 }
 

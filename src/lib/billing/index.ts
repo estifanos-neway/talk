@@ -88,7 +88,8 @@ export async function startCheckout(userId: string, item: Item, opts: { back?: s
     // One price everywhere, in dollars: no local-currency conversion (keeps receipts and revenue in one currency).
     adaptive_pricing: { enabled: false },
     metadata,
-    ...(item === "pro" ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
+    // Pro takes a code (the testers' three free months). When nothing is due, Stripe doesn't ask for a card.
+    ...(item === "pro" ? { subscription_data: { metadata }, allow_promotion_codes: true, payment_method_collection: "if_required" as const } : { payment_intent_data: { metadata } }),
     success_url: doneUrl(base, opts.next),
     cancel_url: base + safePath(opts.back, "/plan"),
   });
@@ -169,6 +170,7 @@ export async function syncCustomer(userId: string, customerId: string): Promise<
     s.subscriptions.list({ customer: customerId, status: "all", limit: 20 }),
     s.invoices.list({ customer: customerId, status: "paid", limit: 10, expand: ["data.payments"] }),
   ]);
+  await endFreeMonths(customerId, subs.data, invoices.data);
   const paidInvoice = invoices.data.find((i) => subscriptionOf(i)) ?? null;
   let paid: PaidPeriod | null = null;
   let paidSub: SubState | null = null;
@@ -192,6 +194,21 @@ export async function syncCustomer(userId: string, customerId: string): Promise<
     await setBillingPlan(userId, state);
   }
   return state;
+}
+
+/**
+ * A tester's free months are over: they never gave a card and never paid, so the first real invoice can't be paid.
+ * That isn't a failed payment to chase: the subscription ends and they are back on the free plan. Someone who added a
+ * card or has ever paid keeps the normal path (Stripe retries, /plan asks them to update the card).
+ */
+async function endFreeMonths(customerId: string, subs: Stripe.Subscription[], paidInvoices: Stripe.Invoice[]) {
+  const i = subs.findIndex((x) => x.status === "past_due" && !x.default_payment_method && !x.default_source);
+  if (i < 0) return;
+  const mine = paidInvoices.filter((inv) => subscriptionOf(inv) === subs[i].id);
+  if (!mine.length || mine.some((inv) => inv.amount_paid > 0)) return;
+  const customer = await stripe().customers.retrieve(customerId);
+  if (customer.deleted || customer.invoice_settings?.default_payment_method || customer.default_source) return;
+  subs[i] = await stripe().subscriptions.cancel(subs[i].id);
 }
 
 async function grantTopUp(userId: string, session: Stripe.Checkout.Session) {

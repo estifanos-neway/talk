@@ -45,6 +45,7 @@ describe.skipIf(!BASE)("reading PostgreSQL", () => {
       insert into auth_session (id, user_id, token, expires_at, user_agent, ip_address) values ('as1', 'u1', 't1', now() + interval '1 day', 'Mozilla/5.0 (Macintosh) Chrome/131.0 Safari/537.36', '1.1.1.1');
       insert into billing_plan (user_id, plan, period_start, period_end, status, cancel_at_period_end) values ('u1', 'pro', now() - interval '1 day', now() + interval '29 days', 'active', false);
       insert into payments (id, user_id, kind, status, amount, currency, payment_intent, at) values ('in_1', 'u1', 'pro', 'paid', 999, 'usd', 'pi_1', now()), ('cs_1', 'u1', 'top-up', 'refunded', 500, 'usd', 'pi_2', now());
+      insert into signup_sources (user_id, source, campaign, content) values ('u1', 'tiktok', 'launch', 'video-1');
       update payments set refunded = 500 where id = 'cs_1';
     `);
     await setup.end();
@@ -77,6 +78,7 @@ describe.skipIf(!BASE)("reading PostgreSQL", () => {
     expect(a.billing).toMatchObject({ plan: "pro", status: "active", cancelAtPeriodEnd: false });
     expect(a.payments).toHaveLength(2);
     expect(a.payments![0]).toMatchObject({ kind: "pro", status: "paid", amount: 999, livemode: false });
+    expect(a.cameFrom).toEqual({ source: "tiktok", medium: null, campaign: "launch", content: "video-1" });
     expect(signIns).toHaveLength(2);
     expect(unattributedUsage).toHaveLength(1);
     expect(typeof a.sessions[0].at).toBe("string");

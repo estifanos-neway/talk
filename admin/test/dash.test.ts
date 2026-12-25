@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAccounts, deletedAccounts, deviceName, emptyRaw, jobTimes, withoutTestAccounts, type AccountData, type JobRow } from "../src/lib/dash/data";
-import { analysisStats, costStats, distinctSignedIn, errorKind, healthStats, peopleStats, signInStats, personRow, personStatus, revenueStats, sortPeople, timeline, usageStats } from "../src/lib/dash/metrics";
+import { analysisStats, costStats, distinctSignedIn, errorKind, healthStats, peopleStats, signInStats, personRow, personStatus, revenueStats, sortPeople, sourceStats, timeline, usageStats } from "../src/lib/dash/metrics";
 import { bucketIndex, dayStart, localDay, parseRange, rangeQuery } from "../src/lib/dash/range";
 
 const TZ = "Africa/Addis_Ababa"; // UTC+3, no daylight saving
@@ -352,6 +352,31 @@ describe("revenue", () => {
     accounts[0].payments!.push(pay("2026-11-25T00:00:00Z", "top-up", "paid", 500, 0, true));
     expect(revenueStats(accounts, range, now)).toMatchObject({ mode: "live", net: 5, proPayments: 0, topUps: 1 });
     expect(revenueStats([], range, now).mode).toBe("none");
+    // A tester on a free code is on Pro but brings in nothing.
+    const tester = account("t", { billing: { plan: "pro", proUntil: "2026-12-20T00:00:00Z", status: "active", cancelAtPeriodEnd: false }, payments: [pay("2026-11-20T00:00:00Z", "pro", "paid", 0)] });
+    expect(revenueStats([tester], range, now)).toMatchObject({ proActive: 1, proPayments: 0, net: 0, mrr: 0 });
+  });
+});
+
+describe("where people came from", () => {
+  it("counts who started, made an account and recorded, per link, without the owner", () => {
+    const week = parseRange({ range: "7d" }, NOW, TZ);
+    const post = { source: "tiktok", medium: "social", campaign: "launch", content: "video-1" };
+    const rows = sourceStats(
+      [
+        account("a", { joinedAt: ago(DAY), cameFrom: post, sessions: [{ ...session(ago(5)), status: "done" }], billing: { plan: "pro", proUntil: ago(-DAY), status: "active", cancelAtPeriodEnd: false } }),
+        account("g", { role: "guest", joinedAt: ago(DAY), cameFrom: post, sessions: [{ ...session(ago(5)), status: "failed" }] }),
+        account("b", { joinedAt: ago(DAY) }),
+        account("old", { joinedAt: ago(30 * DAY), cameFrom: post }),
+        account("owner", { role: "owner", joinedAt: ago(DAY) }),
+      ],
+      week,
+      NOW,
+    );
+    expect(rows).toEqual([
+      { source: "tiktok", campaign: "launch", content: "video-1", started: 2, accounts: 1, recorded: 1, pro: 1 },
+      { source: null, campaign: null, content: null, started: 1, accounts: 1, recorded: 0, pro: 0 },
+    ]);
   });
 });
 

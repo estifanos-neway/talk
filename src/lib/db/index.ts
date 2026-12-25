@@ -625,10 +625,21 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
       await tx.execute(sql`UPDATE plans SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
         AND NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ${toUserId})`),
     );
+    // Where they came from belongs to the account they made, not to an account they already had.
+    moved += count(
+      await tx.execute(sql`UPDATE signup_sources SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM signup_sources WHERE user_id = ${toUserId})
+        AND (SELECT created_at FROM "user" WHERE id = ${toUserId}) >= (SELECT created_at FROM "user" WHERE id = ${fromUserId})`),
+    );
     // A test guest makes a test account.
     await tx.execute(sql`UPDATE "user" SET is_test = true WHERE id = ${toUserId} AND EXISTS (SELECT 1 FROM "user" WHERE id = ${fromUserId} AND is_test)`);
     return moved;
   });
+}
+
+/** Notes which labelled link a new person came through (src/lib/signup-source.ts). The first one stays. */
+export async function saveSignupSource(userId: string, s: { source: string; medium: string | null; campaign: string | null; content: string | null }) {
+  await getDb().insert(t.signupSources).values({ userId, ...s }).onConflictDoNothing();
 }
 
 // --- Guests signing up -------------------------------------------------------------------------------
@@ -839,6 +850,7 @@ export async function exportUserData(userId: string) {
   return {
     account: account ?? null,
     signInMethods,
+    cameFrom: strip(await db.select().from(t.signupSources).where(own(t.signupSources))),
     consents: strip(await db.select().from(t.consents).where(own(t.consents))),
     settings: strip(await db.select().from(t.appState).where(own(t.appState))),
     recordings: strip(recordings, ["userId", "pending"]),

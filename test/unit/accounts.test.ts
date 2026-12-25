@@ -172,6 +172,29 @@ describe.skipIf(!BASE)("accounts", () => {
     expect(await db.getUser(guest)).toBeNull();
   });
 
+  it("remembers the link a new person came through, and moves it only into an account made after", async () => {
+    const from = async (id: string) => (await sql`SELECT source, content FROM signup_sources WHERE user_id = ${id}`)[0] ?? null;
+    const b = new Browser();
+    b.cookies.set("talk_from", encodeURIComponent("utm_source=tiktok&utm_content=video-1"));
+    await b.call("/sign-in/anonymous", {});
+    const guest = (await b.userId())!;
+    expect(await from(guest)).toEqual({ source: "tiktok", content: "video-1" });
+
+    // The label's cookie is gone by the time they make an account: it comes with the guest's data.
+    await sql`INSERT INTO "user" (id, name, email, created_at) VALUES ('src-new', 'n', 'src-new@example.test', now()), ('src-old', 'o', 'src-old@example.test', now() - interval '9 days')`;
+    await db.moveUserData(guest, "src-old");
+    expect(await from("src-old")).toBeNull();
+    await db.moveUserData(guest, "src-new");
+    expect(await from("src-new")).toEqual({ source: "tiktok", content: "video-1" });
+    expect((await db.exportUserData("src-new")).cameFrom).toMatchObject([{ source: "tiktok" }]);
+
+    // Signing up straight from the link.
+    const c = new Browser();
+    c.cookies.set("talk_from", encodeURIComponent("utm_source=reddit"));
+    await c.call("/sign-up/email", { email: "via-reddit@example.test", password: "correct horse", name: "v" });
+    expect(await from((await db.findUserIdByEmail("via-reddit@example.test"))!)).toEqual({ source: "reddit", content: null });
+  });
+
   it("signs a guest in to the account they made by email, in the same browser, with their data", async () => {
     const b = new Browser();
     expect((await b.call("/sign-in/anonymous", {})).status).toBe(200);

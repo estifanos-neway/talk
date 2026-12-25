@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { TrendChart } from "@/components/dash/trend-chart";
 import { int, NotConnected, Panel, Shell, Tile } from "@/components/dash/ui";
-import { adminContext, activityTimes, distinctSignedIn, peopleStats, signInStats, personRow, rangeQuery, RETENTION_WEEKS } from "@/lib/dash";
+import { adminContext, activityTimes, distinctSignedIn, peopleStats, signInStats, personRow, rangeQuery, RETENTION_WEEKS, sourceStats } from "@/lib/dash";
 import { NEEDS } from "@/lib/dash/not-connected";
 
 /** Admin, people: how many people came and stayed in the period, built around the sign-up-to-habit funnel. */
@@ -17,6 +17,7 @@ export default function AdminPeopleStats(props: PageProps<"/stats">) {
 async function Page({ searchParams }: PageProps<"/stats">) {
   const { range, now, accounts, signIns, labels } = await adminContext(searchParams);
   const p = peopleStats(accounts, range, now);
+  const from = sourceStats(accounts, range, now);
   const si = signInStats(signIns, accounts, range);
   const signedIn = distinctSignedIn(signIns, range);
   const q = rangeQuery(range);
@@ -108,6 +109,49 @@ async function Page({ searchParams }: PageProps<"/stats">) {
           )}
         </Panel>
       </div>
+
+      <Panel
+        title="Where people came from"
+        aside="people who joined in this period"
+        hint="Each line is one labelled link (utm_source, utm_campaign, utm_content, or ref). Started counts everyone who began, with or without an account. First recording means at least one recording that was analysed. A guest who makes an account counts once, as the account."
+      >
+        {from.length === 0 ? (
+          <p className="text-[14px] text-muted">Nobody joined in this period.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[14px] tabular-nums">
+              <thead className="text-muted">
+                <tr>
+                  {["Channel", "Campaign", "Post"].map((h) => (
+                    <th key={h} className="py-1 pr-3 font-normal">
+                      {h}
+                    </th>
+                  ))}
+                  {["Started", "Accounts", "First recording", "Pro now"].map((h) => (
+                    <th key={h} className="py-1 pl-3 text-right font-normal">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {from.map((r) => (
+                  <tr key={[r.source, r.campaign, r.content].join("|")} className="border-t border-line">
+                    <td className={`py-1.5 pr-3 ${r.source ? "font-medium" : "text-muted"}`}>{r.source ?? "On their own"}</td>
+                    <td className="py-1.5 pr-3">{r.campaign ?? ""}</td>
+                    <td className="py-1.5 pr-3">{r.content ?? ""}</td>
+                    {[r.started, r.accounts, r.recorded, r.pro].map((n, i) => (
+                      <td key={i} className="py-1.5 pl-3 text-right">
+                        {int(n)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
 
       <details className="border-t border-line pt-3">
         <summary className="cursor-pointer text-[15px] font-medium">Week-by-week return rates</summary>

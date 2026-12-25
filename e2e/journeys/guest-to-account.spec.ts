@@ -9,7 +9,7 @@ import { db, latestEmail, SITE, testEmail } from "../lib/standins";
  */
 test("a guest reaches a level, makes an account by email, and keeps their work", async ({ page }) => {
   await test.step("first screen", async () => {
-    await page.goto("/");
+    await page.goto("/?utm_source=e2e&utm_content=post-1"); // a link from one of our posts
     await expect(page).toHaveURL(/\/welcome/);
     await page.waitForLoadState("networkidle"); // the buttons work once the page has loaded its scripts
     await page.getByRole("button", { name: "Explore Talk" }).click();
@@ -83,6 +83,8 @@ test("a guest reaches a level, makes an account by email, and keeps their work",
     await expect.poll(async () => (await sql`select count(*)::int as n from "user" where id = ${guest!.id}`)[0].n, { message: "the empty guest is removed" }).toBe(0);
     const [{ is_test }] = await sql`select is_test from "user" where id = ${user.id}`;
     expect(is_test, "test addresses are marked as test accounts").toBe(true);
+    const [from] = await sql`select source, content from signup_sources where user_id = ${user.id}`;
+    expect(from, "the link they came through is kept with the account").toEqual({ source: "e2e", content: "post-1" });
     await page.goto("/path");
     await expect(onScreen(page, /1 min spoken/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Keep your path." })).toHaveCount(0);

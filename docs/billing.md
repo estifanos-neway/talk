@@ -62,6 +62,25 @@ prices, portal setup and webhook endpoint. Nothing else changes. Optionally copy
 `STRIPE_WEBHOOK_SECRET`. Test-mode customers are never reused with live keys: each person gets a new live customer on
 their first live payment.
 
+## Codes for testers (Pro free for three months)
+
+Pro's Checkout has a promotion code field. A tester's code takes 100% off for three months, and Checkout then asks for no
+card. Each month they get the normal 150 minutes. When the free months end with no card added, the subscription is
+cancelled by itself and they are back on the free plan (`endFreeMonths`); with a card, Pro renews at $9.99 as Checkout
+said. Testers don't count in the dashboard's recurring revenue.
+
+```bash
+node dist/worker.mjs --tester-code TESTERS1 10 2027-03-01     # code, how many people, last day to use it
+```
+
+- Stripe settings: the coupon `talk_testers_3_months` is made when missing; only customers with no earlier payment can
+  use a code; at most 50 people per code. To stop a code, deactivate it in Stripe (Product catalogue, Coupons).
+- With live keys the command refuses unless `--live` is added. That is the owner's decision.
+- **Codes don't cross from test to live.** Someone who uses a test-mode code loses Pro at the end of that month once the
+  live key is in, because Talk no longer hears about their test subscription. Give codes to real testers after the switch.
+- Every tester can use up to 450 minutes over the three months, and Pro is not paused when a provider's month is
+  spent. Count that before choosing how many people a code is for.
+
 ## Testing
 
 - `npm test`: the rules (`src/lib/billing/rules.ts`) and the whole flow against PostgreSQL with a fake Stripe

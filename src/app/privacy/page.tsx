@@ -3,6 +3,7 @@ import { LegalPage, Mail, Points, Rows, type LegalSection } from "@/components/l
 import { PROCESSORS, TURNSTILE_PRIVACY_URL } from "@/lib/legal/processors";
 import { CALL_HOLD_HOURS, RETENTION, days, hours } from "@/lib/legal/retention";
 import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
+import { SOURCE_DAYS } from "@/lib/signup-source";
 
 export const metadata = {
   title: "Privacy policy: Talk",
@@ -69,6 +70,11 @@ const SECTIONS: LegalSection[] = [
               value: "Details you give",
             },
             {
+              label: "The link you came from",
+              note: "If you open Talk from a link in one of our posts, which post it was, so we know what brings people to Talk. It names the post, not you.",
+              value: "A label",
+            },
+            {
               label: "Your progress",
               note: "Your level, your path, minutes spoken and lessons finished.",
               value: "Numbers",
@@ -86,7 +92,8 @@ const SECTIONS: LegalSection[] = [
           ]}
         />
         <p>
-          Talk uses one cookie to keep you signed in (or to remember you if you have no account) and small notes in your browser to remember where you were. There are no advertising cookies and no outside
+          Talk uses one cookie to keep you signed in (or to remember you if you have no account) and small notes in your browser to remember where you were. If you
+          come from a link in one of our posts, a second cookie remembers which post for {days(SOURCE_DAYS)}. It holds no ID and only Talk reads it. There are no advertising cookies and no outside
           analytics.
         </p>
       </>

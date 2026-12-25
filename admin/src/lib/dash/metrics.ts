@@ -98,6 +98,39 @@ export interface PeopleStats {
   retention: { cohort: string; size: number; weeks: (number | null)[] }[];
 }
 
+/** One labelled link (or "came on their own") and what the people who joined through it did. */
+export interface SourceStats {
+  /** Null for people who came without a labelled link. */
+  source: string | null;
+  campaign: string | null;
+  content: string | null;
+  /** Everyone who started: guests and accounts. */
+  started: number;
+  accounts: number;
+  /** Made at least one recording that was analysed. */
+  recorded: number;
+  /** Pro now, whether paid or with a tester's code. */
+  pro: number;
+}
+
+/** People who joined in the range, by the link they came through. Most people first; the owner is left out. */
+export function sourceStats(accounts: AccountData[], range: DateRange, now: Date): SourceStats[] {
+  const inR = within(range);
+  const rows = new Map<string, SourceStats>();
+  for (const a of accounts) {
+    if (a.role === "owner" || !a.joinedAt || !inR(a.joinedAt)) continue;
+    const f = a.cameFrom ?? null;
+    const key = JSON.stringify([f?.source, f?.campaign, f?.content]);
+    const row = rows.get(key) ?? { source: f?.source ?? null, campaign: f?.campaign ?? null, content: f?.content ?? null, started: 0, accounts: 0, recorded: 0, pro: 0 };
+    row.started++;
+    if (a.role === "member") row.accounts++;
+    if (a.sessions.some((s) => s.status === "done")) row.recorded++;
+    if (a.billing?.plan === "pro" && a.billing.proUntil && t(a.billing.proUntil) > now.getTime()) row.pro++;
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((x, y) => y.started - x.started || (x.source ?? "~").localeCompare(y.source ?? "~") || (x.content ?? "").localeCompare(y.content ?? ""));
+}
+
 export const RETENTION_WEEKS = [1, 2, 4, 8];
 
 export function peopleStats(accounts: AccountData[], range: DateRange, now: Date): PeopleStats {
@@ -710,7 +743,7 @@ export interface RevenueStats {
   proCancelling: number;
   proPastDue: number;
   freeAccounts: number;
-  /** Monthly recurring revenue: Pro accounts that will renew, times the price. */
+  /** Monthly recurring revenue: Pro accounts that will renew, times the price. Testers on a free code don't count. */
   mrr: number;
 }
 
@@ -726,17 +759,20 @@ export function revenueStats(accounts: AccountData[], range: DateRange, now: Dat
   const nowMs = now.getTime();
   const pro = accounts.filter((a) => a.billing?.plan === "pro" && a.billing.proUntil && t(a.billing.proUntil) > nowMs);
   const cancelling = pro.filter((a) => a.billing!.cancelAtPeriodEnd || a.billing!.status === "canceled");
+  // On a tester's code: their newest Pro payment was $0.
+  const free = (a: AccountData) => (a.payments ?? []).filter((p) => p.kind === "pro" && p.status === "paid").sort((x, y) => t(y.at) - t(x.at))[0]?.amount === 0;
+  const paying = pro.filter((a) => !cancelling.includes(a) && !free(a));
   return {
     mode,
     net: paid.reduce((n, p) => n + p.amount - p.refunded, 0) / 100,
     refunds: paid.reduce((n, p) => n + p.refunded, 0) / 100,
-    proPayments: paid.filter((p) => p.kind === "pro").length,
+    proPayments: paid.filter((p) => p.kind === "pro" && p.amount > 0).length,
     topUps: paid.filter((p) => p.kind === "top-up").length,
     failed: mine.filter((p) => p.status === "failed").length,
     proActive: pro.length,
     proCancelling: cancelling.length,
     proPastDue: pro.filter((a) => a.billing!.status === "past_due").length,
     freeAccounts: accounts.filter((a) => a.role === "member" && !pro.includes(a)).length,
-    mrr: Math.round((pro.length - cancelling.length) * PRO_PRICE * 100) / 100,
+    mrr: Math.round(paying.length * PRO_PRICE * 100) / 100,
   };
 }

@@ -43,6 +43,11 @@ for minutes, `action.buy` (`{ item, label }`) names what the site's button buys 
   accounts never see it.
 - **Out of minutes inside a lesson or recording**: the refusal says when new minutes arrive, with a button straight to
   Checkout (`limit.action.buy`) and "See plans". Nothing dead-ends.
+- **Free recordings paused** (a provider's month is spent) or **no minutes left** before the first talk: "Getting to
+  know you" says so before anyone talks (`refusalNow` in `src/lib/limits/index.ts`), never after. While paused it shows
+  the day free recordings are back at the latest and "Email me when it's open" (`/api/reopen`, table `reopen_notes`).
+  The worker sends that one email, 5 every 10 minutes, once free recordings work, and deletes the address
+  (`src/lib/limits/reopen.ts`).
 - **After paying** Stripe returns to `/plan/done?next=<path>`, whose "Keep going" button goes back to that page.
 
 ## Spending limits and alerts

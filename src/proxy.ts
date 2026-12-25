@@ -54,11 +54,11 @@ function route(request: NextRequest): NextResponse {
 
 export const config = {
   // Public: the first screen, the sign-in, sign-up and password pages, the privacy policy and terms (Google and visitors read them
-  // before signing in), the pricing page, Next's own assets, the icons and web manifest (fetched before sign-in by browsers adding Talk
+  // before signing in), the pricing page, Next's own assets, robots.txt and the link preview's picture (fetched by the apps a link is shared in), the icons and web manifest (fetched before sign-in by browsers adding Talk
   // to a home screen), the artwork (fetched by the image optimiser), the service worker (fetched by the browser to
   // check for updates) and the page behind a reminder email's unsubscribe link (it works without signing in).
   matcher: [
-    "/((?!api/|welcome|login|signup|check-email|forgot-password|reset-password|privacy|terms|pricing|reminders/off|sw.js|_next/|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|art/).*)",
+    "/((?!api/|welcome|login|signup|check-email|forgot-password|reset-password|privacy|terms|pricing|reminders/off|sw.js|_next/|robots.txt|opengraph-image.jpg|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|art/).*)",
     // The public pages too, but only for a labelled link, to remember the label (rememberSource).
     { source: "/((?!api/|_next/|icons/|art/).*)", has: [{ type: "query", key: "utm_source" }] },
     { source: "/((?!api/|_next/|icons/|art/).*)", has: [{ type: "query", key: "ref" }] },

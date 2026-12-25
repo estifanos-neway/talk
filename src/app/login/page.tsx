@@ -4,6 +4,7 @@ import { AuthShell } from "@/components/auth-form";
 import { LegalLinks } from "@/components/accounts/legal-links";
 import { SignInForm } from "@/components/accounts/forms";
 import { safeNext } from "@/lib/accounts/safe-next";
+import { postLabel } from "@/lib/post-label";
 import { googleEnabled, turnstileKeys } from "@/lib/accounts/config";
 import { currentAccount } from "@/lib/current-user";
 
@@ -32,5 +33,5 @@ async function Login({ searchParams }: { searchParams: PageProps<"/login">["sear
   const account = await currentAccount();
   if (account && !account.isGuest) redirect(next);
   const notice = params.reset ? NOTICES.reset : params.deleted ? NOTICES.deleted : params.error ? NOTICES.google : undefined;
-  return <SignInForm next={next} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} notice={notice} />;
+  return <SignInForm next={next} label={await postLabel(params)} guest={Boolean(account?.isGuest)} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} notice={notice} />;
 }

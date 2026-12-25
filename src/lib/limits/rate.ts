@@ -23,6 +23,8 @@ export const RULES = {
   guest: { max: Number(process.env.TALK_GUESTS_PER_NETWORK_DAILY) || 8, windowSec: 86400 },
   /** New guests per phone (the phone apps' device ID) per day. Their minutes are shared per phone too. */
   guestDevice: { max: Number(process.env.TALK_GUESTS_PER_DEVICE_DAILY) || 3, windowSec: 86400 },
+  /** "Email me when it's open" (/api/reopen). */
+  reopen: { max: 5, windowSec: 3600 },
   api: { max: 600, windowSec: 600 },
   /** Error reports from the browser's error screens (/api/errors), per address. */
   errors: { max: 30, windowSec: 600 },

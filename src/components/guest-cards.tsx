@@ -151,7 +151,7 @@ export function GuestLimit({ google, next = "/", children }: { google: boolean; 
         <p className="mx-auto mt-3 max-w-[30ch] text-[17px] text-muted">Create a free account to keep going. Everything so far comes with you.</p>
       </div>
       <div className="flex w-full max-w-[400px] flex-col gap-2.5">
-        {google && <GoogleButton next={next} />}
+        {google && <GoogleButton guest next={next} />}
         <Link href="/signup" className="inline-flex min-h-[52px] items-center justify-center rounded-[7px] border border-ink px-[22px] text-[17px] font-medium hover:bg-tint">
           Continue with email
         </Link>

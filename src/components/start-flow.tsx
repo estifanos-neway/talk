@@ -7,11 +7,14 @@ import { MicButton } from "./mic-button";
 import { LevelScale } from "./level-scale";
 import { Artwork, PrimaryButton } from "./gallery";
 import { LimitNotice, type LimitInfo } from "./limit-notice";
+import { OpenInBrowser } from "./open-in-browser";
+import { PausedStep } from "./paused-step";
 import { ProcessingStatus } from "./processing-status";
 import { PauseIcon, PlayIcon, useClipAudio, useSpeech } from "./hear-button";
 import { formatSeconds, useRecorder } from "@/lib/audio/use-recorder";
 import { ANYTHING, REASONS, SECOND_TOPICS, warmUpTopics, type Reason, type ReasonId } from "@/lib/onboarding/reasons";
 import { levelFor, type LevelCode } from "@/lib/levels";
+import type { Refusal } from "@/lib/limits";
 
 /**
  * "Getting to know you" (approved screens 19 to 25), one screen per step: why you're here, a relaxed warm-up talk,
@@ -71,7 +74,16 @@ function stepFrom(d: StartData): Step {
   return state.reason ? { name: "warm" } : { name: "why" };
 }
 
-export function StartFlow({ initial, guest }: { initial: StartData; guest: boolean }) {
+export function StartFlow({ initial, guest, email, refusal, label }: {
+  initial: StartData;
+  guest: boolean;
+  /** Their account's address, or null for a guest. */
+  email: string | null;
+  /** A limit that would refuse a recording now: said before they talk. */
+  refusal: Refusal | null;
+  /** The post they came from, for "Open Talk in Safari". */
+  label: string | null;
+}) {
   const router = useRouter();
   const [data, setData] = useState(initial);
   const [step, setStep] = useState<Step>(() => stepFrom(initial));
@@ -85,7 +97,11 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
     return next;
   }, []);
 
+  // Free recordings are paused: nothing to record, so the steps that ask for a talk give way to when they're back.
+  const paused = refusal?.until && (step.name === "why" || step.name === "warm" || step.name === "again") ? refusal.until : null;
+
   const back = (() => {
+    if (paused) return null;
     if (step.name === "warm") return () => setStep({ name: "why" });
     if (step.name === "try") return () => setStep({ name: "listen", fix: step.fix });
     return null;
@@ -114,8 +130,9 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
       </header>
       <Progress at={position(step)} />
 
-      <div key={step.name} className="step-in flex flex-1 flex-col pt-6 pb-4 lg:mx-auto lg:w-full lg:max-w-[560px] lg:pt-10">
-        {step.name === "why" && (
+      <div key={paused ? "paused" : step.name} className="step-in flex flex-1 flex-col pt-6 pb-4 lg:mx-auto lg:w-full lg:max-w-[560px] lg:pt-10">
+        {paused && <PausedStep until={paused} email={email} />}
+        {!paused && step.name === "why" && (
           <Why
             onPick={async (id, own) => {
               await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reason", reason: id, own }) });
@@ -124,8 +141,10 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
             }}
           />
         )}
-        {step.name === "warm" && (
+        {!paused && step.name === "warm" && (
           <WarmUp
+            refusal={refusal}
+            label={label}
             reason={data.state.reason}
             own={data.state.own}
             onSent={(sessionId, topic) => {
@@ -144,8 +163,10 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
             }}
           />
         )}
-        {step.name === "again" && (
+        {!paused && step.name === "again" && (
           <SecondAsk
+            refusal={refusal}
+            label={label}
             reason={step.reason}
             lastTopic={lastTopic}
             onSent={(sessionId, topic) => {
@@ -157,6 +178,7 @@ export function StartFlow({ initial, guest }: { initial: StartData; guest: boole
         {step.name === "listen" && <Listen fix={step.fix} onNext={() => setStep({ name: "try", fix: step.fix })} />}
         {step.name === "try" && (
           <TryIt
+            label={label}
             fix={step.fix}
             onDone={async (clear) => {
               await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "fixed" }) });
@@ -309,10 +331,12 @@ function TopicList({ options, value, onChange, onMore }: { options: string[]; va
   );
 }
 
+type BeforeTalking = { refusal: Refusal | null; label: string | null };
+
 /** Talk for at least this long before you can finish: enough for a useful first look. */
 const MIN_SECONDS = 30;
 
-function Speak({ topic, onSent, hint }: { topic: string | null; onSent: (sessionId: string, topic: string | null) => void; hint: string }) {
+function Speak({ topic, onSent, hint, refusal, label }: { topic: string | null; onSent: (sessionId: string, topic: string | null) => void; hint: string } & BeforeTalking) {
   const [limit, setLimit] = useState<LimitInfo | null>(null);
   const rec = useRecorder({
     maxSeconds: 5 * 60,
@@ -332,8 +356,16 @@ function Speak({ topic, onSent, hint }: { topic: string | null; onSent: (session
   const recording = rec.state === "recording";
   const sending = rec.state === "processing";
   const tooShort = recording && rec.seconds < MIN_SECONDS;
+  if (refusal) {
+    return (
+      <div className="mt-auto flex justify-center pt-8">
+        <LimitNotice message={refusal.message} action={refusal.action} />
+      </div>
+    );
+  }
   return (
     <div className="mt-auto flex flex-col items-center gap-3 pt-8">
+      {rec.blockedIn && <OpenInBrowser where={rec.blockedIn} reason="mic-blocked" label={label} onStay={rec.reset} stay="Try the microphone again" />}
       {rec.error && limit ? (
         <LimitNotice message={rec.error} action={limit.action} />
       ) : rec.error ? (
@@ -357,7 +389,7 @@ function Speak({ topic, onSent, hint }: { topic: string | null; onSent: (session
   );
 }
 
-function WarmUp({ reason, own, onSent }: { reason: ReasonId | null; own: string | null; onSent: (sessionId: string, topic: string | null) => void }) {
+function WarmUp({ reason, own, onSent, ...before }: { reason: ReasonId | null; own: string | null; onSent: (sessionId: string, topic: string | null) => void } & BeforeTalking) {
   const [round, setRound] = useState(0);
   // What they typed under "Something else" comes first, ready to talk about.
   const [topic, setTopic] = useState(own ?? ANYTHING);
@@ -376,14 +408,14 @@ function WarmUp({ reason, own, onSent }: { reason: ReasonId | null; own: string 
           setTopic(ANYTHING);
         }}
       />
-      <Speak topic={topic === ANYTHING ? null : topic} onSent={onSent} hint="Tap and talk for a minute" />
+      <Speak topic={topic === ANYTHING ? null : topic} onSent={onSent} hint="Tap and talk for a minute" {...before} />
     </div>
   );
 }
 
 const SAME = "Keep going on the same topic";
 
-function SecondAsk({ reason, lastTopic, onSent }: { reason: "short" | "clear" | "ours"; lastTopic: string | null; onSent: (sessionId: string, topic: string | null) => void }) {
+function SecondAsk({ reason, lastTopic, onSent, ...before }: { reason: "short" | "clear" | "ours"; lastTopic: string | null; onSent: (sessionId: string, topic: string | null) => void } & BeforeTalking) {
   const clear = reason === "clear";
   const [round, setRound] = useState(0);
   const first = clear ? HARDER : [SAME, ANYTHING, ...SECOND_TOPICS.slice(0, 2)];
@@ -414,7 +446,7 @@ function SecondAsk({ reason, lastTopic, onSent }: { reason: "short" | "clear" | 
           setRound((r) => r + 1);
         }}
       />
-      <Speak topic={chosen} onSent={onSent} hint="Tap and talk for a minute" />
+      <Speak topic={chosen} onSent={onSent} hint="Tap and talk for a minute" {...before} />
     </div>
   );
 }
@@ -494,7 +526,7 @@ interface Attempt {
   attemptId: string;
 }
 
-function TryIt({ fix, onDone }: { fix: StartFix; onDone: (clear: boolean) => Promise<void> }) {
+function TryIt({ fix, label, onDone }: { fix: StartFix; label: string | null; onDone: (clear: boolean) => Promise<void> }) {
   const voice = useSpeech(fix.say);
   const [result, setResult] = useState<Attempt | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -550,6 +582,7 @@ function TryIt({ fix, onDone }: { fix: StartFix; onDone: (clear: boolean) => Pro
       <Marked text={fix.say} part={fix.right} tone="good" />
       <PlayRow playing={voice.playing} onClick={voice.toggle} label="Clear voice" dark={false} />
       <div className="mt-auto flex flex-col items-center gap-3 pt-6">
+        {rec.blockedIn && <OpenInBrowser where={rec.blockedIn} reason="mic-blocked" label={label} onStay={rec.reset} stay="Try the microphone again" />}
         {error && limit ? <LimitNotice message={error} action={limit.action} /> : null}
         <MicButton
           large

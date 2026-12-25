@@ -35,7 +35,10 @@ export function Artwork({ className = "", sizes, priority = false, position = "c
   );
 }
 
-const button = "inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[7px] px-[22px] py-[11px] font-medium";
+/** The size and shape of every button; the colours are added per kind. */
+export const buttonClass = "inline-flex min-h-12 items-center justify-center gap-2.5 rounded-[7px] px-[22px] py-[11px] font-medium";
+
+const button = buttonClass;
 
 /** Charcoal primary action. One per screen. */
 export function PrimaryLink({ href, children }: { href: string; children: ReactNode }) {

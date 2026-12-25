@@ -45,6 +45,16 @@ export const signupSources = pgTable("signup_sources", {
   at: at("at").notNull().defaultNow(),
 });
 
+/**
+ * "Email me when it's open" (src/lib/limits/reopen.ts): someone who came while free recordings were paused. One row per
+ * person, deleted as their one email is sent.
+ */
+export const reopenNotes = pgTable("reopen_notes", {
+  userId: userId().primaryKey(),
+  email: text("email").notNull(),
+  at: at("at").notNull().defaultNow(),
+});
+
 /** Recordings (meetings, dictation, practice, uploads) and their analysis. */
 export const sessions = pgTable(
   "sessions",

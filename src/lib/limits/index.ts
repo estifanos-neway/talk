@@ -17,7 +17,7 @@ import { sendSpendAlert, type SpendAlert } from "./alerts";
 import { caps, MIN_USEFUL_SECONDS, type Caps } from "./config";
 import type { Meter } from "./meter";
 import { MESSAGES, minutesMessage, type LimitAction, type LimitCode } from "./messages";
-import { allowanceFor, dayKey, dayStart, monthKey, monthStart, type Allowance, type PlanName } from "./periods";
+import { addMonths, allowanceFor, dayKey, dayStart, monthKey, monthStart, type Allowance, type PlanName } from "./periods";
 
 /**
  * Talk's plans and spending limits in one place. Every paid check of someone's voice goes through two calls:
@@ -134,12 +134,39 @@ export async function checkCanAnalyse(userId: string, meter: Meter | null, now =
   if (mine >= c.perAccountDaily[a.plan]) throw new LimitError("daily", MESSAGES.daily.message);
 
   if (a.plan === "free" || a.plan === "guest") {
-    const o = await overview(now);
     // No daily pool: the only wall for free use as a whole is a provider's month being fully spent.
-    const stop = o.month.openai >= c.openaiMonthly || o.month.azure >= c.azureMonthly;
-    if (stop) throw new LimitError("busy", MESSAGES.busy.message, a.plan === "guest" ? null : { label: "See plans", href: "/pricing" });
+    if (providerMonthSpent(await overview(now))) throw new LimitError("busy", MESSAGES.busy.message, a.plan === "guest" ? null : { label: "See plans", href: "/pricing" });
   }
   return { leftSec, status };
+}
+
+/** True when a provider's month is fully spent, which pauses free and guest checks. */
+export const providerMonthSpent = (o: LimitsOverview) => o.month.openai >= o.caps.openaiMonthly || o.month.azure >= o.caps.azureMonthly;
+
+/** A limit that would refuse this person's recording right now, so a page can say so before they talk. */
+export interface Refusal {
+  code: LimitCode;
+  message: string;
+  action: LimitAction | null;
+  /** For "busy" (free recordings paused): the day free recordings are back at the latest, ISO. */
+  until: string | null;
+}
+
+export async function refusalNow(userId: string, meter: Meter | null, now = new Date()): Promise<Refusal | null> {
+  try {
+    await checkCanAnalyse(userId, meter, now);
+    return null;
+  } catch (err) {
+    if (!isLimitError(err)) throw err;
+    // Spending is counted per calendar month (UTC), so a spent month ends with the month, or sooner if a limit is raised.
+    return { code: err.code, message: err.message, action: err.action, until: err.code === "busy" ? addMonths(monthStart(now), 1).toISOString() : null };
+  }
+}
+
+/** Whether free recordings are paused for this person (false on Pro, which never pauses). */
+export async function freeChecksPaused(userId: string, now = new Date()): Promise<boolean> {
+  const { plan } = await allowance(userId, now);
+  return (plan === "free" || plan === "guest") && providerMonthSpent(await overview(now));
 }
 
 /**
@@ -190,7 +217,8 @@ function providerTotals(byService: Record<string, number>) {
   return { openai, azure };
 }
 
-let cached: { at: number; value: LimitsOverview } | null = null;
+// On globalThis: pages and API routes load their own copies of this file, and must agree on whether free use is paused.
+const kept = globalThis as { __talkSpending?: { at: number; value: LimitsOverview } | null };
 const CACHE_MS = 20_000;
 
 /**
@@ -198,6 +226,7 @@ const CACHE_MS = 20_000;
  * or 100% of its limit, or one hour spends unusually fast, the warning is stored and sent to the owner (./alerts.ts).
  */
 export async function overview(now = new Date(), fresh = false): Promise<LimitsOverview> {
+  const cached = kept.__talkSpending;
   if (!fresh && cached && now.getTime() - cached.at < CACHE_MS) return cached.value;
   const c = caps();
   const [day, month, lastHour] = await Promise.all([
@@ -225,13 +254,13 @@ export async function overview(now = new Date(), fresh = false): Promise<LimitsO
   }
   const alerts = await listLimitAlerts([dayKey(now), monthKey(now)]);
   const value: LimitsOverview = { caps: c, today: { free: day.free, guest: day.guest, other: day.other }, month: providers, hour, alerts };
-  cached = { at: now.getTime(), value };
+  kept.__talkSpending = { at: now.getTime(), value };
   return value;
 }
 
 /** For tests. */
 export function resetLimitsCache() {
-  cached = null;
+  kept.__talkSpending = null;
 }
 
 /** The person's minutes in whole minutes, for the site and the desktop app (GET /api/limits). */

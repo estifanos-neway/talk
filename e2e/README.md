@@ -72,6 +72,7 @@ From `e2e/lib/standins.ts`, or over HTTP to the stand-in server:
 | Make emails fail for a while | `failEmails(times, status)` | `POST /_test/fail {service: "resend", times, status}` |
 | Put a learner at a limit | `setMinutesLeft({email}, leftSec)` | `POST <site>/api/standins/minutes {email or userId, leftSec}` (404 unless stand-ins are on) |
 | Run the daily reminders now, at the test clock's time | `runRemindersNow()` | `POST <site>/api/standins/reminders` (404 unless stand-ins are on) |
+| Send the "Talk is open again" emails now | `runReopenNow()` | `POST <site>/api/standins/reopen` (404 unless stand-ins are on) |
 | Make one learner's AI or speech fail | `setFault(userId, {llm, speech})` | `POST /_test/faults` |
 | Restart the worker hard | `restartWorker(waitMs)` | `node scripts/e2e-stack.mjs restart-worker` |
 | Read the database | `db()` | `E2E_DATABASE_URL` |

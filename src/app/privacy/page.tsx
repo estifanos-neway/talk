@@ -75,6 +75,11 @@ const SECTIONS: LegalSection[] = [
               value: "A label",
             },
             {
+              label: "An email address you leave",
+              note: "Only if free recordings are paused and you ask us to tell you when they are back, without an account. Used for that one email.",
+              value: "Your email",
+            },
+            {
               label: "Your progress",
               note: "Your level, your path, minutes spoken and lessons finished.",
               value: "Numbers",
@@ -173,6 +178,7 @@ const SECTIONS: LegalSection[] = [
             { label: "Transcripts, scores and feedback", note: "Counted from the day of the recording.", value: days(RETENTION.transcriptDays) },
             { label: "Recordings you mark Keep", note: "Their clips, transcript and scores.", value: "Until you remove them" },
             { label: "Your voice fingerprint", value: "Until you tell Talk to forget it" },
+            { label: "The address you leave while free recordings are paused", value: "Until that one email is sent" },
             { label: "Your account and your progress", value: "Until you delete your account" },
             { label: "Technical records", value: days(RETENTION.logDays) },
             { label: "Backups", note: "Encrypted. Deleted data leaves the backups within this time.", value: days(RETENTION.backupDays) },
@@ -244,6 +250,7 @@ const SECTIONS: LegalSection[] = [
           If you record with the desktop app, Talk emails you when your feedback is ready, at most once a day and never at night. The link at the bottom of that email stops it, together with the daily
           reminder.
         </p>
+        <p>If you ask to be told when free recordings are open again, Talk sends one email and then deletes the address from that list.</p>
         <p>Emails about your account itself, such as sign-in links, receipts and notices of changes to this policy, are sent whenever they are needed. Talk sends no marketing email.</p>
       </>
     ),

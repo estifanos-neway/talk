@@ -7,9 +7,11 @@ import { authClient } from "@/lib/accounts/client";
 import { safeNext } from "@/lib/accounts/safe-next";
 import { AltLine, Field, FormMessage, Submit } from "../auth-form";
 import { messageFor } from "./messages";
+import { currentInAppBrowser, type InAppBrowser } from "@/lib/in-app-browser";
+import { OpenInBrowser } from "../open-in-browser";
 import { Turnstile } from "./turnstile";
 
-type Common = { turnstileSite?: string | null };
+type Common = { turnstileSite?: string | null; /** The post they came from (src/lib/post-label.ts). */ label?: string | null; /** Already using Talk here without an account. */ guest?: boolean };
 
 /** The bot check's token, sent with the request when the server has Turnstile turned on. */
 function useCaptcha(site?: string | null) {
@@ -24,7 +26,7 @@ function useCaptcha(site?: string | null) {
 }
 
 
-export function SignInForm({ next, google, turnstileSite, notice }: Common & { next: string; google: boolean; notice?: string }) {
+export function SignInForm({ next, label, guest, google, turnstileSite, notice }: Common & { next: string; google: boolean; notice?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,7 @@ export function SignInForm({ next, google, turnstileSite, notice }: Common & { n
 
   return (
     <div className="flex flex-col gap-4">
-      {google && <GoogleButton next={next} />}
+      {google && <GoogleButton next={next} from={label} guest={guest} page="/login" />}
       {google && <Divider />}
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={!google} />
@@ -98,7 +100,7 @@ const capacitor = () => (typeof window === "undefined" ? undefined : (window as 
 /** True inside Talk's iPhone or Android app (mobile/), false on the website. */
 const inPhoneApp = () => Boolean(capacitor()?.isNativePlatform?.());
 
-export function SignUpForm({ next, google, turnstileSite, minPassword, note }: Common & { next: string; google: boolean; minPassword: number; note: React.ReactNode }) {
+export function SignUpForm({ next, label, guest, google, turnstileSite, minPassword, note }: Common & { next: string; google: boolean; minPassword: number; note: React.ReactNode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -123,7 +125,7 @@ export function SignUpForm({ next, google, turnstileSite, minPassword, note }: C
 
   return (
     <div className="flex flex-col gap-4">
-      {google && <GoogleButton next={next} label="Sign up with Google" />}
+      {google && <GoogleButton next={next} from={label} guest={guest} page="/signup" label="Sign up with Google" />}
       {google && <Divider />}
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={!google} />
@@ -271,13 +273,29 @@ export function ResendLink({ email }: { email: string }) {
   );
 }
 
-export function GoogleButton({ next, label = "Continue with Google" }: { next: string; label?: string }) {
+export function GoogleButton({ next, page = "/signup", from = null, guest = false, label = "Continue with Google" }: { next: string; page?: "/login" | "/signup"; from?: string | null; guest?: boolean; label?: string }) {
   const [busy, setBusy] = useState(false);
+  // Google refuses to sign anyone in inside another app's browser, so say where it works instead of its error page.
+  const [outside, setOutside] = useState<InAppBrowser | null>(null);
+  // Someone who has already done something here would leave it behind in this browser: their email takes it along.
+  if (outside && guest)
+    return (
+      <p className="rounded-[7px] bg-tint px-4 py-3 text-[15px] text-ink" role="alert">
+        Google doesn&apos;t work inside {outside.app ?? "this app"}.{" "}
+        <Link href={`/signup${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`} className="underline underline-offset-4">
+          Use your email
+        </Link>{" "}
+        and everything you&apos;ve done comes with you.
+      </p>
+    );
+  if (outside) return <OpenInBrowser where={outside} reason="google" path={next !== "/" ? `${page}?next=${encodeURIComponent(next)}` : page} label={from} onStay={() => setOutside(null)} stay="Use my email here instead" />;
   return (
     <button
       type="button"
       disabled={busy}
       onClick={async () => {
+        const where = currentInAppBrowser();
+        if (where) return setOutside(where);
         setBusy(true);
         if (await googleInApp(next)) return;
         // A new account goes to the first steps, unless it came from somewhere it must return to (e.g. the desktop app's Connect).

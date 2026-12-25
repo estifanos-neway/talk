@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { blobToWav16k } from "./to-wav";
 import { ensureRecordingConsent } from "../consent-client";
+import { browserName, currentInAppBrowser, type InAppBrowser } from "../in-app-browser";
 
 export type RecorderState = "idle" | "recording" | "processing" | "error";
 
@@ -21,6 +22,9 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  /** The microphone was refused inside another app's browser: the way on is out of it (components/open-in-browser.tsx). */
+  const [blockedIn, setBlockedIn] = useState<InAppBrowser | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -94,6 +98,7 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
 
   const start = useCallback(async () => {
     setError(null);
+    setBlockedIn(null);
     // The consent step comes first: nothing touches the microphone until the person has agreed.
     if (!(await ensureRecordingConsent())) return;
     try {
@@ -148,8 +153,12 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
       console.warn("[recorder] could not start:", err instanceof Error ? `${err.name}: ${err.message}` : err);
       release();
       setState("error");
+      const where = currentInAppBrowser();
+      setBlockedIn(where);
       setError(
-        err instanceof DOMException && err.name === "NotAllowedError"
+        where
+          ? `The browser inside ${where.app ?? "this app"} doesn't let Talk use your microphone. Open Talk in ${browserName(where)}.`
+          : err instanceof DOMException && err.name === "NotAllowedError"
           ? "Microphone access is blocked. Allow it in your browser's site settings, then try again."
           : "The microphone didn't start. Check that one is connected.",
       );
@@ -159,9 +168,10 @@ export function useRecorder({ onDone, maxSeconds = 600 }: { onDone: (wav: Blob, 
   const reset = useCallback(() => {
     setState("idle");
     setError(null);
+    setBlockedIn(null);
   }, []);
 
-  return { state, seconds, level, error, start, stop, reset, setState, setError };
+  return { state, seconds, level, error, blockedIn, start, stop, reset, setState, setError };
 }
 
 export const formatSeconds = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

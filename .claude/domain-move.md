@@ -81,6 +81,7 @@ Deleting DNS records or the old domain waits for the owner. The old address keep
 - Cookies belong to a host, so guests and sessions are lost unless handed over: on the first old-address visit, issue a
   short-lived signed one-time link to the new address that re-creates the session or guest identity there. Guest data
   must never be stranded (product rule: guests are normal users whose data is kept).
+- `SITE_URL` in `src/lib/legal/site.ts` is the address of the link preview picture: change it with the domain.
 - Keep the old origin trusted for sign-in during the switch, then remove it after 30 days.
 - Smoke test: email sign-up, Google sign-in, password reset mail, Stripe payment and webhook, desktop upload via old and
   new address, admin opens, clips play.

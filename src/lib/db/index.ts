@@ -632,6 +632,10 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
         AND NOT EXISTS (SELECT 1 FROM signup_sources WHERE user_id = ${toUserId})
         AND (SELECT created_at FROM "user" WHERE id = ${toUserId}) >= (SELECT created_at FROM "user" WHERE id = ${fromUserId})`),
     );
+    moved += count(
+      await tx.execute(sql`UPDATE reopen_notes SET user_id = ${toUserId} WHERE user_id = ${fromUserId}
+        AND NOT EXISTS (SELECT 1 FROM reopen_notes WHERE user_id = ${toUserId})`),
+    );
     // A test guest makes a test account.
     await tx.execute(sql`UPDATE "user" SET is_test = true WHERE id = ${toUserId} AND EXISTS (SELECT 1 FROM "user" WHERE id = ${fromUserId} AND is_test)`);
     return moved;
@@ -641,6 +645,28 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
 /** Notes which labelled link a new person came through (src/lib/signup-source.ts). The first one stays. */
 export async function saveSignupSource(userId: string, s: { source: string; medium: string | null; campaign: string | null; content: string | null }) {
   await getDb().insert(t.signupSources).values({ userId, ...s }).onConflictDoNothing();
+}
+
+/** The link they came through, or null. */
+export async function getSignupSource(userId: string) {
+  const [row] = await getDb()
+    .select({ source: t.signupSources.source, medium: t.signupSources.medium, campaign: t.signupSources.campaign, content: t.signupSources.content })
+    .from(t.signupSources)
+    .where(eq(t.signupSources.userId, userId));
+  return row ?? null;
+}
+
+// --- "Email me when it's open" (src/lib/limits/reopen.ts) ---------------------------------------------
+
+/** One address per person: asking again replaces it. */
+export async function putReopenNote(userId: string, email: string) {
+  await getDb().insert(t.reopenNotes).values({ userId, email }).onConflictDoUpdate({ target: t.reopenNotes.userId, set: { email } });
+}
+
+/** Takes the oldest few off the list, for the worker to send (everyone's, not one person's). */
+export async function takeReopenNotes(max: number): Promise<{ userId: string; email: string }[]> {
+  const next = getDb().select({ id: t.reopenNotes.userId }).from(t.reopenNotes).orderBy(asc(t.reopenNotes.at)).limit(max).for("update", { skipLocked: true });
+  return getDb().delete(t.reopenNotes).where(inArray(t.reopenNotes.userId, next)).returning({ userId: t.reopenNotes.userId, email: t.reopenNotes.email });
 }
 
 // --- Guests signing up -------------------------------------------------------------------------------
@@ -852,6 +878,7 @@ export async function exportUserData(userId: string) {
     account: account ?? null,
     signInMethods,
     cameFrom: strip(await db.select().from(t.signupSources).where(own(t.signupSources))),
+    waitingForFreeMinutes: strip(await db.select().from(t.reopenNotes).where(own(t.reopenNotes))),
     consents: strip(await db.select().from(t.consents).where(own(t.consents))),
     settings: strip(await db.select().from(t.appState).where(own(t.appState))),
     recordings: strip(recordings, ["userId", "pending"]),

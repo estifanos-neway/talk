@@ -5,6 +5,7 @@ import { WelcomeChoice } from "@/components/welcome-choice";
 import { turnstileKeys } from "@/lib/accounts/config";
 import { maybeUserId } from "@/lib/current-user";
 import { safeNext } from "@/lib/accounts/safe-next";
+import { postLabel } from "@/lib/post-label";
 
 export const metadata = { title: "Talk" };
 
@@ -47,5 +48,5 @@ async function Choice({ searchParams }: { searchParams: PageProps<"/welcome">["s
   const params = await searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);
   if (await maybeUserId()) redirect(next);
-  return <WelcomeChoice turnstileSite={turnstileKeys()?.site} next={next} />;
+  return <WelcomeChoice turnstileSite={turnstileKeys()?.site} next={next} label={await postLabel(params)} />;
 }

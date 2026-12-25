@@ -58,6 +58,13 @@ export async function runRemindersNow(): Promise<Record<string, string>> {
   return (await res.json()) as Record<string, string>;
 }
 
+/** Sends the "Talk is open again" emails now (as the worker does every 10 minutes), looking at the spending afresh. */
+export async function runReopenNow(): Promise<number> {
+  const res = await fetch(`${SITE}/api/standins/reopen`, { method: "POST" });
+  if (!res.ok) throw new Error(`Couldn't send the reopen emails (${res.status}).`);
+  return ((await res.json()) as { sent: number }).sent;
+}
+
 /** Makes one learner's AI or speech fail like the real provider: "quota", "error", "down", "slow", or null to clear. */
 export async function setFault(userId: string, fault: { llm?: string | null; speech?: string | null }) {
   await post("/_test/faults", { userId, ...fault });

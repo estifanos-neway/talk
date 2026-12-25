@@ -76,6 +76,10 @@ exercises (made again when opened) and finished analysis jobs (they hold the tit
 A labelled link in one of Talk's own posts leaves a cookie (`talk_from`, 30 days, the post's label, no ID) and one row in
 `signup_sources` when the person starts. First-party only: no analytics company sees it. `docs/marketing-links.md`.
 
+## The address someone leaves while free recordings are paused
+
+One row in `reopen_notes`, deleted as its one email is sent (`src/lib/limits/reopen.ts`). Not a mailing list: never use it for anything else.
+
 ## Rules for every thread
 
 - Sending personal data to a new outside service, keeping something longer, or collecting something new: update

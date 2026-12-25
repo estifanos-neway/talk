@@ -3,6 +3,7 @@ import { Anton, Figtree, Newsreader, Roboto } from "next/font/google";
 import { Suspense } from "react";
 import { Nav, NavView } from "@/components/nav";
 import { RecordingConsent } from "@/components/recording-consent";
+import { SITE_URL } from "@/lib/legal/site";
 import "./globals.css";
 
 const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"] });
@@ -12,9 +13,15 @@ const anton = Anton({ variable: "--font-anton", subsets: ["latin"], weight: "400
 // Google's own sign-in button uses Roboto Medium (Google's branding rules).
 const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin"], weight: "500" });
 
+const DESCRIPTION = "Talk for a minute. Hear what to fix, in your own voice, then say it better. Free to try, no account needed.";
+
 export const metadata: Metadata = {
   title: "Talk",
-  description: "A little clearer, in your own voice.",
+  description: DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
+  // What a shared link shows. The picture is opengraph-image.jpg beside this file (made by scripts/og-image.mjs).
+  openGraph: { type: "website", siteName: "Talk", title: "Talk better in meetings, interviews and calls", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
   robots: { index: false, follow: false },
 };
 

@@ -18,7 +18,7 @@ export function NeedsAccount({ google, next }: { google: boolean; next: string }
         <p className="max-w-[32ch] text-[17px] text-muted">The desktop app signs in to your account to record your calls. Your path comes with you. You can still upload a recording without one.</p>
       </div>
       <div className="mx-auto flex w-full max-w-[400px] flex-col gap-2.5 pb-2">
-        {google && <GoogleButton next={next} />}
+        {google && <GoogleButton guest next={next} />}
         <Link href={`/signup?next=${encodeURIComponent(next)}`} className="inline-flex min-h-[52px] items-center justify-center rounded-[7px] bg-ink px-[22px] text-[17px] font-medium text-white hover:bg-[#41413e]">
           Continue with email
         </Link>

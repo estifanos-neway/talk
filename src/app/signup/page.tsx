@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth-form";
 import { SignUpForm } from "@/components/accounts/forms";
 import { safeNext } from "@/lib/accounts/safe-next";
+import { postLabel } from "@/lib/post-label";
 import { googleEnabled, MIN_PASSWORD, turnstileKeys } from "@/lib/accounts/config";
 import { currentAccount } from "@/lib/current-user";
 
@@ -40,7 +41,7 @@ async function Signup({ searchParams }: { searchParams: PageProps<"/signup">["se
   return (
     <>
       {account?.isGuest && <p className="-mt-2 text-[16px] text-muted">Everything you&apos;ve done so far comes with you: your path, your recordings and your minutes.</p>}
-      <SignUpForm next={next} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} minPassword={MIN_PASSWORD} note={note} />
+      <SignUpForm next={next} label={await postLabel(params)} guest={Boolean(account?.isGuest)} google={googleEnabled()} turnstileSite={turnstileKeys()?.site} minPassword={MIN_PASSWORD} note={note} />
     </>
   );
 }

@@ -350,4 +350,43 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     const [row] = await sql`SELECT plan, speech_min_today, speech_min_30d, spend_today, credits_min_left FROM account_usage WHERE user_id = 'view1'`;
     expect(row).toEqual({ plan: "free", speech_min_today: 10, speech_min_30d: 10, spend_today: 0.42, credits_min_left: 0 });
   });
+
+  it("says free recordings are paused before anyone talks, and tells who asked once they are open again", async () => {
+    const { sendReopenNotes } = await import("../../src/lib/limits/reopen");
+    await makeUser("late-guest", { guest: true });
+    await makeUser("late-pro");
+    await db.setBillingPlan("late-pro", { plan: "pro", periodStart: new Date(NOW.getTime() - 86400_000), periodEnd: new Date(NOW.getTime() + 86400_000) });
+    expect(await limits.refusalNow("late-guest", null)).toBeNull();
+    await spend(null, 10);
+    limits.resetLimitsCache();
+    const refusal = await limits.refusalNow("late-guest", null);
+    expect(refusal?.code).toBe("busy");
+    expect(refusal?.until).toBe(new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() + 1, 1)).toISOString());
+    expect(await limits.freeChecksPaused("late-guest")).toBe(true);
+    expect(await limits.freeChecksPaused("late-pro")).toBe(false);
+
+    await db.saveSignupSource("late-guest", { source: "tiktok", medium: null, campaign: null, content: "video-1" });
+    await db.putReopenNote("late-guest", "wrong@example.test");
+    await db.putReopenNote("late-guest", "late@example.test");
+    const mails: { to: string; link?: { url: string } }[] = [];
+    const send = async (e: { to: string; link?: { url: string } }) => void mails.push(e);
+    expect(await sendReopenNotes(send, "https://talk.test"), "still paused").toBe(0);
+
+    await sql`DELETE FROM usage_events`;
+    // The email service is down: the address stays for the next run.
+    expect(await sendReopenNotes(async () => Promise.reject(new Error("down")), "https://talk.test")).toBe(0);
+    expect(await sendReopenNotes(send, "https://talk.test")).toBe(1);
+    expect(mails).toMatchObject([{ to: "late@example.test", link: { url: "https://talk.test/?utm_source=tiktok&utm_content=video-1" } }]);
+    expect(await sql`SELECT * FROM reopen_notes`, "the address is gone once it was used").toHaveLength(0);
+    expect(await sendReopenNotes(send, "https://talk.test")).toBe(0);
+  });
+
+  it("moves the address left while paused into the account, and gives it back in the download", async () => {
+    await makeUser("note-guest", { guest: true });
+    await makeUser("note-account");
+    await db.putReopenNote("note-guest", "note@example.test");
+    await db.moveUserData("note-guest", "note-account");
+    expect((await db.exportUserData("note-account")).waitingForFreeMinutes).toMatchObject([{ email: "note@example.test" }]);
+    await sql`DELETE FROM reopen_notes`;
+  });
 });

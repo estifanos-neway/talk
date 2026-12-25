@@ -95,7 +95,10 @@ async function Plan({ searchParams }: { searchParams: PageProps<"/plan">["search
           {pro ? (
             <p className="text-[15px] text-muted">You&apos;re on Pro{plan?.periodEnd ? ` until ${day(plan.periodEnd)}` : ""}.</p>
           ) : (
-            <Buy item="pro" label="Get Pro" guest={guest} open={open} />
+            <>
+              <Buy item="pro" label="Get Pro" guest={guest} open={open} />
+              {open && !guest && <p className="mt-3 text-[13px] text-muted">Have a code? Add it on the next page.</p>}
+            </>
           )}
         </Offer>
         <Offer title="75 extra minutes" price="$5" per="once" lines={["Added the moment you pay", "Never expire", "On top of any plan"]}>

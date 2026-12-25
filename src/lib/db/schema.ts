@@ -31,6 +31,20 @@ export const user = pgTable("user", {
   isTest: boolean("is_test").notNull().default(false),
 });
 
+/**
+ * Where someone came from: the label on the link they opened before they started (src/lib/signup-source.ts). One row
+ * per person who came through a labelled link, written when their guest or account is made. The admin dashboard counts
+ * sign-ups and first recordings per label. Names a channel and a post, never a person.
+ */
+export const signupSources = pgTable("signup_sources", {
+  userId: userId().primaryKey(),
+  source: text("source").notNull(),
+  medium: text("medium"),
+  campaign: text("campaign"),
+  content: text("content"),
+  at: at("at").notNull().defaultNow(),
+});
+
 /** Recordings (meetings, dictation, practice, uploads) and their analysis. */
 export const sessions = pgTable(
   "sessions",

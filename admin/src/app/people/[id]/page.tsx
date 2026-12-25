@@ -65,7 +65,7 @@ async function Page({ params, searchParams }: PageProps<"/people/[id]">) {
         </div>
         <p className="text-[14px] text-muted">
           {a.role === "guest" ? "Started as a guest" : "Joined"} {row.joinedAt ? when(row.joinedAt, tz) : "–"}
-          {a.joinedAt ? "" : " (first activity; from before accounts)"} · last activity {ago(row.lastActivity, now)}
+          {a.joinedAt ? "" : " (first activity; from before accounts)"}{a.cameFrom ? ` · came from ${[a.cameFrom.source, a.cameFrom.campaign, a.cameFrom.content].filter(Boolean).join(", ")}` : ""} · last activity {ago(row.lastActivity, now)}
           {a.role === "member" && !a.emailVerified ? " · email not checked yet" : ""}
         </p>
       </div>

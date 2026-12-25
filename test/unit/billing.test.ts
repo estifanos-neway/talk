@@ -105,6 +105,7 @@ function fakeStripe() {
         s.customers.push(c);
         return c;
       },
+      retrieve: async (cid: string) => s.customers.find((c) => c.id === cid),
     },
     products: { create: async () => ({ id: id("prod") }) },
     prices: {
@@ -357,6 +358,29 @@ describe.skipIf(!BASE)("payments on PostgreSQL with a fake Stripe", () => {
     const session = fake.pay.topUp(fake.s.createdSessions[0]);
     expect(await billing.confirmCheckout("o2", session.id)).toEqual({ kind: null, paid: false });
     expect((await limits.minutesStatus("o2")).creditsSec).toBe(0);
+  });
+
+  it("a tester's code: three free months without a card, then back to free with nothing to chase", async () => {
+    await makeUser("q1");
+    await billing.startCheckout("q1", "pro");
+    const session = fake.s.createdSessions[0];
+    expect(session).toMatchObject({ allow_promotion_codes: true, payment_method_collection: "if_required" });
+    const customer = session.customer;
+    const start = nowSec() - 89 * DAY;
+    const { sub, inv } = fake.pay.subscription(customer, "q1", start);
+    Object.assign(inv, { amount_paid: 0, amount_due: 0, payments: { data: [] } });
+    for (const m of [1, 2]) Object.assign(fake.invoice(customer, sub.id, start + 30 * m * DAY, start + 30 * (m + 1) * DAY, "paid"), { amount_paid: 0, payments: { data: [] } });
+    Object.assign(session, { status: "complete", payment_status: "no_payment_required" });
+    expect(await billing.confirmCheckout("q1", session.id)).toEqual({ kind: "pro", paid: true });
+    expect((await limits.minutesStatus("q1")).planSec).toBe(150 * 60);
+
+    // Month four: the first real invoice has no card to charge.
+    sub.status = "past_due";
+    const due = fake.invoice(customer, sub.id, start + 90 * DAY, start + 120 * DAY, "open");
+    await billing.handleEvent(event("invoice.payment_failed", due));
+    expect(fake.s.canceled).toEqual([sub.id]);
+    expect(await db.getBillingPlan("q1")).toMatchObject({ status: "canceled" });
+    expect((await limits.minutesStatus("q1", new Date((start + 91 * DAY) * 1000))).plan).toBe("free");
   });
 
   it("asks people without an account to make one first", async () => {

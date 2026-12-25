@@ -8,7 +8,7 @@
  */
 import { PgBoss } from "pg-boss";
 import { sendEmail } from "@/lib/accounts/email";
-import { billingEnabled, ensureStripeSetup } from "@/lib/billing/stripe";
+import { billingEnabled, createTesterCode, ensureStripeSetup, liveMode } from "@/lib/billing/stripe";
 import { closeDb } from "@/lib/db";
 import { bossOptions } from "@/lib/jobs/boss";
 import { cleanUp } from "@/lib/jobs/cleanup";
@@ -113,6 +113,16 @@ if (process.argv[2] === "--run-job") {
 } else if (process.argv[2] === "--stripe-setup") {
   // `node dist/worker.mjs --stripe-setup`: the same setup by hand, printing what it found or made (no keys).
   void stripeSetup().then((ok) => closeDb().finally(() => process.exit(ok ? 0 : 1)));
+} else if (process.argv[2] === "--tester-code") {
+  // `node dist/worker.mjs --tester-code TESTERS1 10 2027-02-01 [--live]`: Pro free for three months (docs/billing.md).
+  const [code, uses, expires] = process.argv.slice(3);
+  createTesterCode({ code: code ?? "", uses: Number(uses), expires: new Date(expires ?? ""), allowLive: process.argv.includes("--live") }).then(
+    (made) => console.log(`[billing] code ${made} (${liveMode() ? "live" : "test"} mode): Pro free for 3 months, ${uses} people, until ${expires}`),
+    (err) => {
+      console.error("[billing] no code made:", (err as Error).message);
+      process.exitCode = 1;
+    },
+  );
 } else {
   main().catch((err) => {
     console.error("Worker failed to start:", err);

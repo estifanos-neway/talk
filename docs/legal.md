@@ -71,6 +71,11 @@ exercises (made again when opened) and finished analysis jobs (they hold the tit
   (`desktop/README.md`); consent that is switched on in advance does not count as consent, so thread J should flip it.
 - The desktop app does not share code with the site: copy the strings into it and keep a comment pointing here.
 
+## The link people came from
+
+A labelled link in one of Talk's own posts leaves a cookie (`talk_from`, 30 days, the post's label, no ID) and one row in
+`signup_sources` when the person starts. First-party only: no analytics company sees it. `docs/marketing-links.md`.
+
 ## Rules for every thread
 
 - Sending personal data to a new outside service, keeping something longer, or collecting something new: update

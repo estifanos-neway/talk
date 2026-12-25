@@ -100,6 +100,15 @@ export interface BillingRow {
   cancelAtPeriodEnd: boolean;
 }
 
+/** The labelled link someone came through before they started (the site's `signup_sources`). */
+export interface SourceRow {
+  source: string;
+  medium: string | null;
+  campaign: string | null;
+  /** The single post, video or ad. */
+  content: string | null;
+}
+
 /** owner: Estifanos (the built-in user or TALK_OWNER_EMAIL); member: a signed-up account; guest: no account yet. */
 export type Role = "owner" | "member" | "guest";
 
@@ -131,6 +140,8 @@ export interface AccountData {
   /** Their plan and payments (Stripe). Missing on older databases. */
   billing?: BillingRow | null;
   payments?: PaymentRow[];
+  /** Null when they came on their own (no labelled link). */
+  cameFrom?: SourceRow | null;
 }
 
 /** The rows as the database gives them, one list per table, each tagged with its user id. */
@@ -153,6 +164,7 @@ export interface RawRows {
   bytes: { userId: string; bytes: number }[];
   billing: (BillingRow & { userId: string })[];
   payments: (PaymentRow & { userId: string })[];
+  sources: (SourceRow & { userId: string })[];
 }
 
 /**
@@ -180,6 +192,7 @@ export function withoutTestAccounts(raw: RawRows, testIds: Set<string>): RawRows
     bytes: keep(raw.bytes),
     billing: keep(raw.billing),
     payments: keep(raw.payments),
+    sources: keep(raw.sources),
   };
 }
 
@@ -201,6 +214,7 @@ export const emptyRaw = (): RawRows => ({
   bytes: [],
   billing: [],
   payments: [],
+  sources: [],
 });
 
 /** The id of the built-in user that holds the data from before accounts (src/lib/user.ts in the site). */
@@ -272,6 +286,7 @@ export function buildAccounts(raw: RawRows, opts: { ownerEmail?: string | null }
   const bytes = new Map(raw.bytes.map((b) => [b.userId, b.bytes]));
   const billing = new Map((raw.billing ?? []).map(({ userId, ...b }) => [userId, b]));
   const payments = byUser(raw.payments ?? []);
+  const sources = new Map((raw.sources ?? []).map(({ userId, ...s }) => [userId, s]));
 
   const accounts = raw.users.map((u): AccountData => {
     const role = roleOf(u, ownerEmail);
@@ -309,6 +324,7 @@ export function buildAccounts(raw: RawRows, opts: { ownerEmail?: string | null }
       dbBytes: bytes.get(u.id) ?? 0,
       billing: billing.get(u.id) ?? null,
       payments: strip(payments.get(u.id)),
+      cameFrom: sources.get(u.id) ?? null,
     };
   });
 

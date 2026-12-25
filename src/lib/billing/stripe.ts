@@ -104,6 +104,46 @@ export async function priceFor(item: Item): Promise<string> {
   return price.id;
 }
 
+/** The testers' coupon: Pro free for three months. Found by its fixed id. */
+export const TESTER_COUPON = { id: "talk_testers_3_months", months: 3 } as const;
+/** Each code costs real money to serve (up to 450 speaking minutes a person), so one code never goes to more people. */
+export const MAX_TESTERS_PER_CODE = 50;
+
+/**
+ * Makes a code that gives Pro free for three months, for `uses` new customers, until `expires`. Test mode only unless
+ * `allowLive`: giving away Pro on the live account is the owner's decision (docs/billing.md).
+ */
+export async function createTesterCode(o: { code: string; uses: number; expires: Date; allowLive?: boolean }): Promise<string> {
+  if (liveMode() && !o.allowLive) throw new Error("Stripe is live. Add --live to give away Pro for real.");
+  if (!/^[A-Z0-9]{4,20}$/.test(o.code)) throw new Error("A code is 4 to 20 capital letters and digits.");
+  if (!Number.isInteger(o.uses) || o.uses < 1 || o.uses > MAX_TESTERS_PER_CODE) throw new Error(`Uses must be 1 to ${MAX_TESTERS_PER_CODE}.`);
+  if (!(o.expires.getTime() > Date.now())) throw new Error("The expiry date must be in the future.");
+  const s = stripe();
+  const found = await s.coupons.retrieve(TESTER_COUPON.id).catch((err: { code?: string }) => {
+    if (err.code === "resource_missing") return null;
+    throw err;
+  });
+  if (!found) {
+    const price = await s.prices.retrieve(await priceFor("pro"));
+    await s.coupons.create({
+      id: TESTER_COUPON.id,
+      name: "Pro free for 3 months",
+      percent_off: 100,
+      duration: "repeating",
+      duration_in_months: TESTER_COUPON.months,
+      applies_to: { products: [typeof price.product === "string" ? price.product : price.product.id] },
+    });
+  }
+  const made = await s.promotionCodes.create({
+    promotion: { type: "coupon", coupon: TESTER_COUPON.id },
+    code: o.code,
+    max_redemptions: o.uses,
+    expires_at: Math.floor(o.expires.getTime() / 1000),
+    restrictions: { first_time_transaction: true },
+  });
+  return made.code;
+}
+
 let portalConfig: string | null = null;
 
 /** The customer portal setup: change card, see invoices, update email, cancel at the end of the period. */

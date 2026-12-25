@@ -57,7 +57,7 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
   const hasTest = (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'user' and column_name = 'is_test'`).length > 0;
   const hasBillingStatus = has("billing_plan") && (await sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'billing_plan' and column_name = 'status'`).length > 0;
 
-  const [users, sessions, usage, attempts, drills, steps, lessons, moments, appState, plans, keys, jobs, signIns, devices, bytes, billing, payments] = await Promise.all([
+  const [users, sessions, usage, attempts, drills, steps, lessons, moments, appState, plans, keys, jobs, signIns, devices, bytes, billing, payments, sources] = await Promise.all([
     sql<{ id: string; email: string; created_at: Date; is_anonymous: boolean; email_verified: boolean; is_test: boolean }[]>`
       select id, email, created_at, email_verified, ${hasAnon ? sql`is_anonymous` : sql`false`} as is_anonymous,
         ${hasTest ? sql`is_test` : sql`false`} as is_test
@@ -107,6 +107,7 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
         : sql`select user_id, plan, period_end, null as status, false as cancel_at_period_end from billing_plan`
       : [],
     has("payments") ? sql`select user_id, at, kind, status, amount, refunded, currency, livemode from payments order by at` : [],
+    has("signup_sources") ? sql`select user_id, source, medium, campaign, content from signup_sources` : [],
   ]);
 
   raw.users = users.map((u) => ({ id: u.id, email: u.email, createdAt: isoNN(u.created_at), isAnonymous: !!u.is_anonymous, emailVerified: !!u.email_verified }));
@@ -175,6 +176,7 @@ export async function readRaw(sql: Sql): Promise<RawRows> {
     currency: r.currency,
     livemode: !!r.livemode,
   }));
+  raw.sources = sources.map((r) => ({ userId: r.user_id, source: r.source, medium: r.medium, campaign: r.campaign, content: r.content }));
   raw.bytes = [...totals].map(([userId, b]) => ({ userId, bytes: b }));
   return withoutTestAccounts(raw, new Set(users.filter((u) => u.is_test).map((u) => u.id)));
 }

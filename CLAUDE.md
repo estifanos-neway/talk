@@ -129,6 +129,11 @@ no `pull_request_target`.
   the webhook and `/plan/done` keep `billing_plan` in step with Stripe. Live = put the live `STRIPE_SECRET_KEY` on
   the server and restart (the worker creates prices, portal and webhook). Account deletion must call `cancelBilling`.
 
+## Marketing links
+
+- Links in posts carry `?utm_source=<channel>&utm_content=<post>`; sign-ups and first recordings per label are on the
+  admin dashboard's `/stats` page. `docs/marketing-links.md`. Codes for testers: `docs/billing.md`.
+
 ## Audio storage
 
 - All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never

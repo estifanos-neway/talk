@@ -67,7 +67,9 @@ async function analyse({ userId, sessionId, source, topic, mic, others, meter = 
   // The coach step needs the AI model: if it refuses everything (no credit), stop before paying for speech scoring.
   // A retry that already has the scoring kept skips this, since it pays nothing until the coach step anyway.
   if (!(await hasKept(userId, sessionId, "pronunciation", micCut.pcm))) await model.ready?.();
-  const [assessed, othersResult, hesitations] = await Promise.all([
+  // Every step is waited for, even when one fails: the try's process ends with it, and a paid result still on its way
+  // would be lost and paid for again by the retry.
+  const [assessedStep, othersStep, hesitationsStep] = await Promise.allSettled([
     keptForRetry(userId, sessionId, "pronunciation", micCut.pcm, () => assessPronunciation(micCut.pcm)).then((r) => remapPronunciation(r, micCut.spans)),
     othersCut
       ? keptForRetry(userId, sessionId, "others", othersCut.pcm, () => transcribeOthers(othersCut.pcm)).then((r) => ({
@@ -75,13 +77,17 @@ async function analyse({ userId, sessionId, source, topic, mic, others, meter = 
           segments: r.segments.map((seg) => remapSegment(seg, othersCut.spans)),
         }))
       : Promise.resolve({ segments: [] as TranscriptSegment[], service: null }),
-    countHesitations(micCut.pcm).catch((err) => {
+    keptForRetry(userId, sessionId, "hesitations", micCut.pcm, () => countHesitations(micCut.pcm)).catch((err) => {
       console.warn("Hesitation detection skipped:", err);
       return null;
     }),
   ]);
-  const rawPronunciation = assessed;
+  if (assessedStep.status === "rejected") throw assessedStep.reason;
+  if (othersStep.status === "rejected") throw othersStep.reason;
+  const rawPronunciation = assessedStep.value;
+  const othersResult = othersStep.value;
   const othersSegments = othersResult.segments;
+  const hesitations = hesitationsStep.status === "fulfilled" ? hesitationsStep.value : null;
 
   const leaked = findLeakage(rawPronunciation.segments, othersSegments);
   const pronunciation = leaked.size

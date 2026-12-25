@@ -108,6 +108,9 @@ is not real: use it to measure the platform (queue, worker, database, pages), ne
 
 - Before Azure scores a recording, the worker asks the AI model for a tiny answer (`LanguageModel.ready`). If it refuses
   everything (no credit, a dead key), the job pauses before any Azure money is spent.
-- Azure's results (the learner's scoring, the call audio's transcript) are kept next to the queued audio
+- Every paid speech result (Azure's scoring, the call audio's transcript, the split by speaker, the filler-word count)
+  is kept next to the queued audio
   (`src/lib/analysis/kept.ts`), so a retry or a resumed job reuses them. They're deleted with the audio when the job ends.
+- When one of the steps running side by side fails, the others are still waited for, so what they cost isn't lost.
+- `test/unit/pay-once.test.ts` runs the whole analysis again and again through an outage and counts what was paid.
 - Found 2026-12-19: with OpenAI out of credit, each retry paid Azure in full, 12 to 14 times per recording.

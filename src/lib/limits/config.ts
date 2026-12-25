@@ -27,6 +27,27 @@ const num = (name: string, fallback: number) => {
   return Number.isFinite(v) && v >= 0 && process.env[name] !== "" && process.env[name] !== undefined ? v : fallback;
 };
 
+export interface Credit {
+  usd: number;
+  /** The day the balance was read (UTC). */
+  since: Date;
+  /** The setting itself: a new top-up is a new value, so it can warn again. */
+  key: string;
+}
+
+/** Reads "<dollars>@<YYYY-MM-DD>". Anything else is null (with a line in the log when it was set to something). */
+export function parseCredit(value: string | undefined): Credit | null {
+  const text = value?.trim();
+  if (!text) return null;
+  const m = /^\$?(\d+(?:\.\d+)?)@(\d{4}-\d{2}-\d{2})$/.exec(text);
+  const since = m ? new Date(`${m[2]}T00:00:00Z`) : null;
+  if (!m || !since || Number.isNaN(since.getTime())) {
+    console.warn('[limits] TALK_OPENAI_CREDIT should look like "5.46@2026-12-25"; no low-credit warning until it does.');
+    return null;
+  }
+  return { usd: Number(m[1]), since, key: `${Number(m[1])}@${m[2]}` };
+}
+
 /**
  * Spending settings, in US dollars. The limit on free use as a whole is the month's limit the owner sets at each
  * provider, mirrored here (owner's settings: OpenAI $10, Azure $10 to start). Talk has no daily pool of its own
@@ -38,6 +59,17 @@ export function caps() {
   return {
     openaiMonthly: num("TALK_OPENAI_MONTHLY_USD", 10),
     azureMonthly: num("TALK_AZURE_MONTHLY_USD", 10),
+    /**
+     * The owner's budget for a month of Talk, everything included, and the part of it kept for promotion (which Talk
+     * can't see). What's left is for Azure and OpenAI together; the owner is told early when it won't be enough
+     * (./budget.ts). It stops nothing. 0 turns the warning off.
+     */
+    budgetMonthly: num("TALK_BUDGET_MONTHLY_USD", 50),
+    promotionMonthly: num("TALK_PROMOTION_MONTHLY_USD", 10),
+    /** OpenAI's prepaid credit as last read by a person, e.g. "5.46@2026-12-25" (unset: no low-credit warning). */
+    openaiCredit: parseCredit(process.env.TALK_OPENAI_CREDIT),
+    /** What other projects on the same OpenAI account use of that credit in a day. */
+    openaiOtherDaily: num("TALK_OPENAI_OTHER_DAILY_USD", 0),
     /** What one account may cost in one day, by plan. Catches a runaway account long before the plan's minutes. */
     perAccountDaily: {
       guest: num("TALK_GUEST_ACCOUNT_DAILY_USD", 0.4),

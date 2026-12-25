@@ -6,6 +6,7 @@ import { matchSpeaker, type SpeakerMatch } from "../speech/voiceprint";
 import { REQUIRED_SAMPLE_RATE } from "../speech/wav";
 import type { SessionSource } from "../types";
 import { LearnerError } from "../jobs/errors";
+import { keptForRetry } from "./kept";
 import { analyseRecording } from "./pipeline";
 import type { Meter } from "../limits/meter";
 import { withUsage } from "../usage";
@@ -26,7 +27,7 @@ interface PendingUpload {
  */
 export async function processUpload(input: { userId: string; sessionId: string; pcm: Buffer; durationSec: number; topic: string | null; source: SessionSource; meter?: Meter | null }) {
   const { userId, sessionId, pcm, durationSec, topic, source, meter = null } = input;
-  const segments = await withUsage({ userId, activity: "upload", sessionId }, () => diarize(pcm));
+  const segments = await withUsage({ userId, activity: "upload", sessionId }, () => keptForRetry(userId, sessionId, "speakers", pcm, () => diarize(pcm)));
   const speakers = summariseSpeakers(segments).filter((s) => s.talkSeconds >= 3); // ignore stray one-word blips
   if (speakers.length <= 1) {
     return analyseRecording({ userId, sessionId, source, topic, mic: { pcm, durationSec }, others: null, meter });

@@ -50,6 +50,7 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     await sql`DELETE FROM usage_events`;
     await sql`DELETE FROM limit_alerts`;
     limits.resetLimitsCache();
+    process.env.TALK_BUDGET_MONTHLY_USD = "0"; // the budget warnings have their own tests below
   });
 
   afterAll(async () => {
@@ -57,6 +58,7 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     await sql?.end();
     process.env.DATABASE_URL = BASE;
     delete process.env.TALK_OWNER_EMAIL;
+    delete process.env.TALK_BUDGET_MONTHLY_USD;
     await admin.unsafe(`DROP DATABASE IF EXISTS "${scratch}" WITH (FORCE)`);
     await admin.end();
   });
@@ -228,6 +230,73 @@ describe.skipIf(!BASE)("plans and limits on PostgreSQL", () => {
     } finally {
       globalThis.fetch = realFetch;
       delete process.env.TALK_ALERT_SLACK_WEBHOOK;
+    }
+  });
+
+  /** Spending on a given day, for tests that look at a month from a fixed "now". */
+  const spendAt = (at: string, cost: number, service = "azure-pronunciation", userId: string | null = null) =>
+    sql`INSERT INTO usage_events (user_id, at, activity, service, units, cost) VALUES (${userId}, ${at}, 'analysis', ${service}, '{}'::jsonb, ${cost})`;
+
+  it("tells the owner early, once each, that Azure and OpenAI together will pass the month's budget, his own recordings included", async () => {
+    const { sentToLog } = await import("../../src/lib/accounts/email");
+    sentToLog.length = 0;
+    delete process.env.TALK_BUDGET_MONTHLY_USD; // $50, $10 of it for promotion
+    Object.assign(process.env, { LLM_PROVIDER: "openai", TALK_AZURE_MONTHLY_USD: "1000", TALK_OPENAI_MONTHLY_USD: "1000" });
+    const budget = () => sentToLog.filter((e) => e.subject.includes("budget"));
+    try {
+      await spendAt("2031-03-05T10:00:00Z", 6, "azure-pronunciation", "boss");
+      await limits.overview(new Date("2031-03-06T12:00:00Z"), true);
+      expect(budget()).toHaveLength(0); // under a fifth of the budget: too early to call it a trend
+      await spendAt("2031-03-07T10:00:00Z", 6, "llm");
+      const o = await limits.overview(new Date("2031-03-08T00:00:00Z"), true);
+      expect(o.alerts.map((a) => a.kind)).toEqual(["budget-pace"]);
+      expect(budget()).toHaveLength(1);
+      expect(budget()[0].subject).toBe("Talk: this month is on course to pass the budget");
+      expect(budget()[0].text).toContain("$12.00 this month: $6.00 on Azure Speech and $6.00 on OpenAI");
+      expect(budget()[0].text).toContain("the $40.00 that Talk's $50.00 budget leaves");
+      expect(budget()[0].text).toContain("ends at about $53.14"); // 12 + 12/7 a day for 24 days
+      expect(budget()[0].text).toContain("$6.00 of it is your own recordings");
+      await limits.overview(new Date("2031-03-08T01:00:00Z"), true);
+      expect(budget()).toHaveLength(1);
+      await spendAt("2031-03-08T02:00:00Z", 21);
+      await limits.overview(new Date("2031-03-08T12:00:00Z"), true);
+      await spendAt("2031-03-08T13:00:00Z", 8);
+      await limits.overview(new Date("2031-03-08T14:00:00Z"), true);
+      await limits.overview(new Date("2031-03-08T15:00:00Z"), true);
+      expect(budget().map((e) => e.subject).slice(1)).toEqual(["Talk: 80% of this month's budget for voice and AI checks is spent", "Talk: this month's budget for voice and AI checks is spent"]);
+      // It only warns: the owner and everyone else carry on.
+      await makeUser("f-budget");
+      expect((await limits.checkCanAnalyse("boss", null)).leftSec).toBe(Infinity);
+      expect((await limits.checkCanAnalyse("f-budget", null)).leftSec).toBe(3600);
+    } finally {
+      for (const k of ["LLM_PROVIDER", "TALK_AZURE_MONTHLY_USD", "TALK_OPENAI_MONTHLY_USD"]) delete process.env[k];
+    }
+  });
+
+  it("tells the owner once per top-up that OpenAI's credit is running low", async () => {
+    const { sentToLog } = await import("../../src/lib/accounts/email");
+    sentToLog.length = 0;
+    Object.assign(process.env, { LLM_PROVIDER: "openai", TALK_OPENAI_CREDIT: "10@2031-03-01", TALK_OPENAI_OTHER_DAILY_USD: "0.5" });
+    const credit = () => sentToLog.filter((e) => e.subject === "Talk: OpenAI's credit is running low");
+    try {
+      await spendAt("2031-02-20T10:00:00Z", 5, "llm"); // before the balance was read
+      await limits.overview(new Date("2031-03-05T00:00:00Z"), true);
+      expect(credit()).toHaveLength(0); // $8 left at $0.50 a day
+      await spendAt("2031-03-05T10:00:00Z", 1.4, "llm");
+      const o = await limits.overview(new Date("2031-03-09T00:00:00Z"), true); // 10 - 1.4 - 8 x 0.5 = 4.6, at 0.7 a day
+      expect(o.alerts.map((a) => a.kind)).toEqual(["openai-credit-low"]);
+      expect(credit()).toHaveLength(1);
+      expect(credit()[0].text).toContain("About $4.60 of OpenAI credit is left. At the recent pace it lasts about 6 days.");
+      await limits.overview(new Date("2031-03-10T00:00:00Z"), true);
+      expect(credit()).toHaveLength(1);
+      // Topped up: quiet again, and able to warn again.
+      process.env.TALK_OPENAI_CREDIT = "20@2031-03-10";
+      await limits.overview(new Date("2031-03-10T12:00:00Z"), true);
+      expect(credit()).toHaveLength(1);
+      await limits.overview(new Date("2031-04-20T00:00:00Z"), true);
+      expect(credit()).toHaveLength(2);
+    } finally {
+      for (const k of ["LLM_PROVIDER", "TALK_OPENAI_CREDIT", "TALK_OPENAI_OTHER_DAILY_USD"]) delete process.env[k];
     }
   });
 

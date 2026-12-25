@@ -55,7 +55,8 @@ for minutes, `action.buy` (`{ item, label }`) names what the site's button buys 
 There is no daily pool shared by free accounts or guests (owner's decision, 1 December 2026: a busy hour or a wave of
 sign-ups must not lock everyone out). The limit on spending as a whole is the monthly limit the owner sets at each
 provider, mirrored in `TALK_OPENAI_MONTHLY_USD` and `TALK_AZURE_MONTHLY_USD` (both 10 to start). Spending comes from
-the usage log (`usage_events`), in US dollars.
+the usage log (`usage_events`), in US dollars. Calls OpenAI refuses aren't billed and aren't logged. Checked against
+the providers' own cost pages for December 1-25, 2026: Azure within 1%; OpenAI's prices are in `src/lib/pricing.ts`.
 
 | What | When | Env |
 | --- | --- | --- |

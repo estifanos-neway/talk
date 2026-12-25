@@ -24,8 +24,8 @@ export async function countHesitations(pcm: Buffer): Promise<Record<string, numb
     const chunkBytes = CHUNK_SEC * REQUIRED_SAMPLE_RATE * 2;
     for (let start = 0; start < pcm.length; start += chunkBytes) {
       const chunk = pcm.subarray(start, start + chunkBytes);
-      recordUsage("openai-transcribe", { seconds: pcmSeconds(chunk) }, "filler words");
       const text = await transcribeChunk(key, chunk);
+      recordUsage("openai-transcribe", { seconds: pcmSeconds(chunk) }, "filler words"); // after: refused calls are free
       for (const token of text.toLowerCase().match(/[a-z']+/g) ?? []) {
         if (HESITATIONS.includes(token)) {
           const k = token.startsWith("u") && token.length > 2 ? token.slice(0, 2) : token; // "umm" -> "um"

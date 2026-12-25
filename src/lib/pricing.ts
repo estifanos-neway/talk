@@ -1,11 +1,11 @@
 import type { SessionReport } from "./types";
 
 /**
- * Rough cost of analysing a recording, for keeping an eye on spending. Prices are estimates (USD, late 2026) from
- * public sources, not invoices; update them here when the real bills come in.
+ * Rough cost of analysing a recording, for keeping an eye on spending. Prices in USD, checked against the providers'
+ * own cost pages for December 1-25, 2026 (Azure within 1%); check them again when a price or model changes.
  */
 export const PRICES = {
-  /** Azure real-time speech-to-text with pronunciation assessment, per hour of audio sent. */
+  /** Azure real-time speech-to-text ($1.00) with the pronunciation add-on ($0.30), per hour of audio sent. */
   azurePronunciationPerHour: 1.3,
   /** Azure real-time speech-to-text, per hour. */
   azureTranscribePerHour: 1.0,
@@ -14,16 +14,17 @@ export const PRICES = {
   /** The coaching model, per million tokens. */
   llmInputPerMillion: 2,
   llmOutputPerMillion: 10,
-  /** Cached (repeated) input is billed at a tenth. */
-  llmCachedInputPerMillion: 0.2,
+  /** Input read from OpenAI's cache, and input written to it (30 minutes; most of a prompt the first time it's sent). */
+  llmCachedInputPerMillion: 0.1,
+  llmCacheWritePerMillion: 2.5,
   /** OpenAI text-to-speech (example sentences), per 1,000 characters (about a minute of speech per 900). */
   ttsPerThousandChars: 0.017,
 };
 
 export type PaidService = "azure-pronunciation" | "azure-transcribe" | "openai-transcribe" | "openai-tts" | "llm";
 
-/** Cost of one call. Units: seconds of audio, characters (TTS), or tokens (llm, as input/output/cached). */
-export function costOf(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number }): number {
+/** Cost of one call. Units: seconds of audio, characters (TTS), or tokens (llm; cached and cacheWrites are parts of input). */
+export function costOf(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number; cacheWrites?: number }): number {
   switch (service) {
     case "azure-pronunciation":
       return ((units.seconds ?? 0) / 3600) * PRICES.azurePronunciationPerHour;
@@ -35,7 +36,9 @@ export function costOf(service: PaidService, units: { seconds?: number; chars?: 
       return ((units.chars ?? 0) / 1000) * PRICES.ttsPerThousandChars;
     case "llm": {
       const cached = units.cached ?? 0;
-      return (((units.input ?? 0) - cached) * PRICES.llmInputPerMillion + cached * PRICES.llmCachedInputPerMillion + (units.output ?? 0) * PRICES.llmOutputPerMillion) / 1_000_000;
+      const writes = units.cacheWrites ?? 0;
+      const plain = (units.input ?? 0) - cached - writes;
+      return (plain * PRICES.llmInputPerMillion + cached * PRICES.llmCachedInputPerMillion + writes * PRICES.llmCacheWritePerMillion + (units.output ?? 0) * PRICES.llmOutputPerMillion) / 1_000_000;
     }
   }
 }

@@ -48,6 +48,41 @@ export function spendAlertWords(a: SpendAlert): { subject: string; text: string 
   };
 }
 
+export interface BudgetAlert {
+  level: "100" | "80" | "pace";
+  openai: number;
+  azure: number;
+  /** The owner's own recordings' part of the two. */
+  owner: number;
+  projected: number;
+  /** The whole month's budget, and the part of it kept for promotion. */
+  budget: number;
+  promotion: number;
+}
+
+/** The words when Azure and OpenAI together near, reach or are on course to pass the month's budget. */
+export function budgetAlertWords(a: BudgetAlert): { subject: string; text: string } {
+  const spent = a.openai + a.azure;
+  const forChecks = a.budget - a.promotion;
+  const room = a.promotion > 0 ? `the ${usd(forChecks)} that Talk's ${usd(a.budget)} budget leaves for them (${usd(a.promotion)} is kept for promotion)` : `Talk's ${usd(a.budget)} budget`;
+  const subject =
+    a.level === "100" ? "Talk: this month's budget for voice and AI checks is spent" : a.level === "80" ? "Talk: 80% of this month's budget for voice and AI checks is spent" : "Talk: this month is on course to pass the budget";
+  const course = a.level === "pace" || a.projected > forChecks ? ` At the last week's pace the month ends at about ${usd(a.projected)}.` : "";
+  return {
+    subject,
+    text: `Talk has spent about ${usd(spent)} this month: ${usd(a.azure)} on Azure Speech and ${usd(a.openai)} on OpenAI. That is out of ${room}.${course}\n\n${usd(a.owner)} of it is your own recordings, which have no limit.\n\nThis warning stops nothing. To spend less, record fewer or shorter calls and dictations, or lower TALK_AZURE_MONTHLY_USD, which pauses free and guest checks sooner. To allow more, raise TALK_BUDGET_MONTHLY_USD on the server. The admin dashboard's Cost page shows who is spending.`,
+  };
+}
+
+/** The words when OpenAI's prepaid credit is estimated to run out soon. */
+export function creditAlertWords(a: { left: number; days: number | null }): { subject: string; text: string } {
+  const lasts = a.left <= 0 ? "By this estimate it is used up." : a.days === null ? "" : a.days < 1 ? "At the recent pace it lasts less than a day." : `At the recent pace it lasts about ${a.days} day${a.days === 1 ? "" : "s"}.`;
+  return {
+    subject: "Talk: OpenAI's credit is running low",
+    text: `${["About " + usd(a.left) + " of OpenAI credit is left.", lasts, "This is an estimate: OpenAI doesn't let Talk read the balance."].filter(Boolean).join(" ")}\n\nWhen it reaches $0, new recordings wait and lesson tries can't be scored until credit is added.\n\nAdd credit at https://platform.openai.com/settings/organization/billing/, then set TALK_OPENAI_CREDIT on the server to the new balance and date, like 20@2027-01-05, and restart web and worker.`,
+  };
+}
+
 /** The words when a provider refuses every request (no credits, a dead key) and recordings are waiting for it. */
 export function outageAlertWords(provider: SpendAlert["provider"], detail: string): { subject: string; text: string } {
   const name = NAME[provider];
@@ -89,6 +124,14 @@ export async function sendOutageAlert(provider: SpendAlert["provider"], detail: 
 
 export async function sendSpendAlert(a: SpendAlert): Promise<void> {
   await send(spendAlertWords(a));
+}
+
+export async function sendBudgetAlert(a: BudgetAlert): Promise<void> {
+  await send(budgetAlertWords(a));
+}
+
+export async function sendCreditAlert(a: { left: number; days: number | null }): Promise<void> {
+  await send(creditAlertWords(a));
 }
 
 async function send({ subject, text }: { subject: string; text: string }): Promise<void> {

@@ -6,6 +6,7 @@ import {
   guestNetworkSeconds,
   insertSpeechUsage,
   listLimitAlerts,
+  ownerSpendSince,
   recordLimitAlert,
   spendBreakdown,
   spendSince,
@@ -13,7 +14,8 @@ import {
 } from "../db";
 import { LearnerError } from "../jobs/errors";
 import { BUILT_IN_USER_ID } from "../user";
-import { sendSpendAlert, type SpendAlert } from "./alerts";
+import { sendBudgetAlert, sendCreditAlert, sendSpendAlert } from "./alerts";
+import { budgetView, creditView, paceStart } from "./budget";
 import { caps, MIN_USEFUL_SECONDS, type Caps } from "./config";
 import type { Meter } from "./meter";
 import { MESSAGES, minutesMessage, type LimitAction, type LimitCode } from "./messages";
@@ -195,35 +197,53 @@ const CACHE_MS = 20_000;
 
 /**
  * Today's and this month's spending against the provider limits. The first time a provider's month passes 50%, 80%
- * or 100% of its limit, or one hour spends unusually fast, the warning is stored and sent to the owner (./alerts.ts).
+ * or 100% of its limit, one hour spends unusually fast, both together near the month's budget, or OpenAI's credit runs
+ * low, the warning is stored and sent to the owner (./alerts.ts).
  */
 export async function overview(now = new Date(), fresh = false): Promise<LimitsOverview> {
   if (!fresh && cached && now.getTime() - cached.at < CACHE_MS) return cached.value;
   const c = caps();
-  const [day, month, lastHour] = await Promise.all([
+  const credit = c.openaiCredit;
+  const [day, month, lastHour, week, sinceCredit] = await Promise.all([
     spendBreakdown(dayStart(now), ownerEmail()),
     spendBreakdown(monthStart(now), ownerEmail()),
     spendBreakdown(new Date(now.getTime() - 3600_000), ownerEmail()),
+    spendBreakdown(paceStart(now), ownerEmail()),
+    credit ? spendBreakdown(credit.since, ownerEmail()) : null,
   ]);
   const providers = providerTotals(month.byService);
   const hour = providerTotals(lastHour.byService);
-  const checks: { period: string; kind: string; spent: number; cap: number; alert: Pick<SpendAlert, "provider" | "level"> }[] = [];
+  const recent = providerTotals(week.byService);
+  const checks: { period: string; kind: string; spent: number; cap: number; send: () => Promise<void> }[] = [];
   for (const provider of ["openai", "azure"] as const) {
     const cap = provider === "openai" ? c.openaiMonthly : c.azureMonthly;
     if (cap <= 0) continue;
     for (const share of c.alertAt) {
-      if (providers[provider] >= cap * share) checks.push({ period: monthKey(now), kind: `${provider}-month-${Math.round(share * 100)}`, spent: providers[provider], cap, alert: { provider, level: share } });
+      if (providers[provider] >= cap * share) checks.push({ period: monthKey(now), kind: `${provider}-month-${Math.round(share * 100)}`, spent: providers[provider], cap, send: () => sendSpendAlert({ provider, level: share, spent: providers[provider], cap, monthSpent: providers[provider] }) });
     }
     // At most once a day per provider, however long the fast spell lasts.
-    if (c.fastHourShare > 0 && hour[provider] >= cap * c.fastHourShare) checks.push({ period: dayKey(now), kind: `${provider}-fast`, spent: hour[provider], cap, alert: { provider, level: "fast" } });
+    if (c.fastHourShare > 0 && hour[provider] >= cap * c.fastHourShare) checks.push({ period: dayKey(now), kind: `${provider}-fast`, spent: hour[provider], cap, send: () => sendSpendAlert({ provider, level: "fast", spent: hour[provider], cap, monthSpent: providers[provider] }) });
   }
-  for (const { period, kind, spent, cap, alert } of checks) {
+  // Everyone's spending counts here, the owner's own recordings included.
+  const forChecks = c.budgetMonthly - c.promotionMonthly;
+  const { level, projected } = budgetView(now, forChecks, providers.openai + providers.azure, recent.openai + recent.azure);
+  if (level) {
+    const send = async () => sendBudgetAlert({ level, ...providers, owner: await ownerSpendSince(ownerEmail(), monthStart(now)), projected, budget: c.budgetMonthly, promotion: c.promotionMonthly });
+    checks.push({ period: monthKey(now), kind: `budget-${level}`, spent: providers.openai + providers.azure, cap: forChecks, send });
+  }
+  // Once per top-up: the period is the credit setting, so a new balance can warn again.
+  const creditPeriod = credit && `credit ${credit.key}`;
+  if (credit && creditPeriod && sinceCredit) {
+    const view = creditView(now, credit, providerTotals(sinceCredit.byService).openai, recent.openai, c.openaiOtherDaily);
+    if (view.low) checks.push({ period: creditPeriod, kind: "openai-credit-low", spent: credit.usd - view.left, cap: credit.usd, send: () => sendCreditAlert(view) });
+  }
+  for (const { period, kind, spent, cap, send } of checks) {
     const first = await recordLimitAlert({ period, kind, spent, cap }).catch(() => false);
     if (!first) continue;
     console.warn(`[limits] ALERT ${kind}: $${spent.toFixed(2)} of $${cap.toFixed(2)} (${period})`);
-    await sendSpendAlert({ ...alert, spent, cap, monthSpent: providers[alert.provider] }).catch((err) => console.error("[limits] alert not sent:", (err as Error).message));
+    await send().catch((err) => console.error("[limits] alert not sent:", (err as Error).message));
   }
-  const alerts = await listLimitAlerts([dayKey(now), monthKey(now)]);
+  const alerts = await listLimitAlerts([dayKey(now), monthKey(now), ...(creditPeriod ? [creditPeriod] : [])]);
   const value: LimitsOverview = { caps: c, today: { free: day.free, guest: day.guest, other: day.other }, month: providers, hour, alerts };
   cached = { at: now.getTime(), value };
   return value;

@@ -4,6 +4,7 @@ import type { SessionRecord, SessionReport, SessionSource, SessionStatus } from 
 import { CHAPTER_EVIDENCE_FACTOR, EXTRACTOR_VERSION, extractObservations, PRACTICE_FACTOR, soundTallies, type Observation } from "../curriculum/evidence";
 import type { Plan } from "../curriculum/planner";
 import { getDb, type Db } from "./client";
+import { BUILT_IN_USER_ID } from "../user";
 import * as t from "./schema";
 
 /**
@@ -1401,6 +1402,17 @@ export async function spendBreakdown(since: Date, unlimitedEmail: string | null)
     out.byService[r.service] = (out.byService[r.service] ?? 0) + Number(r.cost);
   }
   return out;
+}
+
+/** What the owner's own use has cost since a time: the built-in user's and, once signed in, their account's. */
+export async function ownerSpendSince(email: string | null, since: Date): Promise<number> {
+  const rows = await getDb().execute<{ cost: number }>(sql`
+    select coalesce(sum(e.cost), 0)::float8 as cost
+      from usage_events e
+      join "user" u on u.id = e.user_id
+     where e.at >= ${since.toISOString()}::timestamptz
+       and (u.id = ${BUILT_IN_USER_ID} or lower(u.email) = ${email}::text)`);
+  return Number(rows[0].cost);
 }
 
 /** Notes a spending warning once per period and kind. Returns true the first time. */

@@ -56,6 +56,8 @@ the usage log (`usage_events`), in US dollars.
 | --- | --- | --- |
 | The owner is told | a provider's month passes 50%, 80% and 100% of its limit, once each | `TALK_OPENAI_MONTHLY_USD`, `TALK_AZURE_MONTHLY_USD` |
 | The owner is told | one hour spends 5% of a provider's month (36 times the even pace), at most once a day | `TALK_FAST_HOUR_SHARE` |
+| The owner is told | Azure and OpenAI together are on course to pass the month's budget, at 80% of it, and at 100%, once each | `TALK_BUDGET_MONTHLY_USD` (50), `TALK_PROMOTION_MONTHLY_USD` (10) |
+| The owner is told | OpenAI's prepaid credit is estimated to last a week or less, or is under $1, once per top-up | `TALK_OPENAI_CREDIT`, `TALK_OPENAI_OTHER_DAILY_USD` |
 | Free and guest checks pause | a provider's month is at 100% | |
 | One account stops for the day | guest $0.40, free $1.50, Pro $4 | `TALK_GUEST_ACCOUNT_DAILY_USD`, `TALK_FREE_ACCOUNT_DAILY_USD`, `TALK_PRO_ACCOUNT_DAILY_USD` |
 
@@ -63,6 +65,15 @@ the usage log (`usage_events`), in US dollars.
   Code: `src/lib/limits/alerts.ts`. Each is stored once (`limit_alerts`), logged as `[limits] ALERT`, and named in
   `/api/health` under `notices` (names only, such as `openai-month-80` or `azure-fast`). The worker checks every 10
   minutes and the health page whenever it is read.
+- **The month's budget** is one number, everything included. What's left after promotion is for Azure and OpenAI
+  together, and everyone's spending counts, the owner's own recordings too (the message says how much of it is his).
+  "On course" is the month so far plus the last 7 days' pace for the days left, once a fifth is spent. It stops nothing.
+  The figures are Talk's estimates from this server's usage log, so staging's checks aren't in them.
+- **OpenAI's credit**: OpenAI has no supported way to read the balance (checked December 2026), so it's estimated.
+  After each top-up, set `TALK_OPENAI_CREDIT` to the balance and the date it was read, like `20@2027-01-05`, and
+  restart web and worker. Talk takes off its own spending since that day and `TALK_OPENAI_OTHER_DAILY_USD` a day for
+  other projects on the same account. Not set: no early warning, only the "refusing requests" one when it runs out.
+  Code: `src/lib/limits/budget.ts`.
 - Pro and the owner are never paused by Talk. At 100% the provider itself may start refusing requests.
 - **Raising a limit** (spending money, so the owner does it): raise it at OpenAI or Azure, then set the matching
   `TALK_*_MONTHLY_USD` on the server with `sudo talk-secret set` and restart web and worker.

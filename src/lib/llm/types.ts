@@ -27,7 +27,9 @@ export interface LanguageModel {
 export interface TokenUsage {
   input: number;
   output: number;
+  /** Parts of input: read from the provider's prompt cache, and written to it. */
   cached: number;
+  cacheWrites?: number;
   purpose: string;
 }
 export type OnUsage = (usage: TokenUsage) => void;

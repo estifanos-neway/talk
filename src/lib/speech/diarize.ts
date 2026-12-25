@@ -35,7 +35,6 @@ export async function diarize(pcm: Buffer): Promise<SpeakerSegment[]> {
   if (!apiKey) throw new Error("Splitting a recording by speaker needs an OpenAI API key (OPENAI_API_KEY).");
 
   return cached("openai-diarize", hashKey(pcm), async () => {
-    recordUsage("openai-transcribe", { seconds: pcmSeconds(pcm) }, "speakers and call audio");
     const audio = await encodeOpus(pcm);
     const body = new FormData();
     body.append("model", "gpt-4o-transcribe-diarize");
@@ -48,6 +47,7 @@ export async function diarize(pcm: Buffer): Promise<SpeakerSegment[]> {
       body,
     });
     if (!res.ok) throw new Error(`Couldn't split the recording by speaker (${res.status}).`);
+    recordUsage("openai-transcribe", { seconds: pcmSeconds(pcm) }, "speakers and call audio"); // after: refused calls are free
     const json = (await res.json()) as { segments: { speaker: string; start: number; end: number; text: string }[] };
     return json.segments.map((s) => ({
       speaker: s.speaker,

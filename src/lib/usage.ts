@@ -5,8 +5,10 @@ import { costOf, type PaidService } from "./pricing";
 
 /**
  * The spending ledger: every paid call records what it used and roughly what it cost. Calls answered from a cache
- * cost nothing and record nothing. Which activity a call belongs to (analysing a recording, making exercises, scoring
- * practice...) comes from the surrounding `withUsage(...)`, so deep code doesn't need to be told.
+ * cost nothing and record nothing, and neither do calls OpenAI refused (it doesn't bill them), so record after the
+ * answer. Azure bills the audio as it is sent, so that is recorded before. Which activity a call belongs to (analysing
+ * a recording, making exercises, scoring practice...) comes from the surrounding `withUsage(...)`, so deep code doesn't
+ * need to be told.
  */
 export type Activity = "analysis" | "upload" | "practice" | "exercises" | "goals" | "voice" | "other";
 
@@ -24,7 +26,7 @@ export function currentUsageUserId(): string | null {
   return context.getStore()?.userId ?? null;
 }
 
-export function recordUsage(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number }, purpose?: string) {
+export function recordUsage(service: PaidService, units: { seconds?: number; chars?: number; input?: number; output?: number; cached?: number; cacheWrites?: number }, purpose?: string) {
   try {
     const ctx = context.getStore();
     const saved = insertUsageEvent(ctx?.userId ?? null, {

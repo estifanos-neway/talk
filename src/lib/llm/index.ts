@@ -10,7 +10,7 @@ export type { LanguageModel } from "./types";
 /** Picks the provider from LLM_PROVIDER ("anthropic" by default, or "openai"; "fake" for load tests, see fake.ts). */
 export function getLanguageModel(): LanguageModel {
   const provider = (process.env.LLM_PROVIDER || "anthropic").toLowerCase();
-  const onUsage: OnUsage = (u) => recordUsage("llm", { input: u.input, output: u.output, cached: u.cached }, u.purpose);
+  const onUsage: OnUsage = (u) => recordUsage("llm", { input: u.input, output: u.output, cached: u.cached, cacheWrites: u.cacheWrites }, u.purpose);
   switch (provider) {
     case "anthropic":
       return createAnthropicModel(onUsage);

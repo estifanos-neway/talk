@@ -52,6 +52,23 @@ const urlFor = (db: string) => {
 };
 const A = "user-a";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "talk-jobs-"));
+/** 16 kHz mono 16-bit samples as a WAV file. */
+const wav = (pcm: Buffer) => {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0);
+  h.writeUInt32LE(36 + pcm.length, 4);
+  h.write("WAVEfmt ", 8);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(16000, 24);
+  h.writeUInt32LE(32000, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+};
 const second = (n = 1) => Buffer.alloc(32000 * n); // n seconds of silent 16 kHz audio
 
 type Mods = {
@@ -250,6 +267,58 @@ describe.skipIf(!BASE)("background worker on PostgreSQL", () => {
       await boss.stop({ graceful: false });
     }
     expect(ran).not.toContain(held.jobId);
+  }, 60_000);
+
+  it("keeps a desktop upload once when its answer was lost and the app sends it again, also while the first is still arriving", async () => {
+    const { POST } = await import("@/app/api/sessions/route");
+    const { createDesktopKey } = await import("@/lib/accounts/desktop");
+    const { token } = await createDesktopKey(A, "Test computer");
+    const clip = (level: number) => new Blob([new Uint8Array(wav(Buffer.alloc(32000 * 5, level)))], { type: "audio/wav" });
+    const send = async (level: number, extra: Record<string, string> = {}) => {
+      const body = new FormData();
+      body.append("audio", clip(level), "mic.wav");
+      body.append("others", clip(level + 1), "others.wav");
+      body.append("source", "meeting");
+      for (const [k, v] of Object.entries(extra)) body.append(k, v);
+      const res = await POST(new Request("http://localhost/api/sessions", { method: "POST", headers: { authorization: `Bearer ${token}` }, body }) as never);
+      return { status: res.status, ...((await res.json()) as { id: string; startsAt?: string }) };
+    };
+    const count = async () => (await sql`SELECT count(*)::int AS n FROM sessions WHERE user_id = ${A}`)[0].n as number;
+    const before = await count();
+
+    // Sent again later: the first one's answer, with the same end of its hour.
+    const first = await send(1);
+    expect(first.status).toBe(202);
+    const again = await send(1);
+    expect(again.id).toBe(first.id);
+    expect(Math.abs(Date.parse(again.startsAt!) - Date.parse(first.startsAt!))).toBeLessThan(5000);
+    expect(await count()).toBe(before + 1);
+
+    // Sent again while the first is still being read: one is kept, with one job and one copy of the audio.
+    const both = await Promise.all([send(3), send(3), send(3)]);
+    expect(new Set(both.map((r) => r.id)).size).toBe(1);
+    expect(await count()).toBe(before + 2);
+    expect(await sql`SELECT 1 FROM analysis_jobs WHERE session_id = ${both[0].id}`).toHaveLength(1);
+    expect((await m.storage.store().list(`users/${A}/queue/`)).filter((o) => JSON.stringify(o).includes(both[0].id))).toHaveLength(2);
+
+    // Another recording is its own, and test scripts may send the same clip on purpose.
+    expect((await send(5)).id).not.toBe(first.id);
+    expect((await send(1, { start: "now" })).id).not.toBe(first.id);
+
+    // A first try that never got queued doesn't stop the next one.
+    const lost = await m.db.createSession(A, { source: "meeting", topic: null, durationSec: 5 });
+    const mic = { pcm: second(5), durationSec: 5 };
+    await expect(m.db.createAnalysisJob(A, { id: "lost", kind: "recording", queue: "analysis", sessionId: lost, input: {}, uploadKey: "k1" }, async () => { throw new Error("queue down"); })).rejects.toThrow();
+    expect(await m.db.findUploadedSession(A, "k1")).toBeNull();
+    await m.enqueue.enqueueRecording(A, lost, { source: "meeting", topic: null, mic, others: null, uploadKey: "k1", holdSec: 3600 });
+    expect(await m.db.findUploadedSession(A, "k1")).toBe(lost);
+
+    for (const [id] of await m.db.heldSessions(A)) {
+      await m.enqueue.removeSessionJobs(A, id);
+      await m.db.deleteSession(A, id);
+    }
+    await sql`DELETE FROM pgboss.job WHERE state = 'created'`;
+    await sql`DELETE FROM analysis_jobs WHERE status = 'queued'`;
   }, 60_000);
 
   it("sends a burst of account emails one at a time, a little apart, and tries a refused one again", async () => {

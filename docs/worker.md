@@ -16,6 +16,14 @@ site and no recording gets stuck.
 The waiting screen polls `GET /api/sessions/:id`, which returns the stage, the voice shape and an honest wait: place in
 line, when it starts and when it should be done (`src/lib/jobs/estimate.ts`, learned from recent jobs).
 
+## The same upload sent twice
+
+The desktop app keeps a recording until the site answers, so a lost answer (connection drops, app quits) makes it send
+the same files again. `POST /api/sessions` knows them by a hash (`sessions.upload_key`, unique per person) and gives the
+first recording's answer: one recording, one charge (TAL-82). The key is saved in the transaction that queues the job,
+so a try that failed before queueing never blocks the next one. Only desktop-app uploads count; the browser and
+scripts that send `start=now` may repeat a clip.
+
 ## Call recordings wait an hour
 
 A call recording from the desktop app (`POST /api/sessions` with `source=meeting`) is held for an hour before it is

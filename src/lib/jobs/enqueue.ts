@@ -50,7 +50,7 @@ async function boss() {
 async function enqueue(
   userId: string,
   queue: QueueName,
-  job: { kind: JobKind; sessionId?: string; attemptId?: string; input: JobInput; audioSec?: number; peaks?: number[] | null; holdSec?: number },
+  job: { kind: JobKind; sessionId?: string; attemptId?: string; input: JobInput; audioSec?: number; peaks?: number[] | null; holdSec?: number; uploadKey?: string | null },
 ): Promise<string> {
   const b = await boss();
   const id = crypto.randomUUID();
@@ -80,6 +80,8 @@ export async function enqueueRecording(
     meter?: Meter | null;
     /** Seconds before checking starts (call recordings: an hour, so their owner can remove them first). */
     holdSec?: number;
+    /** What the upload is known by, so the same one sent again isn't kept twice (desktop app). */
+    uploadKey?: string | null;
   },
 ) {
   await putAudio(userId, sessionId, "mic", input.mic.pcm);
@@ -91,6 +93,7 @@ export async function enqueueRecording(
     audioSec: input.mic.durationSec + (input.others?.durationSec ?? 0) * 0.3,
     peaks: peaksOf(input.mic.pcm),
     holdSec: input.holdSec,
+    uploadKey: input.uploadKey,
   });
 }
 

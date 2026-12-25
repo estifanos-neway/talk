@@ -72,8 +72,10 @@ export const sessions = pgTable(
     pending: jsonb("pending"),
     /** The user marked it Keep: the clean-up job leaves its clips and transcript alone (src/lib/legal/retention.ts). */
     keep: boolean("keep").notNull().default(false),
+    /** The desktop app's upload it came from (a hash of the file), so the same one sent twice is kept once (TAL-82). */
+    uploadKey: text("upload_key"),
   },
-  (t) => [index("sessions_user_created").on(t.userId, t.createdAt)],
+  (t) => [index("sessions_user_created").on(t.userId, t.createdAt), uniqueIndex("sessions_user_upload").on(t.userId, t.uploadKey)],
 );
 
 /** Which lessons the user has finished. A lesson is identified by its session and position. */

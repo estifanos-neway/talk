@@ -236,7 +236,13 @@ describe.skipIf(!BASE)("accounts", () => {
     await db.setAppState("to-u", "k", "account");
     await db.setAppState("from-u", "only-guest", "yes");
     await db.saveVoiceProfile("from-u", [1], 1);
+    // The same desktop upload under both: both recordings stay, and moving doesn't trip over it.
+    for (const u of ["from-u", "to-u"]) {
+      const id = await db.createSession(u, { source: "meeting", topic: null, durationSec: 60 });
+      await db.createAnalysisJob(u, { id: `job-${u}`, kind: "recording", queue: "analysis", sessionId: id, input: {}, uploadKey: "same" }, async () => {});
+    }
     await db.moveUserData("from-u", "to-u");
+    expect(await db.listSessions("to-u")).toHaveLength(2);
     expect(await db.getAppState("to-u", "k")).toBe("account");
     expect(await db.getAppState("to-u", "only-guest")).toBe("yes");
     expect((await db.getVoiceProfile("to-u"))?.recordings).toBe(1);

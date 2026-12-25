@@ -59,6 +59,12 @@ export async function createSession(userId: string, input: { source: SessionSour
   return id;
 }
 
+/** The recording made from this upload, if it was already taken in (see uploadKey in the schema). */
+export async function findUploadedSession(userId: string, uploadKey: string): Promise<string | null> {
+  const [row] = await getDb().select({ id: t.sessions.id }).from(t.sessions).where(and(eq(t.sessions.userId, userId), eq(t.sessions.uploadKey, uploadKey)));
+  return row?.id ?? null;
+}
+
 export async function completeSession(userId: string, id: string, report: SessionReport) {
   await getDb().update(t.sessions).set({ status: "done", error: null, pending: null, report }).where(ownSession(userId, id));
 }
@@ -590,6 +596,9 @@ export async function moveUserData(fromUserId: string, toUserId: string): Promis
   return getDb().transaction(async (tx) => {
     let moved = 0;
     const count = (r: { count: number } | unknown[]) => (Array.isArray(r) ? r.length : r.count);
+    // The same upload on both sides: both recordings stay, but only one can keep the upload's key.
+    await tx.execute(sql`UPDATE sessions f SET upload_key = NULL WHERE f.user_id = ${fromUserId}
+      AND EXISTS (SELECT 1 FROM sessions o WHERE o.user_id = ${toUserId} AND o.upload_key = f.upload_key)`);
     for (const table of [t.sessions, t.drills, t.chapterAttempts, t.usageEvents, t.desktopKeys, t.signInEvents, t.lessonProgress, t.observations, t.momentPractice, t.speechUsage, t.minuteCredits, t.analysisJobs, t.pushSubscriptions]) {
       moved += count(await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId)));
     }
@@ -881,7 +890,7 @@ export async function exportUserData(userId: string) {
     waitingForFreeMinutes: strip(await db.select().from(t.reopenNotes).where(own(t.reopenNotes))),
     consents: strip(await db.select().from(t.consents).where(own(t.consents))),
     settings: strip(await db.select().from(t.appState).where(own(t.appState))),
-    recordings: strip(recordings, ["userId", "pending"]),
+    recordings: strip(recordings, ["userId", "pending", "uploadKey"]),
     practiceAttempts: strip(await db.select().from(t.drills).where(own(t.drills))),
     chapterAttempts: strip(await db.select().from(t.chapterAttempts).where(own(t.chapterAttempts))),
     chapterSteps: strip(await db.select().from(t.stepProgress).where(own(t.stepProgress))),
@@ -1043,11 +1052,12 @@ const ownJob = (userId: string, id: string) => and(eq(t.analysisJobs.userId, use
 /**
  * Records a new job and, in the same transaction, puts it on the queue (`enqueue` gets the transaction), so a job is
  * never recorded without being queued or queued without being recorded. A job for a recording also (re)marks the
- * recording as processing.
+ * recording as processing. `uploadKey` marks the recording as made from that upload; if another recording already was,
+ * nothing is queued and this throws (the unique index sessions_user_upload).
  */
 export async function createAnalysisJob(
   userId: string,
-  job: { id: string; kind: JobKind; queue: string; sessionId?: string | null; attemptId?: string | null; input: unknown; audioSec?: number; peaks?: number[] | null; holdSec?: number },
+  job: { id: string; kind: JobKind; queue: string; sessionId?: string | null; attemptId?: string | null; input: unknown; audioSec?: number; peaks?: number[] | null; holdSec?: number; uploadKey?: string | null },
   enqueue: (tx: Tx) => Promise<void>,
 ) {
   // A held job (a call recording, which its owner can still remove) joins the line when its hold ends.
@@ -1066,7 +1076,7 @@ export async function createAnalysisJob(
       audioSec: job.audioSec ?? 0,
       queuedAt,
     });
-    if (job.sessionId) await tx.update(t.sessions).set({ status: "processing", error: null }).where(ownSession(userId, job.sessionId));
+    if (job.sessionId) await tx.update(t.sessions).set({ status: "processing", error: null, ...(job.uploadKey ? { uploadKey: job.uploadKey } : {}) }).where(ownSession(userId, job.sessionId));
     await enqueue(tx);
   });
 }

@@ -9,6 +9,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const url = process.env.TALK_APP_URL || "https://talk.estifanos.dev";
+// Addresses Talk had before: the app fetches the sign-in it had there once (src/proxy.ts), inside its own web view.
+const formerSites = ["talk.estifanos.dev"]; // former address
 const plainHttp = url.startsWith("http://");
 
 // The "No connection." page (www/offline.html, made here from offline.template.html on every `npx cap sync`) is a
@@ -31,6 +33,7 @@ module.exports = {
     // Only test builds, which talk to a site on the same machine, may use plain http.
     cleartext: plainHttp,
     errorPath: "offline.html",
+    allowNavigation: process.env.TALK_APP_URL ? [] : formerSites.filter((h) => h !== new URL(url).host),
   },
   android: {
     allowMixedContent: false,

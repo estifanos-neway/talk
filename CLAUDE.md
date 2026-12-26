@@ -112,6 +112,8 @@ no `pull_request_target`.
   that breaks it fails the `admin` check. See `admin/README.md`.
 - Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
+  The code is ready: `BETTER_AUTH_URL` decides the address, former ones hand over (`src/lib/site-address.ts`), and
+  `scripts/move-domain.mjs <domain>` writes a new name everywhere.
 
 ## Background worker
 

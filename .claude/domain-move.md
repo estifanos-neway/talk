@@ -11,21 +11,22 @@ Deleting DNS records or the old domain waits for the owner. The old address keep
 
 ### Before
 - [ ] Choose and buy the new domain, with auto-renew on (15 min). Then tell Claude the name in the project chat. Everything else waits for this.
-- [ ] Add the domain to Cloudflare and change the nameservers at the registrar (15 min + wait). Free plan. The nameserver change can take up to a day to spread, so do it a few days ahead.
+- [ ] Add the domain to Cloudflare and change the nameservers at the registrar (15 min + wait). Not needed when the domain is bought at Cloudflare. Otherwise: free plan, and the change can take up to a day to spread.
 - [ ] Give the server a Cloudflare token for the new domain (5 min). DNS edit only, for the new domain and estifanos.dev, saved to the token file on the server. Claude never sees it.
 
 ### Prepare
-- [ ] Google sign-in: add the new addresses to the Talk sign-in client (10 min). New origins and redirect addresses for the site and staging, the domain under authorized domains, new home, privacy and terms links. Keep the old ones for now.
+- [ ] Google sign-in: add the new addresses to the Talk sign-in client (10 min). New origins and redirect addresses for the site and staging, the domain under authorized domains, new home, privacy and terms links. Keep the old ones for now. Then press Publish app: until then only the owner can sign in with Google.
 - [ ] Resend: add the new sending domain (10 min). Paste the DNS records it shows in the project chat (they are not secret), then click Verify once Claude has added them.
 - [ ] Pick the support address and turn on Cloudflare Email Routing (10 min). For example hello@ the new domain, forwarded to your inbox. Used on the legal pages and as the reply-to on emails.
-- [ ] Stripe: add a webhook on the new address and update the links in settings (15 min). Same events as the old one. Put its new signing secret on the server with sudoedit. Update website, support and privacy links.
+- [ ] Turnstile: add the new domain and staging to the widget's hostnames (2 min). In the Cloudflare dashboard, Turnstile, the Talk widget. Without it the bot check refuses every sign-up on the new address. Keep the old names.
+- [ ] Stripe: update the website, support and privacy links (5 min). The webhook is made by the worker. Only if STRIPE_WEBHOOK_SECRET is set on the server: replace it with the new endpoint's signing secret.
 
 ### Switch day
 - [ ] Pick the switch day (1 min). A quiet day. Claude does the switch itself and tells you when it is done.
 - [ ] UptimeRobot: point the monitor at the new address (5 min). Keep a second monitor on the old address for a month, so a broken redirect is noticed.
 
 ### After
-- [ ] Google Search Console: add the new domain and use Change of address (15 min). Only if the site is open to search engines by then. Today every page says do not index. Claude adds the TXT record.
+- [ ] Google Search Console: add the new domain and use Change of address (15 min). The old address is already there; keep it, Change of address needs it. Claude adds the TXT record. Submit the sitemap.
 - [ ] Approve the new app builds, if the apps are published by then (10 min). The signed desktop app and phone apps need a new build with the new address.
 - [ ] After 30 quiet days, remove the old Google addresses and the old Stripe webhook (10 min). Claude tells you when traffic on the old address has dropped to almost nothing.
 - [ ] Keep estifanos.dev renewing and its Talk records in place for at least a year (0 min). Old links, emails and installed apps still point there. Removing it is a delete, so it waits for you anyway.
@@ -35,8 +36,7 @@ Deleting DNS records or the old domain waits for the owner. The old address keep
 - [ ] **Domain and DNS:** Widen the DNS helper to the new domain. talk-dns only accepts names under talk.estifanos.dev today.
 - [ ] **Domain and DNS:** Add the records: the domain, www, admin and staging. Same setup as the current ones, pointing at this server.
 - [ ] **Web server and addresses:** New Caddy sites for the domain, www, admin and staging. Certificates come automatically once DNS points here. www goes to the plain domain.
-- [ ] **Web server and addresses:** Set the site address setting to the new domain and restart. One setting feeds sign-in, email links, Stripe return links and the admin dashboard's link to the site.
-- [ ] **Web server and addresses:** Allow the new address in the audio store's browser rules. So voice clips keep playing on the new address.
+- [ ] **Web server and addresses:** Set BETTER_AUTH_URL to the new domain (site, then staging) and restart. talk-secret set BETTER_AUTH_URL --replace. It feeds sign-in, email links, Stripe return links and the admin dashboard's link to the site.
 - [ ] **Sign-in and guests:** Accept both addresses for sign-in during the switch. Old address listed as trusted for a few weeks, then removed.
 - [ ] **Email:** Add the email records from Resend. SPF, DKIM, DMARC and the return path, so mail lands in the inbox and not spam.
 - [ ] **Monitoring and search:** Update the server agent's checks and rulebook. Health checks, alerts and the permission note all name the domain.
@@ -45,16 +45,10 @@ Deleting DNS records or the old domain waits for the owner. The old address keep
 
 ## Claude in the code
 
-- [ ] **Web server and addresses:** One setting for the address, no hardcoded domain. Today the old name is written into the desktop app, the phone app, the admin setup files and the docs.
-- [ ] **Web server and addresses:** A check that fails if the old name appears anywhere else. Only the redirect rules may mention it.
-- [ ] **Sign-in and guests:** Carry guests and signed-in people across. The first visit to the old address hands the browser over to the new one, so nobody loses guest data or gets signed out.
-- [ ] **Email:** Build every link in emails from the setting. Sign-up check, password reset, daily reminder.
-- [ ] **Payments:** Build Stripe return links from the setting. After payment, after cancel, and back from the billing page.
-- [ ] **Desktop and phone apps:** Desktop app: new default address, and old installs move themselves. When an installed app is told the address moved, it saves the new one.
-- [ ] **Desktop and phone apps:** Phone app shell: new address and offline page. Only needs a new build if the phone apps are published.
-- [ ] **Monitoring and search:** Canonical address, sitemap and search settings on the new domain. Pages name the new address as their own, so search moves cleanly.
-- [ ] **Docs and legal pages:** Privacy policy and terms: new domain and support address.
-- [ ] **Docs and legal pages:** Repo docs, ops instructions and project memory. CLAUDE.md, admin setup, server agent rulebook and this checklist.
+- [ ] **Web server and addresses:** Run scripts/move-domain.mjs with the new name and merge the result. Writes the name into the site, apps, web server files and docs. Built and tested before the name was chosen. Merge and deploy it together with the setting.
+- [ ] **Desktop and phone apps:** New desktop release and phone builds. Installed ones keep working on the old address; new ones keep their sign-in.
+- [ ] **Docs and legal pages:** Read the changed privacy policy, terms and docs once. The contact address becomes hello@ the new domain.
+- [ ] **Docs and legal pages:** Update project memory and the marketing links in planned posts.
 
 ## Old address keeps working
 
@@ -65,24 +59,23 @@ Deleting DNS records or the old domain waits for the owner. The old address keep
 - [ ] **Payments:** The old Stripe webhook stays on for 30 days. Catches anything Stripe retries against the old address.
 - [ ] **Desktop and phone apps:** Uploads and the app's connections keep working. Passed through with the method and body kept (not a plain redirect, which turns an upload into an empty request).
 
-## Where the old name is hardcoded today (branch phase-1-web-practice)
+## How the move works (built 2026-12-26)
 
-- `desktop/src/settings.js` (`DEFAULT_SERVER`); installed copies also saved it in their own settings
-- `mobile/capacitor.config.js` (`server.url`), `mobile/www/index.html`, `mobile/www/offline.html`
-- `admin/deploy/Caddyfile.snippet`, `admin/deploy/talk-admin.service` (`TALK_SITE_URL`), `admin/README.md`
-- `CLAUDE.md` and docs; `talk-dns` (`ZONE`, `ROOT`) and the autoMode environment note from `infra/server-permissions.sh`
-- Planned in the run: Better Auth base URL and trusted origins, Google OAuth origins and redirects
-  (`/api/auth/callback/google`), Resend sending domain, Stripe webhook and return URLs, UptimeRobot monitor, staging name
+- `src/lib/site-address.ts` lists the addresses Talk had before. They do nothing while `BETTER_AUTH_URL` names the old
+  address; the moment it names a new one, pages on the old address hand people over. Going back is the same setting.
+- Pages on the old address: 301 to the same path for visitors. Someone with a session (guests too) goes through
+  `/api/moved`, which carries the session over with a one-time token. `/api/*` keeps answering there, so uploads,
+  webhooks and email links already sent work. Caddy must therefore keep proxying the old name, not redirect it.
+- Phone apps already installed stay on the old address. A build for the new one fetches its sign-in from the old one once.
+- `SITE_URL` in `src/lib/legal/site.ts` is built into the pages (canonical addresses, sitemap, previews);
+  `scripts/move-domain.mjs <domain>` changes it and every other place.
+- Tests: `test/unit/site-address.test.ts`, `test/unit/move-domain.test.ts`, `e2e/journeys/moved.spec.ts`.
 
-## Technical notes
+## Order on switch day
 
-- Old pages: 301 to the same path and query on the new domain. Old `/api/*`: 308 or a straight proxy, never 301/302,
-  so uploads and webhooks keep their method and body.
-- Cookies belong to a host, so guests and sessions are lost unless handed over: on the first old-address visit, issue a
-  short-lived signed one-time link to the new address that re-creates the session or guest identity there. Guest data
-  must never be stranded (product rule: guests are normal users whose data is kept).
-- `SITE_URL` in `src/lib/legal/site.ts` is the address of the link preview picture, every canonical address, the sitemap and
-  robots.txt: change it with the domain (docs/search.md).
-- Keep the old origin trusted for sign-in during the switch, then remove it after 30 days.
-- Smoke test: email sign-up, Google sign-in, password reset mail, Stripe payment and webhook, desktop upload via old and
-  new address, admin opens, clips play.
+1. DNS for the domain, www, admin and staging; email records verified in Resend; Google and Turnstile know the new names.
+2. Run the script, merge, copy the Caddy files (`infra/bin/install-server`; `talk-deploy` does not) and check certificates.
+3. Staging first: its `BETTER_AUTH_URL`, deploy, sign in on it.
+4. Production: `BETTER_AUTH_URL`, `EMAIL_FROM` if it is set, `BETTER_AUTH_TRUSTED_ORIGINS` and `TALK_PUBLIC_URL` if set, deploy.
+5. Smoke test: email sign-up, Google sign-in, password reset mail, Stripe payment and webhook, desktop upload via old and
+   new address, admin opens, clips play, an old link opens the same page.

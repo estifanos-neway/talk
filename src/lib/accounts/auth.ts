@@ -15,6 +15,7 @@ import { meterFrom } from "../limits/meter";
 import { rateLimit } from "../limits/rate";
 import { RETENTION } from "../legal/retention";
 import { moveUserAudio } from "../storage";
+import { formerOrigins } from "../site-address";
 import { BUILT_IN_USER_ID } from "../user";
 import { sourceFromCookies } from "../signup-source";
 import { sendEmail, type Email } from "./email";
@@ -71,7 +72,8 @@ function build() {
     appName: "Talk",
     secret: secret || "talk-development-secret-not-for-production",
     baseURL: process.env.BETTER_AUTH_URL || undefined,
-    trustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean),
+    // Former addresses still serve installed phone apps and pages that were open during a move.
+    trustedOrigins: [...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean), ...formerOrigins()],
     database: drizzleAdapter(getDb(), {
       provider: "pg",
       schema: { user: schema.user, session: schema.authSession, account: schema.authAccount, verification: schema.authVerification },

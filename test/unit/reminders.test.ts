@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_MINUTE, dueDay, isMinuteOfDay, localMinute, quietReason, usualMinute } from "../../src/lib/reminders/schedule";
+import { DEFAULT_MINUTE, dueDay, isMinuteOfDay, localMinute, parseUnanswered, quietReason, stayingAway, usualMinute } from "../../src/lib/reminders/schedule";
 import { goalNoteText, reminderText } from "../../src/lib/reminders/wording";
 import { sampleReport } from "./helpers";
 
@@ -44,7 +44,34 @@ describe("when the daily reminder is due", () => {
   });
 });
 
+describe("someone who stays away", () => {
+  it("is daily for 7, weekly for 4, then over", () => {
+    const got: string[] = [];
+    let u = parseUnanswered(null);
+    for (let i = 0; i < 90; i++) {
+      const day = new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+      if (stayingAway(u, day)) continue;
+      got.push(day);
+      u = { count: (u?.count ?? 0) + 1, lastDay: day };
+    }
+    expect(got).toHaveLength(11);
+    expect(got.slice(6)).toEqual(["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04"]);
+    expect(parseUnanswered("8 2026-12-04")).toEqual({ count: 8, lastDay: "2026-12-04" });
+    expect(parseUnanswered(null)).toBeNull();
+  });
+});
+
 describe("what the reminder says", () => {
+  it("leaves the goal's minutes out for someone who only records calls, and says when it's the last one", () => {
+    const status = { goal: 10, today: 0, left: 10 };
+    for (const n of [0, 1]) {
+      const { title, body } = reminderText(stop, status, n, { outside: true });
+      expect(`${title} ${body}`).toMatch(/pause at the end of a thought/i);
+      expect(`${title} ${body}`).not.toMatch(/goal|10 min/);
+    }
+    expect(reminderText(stop, status, 0, { last: true }).body).toMatch(/last reminder for now/);
+  });
+
   it("names the next stop and its minutes, changes from day to day, and has no emoji", () => {
     const status = { goal: 10, today: 6, left: 4 };
     const days = [0, 1, 2].map((n) => reminderText(stop, status, n));
@@ -190,6 +217,21 @@ describe.skipIf(!BASE)("sending reminders", () => {
     evening.setUTCHours(16, 5, 0, 0);
     expect((await svc.runReminders(evening, senders)).spent).toBe("limit");
     expect(sent.map((s) => s.to)).not.toContain("spent@example.test");
+  });
+
+  it("slows down for someone who doesn't open Talk, and is daily again when they do", async () => {
+    const sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
+    await sql`INSERT INTO "user" (id, name, email, is_anonymous, email_verified, created_at) VALUES ('gone', 'N', 'gone@example.test', false, true, '2026-11-01T00:00:00Z')`;
+    await sql.end();
+    await db.setAppState("gone", "time_zone", "Africa/Addis_Ababa");
+    await db.reminderOnByDefault("gone", 19 * 60, () => "tok-gone");
+    const on = async (i: number) => (await svc.runReminders(new Date(Date.UTC(2027, 0, 1 + i, 16, 5)), senders)).gone;
+    const days: number[] = [];
+    for (let i = 0; i < 50; i++) if ((await on(i)) === "email") days.push(i);
+    expect(days).toEqual([0, 1, 2, 3, 4, 5, 6, 13, 20, 27, 34]);
+    await svc.cameBack("gone");
+    expect([await on(50), await on(51)]).toEqual(["email", "email"]);
+    await svc.setReminder("gone", { enabled: false, minuteOfDay: 19 * 60, channel: "email" });
   });
 
   it("turns off from the email's link without signing in, and the email carries it", async () => {

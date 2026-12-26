@@ -7,12 +7,13 @@ const path = require("node:path");
  * Files are deleted once the server has accepted them.
  */
 class Uploader {
-  constructor({ dir, settings, log = console.log, onUploaded = () => {}, onNoMinutes = () => {} }) {
+  constructor({ dir, settings, log = console.log, onUploaded = () => {}, onNoMinutes = () => {}, onPaused = () => {} }) {
     this.dir = path.join(dir, "pending");
     this.settings = settings;
     this.log = log;
     this.onUploaded = onUploaded;
     this.onNoMinutes = onNoMinutes;
+    this.onPaused = onPaused;
     this.busy = false;
     fs.mkdirSync(this.dir, { recursive: true });
   }
@@ -81,6 +82,8 @@ class Uploader {
           fs.rmSync(folder, { recursive: true, force: true });
           return true;
         }
+        // Free recordings are paused for everyone this month: this one waits here until they're open again.
+        if (res.status === 503 && json.limit?.code === "busy") this.onPaused();
         this.log(`upload failed (${res.status}), will retry`);
         return false;
       }

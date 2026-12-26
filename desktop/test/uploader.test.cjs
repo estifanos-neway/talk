@@ -16,9 +16,9 @@ async function against(answers, run) {
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "talk-uploader-"));
-  const seen = { uploaded: [], noMinutes: [] };
+  const seen = { uploaded: [], noMinutes: [], paused: 0 };
   const settings = { isConfigured: () => true, get: (k) => (k === "token" ? "t" : `http://127.0.0.1:${server.address().port}`) };
-  const app = new Uploader({ dir, settings, log: () => {}, onUploaded: (s) => seen.uploaded.push(s.id), onNoMinutes: (m) => seen.noMinutes.push(m) });
+  const app = new Uploader({ dir, settings, log: () => {}, onUploaded: (s) => seen.uploaded.push(s.id), onNoMinutes: (m) => seen.noMinutes.push(m), onPaused: () => seen.paused++ });
   try {
     await run(app, seen);
   } finally {
@@ -42,5 +42,16 @@ test("a recording refused only for now waits on the computer and goes later", ()
     assert.equal(app.pendingCount(), 1);
     await app.flush();
     assert.equal(app.pendingCount(), 0);
-    assert.deepEqual(seen, { uploaded: ["s1"], noMinutes: [] });
+    assert.deepEqual(seen, { uploaded: ["s1"], noMinutes: [], paused: 0 });
+  }));
+
+test("while free recordings are paused a recording is kept, the app is told, and it goes when they're open", () =>
+  against([[503, { error: "Free checks are paused.", limit: { code: "busy" } }], [503, { error: "Down." }], [202, { id: "s1" }]], async (app, seen) => {
+    await app.enqueue(clip);
+    assert.equal(app.pendingCount(), 1);
+    await app.flush(); // the server is only down: not a pause
+    assert.equal(seen.paused, 1);
+    await app.flush();
+    assert.equal(app.pendingCount(), 0);
+    assert.deepEqual(seen.uploaded, ["s1"]);
   }));

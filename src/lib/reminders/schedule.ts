@@ -7,12 +7,13 @@
  * - None on a rest day: once the goal has been met on 5 days this week (7 minus the 2 rest days in
  *   src/lib/goal/daily.ts), the rest of the week is rest and Talk leaves the learner alone.
  * - None in the first hours after signing up: they were just here (first-week check, 2026-12-26).
+ * - Slower for someone who stays away (`stayingAway`): weekly after 7 in a row without opening Talk, none after 4 weekly ones.
  * - None while they can't practise because a limit stops them, and no email on a day another one went out
  *   (./service.ts looks those up).
  * - Late is worse than never: if the worker was down at the chosen time, a reminder more than two hours late is
  *   dropped for that day rather than arriving in the evening.
  */
-import { REST_DAYS_PER_WEEK, dayKey, type GoalStatus } from "../goal/daily";
+import { REST_DAYS_PER_WEEK, addDays, dayKey, type GoalStatus } from "../goal/daily";
 
 /** Times on offer in Settings: every half hour. */
 export const TIME_STEP_MIN = 30;
@@ -45,6 +46,28 @@ export function dueDay(r: { minuteOfDay: number; lastSentDay: string | null }, t
 /** Someone who made their account this recently isn't reminded that day. */
 const NEW_FOR_MS = 3 * 3600_000;
 export const justJoined = (since: Date, now: Date): boolean => now.getTime() - since.getTime() < NEW_FOR_MS;
+
+/** Reminders in a row without a visit before they come once a week, and how many weekly ones follow before none do. */
+export const DAILY_UNANSWERED = 7;
+export const WEEKLY_UNANSWERED = 4;
+
+/** The reminders sent since the learner last opened Talk: how many, and the local day of the last one. */
+export interface Unanswered {
+  count: number;
+  lastDay: string;
+}
+
+/** As kept in app_state: "8 2026-12-04". Nothing (or something unreadable) means they have been here since the last one. */
+export function parseUnanswered(value: string | null): Unanswered | null {
+  const m = value?.match(/^(\d+) (\d{4}-\d{2}-\d{2})$/);
+  return m ? { count: Number(m[1]), lastDay: m[2] } : null;
+}
+
+/** Whether to leave someone alone today because the reminders so far didn't bring them back. */
+export function stayingAway(u: Unanswered | null, day: string): boolean {
+  if (!u || u.count < DAILY_UNANSWERED) return false;
+  return u.count >= DAILY_UNANSWERED + WEEKLY_UNANSWERED || day < addDays(u.lastDay, 7);
+}
 
 export type Quiet = "met" | "rest";
 

@@ -45,6 +45,8 @@ const DEFAULTS = {
   dictationReadyDay: "",
   // The last day the app said a recording wasn't checked because the month's minutes are used.
   noMinutesDay: "",
+  /** The server refused a recording because free recordings are paused, and the person was told. Off once one gets through. */
+  freePaused: false,
   /** Calls uploaded and still in their hour before checking, so they can be removed from the menu (held.cjs). */
   heldCalls: [],
 };

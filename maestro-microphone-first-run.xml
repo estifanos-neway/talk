@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="184.958" timestamp="2026-12-26T16:17:00">
+    <testcase id="microphone" name="microphone" classname="microphone" file="e2e/stack/microphone.yaml" time="184.933" timestamp="2026-12-26T16:17:00" status="ERROR">
+      <failure>Assertion is false: "Explore Talk" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

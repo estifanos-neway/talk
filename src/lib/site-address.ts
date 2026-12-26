@@ -28,7 +28,9 @@ export function formerOrigins(): string[] {
   const now = current();
   if (!now) return [];
   const extra = (process.env.TALK_FORMER_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean);
-  return [...extra, ...KNOWN].filter((h) => h !== now.host && staging(h) === staging(now.host)).map((h) => `${now.protocol}//${h}`);
+  // A copy on this machine (plain http) never moved from the live site, so it must not send anyone there.
+  const known = now.protocol === "https:" ? KNOWN : [];
+  return [...extra, ...known].filter((h) => h !== now.host && staging(h) === staging(now.host)).map((h) => `${now.protocol}//${h}`);
 }
 
 /** Whether a request came in on an address the site has moved away from. */

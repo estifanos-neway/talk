@@ -24,6 +24,14 @@ describe("before a move", () => {
   });
 });
 
+describe("a copy on this machine", () => {
+  it("never sends anyone to the live site, not even a phone app without a session", () => {
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3200");
+    expect(formerOrigins()).toEqual([]);
+    expect(open("localhost:3200", "/", { cookie: PHONE }).headers.get("location")).not.toContain(OLD);
+  });
+});
+
 describe("after a move", () => {
   beforeEach(() => void vi.stubEnv("BETTER_AUTH_URL", "https://talk.example"));
 

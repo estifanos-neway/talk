@@ -4,11 +4,11 @@ import { testEmail } from "../lib/standins";
 
 /**
  * Talk moved to a new domain (src/lib/site-address.ts). On the test stack 127.0.0.1 is the site's address and
- * localhost the one it had before, so cookies made on localhost are missing here, as after a real move.
+ * 127.0.0.2 (the same machine) the one it had before, so cookies made there are missing here, as after a real move.
  */
 const NEW = process.env.E2E_BASE_URL || "http://127.0.0.1:3200";
-const OLD = NEW.replace("127.0.0.1", "localhost");
-test.skip(OLD === NEW, "the stack itself runs on localhost");
+const OLD = NEW.replace("127.0.0.1", "127.0.0.2");
+test.skip(OLD === NEW, "the stack runs on another address");
 
 test("a guest who opens the old address goes on at the new one with everything they had", async ({ page }) => {
   const res = await page.request.post(`${OLD}/api/auth/sign-in/anonymous`, { data: {}, headers: { origin: OLD } });

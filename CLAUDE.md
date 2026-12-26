@@ -11,6 +11,8 @@ The web app always shows the user's current level, goals, focus areas, lessons a
   - `mic`: the user's own voice. This is what gets scored.
   - `others`: the call audio. Only transcribed, for context ("did you answer the question / explain it well?").
   Separate tracks mean no speaker identification is needed for meetings.
+  The app's window is also where people practise (owner, 2026-12-26): it shows this site, signed in with the computer's
+  key, over one recording line. A site change reaches it on deploy; a change in `desktop/` needs a new app.
 - **AI provider**: OpenAI (`LLM_PROVIDER=openai`, `OPENAI_MODEL=gpt-6.2-sol`). Anthropic code stays as an option.
 - **Speech**: Azure Speech (pronunciation assessment + transcription), region `eastus`.
 - **UI**: bright, with its own colour (not black, not white), engaging and interactive rather than lists of facts.

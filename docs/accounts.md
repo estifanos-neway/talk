@@ -36,6 +36,9 @@ Talk's accounts run on [Better Auth](https://www.better-auth.com) with sessions 
   This is the only way a computer gets a key (no keys to copy, no server address to pick, since TAL-73). Keys are
   stored as hashes, listed on the Connect page and can be disconnected there. The old shared `TALK_API_TOKEN` no
   longer works.
+  The app's window shows Talk itself, so it swaps its key for a normal session at `/api/desktop/session`
+  (`src/lib/accounts/desktop-session.ts`; the plugin's own endpoint is server-only). Such a session's user agent ends in
+  `TalkDesktop/<key id>`: disconnecting the computer ends its window's sessions too.
 - **Sign-in log.** Every attempt (password, sign-up, email link, Google, reset) goes to `sign_in_events` with the
   account id when one matched, the outcome and the IP. Never the typed email or password. Pruned after the policy's
   log retention (30 days). For the admin dashboard (TAL-16).

@@ -41,7 +41,7 @@ function signInWithBrowser(serverUrl, openExternal) {
         });
         const json = await r.json().catch(() => ({}));
         if (!r.ok || !json.token) throw new Error(json.error || "Talk didn't accept the sign-in.");
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(done("You're connected.", "You can close this tab. Talk will listen in the background."));
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(done("You're connected.", "Go back to the Talk app to start practising. You can close this tab."));
         finish({ ok: true, token: json.token });
       } catch (err) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" }).end(done("That didn't work.", "Go back to the Talk app and try again."));

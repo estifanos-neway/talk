@@ -7,6 +7,7 @@ import { nextCookies } from "better-auth/next-js";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { captcha } from "better-auth/plugins/captcha";
 import { oneTimeToken } from "better-auth/plugins/one-time-token";
+import { desktopSession } from "./desktop-session";
 import { getDb } from "../db/client";
 import * as schema from "../db/schema";
 import { deleteGuestUser, findUserIdByEmail, logSignIn, settleSignIn, markTestUser, moveUserData, reminderOnByDefault, saveGuestClaim, saveSignupSource, takeGuestClaim } from "../db";
@@ -211,6 +212,7 @@ function build() {
       // Google sign-in from the phone app hands its session to the app's web view with a one-time token, made only by
       // the server (src/lib/accounts/app-auth.ts).
       oneTimeToken({ expiresIn: 2, disableClientRequest: true }),
+      desktopSession(),
       nextCookies(), // last: lets server actions set the session cookie
     ],
   });

@@ -22,6 +22,11 @@ export async function createDesktopKey(userId: string, label: string): Promise<{
 }
 
 export async function userForKey(token: string): Promise<string | null> {
+  return (await ownerOfKey(token))?.userId ?? null;
+}
+
+/** The account a key belongs to and which of its computers it is, or null for a key that doesn't work. */
+export async function ownerOfKey(token: string): Promise<{ userId: string; keyId: string } | null> {
   if (!token.startsWith("talk_") || token.length > 100) return null;
   return userForDesktopKey(sha256(token));
 }

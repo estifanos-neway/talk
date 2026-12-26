@@ -18,6 +18,10 @@ export const RULES = {
   speech: { max: 300, windowSec: 3600 },
   lessons: { max: 60, windowSec: 3600 },
   exchange: { max: 10, windowSec: 600 },
+  /** The desktop app signing its own window in (/api/desktop/session): once per start or ended session. */
+  desktopSession: { max: 60, windowSec: 3600 },
+  /** The same with a key that doesn't work, per address. Apart from `exchange`, so it can't block signing in again. */
+  desktopBadKey: { max: 30, windowSec: 600 },
   billing: { max: 30, windowSec: 3600 },
   /** New guests (people starting without an account) per network per day. Their minutes are capped per network too. */
   guest: { max: Number(process.env.TALK_GUESTS_PER_NETWORK_DAILY) || 8, windowSec: 86400 },

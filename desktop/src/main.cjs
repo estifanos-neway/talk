@@ -13,6 +13,9 @@ const { Settings } = require("./settings.cjs");
 const consent = require("./consent.cjs");
 const { Uploader } = require("./uploader.cjs");
 const { HeldCalls, minutesLeft } = require("./held.cjs");
+const { TalkWindow } = require("./window.cjs");
+const { recordingLine } = require("./line.cjs");
+const { pageOf, placeFor } = require("./links.cjs");
 
 const TEST = process.env.TALK_TEST === "1";
 const POLL_MS = TEST ? 1000 : 5000;
@@ -26,7 +29,10 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 let tray = null;
 let recorderWin = null;
-let settingsWin = null;
+/** The small window that sets the app up: sign in, then the consent questions. */
+let setupWin = null;
+/** Talk itself: the website's screens and the recording line (window.cjs). */
+let talkWin = null;
 let settings = null;
 let uploader = null;
 let heldCalls = null;
@@ -73,14 +79,28 @@ function formatElapsed(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** The recording line's words, from the same state as the tray menu. */
+function currentLine() {
+  return recordingLine({
+    recording: state.recording,
+    listeningIn: state.dictation?.listening ? dictationTracker.active : null,
+    autoRecords: consent.autoRecordsCalls(settings.all()),
+    dictation: consent.dictationOn(settings.all()),
+    pending: uploader.pendingCount(),
+    freePaused: settings.get("freePaused"),
+    now: Date.now(),
+  });
+}
+
 function refreshTray() {
   if (!tray) return;
+  talkWin?.send("app:line", currentLine());
   tray.setImage(trayImage());
   const configured = settings.isConfigured();
   const r = state.recording;
   const d = state.dictation;
   const status = !configured
-    ? "Not connected: open Settings"
+    ? "Not connected: open Talk"
     : r
       ? `Recording ${r.title} (${formatElapsed(Date.now() - r.startedAt)})`
       : d?.listening
@@ -124,7 +144,7 @@ function refreshTray() {
         ...held.map((c) => ({
           label: `${c.topic || "Call"} · starts in ${minutesLeft(c.startsAt - Date.now())}`,
           submenu: [
-            { label: "Open in Talk", click: () => shell.openExternal(c.url) },
+            { label: "Open in Talk", click: () => openTalk(c.url) },
             { label: "Remove this call", click: () => removeHeld(c) },
           ],
         })),
@@ -156,8 +176,8 @@ function refreshTray() {
           settingsChanged();
         },
       },
-      { label: "Open Talk website", click: () => shell.openExternal(settings.get("serverUrl")) },
-      { label: "Settings…", click: openSettings },
+      { label: "Open Talk", click: () => openTalk() },
+      { label: "Recording settings…", click: openRecordingSettings },
       { type: "separator" },
       { label: "Quit Talk", click: () => app.quit() },
     ]),
@@ -167,7 +187,7 @@ function refreshTray() {
 function notify(title, body, url, { sound = false } = {}) {
   if (!Notification.isSupported()) return;
   const n = new Notification({ title, body, silent: !sound });
-  if (url) n.on("click", () => shell.openExternal(url));
+  if (url) n.on("click", () => openTalk(url));
   n.show();
 }
 
@@ -264,7 +284,7 @@ function micHelperPath() {
 
 function settingsChanged() {
   refreshTray();
-  settingsWin?.webContents.send("settings:changed", settings.all());
+  sendToSettings("settings:changed", settings.all());
 }
 
 function pauseDictation(ms) {
@@ -451,42 +471,78 @@ async function removeHeld(call) {
   refreshTray();
 }
 
-// --- Settings window -----------------------------------------------------------------------------
+// --- Windows -------------------------------------------------------------------------------------
 
-/** Opens the Talk window on one of the consent questions ("call" or "dictation"). */
+/** Signed out, or a consent question still to answer: the small window comes first. */
+const needsSetup = () => !settings.isConfigured() || Boolean(consent.nextQuestion(settings.all()));
+
+/** Opens Talk, on the page behind one of its addresses if given (a notification's recording). */
+function openTalk(url) {
+  if (url && placeFor(url, settings.get("serverUrl")) === "browser") return shell.openExternal(url);
+  if (needsSetup()) return openSetup();
+  talkWin.open(url ? pageOf(url, settings.get("serverUrl")) : undefined);
+}
+
+function openRecordingSettings() {
+  if (needsSetup()) return openSetup();
+  talkWin.open();
+  talkWin.openSheet();
+}
+
+/** Opens one of the consent questions ("call" or "dictation"): in the recording settings, or while setting up. */
 function askInWindow(question) {
-  pendingQuestion = question;
-  if (settingsWin) {
-    settingsWin.webContents.send("consent:ask", question);
-    settingsWin.focus();
-  } else openSettings();
+  const alreadyOpen = setupWin || talkWin.sheet;
+  if (!alreadyOpen) pendingQuestion = question;
+  openRecordingSettings();
+  if (alreadyOpen) sendToSettings("consent:ask", question);
   refreshTray();
 }
 let pendingQuestion = null;
 
-function openSettings() {
-  if (settingsWin) return settingsWin.focus();
-  settingsWin = new BrowserWindow({
+function sendToSettings(channel, value) {
+  setupWin?.webContents.send(channel, value);
+  talkWin?.sheet?.webContents.send(channel, value);
+}
+
+function openSetup() {
+  if (setupWin) return setupWin.focus();
+  setupWin = new BrowserWindow({
     width: 480,
     height: 680,
     title: "Talk",
     resizable: false,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
   });
-  settingsWin.setMenuBarVisibility(false);
-  settingsWin.loadFile(path.join(__dirname, "settings.html"));
-  settingsWin.on("closed", () => (settingsWin = null));
+  setupWin.setMenuBarVisibility(false);
+  setupWin.loadFile(path.join(__dirname, "settings.html"));
+  setupWin.on("closed", () => (setupWin = null));
   // Tests: save a picture of the window once it has drawn.
   if (process.env.TALK_SETTINGS_SHOT)
-    settingsWin.webContents.once("did-finish-load", () =>
-      setTimeout(async () => fs.writeFileSync(process.env.TALK_SETTINGS_SHOT, (await settingsWin.webContents.capturePage()).toPNG()), 1500),
+    setupWin.webContents.once("did-finish-load", () =>
+      setTimeout(async () => fs.writeFileSync(process.env.TALK_SETTINGS_SHOT, (await setupWin.webContents.capturePage()).toPNG()), 1500),
     );
 }
 
+/** This computer forgets its key and the window forgets the account; the small window offers to sign in again. */
+async function signOut() {
+  settings.update({ token: "" });
+  await talkWin.clear();
+  log("signed out");
+  settingsChanged();
+  openSetup();
+}
+
+ipcMain.handle("app:line", () => ({ line: currentLine(), offline: talkWin.offline }));
+ipcMain.on("app:stop-recording", (_e, discard) => stopRecording(discard ? "discard" : "manual"));
+ipcMain.on("app:recording-settings", openRecordingSettings);
+ipcMain.on("app:close-recording-settings", () => talkWin.closeSheet());
+ipcMain.on("app:retry", () => talkWin.retry());
+ipcMain.on("app:sign-out", signOut);
+
 ipcMain.handle("settings:get", () => settings.all());
-ipcMain.on("settings:fit", (_e, height) => {
-  if (!settingsWin || settingsWin.isDestroyed() || !Number.isFinite(height)) return;
-  settingsWin.setContentSize(480, Math.max(180, Math.min(760, Math.round(height))), true);
+ipcMain.on("settings:fit", (e, height) => {
+  if (!setupWin || setupWin.isDestroyed() || e.sender !== setupWin.webContents || !Number.isFinite(height)) return;
+  setupWin.setContentSize(480, Math.max(180, Math.min(760, Math.round(height))), true);
 });
 ipcMain.handle("consent:texts", () => ({ call: consent.CALL, dictation: consent.DICTATION }));
 // The question the window should open on: one asked from the menu, else the next set-up question.
@@ -495,12 +551,23 @@ ipcMain.handle("consent:pending", () => {
   pendingQuestion = null;
   return q;
 });
-ipcMain.handle("signin:browser", () => signin.signInWithBrowser(settings.get("serverUrl"), (url) => shell.openExternal(url)));
+ipcMain.handle("signin:browser", async () => {
+  const result = await signin.signInWithBrowser(settings.get("serverUrl"), (url) => shell.openExternal(url));
+  // Back from the browser: Talk comes to the front, so the person sees where to go on.
+  if (result.ok) {
+    app.focus({ steal: true });
+    setupWin?.show();
+  }
+  return result;
+});
 ipcMain.handle("signin:cancel", () => signin.cancel());
-// The Talk window's "Open Talk website": always Talk's own site, never an address from the window.
-ipcMain.handle("app:open-site", () => shell.openExternal(settings.get("serverUrl")));
 ipcMain.handle("settings:save", (_e, values) => {
   const saved = settings.update(values);
+  // Set up: the small window makes way for Talk.
+  if (setupWin && !needsSetup()) {
+    talkWin.open();
+    setupWin.close();
+  }
   refreshTray();
   pollDictation();
   uploader.flush();
@@ -541,12 +608,16 @@ app.whenReady().then(() => {
   });
   recorderWin.loadFile(path.join(__dirname, "recorder.html"));
 
+  talkWin = new TalkWindow({ settings, log, onSignedOut: signOut });
   tray = new Tray(trayImage());
   tray.on("click", () => tray.popUpContextMenu());
   refreshTray();
 
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true });
-  if (!settings.isConfigured() || consent.nextQuestion(settings.all()) || process.env.TALK_SETTINGS_SHOT) openSettings();
+  // Starting with the computer it stays in the menu bar; opened by the person it shows Talk.
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, openAsHidden: true, args: ["--hidden"] });
+  const byItself = process.argv.includes("--hidden") || (process.platform === "darwin" && app.getLoginItemSettings().wasOpenedAtLogin);
+  if (process.env.TALK_SETTINGS_SHOT) openSetup();
+  else if (needsSetup() || !byItself) openTalk();
 
   setInterval(pollForCalls, POLL_MS);
   setInterval(pollDictation, POLL_MS);
@@ -562,9 +633,11 @@ app.whenReady().then(() => {
   log(`started (${app.getVersion()}, ${process.platform}); server ${settings.get("serverUrl")}`);
 });
 
-app.on("activate", () => settings && openSettings());
+app.on("activate", () => talkWin && openTalk());
+// Opened again while it runs (Windows, Linux): show the window.
+app.on("second-instance", () => talkWin && openTalk());
 
-// Closing the settings window shouldn't quit the app: it keeps running in the tray.
+// Closing the window shouldn't quit the app: it keeps running in the tray.
 app.on("window-all-closed", () => {});
 app.on("before-quit", () => {
   if (state.recording) stopRecording("quitting");

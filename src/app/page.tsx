@@ -78,7 +78,7 @@ async function Today() {
 
   const title = (
     <div>
-      <h1 className="serif text-[clamp(48px,13vw,64px)] italic lg:text-[96px]">
+      <h1 className="serif text-[clamp(48px,13vw,64px)] italic lg:text-[68px]">
         {level?.band ?? "Finding your"}
         <span className="-mt-1 block font-sans text-[0.5em] font-normal tracking-[-0.035em] text-muted not-italic">{level ? "speaker" : "level"}</span>
       </h1>
@@ -117,7 +117,7 @@ async function Today() {
   );
 
   return (
-    <div className="screen flex flex-col justify-between gap-6 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(260px,360px)] lg:gap-16 lg:pt-4">
+    <div className="screen flex flex-col justify-between gap-6 pt-2 lg:grid lg:grid-cols-[minmax(340px,1fr)_auto_minmax(0,360px)] lg:gap-10 xl:gap-16 lg:pt-4">
       {/* Phone: title, then scale beside a slim painting, then the actions. Desktop: three columns. */}
       <div className="contents lg:flex lg:flex-col lg:justify-between">
         {title}

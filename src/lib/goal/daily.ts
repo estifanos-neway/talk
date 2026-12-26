@@ -55,7 +55,7 @@ export interface GoalStatus {
   daysThisWeek: number;
   /** Missed days this week before today that counted as rest (at most REST_DAYS_PER_WEEK). */
   restDaysUsed: number;
-  /** Yesterday was missed and counted as a rest day: Today says so quietly instead of anything turning red. */
+  /** Nothing was practised yesterday and it counted as a rest day: Today says so quietly instead of anything turning red. */
   yesterdayRest: boolean;
   /** Every day the goal was ever met. Only goes up. */
   goalDays: number;
@@ -93,7 +93,7 @@ export function goalStatus(entries: { at: string; minutes: number }[], goal: Goa
     left: met ? 0 : Math.max(1, Math.ceil(goal - sum)),
     daysThisWeek,
     restDaysUsed: Math.min(REST_DAYS_PER_WEEK, missedBefore),
-    yesterdayRest: first < yesterday && !reached(yesterday) && missedThrough(yesterday) <= REST_DAYS_PER_WEEK,
+    yesterdayRest: first < yesterday && !perDay.get(yesterday) && missedThrough(yesterday) <= REST_DAYS_PER_WEEK,
     goalDays: [...perDay.keys()].filter(reached).length,
   };
 }

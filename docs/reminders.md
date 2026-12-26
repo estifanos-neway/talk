@@ -26,15 +26,24 @@ One gentle nudge a day for learners who turn it on (Linear TAL-39). Code in `src
 ## "Your feedback is ready" email (`feedback.ts`, TAL-78)
 
 - When a recording from the desktop app (dictation or a call) is checked, the worker emails the learner (accounts
-  only) a short note with the coach's summary and a "See your feedback" button. At most one a day
-  (`app_state.feedback_email_day`, claimed before sending), never between 22:00 and 08:00 in their time zone.
+  only) a short note with the coach's summary and a "See your feedback" button. At most one a day, never between
+  22:00 and 08:00 in their time zone. Files uploaded on the site don't send it: that learner is watching.
+- Feedback that is ready at night, or after the day's reminder email, waits (`app_state.feedback_email_waiting`) and goes
+  out from 08:00, unless they have opened their recordings by then. The reminders' run sends it (`sendWaitingFeedback`).
 - It carries the same "Stop" link as the reminder (a reminder row, switched off, is made for its token). That link
   turns off both; turning the reminder on in Settings brings the feedback email back (`app_state.feedback_email`).
 - The desktop app also shows one "Your feedback is ready" notification a day for dictation, with a sound.
+- **"Your minutes for this month are used"** (`minutesUsedNote`): the desktop app's recordings are refused once the
+  minutes are used, and someone who never opens the site wouldn't know. One email per month of minutes, sent when a
+  recording is refused, with the same rules and stop link. The app also shows a notification, once a day.
 - Why: the owner used the desktop app for nine days and heard nothing from Talk.
 
 ## When it stays quiet (`schedule.ts`)
 
+- **One unasked email a day in all.** The reminder and the emails above claim the same `app_state.feedback_email_day`
+  before sending, so a day with a feedback email has no reminder email.
+- None in the first three hours after signing up, and none while a limit stops them from practising (minutes used, or
+  free checks paused): `refusalNow` in `src/lib/limits/`. It starts again by itself when new minutes arrive.
 - At most one a day: `reminders.last_sent_day` is claimed in one UPDATE before sending, so overlapping runs can't
   send twice. A failed send isn't retried that day.
 - None once today's goal is met, and none on a rest day (the goal already met on 5 days this week).

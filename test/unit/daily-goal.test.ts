@@ -51,6 +51,8 @@ describe("daily goal", () => {
   it("doesn't call days before the learner started rest days", () => {
     const s = goalStatus([on("2026-11-24", 3)], 10, "UTC", WED);
     expect(s).toMatchObject({ restDaysUsed: 1, yesterdayRest: false });
+    // A day with some practice, short of the goal, was no rest day: Today doesn't say so.
+    expect(goalStatus([on("2026-11-20", 10), on("2026-11-24", 6)], 10, "UTC", WED)).toMatchObject({ restDaysUsed: 2, yesterdayRest: false });
     expect(goalStatus([], 10, "UTC", WED)).toMatchObject({ today: 0, restDaysUsed: 0, yesterdayRest: false, goalDays: 0 });
   });
 

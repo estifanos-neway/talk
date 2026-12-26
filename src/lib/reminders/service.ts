@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import {
+  claimAppState,
   claimReminderDay,
   deletePushSubscription,
   emailOf,
@@ -21,7 +22,8 @@ import { continueTarget } from "../curriculum/continue";
 import { getPathView } from "../curriculum/service";
 import { REMINDER_EMAIL_FOOTER, REMINDER_UNSUBSCRIBE } from "../legal/consent";
 import { sendPush as sendPushNow, vapidPublicKey, type PushMessage, type PushResult } from "./push";
-import { dueDay, isMinuteOfDay, quietReason, usualMinute } from "./schedule";
+import { refusalNow } from "../limits";
+import { dueDay, isMinuteOfDay, justJoined, quietReason, usualMinute } from "./schedule";
 import { goalNoteText, reminderText, type Notice } from "./wording";
 
 /**
@@ -59,6 +61,13 @@ export async function getReminderSettings(userId: string): Promise<ReminderSetti
 
 /** app_state key: "off" once the learner stopped the "Your feedback is ready" emails (./feedback.ts). */
 export const FEEDBACK_EMAIL = "feedback_email";
+/**
+ * app_state key: the local day of the last email Talk sent unasked. The reminder and the emails in ./feedback.ts all
+ * claim it before sending, so a learner gets at most one of them a day.
+ */
+export const EMAIL_DAY = "feedback_email_day";
+/** app_state key: the last day it was the reminder that took it. Feedback ready later that day waits for the morning. */
+export const REMINDER_EMAIL_DAY = "reminder_email_day";
 
 /** Turns the reminder off from an email's link, without signing in. False when the link is not (or no longer) valid. */
 export async function turnOffByToken(token: string): Promise<boolean> {
@@ -87,7 +96,11 @@ export interface Senders {
 }
 const realSenders: Senders = { push: sendPushNow, email: sendEmailNow };
 
-export type ReminderOutcome = "push" | "email" | "met" | "rest" | "undeliverable";
+/**
+ * What happened to a reminder that was due. "new": they signed up a moment ago. "limit": they couldn't practise now
+ * (out of minutes, or free checks paused). "emailed": another email from Talk already went out today.
+ */
+export type ReminderOutcome = "push" | "email" | "met" | "rest" | "new" | "limit" | "emailed" | "undeliverable";
 
 /** Sends whatever reminders are due now. Returns what happened for each learner who was due, for the log and tests. */
 export async function runReminders(now = new Date(), senders: Senders = realSenders): Promise<Record<string, ReminderOutcome>> {
@@ -99,8 +112,12 @@ export async function runReminders(now = new Date(), senders: Senders = realSend
     try {
       // Claimed first: whatever happens next, this learner hears from Talk at most once today.
       if (!(await claimReminderDay(r.userId, day, "reminder"))) continue;
+      if (justJoined(r.since, now)) {
+        out[r.userId] = "new";
+        continue;
+      }
       const status = await getGoalStatus(r.userId, now);
-      const quiet = quietReason(status);
+      const quiet = quietReason(status) ?? ((await refusalNow(r.userId, null, now)) ? "limit" : null);
       if (quiet) {
         out[r.userId] = quiet;
         continue;
@@ -108,7 +125,7 @@ export async function runReminders(now = new Date(), senders: Senders = realSend
       const [{ stop }, row] = await Promise.all([getPathView(r.userId).then(continueTarget), getReminder(r.userId)]);
       // `sent` was counted up by the claim; the one before it picks today's wording.
       const notice = reminderText(stop, status, (row?.sent ?? 1) - 1);
-      out[r.userId] = await deliver(r.userId, r.channel, notice, "talk-reminder", row?.token ?? "", senders);
+      out[r.userId] = await deliver(r.userId, r.channel, notice, "talk-reminder", row?.token ?? "", day, senders);
     } catch (err) {
       console.error(`[reminder] couldn't send ${r.userId}'s reminder:`, err);
       out[r.userId] = "undeliverable";
@@ -144,7 +161,7 @@ async function pushOne(userId: string, sub: { endpoint: string; p256dh: string; 
   return result === "sent";
 }
 
-async function deliver(userId: string, channel: ReminderChannel, notice: Notice, tag: string, token: string, senders: Senders): Promise<ReminderOutcome> {
+async function deliver(userId: string, channel: ReminderChannel, notice: Notice, tag: string, token: string, day: string, senders: Senders): Promise<ReminderOutcome> {
   if (channel === "push" && vapidPublicKey()) {
     let any = false;
     for (const s of await listPushSubscriptions(userId)) any = (await pushOne(userId, s, { ...notice, url: `${siteUrl()}${CONTINUE_PATH}`, tag }, senders)) || any;
@@ -153,6 +170,9 @@ async function deliver(userId: string, channel: ReminderChannel, notice: Notice,
   // Email: the chosen way, or the fallback when no browser can show a notification any more.
   const to = await emailOf(userId);
   if (!to) return "undeliverable";
+  // One email a day at most: the feedback note already brought them something to open.
+  if (!(await claimAppState(userId, EMAIL_DAY, day))) return "emailed";
+  await setAppState(userId, REMINDER_EMAIL_DAY, day);
   await senders.email(reminderEmail(to, notice, token));
   return "email";
 }

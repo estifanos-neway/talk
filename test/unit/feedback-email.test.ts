@@ -54,13 +54,15 @@ describe.skipIf(!BASE)("sending the feedback email", () => {
     await admin.unsafe(`CREATE DATABASE "${scratch}"`);
     const sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
     await migrate(drizzle(sql), { migrationsFolder: path.join(__dirname, "../../drizzle") });
+    await sql`INSERT INTO "user" (id, name, email, is_anonymous, email_verified) VALUES ('bo', 'Bo', 'bo@example.test', false, true), ('cy', 'Cy', 'cy@example.test', false, true)`;
+    await sql`UPDATE "user" SET created_at = '2026-12-01T00:00:00Z'`;
     await sql`INSERT INTO "user" (id, name, email, is_anonymous) VALUES ('ana', 'Ana', 'ana@example.test', false), ('guest', 'G', 'guest@anon.test', true)`;
     await sql.end();
     process.env.DATABASE_URL = urlFor(scratch);
     db = await import("../../src/lib/db");
     fb = await import("../../src/lib/reminders/feedback");
     svc = await import("../../src/lib/reminders/service");
-    for (const u of ["ana", "guest"]) await db.setAppState(u, "time_zone", "Africa/Addis_Ababa");
+    for (const u of ["ana", "guest", "bo", "cy"]) await db.setAppState(u, "time_zone", "Africa/Addis_Ababa");
   });
 
   afterAll(async () => {
@@ -100,6 +102,42 @@ describe.skipIf(!BASE)("sending the feedback email", () => {
     const processing = await db.createSession("ana", { source: "dictation", topic: null, durationSec: 600 });
     expect(await fb.feedbackNoteAfterRecording("ana", processing, new Date("2026-12-25T07:00:00Z"), send)).toBe("not-outside");
     expect(sent).toEqual([]);
+  });
+
+  it("keeps feedback that is ready at night, or after the day's reminder, for the next morning", async () => {
+    const night = await done("bo", "meeting");
+    expect(await fb.feedbackNoteAfterRecording("bo", night, new Date("2026-12-19T20:30:00Z"), send)).toBe("night"); // 23:30
+    expect(await fb.sendWaitingFeedback(new Date("2026-12-20T04:30:00Z"), send)).toBe(0); // 07:30
+    expect(await fb.sendWaitingFeedback(new Date("2026-12-20T05:05:00Z"), send)).toBe(1); // 08:05
+    expect(await fb.sendWaitingFeedback(new Date("2026-12-20T05:10:00Z"), send)).toBe(0);
+    expect(sent).toEqual([expect.objectContaining({ to: "bo@example.test", subject: "Your feedback is ready" })]);
+    expect(sent[0].link?.url).toContain(`/sessions/${night}`);
+
+    // That was the day's one email: the 19:00 reminder stays away. The next day it comes, and feedback after it waits.
+    const reminded: string[] = [];
+    const senders = { push: async () => "sent" as const, email: async (e: { to: string }) => void reminded.push(e.to) };
+    await svc.setReminder("bo", { enabled: true, minuteOfDay: 19 * 60, channel: "email" });
+    expect((await svc.runReminders(new Date("2026-12-20T16:05:00Z"), senders)).bo).toBe("emailed");
+    expect((await svc.runReminders(new Date("2026-12-21T16:05:00Z"), senders)).bo).toBe("email");
+    expect(reminded).toEqual(["bo@example.test"]);
+    expect(await fb.feedbackNoteAfterRecording("bo", await done("bo", "meeting"), new Date("2026-12-21T17:00:00Z"), send)).toBe("reminded-today");
+    // They look at their recordings before the morning: nothing left to say.
+    await db.setAppState("bo", "recordings_seen_at", new Date(Date.now() + 1000).toISOString());
+    expect(await fb.sendWaitingFeedback(new Date("2026-12-22T06:00:00Z"), send)).toBe(0);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("says once a month when the desktop app's recordings aren't checked because the minutes are used", async () => {
+    const used = { plan: "free" as const, planSec: 3600, usedSec: 3600, creditsSec: 0, leftSec: 0, renews: "2027-01-01T00:00:00.000Z", firstMonth: true };
+    expect(await fb.minutesUsedNote("cy", used, new Date("2026-12-19T22:00:00Z"), send)).toBe(false); // night: the next one tries
+    expect(await fb.minutesUsedNote("cy", used, DAY, send)).toBe(true);
+    expect(await fb.minutesUsedNote("cy", used, new Date(DAY.getTime() + 86_400_000), send)).toBe(false);
+    expect(await fb.minutesUsedNote("guest", used, DAY, send)).toBe(false);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: "cy@example.test", subject: "Your minutes for this month are used" });
+    expect(sent[0].text).toContain("15 more arrive on 1 January");
+    expect(sent[0].text).not.toMatch(EMOJI);
+    expect(await fb.minutesUsedNote("cy", { ...used, renews: "2027-02-01T00:00:00.000Z" }, new Date("2027-01-20T07:00:00Z"), send)).toBe(true);
   });
 
   it("stops with the email's link, and comes back when the reminder is turned on in Settings", async () => {

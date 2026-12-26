@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
-import { enqueueRecording, removeSessionJobs } from "@/lib/jobs/enqueue";
+import { minutesUsedNote } from "@/lib/reminders/feedback";
+import { enqueueEmail, enqueueRecording, removeSessionJobs } from "@/lib/jobs/enqueue";
 import { QUEUE_DOWN } from "@/lib/jobs/errors";
 import { meetingHoldSec } from "@/lib/jobs/config";
 import { requestUserId, unauthorized } from "@/lib/auth";
-import { checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { checkCanAnalyse, isLimitError, limitResponse, meterFrom, minutesStatus } from "@/lib/limits";
 import { guardRate } from "@/lib/limits/rate";
 import { createSession, deleteSession, failSession, findUploadedSession, heldSessions } from "@/lib/db";
 import { decodeAudio } from "@/lib/speech/decode";
@@ -56,7 +57,13 @@ export async function POST(request: NextRequest) {
   try {
     await checkCanAnalyse(userId, meter);
   } catch (err) {
-    if (isLimitError(err)) return limitResponse(err);
+    if (isLimitError(err)) {
+      // The desktop app only logs a refusal, so someone who never opens the site would think Talk is still listening.
+      if (err.code === "minutes" && request.headers.has("authorization")) {
+        await minutesUsedNote(userId, await minutesStatus(userId), new Date(), enqueueEmail).catch((e) => console.error("[minutes-email] not sent:", (e as Error).message));
+      }
+      return limitResponse(err);
+    }
     throw err;
   }
   const form = await request.formData();

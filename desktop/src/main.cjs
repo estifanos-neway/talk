@@ -413,6 +413,14 @@ async function watchSession({ id, url, topic, quiet, startsAt }) {
   }
 }
 
+/** The month's minutes are used, so a recording wasn't checked: said once a day, not for every dictation clip. */
+function noMinutes(message) {
+  if (settings.get("noMinutesDay") === localDay()) return;
+  settings.update({ noMinutesDay: localDay() });
+  const base = settings.get("serverUrl").replace(/\/+$/, "");
+  notify("Your recording wasn't checked", message || "Your minutes for this month are used.", `${base}/pricing`);
+}
+
 /** "Remove this call" in the menu: deleted on the server before it is checked (audio and recording, no minutes used). */
 async function removeHeld(call) {
   try {
@@ -493,7 +501,7 @@ app.whenReady().then(() => {
     if (n || heldShown) refreshTray();
     heldShown = n;
   }, 60_000);
-  uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: (s) => watchSession(s) });
+  uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: (s) => watchSession(s), onNoMinutes: noMinutes });
   // Mac: Talk shows in the Dock like any app (as well as in the menu bar); the Dock icon opens the Talk window.
   app.dock?.show();
 

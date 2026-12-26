@@ -6,6 +6,9 @@
  * - None once today's goal is met.
  * - None on a rest day: once the goal has been met on 5 days this week (7 minus the 2 rest days in
  *   src/lib/goal/daily.ts), the rest of the week is rest and Talk leaves the learner alone.
+ * - None in the first hours after signing up: they were just here (first-week check, 2026-12-26).
+ * - None while they can't practise because a limit stops them, and no email on a day another one went out
+ *   (./service.ts looks those up).
  * - Late is worse than never: if the worker was down at the chosen time, a reminder more than two hours late is
  *   dropped for that day rather than arriving in the evening.
  */
@@ -38,6 +41,10 @@ export function dueDay(r: { minuteOfDay: number; lastSentDay: string | null }, t
   const late = localMinute(now, timeZone) - r.minuteOfDay;
   return late >= 0 && late < LATE_LIMIT_MIN ? day : null;
 }
+
+/** Someone who made their account this recently isn't reminded that day. */
+const NEW_FOR_MS = 3 * 3600_000;
+export const justJoined = (since: Date, now: Date): boolean => now.getTime() - since.getTime() < NEW_FOR_MS;
 
 export type Quiet = "met" | "rest";
 

@@ -28,9 +28,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
     ({ leftSec } = await checkCanAnalyse(userId, meter));
   } catch (err) {
     if (isLimitError(err)) {
-      // With an account they go on without a score; the player keeps this take in the browser.
+      // With an account the lesson player goes on without a score and keeps this take in the browser. "Getting to know
+      // you" uses this route too and shows the limit as before, so the answer carries both.
       const unscored = await unscoredNow(userId);
-      return unscored ? Response.json({ error: err.message, unscored }, { status: err.status }) : limitResponse(err);
+      return unscored ? Response.json({ error: err.message, limit: { code: err.code, action: err.action }, unscored }, { status: err.status }) : limitResponse(err);
     }
     throw err;
   }

@@ -1,3 +1,5 @@
+import { sendEmail } from "@/lib/accounts/email";
+import { sendWaitingFeedback } from "@/lib/reminders/feedback";
 import { runReminders } from "@/lib/reminders/service";
 import { standInRefusal, standInsOn } from "@/lib/standins/guard";
 
@@ -7,5 +9,6 @@ import { standInRefusal, standInsOn } from "@/lib/standins/guard";
  */
 export async function POST() {
   if (!standInsOn() || standInRefusal()) return new Response("Not found", { status: 404 });
+  await sendWaitingFeedback(new Date(), sendEmail);
   return Response.json(await runReminders(new Date()));
 }

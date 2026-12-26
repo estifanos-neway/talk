@@ -80,6 +80,13 @@ From `e2e/lib/standins.ts`, or over HTTP to the stand-in server:
 The stand-in Google page has an Email field (filled with `nextGoogleAccount`'s address, or a fresh `@talk.test` one),
 **Continue** and **Cancel**. Cancel comes back to Talk as Google's "access denied".
 
+## The first week
+
+`first-week.solo.ts` plays seven days for three people at once (a visitor from a post, a free account, someone who only
+uses the desktop app), hour by hour, and checks every email's day and hour in their own time zone. Change it when the rules
+for reminders, minutes or guests change. PostgreSQL's own `now()` doesn't move with the test clock, so anything a learner's
+day or month depends on must be written with the app's time.
+
 ## Writing a journey
 
 - One file per journey in `journeys/`, named for what the person does. Find things by what is on screen (roles, labels,

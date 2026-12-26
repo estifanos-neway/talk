@@ -98,6 +98,8 @@ describe.skipIf(!BASE)("sending reminders", () => {
     const sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
     await migrate(drizzle(sql), { migrationsFolder: path.join(__dirname, "../../drizzle") });
     await sql`INSERT INTO "user" (id, name, email, is_anonymous, email_verified) VALUES ('ana', 'Ana', 'ana@example.test', false, true), ('guest', 'G', 'guest@anon.test', true, false), ('met', 'M', 'met@example.test', false, true), ('dee', 'D', 'dee@example.test', false, true), ('una', 'U', 'una@example.test', false, false), ('neu', 'N', 'neu@example.test', false, true)`;
+    // Long before the days below, so nobody counts as having just signed up.
+    await sql`UPDATE "user" SET created_at = '2026-11-01T00:00:00Z'`;
     await sql.end();
     process.env.DATABASE_URL = urlFor(scratch);
     process.env.VAPID_PUBLIC_KEY = "test-public";
@@ -165,6 +167,29 @@ describe.skipIf(!BASE)("sending reminders", () => {
     await db.savePushSubscription("ana", { endpoint: "https://push.example/gone-too", p256dh: "k", auth: "a" });
     sent = [];
     expect(await svc.runReminders(new Date("2026-11-30T16:05:00Z"), senders)).toMatchObject({ ana: "email" });
+  });
+
+  it("leaves someone who just signed up, or can't practise now, alone", async () => {
+    const { chargeSpeech, minutesStatus } = await import("../../src/lib/limits");
+    const signedUp = async (id: string, at: string) => {
+      const sql = postgres(urlFor(scratch), { max: 1, onnotice: () => {} });
+      await sql`INSERT INTO "user" (id, name, email, is_anonymous, email_verified, created_at) VALUES (${id}, 'N', ${id + "@example.test"}, false, true, ${at})`;
+      await sql.end();
+      await db.setAppState(id, "time_zone", "Africa/Addis_Ababa");
+      await db.reminderOnByDefault(id, 19 * 60, () => `tok-${id}`);
+    };
+    await signedUp("fresh", "2026-12-04T15:50:00Z"); // 18:50, ten minutes before the reminder's time
+    expect((await svc.runReminders(new Date("2026-12-04T16:05:00Z"), senders)).fresh).toBe("new");
+    expect(await svc.runReminders(new Date("2026-12-04T17:55:00Z"), senders)).not.toHaveProperty("fresh");
+    expect((await svc.runReminders(new Date("2026-12-05T16:05:00Z"), senders)).fresh).toBe("email");
+
+    await signedUp("spent", new Date(Date.now() - 86_400_000).toISOString());
+    const { leftSec } = await minutesStatus("spent");
+    await chargeSpeech("spent", { kind: "recording", ref: "r1", seconds: leftSec, meter: null });
+    const evening = new Date();
+    evening.setUTCHours(16, 5, 0, 0);
+    expect((await svc.runReminders(evening, senders)).spent).toBe("limit");
+    expect(sent.map((s) => s.to)).not.toContain("spent@example.test");
   });
 
   it("turns off from the email's link without signing in, and the email carries it", async () => {

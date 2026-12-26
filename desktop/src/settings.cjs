@@ -43,6 +43,8 @@ const DEFAULTS = {
   dictationNoticeShown: false,
   /** The day (this computer's date) the last "feedback is ready" for dictation was shown: one a day at most. */
   dictationReadyDay: "",
+  // The last day the app said a recording wasn't checked because the month's minutes are used.
+  noMinutesDay: "",
   /** Calls uploaded and still in their hour before checking, so they can be removed from the menu (held.cjs). */
   heldCalls: [],
 };

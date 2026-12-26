@@ -7,11 +7,12 @@ const path = require("node:path");
  * Files are deleted once the server has accepted them.
  */
 class Uploader {
-  constructor({ dir, settings, log = console.log, onUploaded = () => {} }) {
+  constructor({ dir, settings, log = console.log, onUploaded = () => {}, onNoMinutes = () => {} }) {
     this.dir = path.join(dir, "pending");
     this.settings = settings;
     this.log = log;
     this.onUploaded = onUploaded;
+    this.onNoMinutes = onNoMinutes;
     this.busy = false;
     fs.mkdirSync(this.dir, { recursive: true });
   }
@@ -68,9 +69,15 @@ class Uploader {
         return false;
       }
       if (!res.ok) {
+        // Too many for now (this hour or today): the recording is fine, so it waits here and goes later.
+        if (res.status === 429) {
+          this.log(`upload refused for now (429), will retry: ${json.error}`);
+          return false;
+        }
         // The server understood but refused this recording (e.g. too short): don't retry it forever.
         if (res.status >= 400 && res.status < 500) {
           this.log(`upload refused (${res.status}): ${json.error}`);
+          if (res.status === 402) this.onNoMinutes(json.error);
           fs.rmSync(folder, { recursive: true, force: true });
           return true;
         }

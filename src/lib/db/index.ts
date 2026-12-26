@@ -210,6 +210,16 @@ export async function claimAppState(userId: string, key: string, value: string):
   return rows.length > 0;
 }
 
+/** Everyone with a value under this key: for the worker's rounds, not one user's data. */
+export async function listAppState(key: string): Promise<{ userId: string; value: string }[]> {
+  return getDb().select({ userId: t.appState.userId, value: t.appState.value }).from(t.appState).where(eq(t.appState.key, key));
+}
+
+/** Forgets a value, only if it is still the one the caller read. */
+export async function dropAppState(userId: string, key: string, value: string) {
+  await getDb().delete(t.appState).where(and(eq(t.appState.userId, userId), eq(t.appState.key, key), eq(t.appState.value, value)));
+}
+
 export async function getAppState(userId: string, key: string): Promise<string | null> {
   const [row] = await getDb()
     .select({ value: t.appState.value })
@@ -1397,7 +1407,7 @@ export async function insertSpeechUsage(
     const fromCredits = Math.min(creditsSec, Math.max(0, u.seconds - planLeft));
     const rows = await tx
       .insert(t.speechUsage)
-      .values({ userId, kind: u.kind, ref: u.ref, seconds: u.seconds, fromCredits, guest: u.guest, network: u.network, device: u.device ?? null })
+      .values({ userId, at: now(), kind: u.kind, ref: u.ref, seconds: u.seconds, fromCredits, guest: u.guest, network: u.network, device: u.device ?? null })
       .onConflictDoNothing()
       .returning({ id: t.speechUsage.id });
     return rows.length > 0;
@@ -1588,9 +1598,9 @@ export async function reminderUserByToken(token: string): Promise<string | null>
 }
 
 /** Everyone with the reminder on, with their time zone and email: the worker picks who is due. Not one user's data. */
-export async function remindersOn(): Promise<{ userId: string; minuteOfDay: number; channel: ReminderChannel; lastSentDay: string | null; timeZone: string | null }[]> {
+export async function remindersOn(): Promise<{ userId: string; minuteOfDay: number; channel: ReminderChannel; lastSentDay: string | null; timeZone: string | null; since: Date }[]> {
   const rows = await getDb()
-    .select({ userId: t.reminders.userId, minuteOfDay: t.reminders.minuteOfDay, channel: t.reminders.channel, lastSentDay: t.reminders.lastSentDay, timeZone: t.appState.value })
+    .select({ userId: t.reminders.userId, minuteOfDay: t.reminders.minuteOfDay, channel: t.reminders.channel, lastSentDay: t.reminders.lastSentDay, timeZone: t.appState.value, since: t.user.createdAt })
     .from(t.reminders)
     .leftJoin(t.appState, and(eq(t.appState.userId, t.reminders.userId), eq(t.appState.key, "time_zone")))
     .innerJoin(t.user, eq(t.user.id, t.reminders.userId))

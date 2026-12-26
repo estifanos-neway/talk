@@ -18,7 +18,7 @@ import { overview } from "@/lib/limits";
 import { sendReopenNotes } from "@/lib/limits/reopen";
 import { runJob } from "@/lib/jobs/run";
 import { forkExecutor, startWorking, type Outcome } from "@/lib/jobs/worker";
-import { feedbackNoteAfterRecording } from "@/lib/reminders/feedback";
+import { feedbackNoteAfterRecording, sendWaitingFeedback } from "@/lib/reminders/feedback";
 import { goalNoteAfterRecording, runReminders, siteUrl } from "@/lib/reminders/service";
 import { startStandIns } from "@/lib/standins";
 
@@ -58,6 +58,9 @@ async function main() {
     },
     {
       reminders: async () => {
+        // First, so a note that waited for the morning is the day's one email.
+        const waited = await sendWaitingFeedback(new Date(), sendEmail);
+        if (waited) console.log(`[feedback-email] sent ${waited} that waited for the morning.`);
         const r = Object.values(await runReminders());
         // Counts only: who got what stays out of the log.
         if (r.length) console.log("Reminders:", JSON.stringify(Object.fromEntries([...new Set(r)].map((k) => [k, r.filter((x) => x === k).length]))));
@@ -65,7 +68,9 @@ async function main() {
       afterDone: async (job) => {
         if (!job.sessionId) return;
         await goalNoteAfterRecording(job.userId, job.sessionId).catch((err) => console.error("[reminder] goal note not sent:", (err as Error).message));
-        // "Your feedback is ready" for recordings from the desktop app (TAL-78): at most one email a day.
+        // "Your feedback is ready" for recordings from the desktop app (TAL-78): at most one email a day. A file
+        // uploaded on the site is another kind of job: that learner is there, watching it being checked.
+        if (job.kind !== "recording") return;
         const note = await feedbackNoteAfterRecording(job.userId, job.sessionId, new Date(), sendEmail).catch((err) => {
           console.error("[feedback-email] not sent:", (err as Error).message);
           return "failed";

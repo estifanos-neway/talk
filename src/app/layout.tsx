@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   // What a shared link shows. The picture is opengraph-image.jpg beside this file (made by scripts/og-image.mjs).
   openGraph: { type: "website", siteName: "Talk", title: "Talk better in meetings, interviews and calls", description: DESCRIPTION },
   twitter: { card: "summary_large_image" },
+  // Hidden from search unless a page opts in with searchable() (src/lib/public-pages.ts).
   robots: { index: false, follow: false },
 };
 

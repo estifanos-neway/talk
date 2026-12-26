@@ -10,12 +10,13 @@ import { meterFrom, minutesStatus, minutesView } from "@/lib/limits";
 import { PLAN_SECONDS, TOP_UP_SECONDS } from "@/lib/limits/config";
 import { isProActive } from "@/lib/limits/periods";
 import { minutesLine, renewLine, type MinutesView } from "@/lib/limits/words";
+import { searchable } from "@/lib/public-pages";
 
-export const metadata = {
+export const metadata = searchable({
+  path: "/pricing",
   title: "Plans and prices: Talk",
   description: "Every part of Talk is free to start. Plans differ only in speaking minutes: Free, Pro at $9.99 a month, and 75 extra minutes for $5.",
-  robots: { index: true, follow: true },
-};
+});
 
 /**
  * The pricing page, open to everyone: visitors, people trying Talk without an account, and learners. Free, Pro and the

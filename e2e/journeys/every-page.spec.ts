@@ -8,10 +8,10 @@ import { testEmail } from "../lib/standins";
  * a limit) as a guest and as a free learner with a recording: no server error, no crash screen, no script error.
  */
 const VOICE = path.resolve(__dirname, "../fixtures/voice.wav");
-const START = ["/", "/path", "/path/quick", "/sessions", "/sessions/new", "/progress", "/practice", "/goals", "/goal", "/accent", "/issues", "/settings", "/plan", "/pricing", "/privacy", "/terms", "/connect", "/continue"];
+const START = ["/", "/path", "/path/quick", "/sessions", "/sessions/new", "/progress", "/practice", "/goals", "/goal", "/accent", "/issues", "/settings", "/plan", "/pricing", "/guides", "/privacy", "/terms", "/connect", "/continue"];
 // Links that act rather than show (signing out, stopping reminders with a token, downloads) are not opened.
 const SKIP = /^\/(api\/|reminders\/off|logout|desktop\/connect)|\.(zip|json|mp3|wav)$/;
-const LIMIT = 70;
+const LIMIT = 76;
 
 async function crawl(page: Page) {
   const errors: string[] = [];

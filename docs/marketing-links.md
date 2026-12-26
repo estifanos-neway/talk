@@ -15,6 +15,8 @@ https://talk.estifanos.dev/?ref=reddit            the short form: channel only
 | `utm_content` | The single post, video or ad | `video-12` |
 | `utm_medium` | Optional: `social`, `ad`, `email` | |
 
+The speaking guides label their own button: `guides / <guide>` (docs/search.md).
+
 Letters, digits, dot, dash and underscore; everything is lower-cased and cut at 60 characters. Any page works:
 `/pricing?utm_source=...` too. Never put a person's name or address in a label.
 

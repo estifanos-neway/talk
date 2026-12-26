@@ -4,12 +4,13 @@ import { PROCESSORS, TURNSTILE_PRIVACY_URL } from "@/lib/legal/processors";
 import { CALL_HOLD_HOURS, RETENTION, days, hours } from "@/lib/legal/retention";
 import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
 import { SOURCE_DAYS } from "@/lib/signup-source";
+import { searchable } from "@/lib/public-pages";
 
-export const metadata = {
+export const metadata = searchable({
+  path: "/privacy",
   title: "Privacy policy: Talk",
   description: "What Talk records, how long it is kept, who handles it, and how to download or delete it.",
-  robots: { index: true, follow: true },
-};
+});
 
 const link = "underline underline-offset-[5px]";
 

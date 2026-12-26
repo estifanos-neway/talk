@@ -134,6 +134,11 @@ no `pull_request_target`.
 - Links in posts carry `?utm_source=<channel>&utm_content=<post>`; sign-ups and first recordings per label are on the
   admin dashboard's `/stats` page. `docs/marketing-links.md`. Codes for testers: `docs/billing.md`.
 
+## Search
+
+- Pages are hidden from search engines unless they opt in with `searchable()` (`src/lib/public-pages.ts`), which also feeds
+  the sitemap. Public speaking guides live at `/guides` (`src/lib/guides.ts`). Rules and checks: `docs/search.md`.
+
 ## Audio storage
 
 - All audio (voice clips, uploads waiting for a voice choice, spoken examples) goes through `src/lib/storage/`, never

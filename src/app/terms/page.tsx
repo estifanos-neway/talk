@@ -2,12 +2,13 @@ import Link from "next/link";
 import { LegalPage, Mail, Points, type LegalSection } from "@/components/legal";
 import { RETENTION, days } from "@/lib/legal/retention";
 import { CONTACT_EMAIL, MINIMUM_AGE } from "@/lib/legal/site";
+import { searchable } from "@/lib/public-pages";
 
-export const metadata = {
+export const metadata = searchable({
+  path: "/terms",
   title: "Terms of use: Talk",
   description: "The agreement between you and Talk, in plain words.",
-  robots: { index: true, follow: true },
-};
+});
 
 const link = "underline underline-offset-[5px]";
 

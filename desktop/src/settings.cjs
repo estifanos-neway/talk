@@ -4,6 +4,9 @@ const path = require("node:path");
 /** The Talk server. Fixed: only tests point the app elsewhere, through TALK_SERVER_URL. */
 const SERVER = (process.env.TALK_SERVER_URL || "https://talk.estifanos.dev").replace(/\/+$/, "");
 
+/** Addresses the same server had before: a key saved for one of them still works, so a move never signs anyone out. */
+const FORMER_SERVERS = ["https://talk.estifanos.dev"]; // former address
+
 const DEFAULTS = {
   /** Always SERVER (an address saved by an older version is replaced on start). */
   serverUrl: SERVER,
@@ -65,7 +68,9 @@ class Settings {
       // First run: defaults.
     }
     // A key from another server (older versions let people pick one) doesn't work here: sign in again.
-    if (this.values.serverUrl && this.values.serverUrl.replace(/\/+$/, "") !== SERVER) Object.assign(this.values, { token: "" });
+    const saved = this.values.serverUrl && this.values.serverUrl.replace(/\/+$/, "");
+    const ours = saved === SERVER || (!process.env.TALK_SERVER_URL && FORMER_SERVERS.includes(saved));
+    if (saved && !ours) Object.assign(this.values, { token: "" });
     this.values.serverUrl = SERVER;
     // Tests preset a key through the environment.
     if (process.env.TALK_API_TOKEN) this.values.token = process.env.TALK_API_TOKEN;

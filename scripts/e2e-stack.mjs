@@ -56,6 +56,9 @@ function stackEnv() {
     BETTER_AUTH_SECRET: fs.readFileSync(secretFile, "utf8"),
     BETTER_AUTH_URL: site,
     BETTER_AUTH_TRUSTED_ORIGINS: [site, `http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`, `http://10.0.2.2:${PORT}`].join(","),
+    // The address the site "had before": e2e/journeys/moved.spec.ts opens Talk there. Not localhost: Next calls itself by
+    // that name to follow a form's redirect. Only for browsers on this machine: a phone can't reach it.
+    ...(HOST === "127.0.0.1" ? { TALK_FORMER_HOSTS: `127.0.0.2:${PORT}` } : {}),
     TALK_PUBLIC_URL: site,
     // The stand-ins (src/lib/standins/) and the stand-in AI (src/lib/llm/fake.ts).
     TALK_STANDINS: "1",

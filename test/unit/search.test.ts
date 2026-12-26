@@ -6,7 +6,8 @@ import sitemap from "@/app/sitemap";
 import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/legal/site";
 import { SEARCH_PAGES } from "@/lib/public-pages";
-import { config } from "@/proxy";
+import { NextRequest } from "next/server";
+import { config, proxy } from "@/proxy";
 
 const strings = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(strings) : []);
 const read = (f: string) => fs.readFileSync(path.resolve(__dirname, "../..", f), "utf8");
@@ -20,9 +21,9 @@ describe("search", () => {
   });
 
   it("lets a visitor without a session open each of them, and the sitemap", () => {
-    const guarded = new RegExp(`^${config.matcher[0]}$`);
-    expect(guarded.test("/progress")).toBe(true);
-    for (const p of [...SEARCH_PAGES.map((s) => s.path), "/sitemap.xml", "/robots.txt"]) expect(guarded.test(p), p).toBe(false);
+    const sentAway = (p: string) => new RegExp(`^${config.matcher[0]}$`).test(p) && proxy(new NextRequest(`https://talk.example.test${p}`)).headers.has("location");
+    expect(sentAway("/progress")).toBe(true);
+    for (const p of [...SEARCH_PAGES.map((s) => s.path), "/sitemap.xml", "/robots.txt"]) expect(sentAway(p), p).toBe(false);
   });
 
   it("is not switched off by the live site's web server, while staging and admin stay hidden", () => {

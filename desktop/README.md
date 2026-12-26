@@ -1,7 +1,8 @@
 # Talk desktop app
 
-Lives in the menu bar and the Dock (Mac) or the system tray (Windows). Set it up once and it records your calls in the
-background: your microphone and the call audio as two separate tracks, so the coach always knows which voice is
+Practise in the window, record in the background. The window shows Talk itself (Today, your path, lessons, progress),
+signed in, with one line at the bottom about recording. The app lives in the menu bar and the Dock (Mac) or the system
+tray (Windows); closing the window leaves it running. Set it up once and it records your calls in the background: your microphone and the call audio as two separate tracks, so the coach always knows which voice is
 yours and what you were asked. Recordings upload to Talk and appear on the Today page about a minute later.
 
 ## Consent
@@ -16,8 +17,9 @@ and `TALK_DICTATION=1`.
 ## Install (test builds)
 
 Download the newest build from the [latest release](https://github.com/estifanos-neway/talk/releases/latest):
-`Talk-mac-arm64.zip` (Apple silicon), `Talk-mac-x64.zip` (Intel Mac) or `Talk-windows-setup.exe`. Every
-**Desktop app** run on `main` publishes one; runs on other branches keep theirs in the run's Artifacts.
+`Talk-mac-arm64.zip` (Apple silicon), `Talk-mac-x64.zip` (Intel Mac) or `Talk-windows-setup.exe`. Starting the
+**Desktop app** workflow by hand on `main` publishes one (after the site it needs is live); every other run keeps its
+builds in the run's Artifacts.
 
 The builds aren't code-signed yet, so your computer warns about them:
 
@@ -28,14 +30,28 @@ The builds aren't code-signed yet, so your computer warns about them:
 
 ## Set up
 
-1. Open Talk (the Talk window opens by itself the first time; later, click the Dock icon or choose **Settings…** in
+1. Open Talk (the Talk window opens by itself the first time; later, click the Dock icon or choose **Open Talk** in
    the menu bar).
 2. Choose **Sign in with Talk**. Your browser opens Talk; confirm with **Connect** and the app signs itself in. This
    is the only way in: there are no keys to paste and no server to pick (the app always uses talk.estifanos.dev;
-   tests point it elsewhere with `TALK_SERVER_URL`). **Sign out** in the Talk window forgets this computer's key;
+   tests point it elsewhere with `TALK_SERVER_URL`). **Sign out** (in Talk's own menu or under **Recording settings**) forgets this computer's key;
    the Connect page's **Connected computers** disconnects it for good.
 3. Allow **Microphone** and **Screen recording** when asked (Mac: System Settings, Privacy & Security). Screen
    recording is how the app gets call audio and sees when a call starts.
+4. After the two questions Talk opens in the window, and you can start practising.
+
+## The window
+
+- `src/window.cjs` holds three views: Talk's site (its own stored session, no access to the app), the recording line
+  (`app.html`) and the **Recording settings** sheet (`settings.html#sheet`). The set-up window is the same `settings.html`.
+- The window signs itself in with the computer's key (`POST /api/desktop/session`, see `docs/accounts.md`), and again
+  when its session ends. A key that no longer works brings back "Sign in with Talk".
+- The line says what recording is doing: waiting for a call, recording (with **Stop** and delete), or what is missing
+  (`src/line.cjs`).
+- Only Talk's own pages open inside; every other link opens in the browser (`src/links.cjs`). Only Talk's own pages
+  may use the microphone.
+- With no connection it says so, with **Try again**. Calls are still recorded and sent later.
+- When the computer starts the app at login, it starts without showing the window.
 
 ## How it works
 
@@ -44,7 +60,7 @@ The builds aren't code-signed yet, so your computer warns about them:
 - **Record this call now** and **Record just my voice** in the menu cover calls that aren't detected.
 - **Each call waits an hour** on the server before it is checked. Until then it is listed in the menu with
   **Remove this call** (also on the website and in the phone app), which deletes it for good: never checked, no minutes used.
-- **Always-on dictation** (off until you say yes to its question during set-up; switch it in the menu or Settings): while another app is using your
+- **Always-on dictation** (off until you say yes to its question during set-up; switch it in the menu or Recording settings): while another app is using your
   microphone (dictating into Slack or Notes, talking to an assistant), Talk listens too, and stops when that app
   does. It never listens during a call recording, while paused ("Pause dictation for an hour"), or in apps you've
   chosen to skip ("Never listen in …"). The snippets of each clock hour are gathered into one recording (uploaded
@@ -57,7 +73,7 @@ The builds aren't code-signed yet, so your computer warns about them:
 - Recordings shorter than a minute are ignored. Uploads are queued on disk and retried if you're offline.
 - If the other people are missing from your recordings (system audio capture isn't available on every Mac),
   install [BlackHole](https://existential.audio/blackhole/), route your call audio through it, and choose it as
-  **Call audio** in Settings.
+  **Call audio** under **Recording settings**, More.
 
 ## Develop
 

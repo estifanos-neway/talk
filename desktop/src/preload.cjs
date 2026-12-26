@@ -11,12 +11,21 @@ contextBridge.exposeInMainWorld("talk", {
   dictationFinished: (data) => ipcRenderer.send("dictation:finished", data),
   dictationFailed: (message) => ipcRenderer.send("dictation:failed", message),
 
-  // Settings window
+  // Talk's window: the recording line
+  getLine: () => ipcRenderer.invoke("app:line"),
+  onLine: (fn) => ipcRenderer.on("app:line", (_e, line) => fn(line)),
+  onOffline: (fn) => ipcRenderer.on("app:offline", (_e, offline) => fn(offline)),
+  stopRecording: (discard) => ipcRenderer.send("app:stop-recording", discard),
+  openRecordingSettings: () => ipcRenderer.send("app:recording-settings"),
+  closeRecordingSettings: () => ipcRenderer.send("app:close-recording-settings"),
+  retry: () => ipcRenderer.send("app:retry"),
+
+  // Set-up window and recording settings
   getSettings: () => ipcRenderer.invoke("settings:get"),
   saveSettings: (values) => ipcRenderer.invoke("settings:save", values),
   signInWithBrowser: () => ipcRenderer.invoke("signin:browser"),
   cancelSignIn: () => ipcRenderer.invoke("signin:cancel"),
-  openSite: () => ipcRenderer.invoke("app:open-site"),
+  signOut: () => ipcRenderer.send("app:sign-out"),
   onSettingsChanged: (fn) => ipcRenderer.on("settings:changed", (_e, s) => fn(s)),
   consentTexts: () => ipcRenderer.invoke("consent:texts"),
   pendingQuestion: () => ipcRenderer.invoke("consent:pending"),

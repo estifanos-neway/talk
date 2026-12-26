@@ -71,7 +71,7 @@ class Settings {
     if (process.env.TALK_API_TOKEN) this.values.token = process.env.TALK_API_TOKEN;
     if (process.env.TALK_CALL_AUDIO_DEVICE) this.values.callAudioDeviceLabel = process.env.TALK_CALL_AUDIO_DEVICE;
     if (process.env.TALK_MIN_CALL_SECONDS) this.values.minCallSeconds = Number(process.env.TALK_MIN_CALL_SECONDS);
-    if (process.env.TALK_DICTATION === "0") this.values.dictation = false;
+    if (process.env.TALK_DICTATION === "0") Object.assign(this.values, { dictation: false, dictationAsked: true });
     // Test machines answer the set-up questions up front (the person running them is the one being recorded).
     if (process.env.TALK_CALL_CONSENT === "1") Object.assign(this.values, { callConsent: true, callConsentAsked: true });
     if (process.env.TALK_DICTATION === "1") Object.assign(this.values, { dictation: true, dictationConsent: true, dictationAsked: true });

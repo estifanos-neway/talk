@@ -20,7 +20,7 @@ node scripts/e2e-stack.mjs down
 
 Projects: `phone` and `desktop` run every `*.spec.ts`. `solo` runs the `*.solo.ts` journeys one at a time after them,
 because they disturb the whole stack (stopping the worker, moving the clock, failing everyone's email). `desktop-app`
-(only with `E2E_DESKTOP_APP=1`) starts the real Electron app on a virtual screen and sound card: Linux with Xvfb,
+(only with `E2E_DESKTOP_APP=1`) starts the real Electron app on a virtual screen and sound card (one journey records a call, `desktop-window` opens Talk's screens inside the app): Linux with Xvfb,
 openbox, PulseAudio and xmessage, and `npm ci` in `desktop/`. Its workflow is `.github/workflows/desktop-e2e.yml`. Logs are in `.e2e/web.log`, `.e2e/worker.log`, `.e2e/standins.log`.
 
 ## The stack

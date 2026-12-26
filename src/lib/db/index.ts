@@ -793,17 +793,27 @@ export async function listDesktopKeys(userId: string): Promise<DesktopKey[]> {
   return rows.map((r) => ({ id: r.id, label: r.label, createdAt: iso(r.createdAt), lastUsedAt: r.lastUsedAt ? iso(r.lastUsedAt) : null }));
 }
 
+/** Disconnects a computer: its key stops working, and so does the session of the app's own window (desktop-session.ts). */
 export async function deleteDesktopKey(userId: string, id: string) {
-  await getDb()
-    .delete(t.desktopKeys)
-    .where(and(eq(t.desktopKeys.userId, userId), eq(t.desktopKeys.id, id)));
+  await getDb().transaction(async (tx) => {
+    const gone = await tx
+      .delete(t.desktopKeys)
+      .where(and(eq(t.desktopKeys.userId, userId), eq(t.desktopKeys.id, id)))
+      .returning({ id: t.desktopKeys.id });
+    if (!gone.length) return;
+    const mark = desktopSessionMark(id);
+    await tx.delete(t.authSession).where(and(eq(t.authSession.userId, userId), sql`right(${t.authSession.userAgent}, ${mark.length}::int) = ${mark}`));
+  });
 }
+
+/** Ends the user agent of a session made for a desktop key, so disconnecting the computer finds and ends it. */
+export const desktopSessionMark = (keyId: string) => ` TalkDesktop/${keyId}`;
 
 /**
  * Who a desktop key belongs to, by the key's hash. This is the one lookup that starts without a user id: it is how
  * the request learns it. Notes when the key was last used (at most once a minute).
  */
-export async function userForDesktopKey(tokenHash: string): Promise<string | null> {
+export async function userForDesktopKey(tokenHash: string): Promise<{ userId: string; keyId: string } | null> {
   const [row] = await getDb()
     .select({ id: t.desktopKeys.id, userId: t.desktopKeys.userId, lastUsedAt: t.desktopKeys.lastUsedAt })
     .from(t.desktopKeys)
@@ -812,7 +822,7 @@ export async function userForDesktopKey(tokenHash: string): Promise<string | nul
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) {
     await getDb().update(t.desktopKeys).set({ lastUsedAt: now() }).where(eq(t.desktopKeys.id, row.id));
   }
-  return row.userId;
+  return { userId: row.userId, keyId: row.id };
 }
 
 // --- One-time codes (the desktop app's sign-in) -----------------------------------------------------

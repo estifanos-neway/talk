@@ -1,0 +1,14 @@
+[stand-ins] On: stand-in speech, email, Google and clock (end-to-end tests only).
+Worker ready: analysis x3, light x2, email x1.
+Job queue error: {
+  message: 'Connection terminated due to connection timeout (Queue: light, Worker: c18f7eaf-e60b-4442-b7d9-6d1a6324aa7d)',
+  stack: 'Error: Connection terminated due to connection timeout (Queue: light, Worker: c18f7eaf-e60b-4442-b7d9-6d1a6324aa7d)\n' +
+    '    at /Users/runner/work/talk/talk/node_modules/pg-pool/index.js:45:11\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n' +
+    '    at async Db.executeSql (file:///Users/runner/work/talk/talk/node_modules/pg-boss/dist/db.js:158:16)\n' +
+    '    at async #fetch (file:///Users/runner/work/talk/talk/node_modules/pg-boss/dist/manager.js:2149:22)\n' +
+    '    at async Worker.fetchForDrain [as fetch] (file:///Users/runner/work/talk/talk/node_modules/pg-boss/dist/manager.js:1332:30)\n' +
+    '    at async Worker.run (file:///Users/runner/work/talk/talk/node_modules/pg-boss/dist/worker.js:73:30)',
+  queue: 'light',
+  worker: 'c18f7eaf-e60b-4442-b7d9-6d1a6324aa7d'
+}

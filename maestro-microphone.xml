@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="iPhone Air - iOS 26.2 - 16682C28-2453-4BAF-9691-5EC066D0EB9D" tests="1" failures="1" time="247.492" timestamp="2026-12-26T16:21:29">
+    <testcase id="microphone" name="microphone" classname="microphone" file="e2e/stack/microphone.yaml" time="247.458" timestamp="2026-12-26T16:21:29" status="ERROR">
+      <failure>Assertion is false: "Explore Talk" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

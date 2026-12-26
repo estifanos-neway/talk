@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { PATH_HEADER } from "@/lib/path-header";
+import { DEVICE_COOKIE } from "@/lib/limits/meter";
+import { FETCHED_COOKIE, formerOrigins, onFormerAddress, siteOrigin } from "@/lib/site-address";
 import { encodeSource, SOURCE_COOKIE, SOURCE_DAYS, sourceFromQuery } from "@/lib/signup-source";
 
 /**
@@ -10,10 +12,41 @@ import { encodeSource, SOURCE_COOKIE, SOURCE_DAYS, sourceFromQuery } from "@/lib
  * desktop app's key) and are left out here so large uploads aren't buffered by the proxy.
  */
 export function proxy(request: NextRequest) {
-  return rememberSource(request, route(request));
+  return handOver(request) ?? rememberSource(request, route(request));
 }
 
-/** Pages open to everyone. The proxy sees them only when the link carries a label (the second matcher below). */
+/**
+ * After a move to a new domain (src/lib/site-address.ts): a page opened on a former address opens on the new one, same
+ * path. Someone with a session goes through /api/moved, which takes the session along. An installed phone app keeps
+ * working on the address it was built for (another one would open in the phone's browser), so it stays; the version
+ * built for the new address fetches its session from the former one on its first page.
+ */
+function handOver(request: NextRequest): NextResponse | null {
+  const site = siteOrigin();
+  const [former] = formerOrigins();
+  if (!site || !former || (request.method !== "GET" && request.method !== "HEAD")) return null;
+  const phoneApp = request.cookies.has(DEVICE_COOKIE);
+  const to = request.nextUrl.pathname + request.nextUrl.search;
+  // Next's own page fetches can't follow to another address: it then opens the page the normal way, and that is handed over.
+  const fetched = request.headers.has("rsc");
+
+  if (!onFormerAddress(request.headers)) {
+    if (!phoneApp || fetched || getSessionCookie(request) || request.cookies.has(FETCHED_COOKIE) || request.headers.get("host") !== new URL(site).host) return null;
+    const res = NextResponse.redirect(`${former}/api/moved?${new URLSearchParams({ to })}`, 307);
+    res.cookies.set(FETCHED_COOKIE, "1", { httpOnly: true, sameSite: "lax", secure: site.startsWith("https:"), path: "/", maxAge: 365 * 24 * 60 * 60 });
+    return res;
+  }
+  if (phoneApp) return null;
+  if (getSessionCookie(request) && !fetched) {
+    const url = new URL("/api/moved", request.url);
+    url.searchParams.set("to", to);
+    return NextResponse.redirect(url, 307);
+  }
+  // Moved for good, which is what search engines need to hear; kept by browsers for an hour only.
+  return NextResponse.redirect(site + to, { status: 301, headers: { "Cache-Control": "public, max-age=3600", Vary: "Cookie, RSC" } });
+}
+
+/** Pages open to everyone. */
 const PUBLIC = /^\/(welcome|login|signup|check-email|forgot-password|reset-password|privacy|terms|pricing|guides|reminders\/off)(\/|$)/;
 
 /** Keeps the label of the first labelled link a new visitor opened (?utm_source=..., ?ref=...), for signup_sources. */
@@ -53,14 +86,9 @@ function route(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Public: the first screen, the sign-in, sign-up and password pages, the privacy policy and terms (Google and visitors read them
-  // before signing in), the pricing page and the speaking guides, Next's own assets, robots.txt and the sitemap (for search engines), the link preview's picture (fetched by the apps a link is shared in), the icons and web manifest (fetched before sign-in by browsers adding Talk
-  // to a home screen), the artwork (fetched by the image optimiser), the service worker (fetched by the browser to
-  // check for updates) and the page behind a reminder email's unsubscribe link (it works without signing in).
-  matcher: [
-    "/((?!api/|welcome|login|signup|check-email|forgot-password|reset-password|privacy|terms|pricing|guides|reminders/off|sw.js|_next/|robots.txt|sitemap.xml|opengraph-image.jpg|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|art/).*)",
-    // The public pages too, but only for a labelled link, to remember the label (rememberSource).
-    { source: "/((?!api/|_next/|icons/|art/).*)", has: [{ type: "query", key: "utm_source" }] },
-    { source: "/((?!api/|_next/|icons/|art/).*)", has: [{ type: "query", key: "ref" }] },
-  ],
+  // Every page. Left out: the API, Next's own assets, robots.txt and the sitemap (for search engines), the link
+  // preview's picture (fetched by the apps a link is shared in), the icons and web manifest (fetched before sign-in by
+  // browsers adding Talk to a home screen), the artwork (fetched by the image optimiser) and the service worker
+  // (fetched by the browser to check for updates).
+  matcher: ["/((?!api/|sw.js|_next/|robots.txt|sitemap.xml|opengraph-image.jpg|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|icons/|art/).*)"],
 };

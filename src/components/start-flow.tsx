@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MicButton } from "./mic-button";
 import { LevelScale } from "./level-scale";
@@ -20,7 +19,7 @@ import type { Refusal } from "@/lib/limits";
  * "Getting to know you" (approved screens 19 to 25), one screen per step: why you're here, a relaxed warm-up talk,
  * a polite second ask if Talk needs more, "Listen to this bit" in your own voice, "Now try it like this", "Nailed
  * it", and your level from everything you said. Then the path. The server keeps where you are (api/start), so
- * leaving and coming back picks up at the same step.
+ * leaving and coming back picks up at the same step. Skip, on every step but the last, leaves all of it for good.
  */
 
 export interface StartFix {
@@ -88,6 +87,7 @@ export function StartFlow({ initial, guest, email, refusal, label }: {
   const [data, setData] = useState(initial);
   const [step, setStep] = useState<Step>(() => stepFrom(initial));
   const [lastTopic, setLastTopic] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
 
   const refresh = useCallback(async (): Promise<StartData | null> => {
     const res = await fetch("/api/start", { cache: "no-store" }).catch(() => null);
@@ -122,11 +122,8 @@ export function StartFlow({ initial, guest, email, refusal, label }: {
           )}
           <span className="text-[19px] font-medium tracking-[-0.01em]">Getting to know you</span>
         </div>
-        {guest && (
-          <Link href="/login?next=/" className="text-[15px] text-muted underline underline-offset-[5px] hover:text-ink">
-            Sign in
-          </Link>
-        )}
+        {/* The last step has one button and it leaves, so there's nothing to skip. */}
+        {step.name !== "level" && <SkipStart guest={guest} recording={recording} />}
       </header>
       <Progress at={position(step)} />
 
@@ -147,6 +144,7 @@ export function StartFlow({ initial, guest, email, refusal, label }: {
             label={label}
             reason={data.state.reason}
             own={data.state.own}
+            onRecording={setRecording}
             onSent={(sessionId, topic) => {
               setLastTopic(topic);
               setStep({ name: "listening", sessionId });
@@ -169,6 +167,7 @@ export function StartFlow({ initial, guest, email, refusal, label }: {
             label={label}
             reason={step.reason}
             lastTopic={lastTopic}
+            onRecording={setRecording}
             onSent={(sessionId, topic) => {
               setLastTopic(topic);
               setStep({ name: "listening", sessionId });
@@ -180,6 +179,7 @@ export function StartFlow({ initial, guest, email, refusal, label }: {
           <TryIt
             label={label}
             fix={step.fix}
+            onRecording={setRecording}
             onDone={async (clear) => {
               await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "fixed" }) });
               await refresh();
@@ -199,6 +199,93 @@ export function StartFlow({ initial, guest, email, refusal, label }: {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Skip: out of all the steps at once. A guest is asked one thing, because the way out differs: people with an account
+ * go to sign in, everyone else goes straight to Today. A new account is signed in already, so nothing is asked, unless
+ * a recording is running and would be lost.
+ */
+function SkipStart({ guest, recording }: { guest: boolean; recording: boolean }) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  // Next keeps a page you have left in the document, hidden: a modal left open there blocks the next page.
+  useEffect(() => {
+    const el = dialog.current;
+    return () => el?.close();
+  }, []);
+
+  async function skip() {
+    setState("busy");
+    const res = await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "skip" }) }).catch(() => null);
+    if (!res?.ok) {
+      setState("failed");
+      if (!dialog.current?.open) dialog.current?.showModal();
+      return;
+    }
+    dialog.current?.close();
+    router.replace("/");
+  }
+
+  const secondary = "inline-flex min-h-[52px] items-center justify-center rounded-[7px] border border-[#b9b6ae] px-[22px] text-[17px] font-medium hover:bg-tint disabled:opacity-45";
+  return (
+    <>
+      <button
+        type="button"
+        disabled={state === "busy"}
+        onClick={() => (guest || recording ? dialog.current?.showModal() : skip())}
+        className="inline-flex h-11 items-center justify-center rounded-[7px] bg-ink px-5 text-[16px] font-medium text-white hover:bg-[#41413e] disabled:opacity-45"
+      >
+        Skip
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="skip-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close(); // a tap outside the sheet
+        }}
+        className="mx-auto mt-auto mb-0 w-full max-w-[560px] rounded-t-[22px] bg-paper p-0 text-ink shadow-[0_-20px_48px_-24px_rgba(0,0,0,0.45)] backdrop:bg-[#29292966] lg:mb-auto lg:max-w-[460px] lg:rounded-[22px]"
+      >
+        <div className="flex flex-col gap-3 px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <h2 id="skip-title" className="serif text-[36px] italic">
+            {guest ? "Have you used Talk before?" : "Skip all this?"}
+          </h2>
+          {recording && <p className="text-[15px] text-muted">You&apos;re recording. If you leave now, what you&apos;ve said so far won&apos;t be saved.</p>}
+          {state === "failed" && (
+            <p className="text-[15px] text-bad" role="alert">
+              That didn&apos;t work. Try again.
+            </p>
+          )}
+          {guest ? (
+            <>
+              {/* A button, not a link: while recording, links ask again before leaving (use-recorder), and this sheet has said it. */}
+              <PrimaryButton
+                type="button"
+                className="mt-1"
+                onClick={() => {
+                  dialog.current?.close();
+                  router.push("/login?next=/");
+                }}
+              >
+                Yes, sign me in
+              </PrimaryButton>
+              <button type="button" onClick={skip} disabled={state === "busy"} className={secondary}>
+                No, just let me look around
+              </button>
+            </>
+          ) : (
+            <PrimaryButton type="button" className="mt-1" onClick={skip} disabled={state === "busy"}>
+              Skip to Today
+            </PrimaryButton>
+          )}
+          <button type="button" onClick={() => dialog.current?.close()} className="self-center py-1 text-[15px] underline underline-offset-[5px]">
+            Keep going
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -226,13 +313,13 @@ function Title({ eyebrow, children, sub }: { eyebrow?: string; children: ReactNo
 
 /**
  * Why they're here: eight reasons, or their own words under "Something else" (Continue appears once something is
- * typed), or "Skip, set this later", so nobody is stuck on this step.
+ * typed), or "I'm not sure yet", so nobody is stuck on this step.
  */
 function Why({ onPick }: { onPick: (id: ReasonId, own?: string) => Promise<void> }) {
-  const [busy, setBusy] = useState<ReasonId | "skip" | null>(null);
+  const [busy, setBusy] = useState<ReasonId | "unsure" | null>(null);
   const [own, setOwn] = useState("");
   const typed = own.trim();
-  async function pick(id: ReasonId, mark: ReasonId | "skip", words?: string) {
+  async function pick(id: ReasonId, mark: ReasonId | "unsure", words?: string) {
     setBusy(mark);
     await onPick(id, words).catch(() => setBusy(null));
   }
@@ -273,8 +360,8 @@ function Why({ onPick }: { onPick: (id: ReasonId, own?: string) => Promise<void>
         />
         {typed && <PrimaryButton disabled={Boolean(busy)}>{busy === "other" ? "Saving…" : "Continue"}</PrimaryButton>}
       </form>
-      <button type="button" disabled={Boolean(busy)} onClick={() => pick("other", "skip")} className="-mt-2 self-center py-1 text-[16px] text-olive underline underline-offset-[5px]">
-        {busy === "skip" ? "One moment…" : "Skip, set this later"}
+      <button type="button" disabled={Boolean(busy)} onClick={() => pick("other", "unsure")} className="-mt-2 self-center py-1 text-[16px] text-olive underline underline-offset-[5px]">
+        {busy === "unsure" ? "One moment…" : "I'm not sure yet"}
       </button>
     </div>
   );
@@ -331,12 +418,21 @@ function TopicList({ options, value, onChange, onMore }: { options: string[]; va
   );
 }
 
-type BeforeTalking = { refusal: Refusal | null; label: string | null };
+type BeforeTalking = { refusal: Refusal | null; label: string | null; /** Skip says what is lost while a recording runs. */ onRecording: (on: boolean) => void };
+
+/** Tells the header when a recording starts and ends, also when its step goes away. */
+function useTellRecording(on: boolean, tell: (on: boolean) => void) {
+  useEffect(() => {
+    if (!on) return;
+    tell(true);
+    return () => tell(false);
+  }, [on, tell]);
+}
 
 /** Talk for at least this long before you can finish: enough for a useful first look. */
 const MIN_SECONDS = 30;
 
-function Speak({ topic, onSent, hint, refusal, label }: { topic: string | null; onSent: (sessionId: string, topic: string | null) => void; hint: string } & BeforeTalking) {
+function Speak({ topic, onSent, hint, refusal, label, onRecording }: { topic: string | null; onSent: (sessionId: string, topic: string | null) => void; hint: string } & BeforeTalking) {
   const [limit, setLimit] = useState<LimitInfo | null>(null);
   const rec = useRecorder({
     maxSeconds: 5 * 60,
@@ -355,6 +451,7 @@ function Speak({ topic, onSent, hint, refusal, label }: { topic: string | null; 
   });
   const recording = rec.state === "recording";
   const sending = rec.state === "processing";
+  useTellRecording(recording, onRecording);
   const tooShort = recording && rec.seconds < MIN_SECONDS;
   if (refusal) {
     return (
@@ -526,7 +623,7 @@ interface Attempt {
   attemptId: string;
 }
 
-function TryIt({ fix, label, onDone }: { fix: StartFix; label: string | null; onDone: (clear: boolean) => Promise<void> }) {
+function TryIt({ fix, label, onRecording, onDone }: { fix: StartFix; label: string | null; onRecording: (on: boolean) => void; onDone: (clear: boolean) => Promise<void> }) {
   const voice = useSpeech(fix.say);
   const [result, setResult] = useState<Attempt | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -575,6 +672,7 @@ function TryIt({ fix, label, onDone }: { fix: StartFix; label: string | null; on
   });
   const recording = rec.state === "recording";
   const scoring = rec.state === "processing" || saving;
+  useTellRecording(recording, onRecording);
 
   return (
     <div className="flex flex-1 flex-col gap-8">

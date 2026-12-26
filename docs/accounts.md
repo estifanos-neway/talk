@@ -56,6 +56,8 @@ every table keys on the user id, so a guest is an ordinary user with limits. Not
   guests per network a day, and in the phone apps 3 per phone, see `docs/limits.md`) and goes to `/start`, "Getting to know you" (`src/lib/onboarding/`): why you're here,
   a warm-up talk, a second ask if needed, one fix in your own voice, your level, then the path. New accounts with no
   recordings go through the same steps. The reason picked becomes the first goal, without an AI call.
+  **Skip** (every step but the last) leaves all of them for good: a guest is asked "Have you used Talk before?" and goes to
+  sign in or to Today; a new account goes to Today with the default daily goal.
 - **While a guest.** A small "Sign in" beside the menu and a box in the menu (no Sign out: they couldn't get back).
   Invite card after the first fix, after the first full stop, then at most once a day after a win
   (`src/lib/guest/invites.ts`). Uploads work; the desktop app needs an account (`/connect` and `/desktop/connect`
@@ -78,7 +80,7 @@ account. Until then the built-in user keeps it.
 | Name | Needed | Notes |
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | yes, in production | `openssl rand -base64 32 \| sudo talk-secret set BETTER_AUTH_SECRET` |
-| `BETTER_AUTH_URL` | yes, in production | the public address, e.g. `https://talk.estifanos.dev`; changes with the domain move |
+| `BETTER_AUTH_URL` | yes, in production | the public address, e.g. `https://talk.estifanos.dev`; changes with the domain move; the addresses before it then hand people over (`src/lib/site-address.ts`) |
 | `TALK_OWNER_EMAIL` | for the switch | the owner's email |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for Google | already on the server |
 | `RESEND_API_KEY`, `EMAIL_FROM` | for emails | key already on the server; sender defaults to `hello@talk.estifanos.dev` (domain verified in Resend) |

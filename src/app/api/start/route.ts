@@ -1,12 +1,13 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
+import { currentAccount } from "@/lib/current-user";
 import { guardRate } from "@/lib/limits/rate";
 import { closeTip } from "@/lib/guest/invites";
-import { addWarmUp, chooseReason, getStartState, markFixed, markStartDone, startLevel, warmUpStatus } from "@/lib/onboarding/service";
+import { addWarmUp, chooseReason, getStartState, markFixed, markStartDone, skipStart, startLevel, warmUpStatus } from "@/lib/onboarding/service";
 
 /**
  * "Getting to know you" (src/lib/onboarding). GET: where the learner is ({ state, status, level }), polled while
  * Talk listens to the warm-up. POST JSON { action }: "reason" { reason, own? }, "warm-up" { sessionId }, "fixed", "done",
- * and "close-tip" (the meetings tip on the path). Nothing here is paid: recordings and tries use their own routes.
+ * "skip" (out of all the steps), and "close-tip" (the meetings tip on the path). Nothing here is paid: recordings and tries use their own routes.
  */
 export async function GET(request: Request) {
   const userId = await requestUserId(request);
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
       return Response.json({ ok: true });
     case "done":
       await markStartDone(userId);
+      return Response.json({ ok: true });
+    case "skip":
+      await skipStart(userId, Boolean((await currentAccount())?.isGuest));
       return Response.json({ ok: true });
     case "close-tip":
       await closeTip(userId);

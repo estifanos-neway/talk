@@ -33,6 +33,13 @@ test("an install signed in to Talk stays signed in", () => {
   });
 });
 
+test("an install signed in before Talk moved to a new domain stays signed in", () => {
+  withSaved({ serverUrl: "https://talk.estifanos.dev/", token: "talk_k" }, (s) => { // former address
+    assert.strictEqual(s.get("serverUrl"), SERVER);
+    assert.strictEqual(s.get("token"), process.env.TALK_SERVER_URL ? "" : "talk_k");
+  });
+});
+
 test("a key for another server is dropped, so the person signs in again", () => {
   withSaved({ serverUrl: "https://elsewhere.example", token: "talk_k", callConsent: true }, (s) => {
     assert.strictEqual(s.get("serverUrl"), SERVER);

@@ -1,4 +1,5 @@
 import "server-only";
+import { CONTACT_EMAIL } from "../legal/site";
 import { standInsOn, standInUrl } from "../standins/guard";
 
 /**
@@ -19,7 +20,7 @@ export interface Email {
   headers?: Record<string, string>;
 }
 
-const FROM = () => process.env.EMAIL_FROM || "Talk <hello@talk.estifanos.dev>";
+const FROM = () => process.env.EMAIL_FROM || `Talk <${CONTACT_EMAIL}>`;
 
 /** Emails written to the log (tests read the last one to follow its link). */
 export const sentToLog: Email[] = [];

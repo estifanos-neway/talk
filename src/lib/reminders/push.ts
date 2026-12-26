@@ -1,5 +1,6 @@
 import "server-only";
 import webpush from "web-push";
+import { CONTACT_EMAIL } from "../legal/site";
 import type { PushSubscriptionRow } from "../db";
 
 /**
@@ -28,7 +29,7 @@ export async function sendPush(sub: PushSubscriptionRow, msg: PushMessage): Prom
   if (!publicKey) return "failed";
   try {
     await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), {
-      vapidDetails: { subject: process.env.VAPID_SUBJECT || "mailto:hello@talk.estifanos.dev", publicKey, privateKey: process.env.VAPID_PRIVATE_KEY! },
+      vapidDetails: { subject: process.env.VAPID_SUBJECT || `mailto:${CONTACT_EMAIL}`, publicKey, privateKey: process.env.VAPID_PRIVATE_KEY! },
       // A reminder that can't be delivered within a few hours is no use any more.
       TTL: 4 * 3600,
       urgency: "normal",

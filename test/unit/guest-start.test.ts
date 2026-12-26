@@ -180,6 +180,22 @@ describe.skipIf(!BASE)("guests on PostgreSQL", () => {
     expect((await onboarding.getStartState("own-4")).own).toBeNull();
   });
 
+  it("skips every step at once: an account gets the default daily goal, a guest is asked when they sign up", async () => {
+    const goal = await import("../../src/lib/goal/service");
+    expect(await onboarding.needsStart("own-3")).toBe(true);
+    await onboarding.skipStart("own-3", false);
+    expect(await onboarding.needsStart("own-3")).toBe(false);
+    expect(await goal.chosenGoal("own-3")).toBe(10);
+
+    await goal.setGoal("own-4", 20);
+    await onboarding.skipStart("own-4", false);
+    expect(await goal.chosenGoal("own-4")).toBe(20); // a goal already picked stays
+
+    await onboarding.skipStart("guest-1", true);
+    expect(await onboarding.needsStart("guest-1")).toBe(false);
+    expect(await goal.chosenGoal("guest-1")).toBeNull();
+  });
+
   it("keeps a reason as the learner's first goal, without an AI call", async () => {
     const prefs = JSON.parse((await db.getAppState("acct", "curriculum_preferences")) ?? "{}");
     expect(prefs.goals?.[0]).toMatchObject({ text: "Speak up in meetings", by: "you" });

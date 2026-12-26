@@ -7,6 +7,8 @@ import { sayText } from "../curriculum/player";
 import type { SessionRecord } from "../types";
 import { reasonById, type ReasonId } from "./reasons";
 import { isOurFailure } from "../jobs/errors";
+import { DEFAULT_GOAL } from "../goal/daily";
+import { chosenGoal, setGoal } from "../goal/service";
 
 /**
  * "Getting to know you", the first minutes in Talk (approved screens 19 to 25): why you're here, a relaxed warm-up
@@ -64,7 +66,7 @@ async function save(userId: string, state: StartState) {
 
 /**
  * The learner picked why they're here. A reason with a goal keeps it as their first goal (no AI call). "Something
- * else" may come with their own words (kept as a warm-up topic), or without (they chose "Skip, set this later").
+ * else" may come with their own words (kept as a warm-up topic), or without (they chose "I'm not sure yet").
  */
 export async function chooseReason(userId: string, id: unknown, own?: unknown): Promise<boolean> {
   const reason = reasonById(id);
@@ -93,6 +95,15 @@ export async function markFixed(userId: string) {
 
 export async function markStartDone(userId: string) {
   await save(userId, { ...(await getStartState(userId)), fixed: true, done: true });
+}
+
+/**
+ * Skip: they left the steps, so Today opens from now on. A new account also gets the usual daily goal, or Today would
+ * send them to one more question; they can change it any time. Guests are asked when they make an account, as always.
+ */
+export async function skipStart(userId: string, guest: boolean) {
+  if (!guest && (await chosenGoal(userId)) === null) await setGoal(userId, DEFAULT_GOAL);
+  await markStartDone(userId);
 }
 
 /** The one thing to fix: the learner's own words, the slip marked, and the better way to say it. */

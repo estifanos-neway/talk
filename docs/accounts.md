@@ -53,6 +53,8 @@ every table keys on the user id, so a guest is an ordinary user with limits. Not
   guests per network a day, and in the phone apps 3 per phone, see `docs/limits.md`) and goes to `/start`, "Getting to know you" (`src/lib/onboarding/`): why you're here,
   a warm-up talk, a second ask if needed, one fix in your own voice, your level, then the path. New accounts with no
   recordings go through the same steps. The reason picked becomes the first goal, without an AI call.
+  **Skip** (every step but the last) leaves all of them for good: a guest is asked "Have you used Talk before?" and goes to
+  sign in or to Today; a new account goes to Today with the default daily goal.
 - **While a guest.** A small "Sign in" beside the menu and a box in the menu (no Sign out: they couldn't get back).
   Invite card after the first fix, after the first full stop, then at most once a day after a win
   (`src/lib/guest/invites.ts`). Uploads work; the desktop app needs an account (`/connect` and `/desktop/connect`

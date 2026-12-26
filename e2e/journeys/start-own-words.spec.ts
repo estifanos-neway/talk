@@ -5,7 +5,7 @@ import { db } from "../lib/standins";
 /**
  * "Getting to know you", first question: instead of a reason, a learner can type what they want to speak better for
  * (Continue appears once something is typed, and the words come back as the first warm-up topic), or skip the
- * question with "Skip, set this later".
+ * question with "I'm not sure yet".
  */
 async function explore(page: import("@playwright/test").Page) {
   await go(page, "/welcome");
@@ -29,7 +29,7 @@ test("a learner types their own reason and gets it as the warm-up topic", async 
 
 test("a learner skips the question and goes on to the warm-up", async ({ page }) => {
   await explore(page);
-  await page.getByRole("button", { name: "Skip, set this later" }).click();
+  await page.getByRole("button", { name: "I'm not sure yet" }).click();
   await expect(onScreen(page, "Let's warm up", { exact: false })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Anything you like" })).toHaveAttribute("aria-checked", "true");
 });

@@ -1,7 +1,8 @@
 name: Desktop app journey
 
 # The real desktop app (Electron) on a virtual screen and sound card, against the end-to-end test stack: it spots a
-# Google Meet window, records two tracks, uploads, and the feedback finishes (e2e/journeys/desktop-app.desktop.ts).
+# Google Meet window, records two tracks, uploads, and the feedback finishes (e2e/journeys/desktop-app.desktop.ts);
+# and Talk's own screens open signed in inside its window (e2e/journeys/desktop-window.desktop.ts).
 # Runs when the app, the journeys or the site's API change.
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
       - "src/app/api/**"
       - "src/lib/speech/**"
       - "src/lib/analysis/**"
+      - "src/lib/accounts/**"
       - ".github/workflows/desktop-e2e.yml"
   workflow_dispatch:
 

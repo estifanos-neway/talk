@@ -1,13 +1,16 @@
-// The Talk window: sign in with Talk, then switches for what Talk does. Switches save as they're flipped.
+// Two uses of one page. The small set-up window: sign in with Talk, then the consent questions. And, as #sheet, the
+// recording settings over Talk's window: switches for what Talk records, saved as they're flipped.
 const $ = (id) => document.getElementById(id);
 let current = null;
+const sheet = location.hash === "#sheet";
+document.body.classList.toggle("sheet", sheet);
 let optOut = [];
 /** The consent question on screen ("call", "dictation") or null. */
 let asking = null;
 
 function show(connected) {
   $("connect").hidden = connected;
-  $("settings").hidden = !connected || Boolean(asking);
+  $("settings").hidden = !sheet || !connected || Boolean(asking);
   $("askCall").hidden = !connected || asking !== "call";
   $("askDictation").hidden = !connected || asking !== "dictation";
   // The dictation question is long: the painting shrinks so it fits. The call question is just a checkbox.
@@ -160,13 +163,15 @@ $("browserSignIn").addEventListener("click", async () => {
   if (next) ask(next);
 });
 $("cancelWait").addEventListener("click", () => window.talk.cancelSignIn());
-for (const el of document.querySelectorAll(".open-site")) el.addEventListener("click", () => window.talk.openSite());
 
 // Sign out: this computer forgets its key. (The key stays listed on the Connect page, where it can be disconnected.)
-$("disconnect").addEventListener("click", async () => {
-  asking = null;
-  await save({ token: "" }, "");
-});
+$("disconnect").addEventListener("click", () => window.talk.signOut());
+
+// Done, Escape or a click beside the card closes the recording settings.
+const close = () => sheet && window.talk.closeRecordingSettings();
+$("done").addEventListener("click", close);
+document.addEventListener("keydown", (e) => e.key === "Escape" && close());
+document.addEventListener("mousedown", (e) => e.target === document.body && close());
 
 // --- Switches and more ---
 

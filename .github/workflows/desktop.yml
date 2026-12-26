@@ -1,8 +1,9 @@
 name: Desktop app
 
 # Builds the Talk desktop app for macOS and Windows. Download the results from the run's "Artifacts".
-# Builds from main are also published as a GitHub Release, so the newest one is always at
+# Started by hand on main (Run workflow), it also publishes the builds as a GitHub Release, so the newest one is always at
 # https://github.com/estifanos-neway/talk/releases/latest (Talk-mac-arm64.zip, Talk-mac-x64.zip, Talk-windows-setup.exe).
+# A merge doesn't publish: the app shows the live site, so deploy the site first, then release the app that needs it.
 # The builds are not code-signed yet: see desktop/README.md for how to open them.
 on:
   workflow_dispatch:
@@ -73,10 +74,10 @@ jobs:
           # Builds are throwaway outputs; the repository's artifact storage is small. Re-run the workflow for a fresh one.
           retention-days: 14
 
-  # Publish main's builds as a release. Never runs for pull requests or other branches.
+  # Publish main's builds as a release, only when someone starts the workflow on main.
   release:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write

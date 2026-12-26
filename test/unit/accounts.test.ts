@@ -144,11 +144,27 @@ describe.skipIf(!BASE)("accounts", () => {
     const [key] = await db.listDesktopKeys(id);
     expect(key).toMatchObject({ label: "Ada's laptop" });
     expect(key.lastUsedAt).toBeTruthy();
-    // Someone else can't remove it; the owner can, and it stops working at once.
+    // The app's own window signs in with the key (lessons open there); a wrong key gets nothing.
+    const { POST } = await import("../../src/app/api/desktop/session/route");
+    const ask = (key: string) => POST(new Request(`${ORIGIN}/api/desktop/session`, { method: "POST", headers: { authorization: `Bearer ${key}`, "user-agent": "Talk window" } }));
+    const refused = await ask("talk_wrong");
+    expect(refused.status).toBe(401);
+    expect(refused.headers.getSetCookie()).toEqual([]);
+    const started = await ask(token!);
+    expect(started.status).toBe(200);
+    const cookie = started.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const inWindow = () => requestUserId(new Request(ORIGIN, { headers: { cookie } }));
+    expect(await inWindow()).toBe(id);
+    // Not one of Better Auth's own addresses: nobody can ask for a session there.
+    expect((await b.call("/talk/desktop-session", { userId: id, keyId: key.id })).status).toBe(404);
+    // Someone else can't remove it; the owner can, and the key and the window's session stop working at once.
     await db.deleteDesktopKey("owner", key.id);
     expect(await requestUserId(keyed)).toBe(id);
+    expect(await inWindow()).toBe(id);
     await db.deleteDesktopKey(id, key.id);
     expect(await requestUserId(keyed)).toBeNull();
+    expect(await inWindow()).toBeNull();
+    expect(await b.userId(), "other sessions of the account stay").toBe(id);
   });
 
   it("moves a guest's data into the account they sign in to", async () => {

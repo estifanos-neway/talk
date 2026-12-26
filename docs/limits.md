@@ -111,7 +111,8 @@ in `speech_usage.device` on guests' rows. Then:
 
 - Per person (or per address when signed out), counted in PostgreSQL (`rate_limits`): recordings 20/h, uploads 10/h,
   voice choices 20/h, drills and accent tries 120/h, chapter tries 150/h, steps 300/h, spoken examples 300/h, desktop
-  sign-in codes 10 per 10 min per address. Sign-in and sign-up limits are Better Auth's (`docs/accounts.md`).
+  sign-in codes 10 per 10 min per address, the desktop app opening its own window 60/h (30 per 10 min per address with a
+  key that doesn't work). Sign-in and sign-up limits are Better Auth's (`docs/accounts.md`).
 - Email sign-up refuses throwaway domains (`src/lib/accounts/disposable-domains.json`, refresh with
   `node scripts/update-disposable-domains.mjs`) and allows 5 sign-ups per network per day
   (`TALK_SIGNUPS_PER_NETWORK_DAILY`), counted from the sign-in log. Turnstile runs when its keys are set.

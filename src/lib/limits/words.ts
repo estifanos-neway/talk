@@ -35,6 +35,18 @@ export function renewLine(v: MinutesView): string | null {
   return `New minutes on ${date(v.renews)}`;
 }
 
+/** A limit stops scoring, but the learner can still practise their lessons: when scoring is back (ISO), if known. */
+export interface Unscored {
+  why: "minutes" | "paused" | "daily";
+  back: string | null;
+}
+
+export const whyUnscored = (u: Unscored): string =>
+  u.why === "minutes" ? "Your minutes are used" : u.why === "paused" ? "Free scoring is paused" : "Scoring rests until tomorrow";
+
+/** "Scoring is back on 3 January." */
+export const scoringBack = (u: Unscored): string => (u.back ? `Scoring is back on ${date(u.back)}.` : "Scoring is back when you have minutes again.");
+
 export type BuyItem = "pro" | "top-up";
 
 /** The one thing to buy, offered as a button that goes straight to Stripe Checkout. */
@@ -72,13 +84,13 @@ export function upgradeOffer(v: MinutesView): UpgradeOffer | null {
       ? {
           state: "out",
           title: "This month's minutes are used.",
-          message: `${renew ? `New minutes arrive on ${renew}. ` : ""}You can add 75 minutes now. They never expire.`,
+          message: `You can still practise your lessons without a score. ${renew ? `New minutes arrive on ${renew}. ` : ""}You can add 75 minutes now. They never expire.`,
           buy: TOP_UP,
         }
       : {
           state: "out",
           title: "This month's minutes are used.",
-          message: `${renew ? `15 free minutes come back on ${renew}. ` : ""}Pro gives you 150 minutes every month, so you can keep going today.`,
+          message: `You can still practise your lessons without a score. ${renew ? `15 free minutes come back on ${renew}. ` : ""}Pro gives you 150 minutes every month.`,
           buy: PRO,
         };
   }

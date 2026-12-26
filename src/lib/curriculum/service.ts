@@ -30,6 +30,7 @@ import { soundWords } from "./sound-words";
 import { fineFrom, progressNeeds, skillProgress, skillSeries, type SkillProgress } from "./skill-progress";
 export type { MomentGroup } from "./moment-groups";
 import type { GoalStatus } from "../goal/daily";
+import type { Unscored } from "../limits/words";
 import { AXIS_LABEL, SKILLS_BY_ID, type Axis, type Skill } from "./skills";
 
 /**
@@ -440,6 +441,8 @@ export interface ChapterPlayerView {
   stepMinutes: number[];
   /** A lesson on one moment from a recording rather than a chapter: which slip it is, and where it sits on the path. */
   moment: { quick: boolean; position: string | null } | null;
+  /** Set while a limit stops scoring: spoken steps are practised without a score, and nothing is sent. */
+  unscored?: Unscored | null;
 }
 
 /** A finished step's kept result. */
@@ -599,6 +602,8 @@ export interface FinishView {
   continueTo: string | null;
   /** The daily goal after this lesson; justMet the first time it's reached today (the ring closes). Added by the steps route. */
   goal?: GoalStatus & { justMet: boolean };
+  /** Practised without a score (a limit stops scoring): when scoring is back. A chapter's last check waits for it. */
+  unscored?: Unscored;
   /** For a guest after a win: the invite to create an account (src/lib/guest/invites.ts). Added by the steps route. */
   invite?: "first-fix" | "first-stop" | "win" | null;
 }
@@ -618,6 +623,32 @@ async function nextStop(userId: string, plan: Plan | null, progress: Record<stri
   if (!quick) return null;
   const view = await getPathView(userId);
   return view.quick ? { id: "quick", title: "Quick fixes", line: `${view.quick.count} slip${view.quick.count === 1 ? "" : "s"}`, href: QUICK_HREF, minutes: view.quick.minutes } : null;
+}
+
+/**
+ * Something to practise that costs nothing to open, for someone whose minutes are used: a lesson already made for them
+ * (making one is a paid call), a quick fix, or a finished lesson to go over again.
+ */
+export async function freeStop(userId: string, skip: string): Promise<FinishView["next"]> {
+  const { plan, progress } = await getCurriculum(userId);
+  const made = async (c: Chapter) => c.id !== skip && (await storedChapterContent(userId, c.id)) !== null;
+  const stop = (c: Chapter, line: string): FinishView["next"] => {
+    const left = c.steps.filter((_, i) => !progress[c.id]?.done.includes(i));
+    return { id: c.id, title: titleOf(c), line, href: chapterHref(c.id), minutes: minutesFor((left.length ? left : c.steps).map((x) => x.kind)) };
+  };
+  const chapters = plan?.chapters ?? [];
+  for (const c of chapters) if ((c.state === "current" || c.state === "next") && (await made(c))) return stop(c, c.line ?? "");
+  const quick = await nextQuickFix(userId);
+  if (quick) return { id: "quick", title: "Quick fixes", line: "", href: QUICK_HREF, minutes: quickMinutes(1) };
+  for (const c of [...chapters].reverse()) if (c.state === "done" && (await made(c))) return stop(c, "Once more");
+  return null;
+}
+
+/** A chapter whose exercises aren't made yet. Making them is a paid call, so it waits while a limit stops scoring. */
+export async function chapterToMake(userId: string, id: string): Promise<{ title: string } | null> {
+  if (await storedChapterContent(userId, id)) return null;
+  const found = await findChapter(userId, id);
+  return found && { title: titleOf(found.chapter) };
 }
 
 /**

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChapterPlayer } from "@/components/chapter-player";
 import { getMomentPlayer } from "@/lib/curriculum/service";
 import { currentUserId } from "@/lib/current-user";
+import { unscoredNow } from "@/lib/limits";
 
 /**
  * One moment from a recording, as a lesson in the same player as every stop on the path: from "Quick fixes"
@@ -23,5 +24,6 @@ async function Lesson({ params, searchParams }: Pick<PageProps<"/path/moments/[s
   const userId = await currentUserId();
   const view = await getMomentPlayer(userId, decodeURIComponent(sessionId), Number(n), quick);
   if (!view) notFound();
+  view.unscored = await unscoredNow(userId);
   return <ChapterPlayer key={view.id} view={view} />;
 }

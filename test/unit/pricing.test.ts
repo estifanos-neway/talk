@@ -41,7 +41,7 @@ describe("upgrade prompts", () => {
     expect(upgradeOffer(view({ plan: "pro", planMin: 150, leftMin: 9 }))!.buy).toEqual({ item: "top-up", label: "Add 75 minutes" });
     const out = upgradeOffer(view({ plan: "pro", planMin: 150, leftMin: 0, out: true }))!;
     expect(out.buy.item).toBe("top-up");
-    expect(out.message).toBe("New minutes arrive on 10 December. You can add 75 minutes now. They never expire.");
+    expect(out.message).toBe("You can still practise your lessons without a score. New minutes arrive on 10 December. You can add 75 minutes now. They never expire.");
   });
 
   it("leaves guests and unlimited accounts to their own screens", () => {

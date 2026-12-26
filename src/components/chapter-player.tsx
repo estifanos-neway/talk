@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRecorder } from "@/lib/audio/use-recorder";
@@ -22,8 +22,13 @@ import { UpgradePrompt } from "./upgrade-prompt";
 import { MicButton } from "./mic-button";
 import { ScoredSentence } from "./scored-sentence";
 import { playFailedForGood, watchPlaybackEnd } from "@/lib/audio/playback-end";
+import { sayInBrowser } from "@/lib/audio/browser-voice";
+import { scoringBack, whyUnscored, type Unscored } from "@/lib/limits/words";
 
 const speech = (text: string) => `/api/speech?text=${encodeURIComponent(text)}`;
+
+/** While a limit stops scoring, example voices come only from those already made, else from the browser's own voice. */
+const FreeVoice = createContext(false);
 
 type Foot = {
   text: string;
@@ -62,6 +67,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
   const [busy, setBusy] = useState(false);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unscored, setUnscored] = useState<Unscored | null>(view.unscored ?? null);
   const lastPills = useRef<AttemptResult["pills"]>([]);
   const lastMeasure = useRef<AttemptResult["measure"]>(undefined);
 
@@ -118,14 +124,18 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
         },
       );
       const json = await res.json();
+      if (!res.ok && json.scoring) {
+        setUnscored(null);
+        setFoot(EMPTY);
+      }
       if (!res.ok) throw new Error(json.error || "Couldn't save that step.");
       setDone((d) => new Set(d).add(cur));
       setResults((r) => ({
         ...r,
         [cur]: {
           ok: Boolean(result.ok),
-          pills: step.ui.type === "speak" ? lastPills.current : undefined,
-          measure: step.ui.type === "speak" ? lastMeasure.current : undefined,
+          pills: step.ui.type === "speak" && !result.unscored ? lastPills.current : undefined,
+          measure: step.ui.type === "speak" && !result.unscored ? lastMeasure.current : undefined,
           say: foot.text,
         },
       }));
@@ -136,7 +146,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
           router.push(f.continueTo);
           return;
         }
-        setFinish({ ...f, pills: lastPills.current });
+        setFinish({ ...f, pills: f.unscored ? [] : lastPills.current });
       } else {
         goTo(cur + 1);
       }
@@ -148,6 +158,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
   }
 
   return (
+    <FreeVoice.Provider value={Boolean(unscored)}>
     <div className="screen-fixed flex flex-col">
       <div
         className={`flex flex-none items-center gap-[5px] ${finish ? "invisible" : ""}`}
@@ -202,6 +213,8 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
                   index={cur}
                   step={step}
                   saved={saved}
+                  unscored={unscored}
+                  onUnscored={setUnscored}
                   onFoot={onFoot}
                   onPills={(p, m) => {
                     lastPills.current = p;
@@ -209,7 +222,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
                   }}
                 />
                 {/* What Talk listens for here, without giving the answer away. */}
-                {step.expect && <ExpectNote text={step.expect} />}
+                {step.expect && <ExpectNote text={unscored ? step.expect.replace("We'll listen for", "Listen back for") : step.expect} />}
               </div>
               <div className="flex min-h-16 flex-none items-center justify-between gap-3.5 pt-2.5 lg:max-w-[560px]">
                 {foot.keep && !error ? (
@@ -246,6 +259,7 @@ export function ChapterPlayer({ view }: { view: ChapterPlayerView }) {
         />
       </div>
     </div>
+    </FreeVoice.Provider>
   );
 }
 
@@ -302,6 +316,8 @@ function StepBody({
   index,
   step,
   saved,
+  unscored,
+  onUnscored,
   onFoot,
   onPills,
 }: {
@@ -309,6 +325,8 @@ function StepBody({
   index: number;
   step: PlayerStep;
   saved: SavedStep | null;
+  unscored: Unscored | null;
+  onUnscored: (u: Unscored) => void;
   onFoot: (f: Foot) => void;
   onPills: (p: AttemptResult["pills"], m?: AttemptResult["measure"]) => void;
 }) {
@@ -335,6 +353,8 @@ function StepBody({
           chapterId={chapterId}
           index={index}
           saved={saved}
+          unscored={unscored}
+          onUnscored={onUnscored}
           onFoot={onFoot}
           onPills={onPills}
         />
@@ -735,6 +755,8 @@ function Speak({
   chapterId,
   index,
   saved,
+  unscored,
+  onUnscored,
   onFoot,
   onPills,
 }: {
@@ -742,6 +764,8 @@ function Speak({
   chapterId: string;
   index: number;
   saved: SavedStep | null;
+  unscored: Unscored | null;
+  onUnscored: (u: Unscored) => void;
   onFoot: (f: Foot) => void;
   onPills: (p: AttemptResult["pills"], m?: AttemptResult["measure"]) => void;
 }) {
@@ -749,12 +773,26 @@ function Speak({
   const [scoring, setScoring] = useState(false);
   // A limit stopped the try (minutes used up): say so plainly, with the way to keep going, instead of the mic.
   const [limit, setLimit] = useState<{ message: string; action: LimitInfo["action"] } | null>(null);
+  // Practised without a score: the take stays in this browser, to listen back to.
+  const [take, setTake] = useState<string | null>(null);
+  useEffect(() => () => void (take && URL.revokeObjectURL(take)), [take]);
+  const keepTake = (wav: Blob, u: Unscored) => {
+    setTake(URL.createObjectURL(wav));
+    onFoot({ text: scoringBack(u), tone: "muted", ready: true, result: { unscored: true } });
+  };
   const tries = useRef(0);
   useEffect(() => onFoot({ ...EMPTY, text: "Tap the mic" }), [onFoot]);
 
   const rec = useRecorder({
     maxSeconds: ui.limitSec,
-    onDone: async (wav) => {
+    onDone: async (wav, durationSec) => {
+      if (unscored) {
+        if (durationSec < 1) onFoot({ ...EMPTY, text: "That was very short. Try again.", tone: "bad" });
+        else keepTake(wav, unscored);
+        rec.reset();
+        return;
+      }
+      setTake(null);
       setScoring(true);
       onFoot({ ...EMPTY, text: "Listening…" });
       try {
@@ -766,6 +804,13 @@ function Speak({
           { method: "POST", body },
         );
         const json = await res.json();
+        if (!res.ok && json.unscored) {
+          // The minutes ran out with this take: it isn't lost, they can hear it and go on.
+          onUnscored(json.unscored);
+          setResult(null);
+          keepTake(wav, json.unscored);
+          return;
+        }
         if (!res.ok && json.limit && json.error) {
           setLimit({ message: json.error, action: json.limit.action ?? null });
           onFoot({ ...EMPTY, text: "" });
@@ -895,7 +940,7 @@ function Speak({
               level={rec.level}
               busy={scoring || rec.state === "processing"}
               label={
-                recording ? "Stop recording" : result ? "Try again" : "Record"
+                recording ? "Stop recording" : result || take ? "Try again" : "Record"
               }
               onClick={recording ? rec.stop : rec.start}
             />
@@ -904,6 +949,19 @@ function Speak({
             <span className="relative z-10 text-[14px] text-muted tabular-nums">
               {left <= 15 ? `${left} s left` : "Tap to stop"}
             </span>
+          )}
+          {unscored && !recording && rec.state !== "processing" && (
+            <div className="flex flex-col items-center gap-3 text-center">
+              {take && (
+                <div className="flex gap-2">
+                  <PlayPill clip={{ url: take }} label="You" dark />
+                  {ui.read && <PlayPill clip={{ url: speech(ui.read) }} label="Example" />}
+                </div>
+              )}
+              <span className="max-w-[34ch] text-[14px] text-muted">
+                {take ? "Listen back, then go on or say it again." : `${whyUnscored(unscored)}, so this is practice without a score. What you say stays in this browser.`}
+              </span>
+            </div>
           )}
           {result && !result.ok && !recording && !scoring && (
             <span className="text-[14px] text-muted">Tap to try again</span>
@@ -1002,14 +1060,16 @@ function Done({ title, finish, moment }: { title: string; finish: Finish; moment
     else if (finish.finished) playReward("lesson");
   }, [goal, finish.finished]);
 
-  const heading = goal ? "Today's goal, done." : finish.finished ? `${title}, done.` : finish.kept ? "On to the next." : "Nearly there.";
+  const heading = goal ? "Today's goal, done." : finish.finished ? `${title}, done.` : finish.unscored ? "Practised." : finish.kept ? "On to the next." : "Nearly there.";
   const note = finish.finished
     ? finish.reviewAfterMinutes
       ? `It comes back for a short review after ${finish.reviewAfterMinutes} more minutes of speech.`
       : moment
         ? "Talk will listen for it in your next recordings."
         : "Talk will listen for it in your next meetings."
-    : finish.kept
+    : finish.unscored
+      ? `The last check of “${title}” waits for a score. ${scoringBack(finish.unscored)}`
+      : finish.kept
       ? `Score kept. “${title}” comes back for a short check after ${finish.reviewAfterMinutes ?? 3} more minutes of speech.`
       : `Come back to “${title}” for the last check when you're ready.`;
   return (
@@ -1303,9 +1363,27 @@ function useClip(clip: ClipRef, onEnded?: () => void) {
   });
   const from = (clip.fromMs ?? 0) / 1000;
   const to = clip.toMs !== undefined ? clip.toMs / 1000 : null;
+  // An example sentence while a limit stops scoring: no new paid voice, so the browser says it if it isn't made yet.
+  const free = useContext(FreeVoice) && clip.url.startsWith("/api/speech?");
+  const spoken = free ? new URLSearchParams(clip.url.split("?")[1]).get("text") : null;
+  const url = free ? `${clip.url}&stored=1` : clip.url;
+  const missing = useRef(false);
+  const wanted = useRef(false);
+  const hush = useRef<(() => void) | null>(null);
+
+  const sayIt = useCallback(() => {
+    if (hush.current || !spoken) return;
+    setPlaying(true);
+    hush.current = sayInBrowser(spoken, () => {
+      hush.current = null;
+      setPlaying(false);
+      ended.current?.();
+    });
+  }, [spoken]);
 
   useEffect(() => {
-    const a = new Audio(clip.url);
+    missing.current = wanted.current = false;
+    const a = new Audio(url);
     a.preload = "metadata";
     audio.current = a;
     const length = () => (to ?? a.duration) - from;
@@ -1325,26 +1403,43 @@ function useClip(clip: ClipRef, onEnded?: () => void) {
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("pause", () => setPlaying(false));
     // "ended" alone isn't enough: Safari can stop at the last sound without saying so, and the step would never unlock.
-    const unwatch = watchPlaybackEnd(a, finish);
+    const unwatch = watchPlaybackEnd(a, (why) => {
+      if (why !== "error" || !spoken) return finish();
+      missing.current = true;
+      if (wanted.current) sayIt();
+    });
     return () => {
       unwatch();
+      hush.current?.();
+      hush.current = null;
       a.pause();
       a.src = "";
     };
-  }, [clip.url, from, to]);
+  }, [url, from, to, spoken, sayIt]);
 
   const toggle = async () => {
     const a = audio.current;
     if (!a) return;
+    if (hush.current) {
+      hush.current();
+      hush.current = null;
+      return setPlaying(false);
+    }
     if (!a.paused) return a.pause();
+    wanted.current = true;
     document.querySelectorAll("audio").forEach((o) => o.pause());
     window.dispatchEvent(new CustomEvent("talk:play", { detail: a }));
+    if (missing.current) return sayIt();
     if (a.currentTime < from || (to !== null && a.currentTime >= to) || a.ended)
       a.currentTime = from;
     try {
       setPlaying(true);
       await a.play();
     } catch (e) {
+      if (spoken && playFailedForGood(e)) {
+        missing.current = true;
+        return sayIt();
+      }
       setPlaying(false);
       // A clip that can't play at all must not keep the learner on the step.
       if (playFailedForGood(e)) ended.current?.();
@@ -1353,8 +1448,15 @@ function useClip(clip: ClipRef, onEnded?: () => void) {
 
   // Only one clip at a time: pause this one when another starts.
   useEffect(() => {
-    const onOther = (e: Event) =>
-      (e as CustomEvent).detail !== audio.current && audio.current?.pause();
+    const onOther = (e: Event) => {
+      if ((e as CustomEvent).detail === audio.current) return;
+      audio.current?.pause();
+      if (hush.current) {
+        hush.current();
+        hush.current = null;
+        setPlaying(false);
+      }
+    };
     window.addEventListener("talk:play", onOther);
     return () => window.removeEventListener("talk:play", onOther);
   }, []);

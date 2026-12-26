@@ -1,10 +1,11 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
 import { guardRate } from "@/lib/limits/rate";
 import { enqueueKeptAttempt } from "@/lib/jobs/enqueue";
-import { getChapterAttempt, keepChapterAttempt } from "@/lib/db";
+import { getChapterAttempt, keepChapterAttempt, listStepProgress } from "@/lib/db";
 import type { AttemptResult } from "@/lib/curriculum/judge";
-import { chapterStep, finishChapter, isMomentId, saveChapterStep, type FinishView } from "@/lib/curriculum/service";
+import { chapterStep, finishChapter, freeStop, isMomentId, saveChapterStep, type FinishView } from "@/lib/curriculum/service";
 import { MOMENT_STEP_MINUTES, STEP_MINUTES } from "@/lib/curriculum/minutes";
+import { unscoredNow } from "@/lib/limits";
 import { creditStep, getGoalStatus, takeGoalCelebration } from "@/lib/goal/service";
 import { currentAccount } from "@/lib/current-user";
 import { takeInvite } from "@/lib/guest/invites";
@@ -30,6 +31,22 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   const credit = () => creditStep(userId, id, index, (isMomentId(id) ? MOMENT_STEP_MINUTES : STEP_MINUTES)[found.step.kind]);
 
   if (found.step.ui.type === "speak") {
+    // Practised without a score because a limit stops scoring: counts for the goal, never for the learner model.
+    if ((body?.result as { unscored?: unknown } | undefined)?.unscored === true && !body?.attemptId) {
+      const unscored = await unscoredNow(userId);
+      if (!unscored) return Response.json({ error: "Scoring is back. Say it once more to get a score.", scoring: true }, { status: 409 });
+      if (found.step.checkpoint) {
+        // A chapter's last check waits for a score, so the chapter stays open. A slip from a recording is done.
+        await credit();
+        const finish = await finishChapter(userId, id, { quick: body?.quick === true });
+        const next = finish.continueTo ? null : await freeStop(userId, id);
+        return Response.json(await withGoal(userId, { ...finish, next, unscored }));
+      }
+      // A score from before stays.
+      if (!(await listStepProgress(userId, id)).some((s) => s.stepIndex === index)) await saveChapterStep(userId, id, index, { ok: true, unscored: true });
+      await credit();
+      return Response.json({ saved: true });
+    }
     const attempt = typeof body?.attemptId === "string" ? await getChapterAttempt(userId, body.attemptId) : null;
     if (!attempt || attempt.chapterId !== id || attempt.stepIndex !== index) return Response.json({ error: "Record a try first." }, { status: 400 });
     await keepChapterAttempt(userId, attempt.id);

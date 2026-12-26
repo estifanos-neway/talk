@@ -1,5 +1,5 @@
 import { requestUserId, unauthorized } from "@/lib/auth";
-import { chargeSpeech, checkCanAnalyse, isLimitError, limitResponse, meterFrom } from "@/lib/limits";
+import { chargeSpeech, checkCanAnalyse, isLimitError, limitResponse, meterFrom, unscoredNow } from "@/lib/limits";
 import { cutToSpeech, slicePcm } from "@/lib/limits/clip";
 import { guardRate } from "@/lib/limits/rate";
 import { insertChapterAttempt } from "@/lib/db";
@@ -27,7 +27,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chapters/[i
   try {
     ({ leftSec } = await checkCanAnalyse(userId, meter));
   } catch (err) {
-    if (isLimitError(err)) return limitResponse(err);
+    if (isLimitError(err)) {
+      // With an account they go on without a score; the player keeps this take in the browser.
+      const unscored = await unscoredNow(userId);
+      return unscored ? Response.json({ error: err.message, unscored }, { status: err.status }) : limitResponse(err);
+    }
     throw err;
   }
   const { id } = await ctx.params;

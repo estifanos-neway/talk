@@ -165,6 +165,21 @@ export async function refusalNow(userId: string, meter: Meter | null, now = new 
   }
 }
 
+/**
+ * For someone with an account whose voice can't be checked right now: they practise without a score instead, and
+ * nothing they say is sent (docs/limits.md). Null when scoring works. Guests get the invite to make an account, which
+ * brings them minutes at once.
+ */
+export async function unscoredNow(userId: string, now = new Date()): Promise<import("./words").Unscored | null> {
+  const refusal = await refusalNow(userId, null, now);
+  if (!refusal) return null;
+  const { plan, renews } = await minutesStatus(userId, now);
+  if (plan === "guest") return null;
+  if (refusal.code === "minutes") return { why: "minutes", back: renews };
+  if (refusal.code === "busy") return { why: "paused", back: refusal.until };
+  return { why: "daily", back: new Date(dayStart(now).getTime() + 86_400_000).toISOString() };
+}
+
 /** Whether free recordings are paused for this person (false on Pro, which never pauses). */
 export async function freeChecksPaused(userId: string, now = new Date()): Promise<boolean> {
   const { plan } = await allowance(userId, now);

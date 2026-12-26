@@ -9,7 +9,7 @@ import { bytesResponse } from "@/lib/audio/byte-range";
 
 /**
  * Speaks a short sentence aloud (example answers, corrected sentences), so lessons can be heard rather than read.
- * GET /api/speech?text=... returns MP3 (or a short-lived link to it). Results are kept in the audio store under
+ * GET /api/speech?text=... returns MP3 (or a short-lived link to it); with &stored=1 only if it was made before. Results are kept in the audio store under
  * shared/tts/, so each sentence is generated once.
  */
 const VOICE = process.env.TTS_VOICE || "marin";
@@ -28,7 +28,11 @@ export async function GET(request: Request) {
 
   const key = crypto.createHash("sha256").update(`${MODEL}\0${VOICE}\0${text}`).digest("hex").slice(0, 32);
   const file = ttsKey(key);
-  if (!(await store().head(file))) {
+  const stored = await store().head(file);
+  // A learner practising without a score: only voices already made, never a new paid one (the player falls back to the
+  // browser's own voice).
+  if (!stored && new URL(request.url).searchParams.has("stored")) return Response.json({ error: "Not made yet." }, { status: 404 });
+  if (!stored) {
     const res = await fetch("https://api.openai.com/v1/audio/speech", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },

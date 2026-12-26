@@ -43,6 +43,13 @@ for minutes, `action.buy` (`{ item, label }`) names what the site's button buys 
   accounts never see it.
 - **Out of minutes inside a lesson or recording**: the refusal says when new minutes arrive, with a button straight to
   Checkout (`limit.action.buy`) and "See plans". Nothing dead-ends.
+- **Practice without a score** (TAL-85, `unscoredNow`): while a limit stops scoring, someone with an account goes on in
+  the same lesson player. They listen, say it, and hear themselves next to the example. Nothing is uploaded, nothing
+  joins the learner model, and there are no paid calls: the take stays in the browser, example voices come only from
+  those already made (`/api/speech?...&stored=1`) or else from the browser's own voice, and a lesson that isn't made yet
+  waits ("This one waits", with something else to practise from `freeStop`). Steps count towards the daily goal. A
+  chapter's last check stays open until it can be scored; a slip from "Quick fixes" counts as practised. Guests see the
+  invite to make an account instead.
 - **Free recordings paused** (a provider's month is spent) or **no minutes left** before the first talk: "Getting to
   know you" says so before anyone talks (`refusalNow` in `src/lib/limits/index.ts`), never after. While paused it shows
   the day free recordings are back at the latest and "Email me when it's open" (`/api/reopen`, table `reopen_notes`).

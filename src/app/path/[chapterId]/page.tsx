@@ -52,9 +52,10 @@ async function Chapter({ params }: { params: PageProps<"/path/[chapterId]">["par
 function WaitsForMinutes({ title, unscored, stop }: { title: string; unscored: Unscored; stop: Awaited<ReturnType<typeof freeStop>> }) {
   return (
     <div className="screen flex flex-col justify-center gap-4">
+      <p className="text-[13px] font-semibold tracking-[0.12em] text-olive uppercase">{scoringBack(unscored).replace(/\.$/, "")}</p>
       <h1 className="serif text-[clamp(30px,8.5vw,40px)] italic lg:text-[56px]">This one waits.</h1>
       <p className="max-w-[40ch] text-muted">
-        “{title}” still has to be made from your recordings. {whyUnscored(unscored)}. {scoringBack(unscored)}
+        “{title}” still has to be made from your recordings. {whyUnscored(unscored)}.
         {stop ? " Until then you can practise something else, without a score." : ""}
       </p>
       {stop && (

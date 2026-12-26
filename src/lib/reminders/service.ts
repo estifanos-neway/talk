@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import {
   claimAppState,
   claimReminderDay,
+  clearAppState,
   deletePushSubscription,
   emailOf,
   getAppState,
@@ -11,6 +12,7 @@ import {
   setAppState,
   listPractice,
   listPushSubscriptions,
+  onlyRecordsOutside,
   reminderUserByToken,
   remindersOn,
   saveReminder,
@@ -23,7 +25,7 @@ import { getPathView } from "../curriculum/service";
 import { REMINDER_EMAIL_FOOTER, REMINDER_UNSUBSCRIBE } from "../legal/consent";
 import { sendPush as sendPushNow, vapidPublicKey, type PushMessage, type PushResult } from "./push";
 import { refusalNow } from "../limits";
-import { dueDay, isMinuteOfDay, justJoined, quietReason, usualMinute } from "./schedule";
+import { DAILY_UNANSWERED, WEEKLY_UNANSWERED, dueDay, isMinuteOfDay, justJoined, parseUnanswered, quietReason, stayingAway, usualMinute } from "./schedule";
 import { goalNoteText, reminderText, type Notice } from "./wording";
 
 /**
@@ -69,6 +71,11 @@ export const EMAIL_DAY = "feedback_email_day";
 /** app_state key: the last day it was the reminder that took it. Feedback ready later that day waits for the morning. */
 export const REMINDER_EMAIL_DAY = "reminder_email_day";
 
+/** app_state key: the reminders sent since this learner last opened Talk (Unanswered in ./schedule.ts). */
+const UNANSWERED = "reminders_unanswered";
+/** They opened Talk, so the reminder is daily again. Called for every page (src/lib/current-user.ts); no visit is stored. */
+export const cameBack = (userId: string) => clearAppState(userId, UNANSWERED);
+
 /** Turns the reminder off from an email's link, without signing in. False when the link is not (or no longer) valid. */
 export async function turnOffByToken(token: string): Promise<boolean> {
   const userId = await reminderUserByToken(token);
@@ -99,8 +106,9 @@ const realSenders: Senders = { push: sendPushNow, email: sendEmailNow };
 /**
  * What happened to a reminder that was due. "new": they signed up a moment ago. "limit": they couldn't practise now
  * (out of minutes, or free checks paused). "emailed": another email from Talk already went out today.
+ * "away": they haven't opened Talk for a while, so it's weekly now, or over.
  */
-export type ReminderOutcome = "push" | "email" | "met" | "rest" | "new" | "limit" | "emailed" | "undeliverable";
+export type ReminderOutcome = "push" | "email" | "met" | "rest" | "new" | "limit" | "emailed" | "away" | "undeliverable";
 
 /** Sends whatever reminders are due now. Returns what happened for each learner who was due, for the log and tests. */
 export async function runReminders(now = new Date(), senders: Senders = realSenders): Promise<Record<string, ReminderOutcome>> {
@@ -122,10 +130,18 @@ export async function runReminders(now = new Date(), senders: Senders = realSend
         out[r.userId] = quiet;
         continue;
       }
-      const [{ stop }, row] = await Promise.all([getPathView(r.userId).then(continueTarget), getReminder(r.userId)]);
+      const unanswered = parseUnanswered(await getAppState(r.userId, UNANSWERED));
+      if (stayingAway(unanswered, day)) {
+        out[r.userId] = "away";
+        continue;
+      }
+      const count = (unanswered?.count ?? 0) + 1;
+      const [{ stop }, row, outside] = await Promise.all([getPathView(r.userId).then(continueTarget), getReminder(r.userId), onlyRecordsOutside(r.userId)]);
       // `sent` was counted up by the claim; the one before it picks today's wording.
-      const notice = reminderText(stop, status, (row?.sent ?? 1) - 1);
-      out[r.userId] = await deliver(r.userId, r.channel, notice, "talk-reminder", row?.token ?? "", day, senders);
+      const notice = reminderText(stop, status, (row?.sent ?? 1) - 1, { outside, last: count === DAILY_UNANSWERED + WEEKLY_UNANSWERED });
+      const outcome = await deliver(r.userId, r.channel, notice, "talk-reminder", row?.token ?? "", day, senders);
+      out[r.userId] = outcome;
+      if (outcome === "push" || outcome === "email") await setAppState(r.userId, UNANSWERED, `${count} ${day}`);
     } catch (err) {
       console.error(`[reminder] couldn't send ${r.userId}'s reminder:`, err);
       out[r.userId] = "undeliverable";

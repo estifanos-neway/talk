@@ -7,6 +7,7 @@ import { auth } from "./accounts/auth";
 import { userIdFromHeaders } from "./auth";
 import { safeNext } from "./accounts/safe-next";
 import { PATH_HEADER } from "./path-header";
+import { cameBack } from "./reminders/service";
 
 /**
  * Whose data this request reads and writes: the signed-in person (or guest). Pages that call it send signed-out
@@ -30,7 +31,9 @@ export async function maybeUserId(): Promise<string | null> {
 
 const resolve = cache(async (): Promise<string | null> => {
   await connection();
-  return userIdFromHeaders(await headers());
+  const id = await userIdFromHeaders(await headers());
+  if (id) await cameBack(id).catch((err) => console.error("[reminder] visit not noted:", (err as Error).message));
+  return id;
 });
 
 /** The signed-in person's account details for display (email, guest or not), or null. */

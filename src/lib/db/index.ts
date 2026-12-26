@@ -215,6 +215,11 @@ export async function listAppState(key: string): Promise<{ userId: string; value
   return getDb().select({ userId: t.appState.userId, value: t.appState.value }).from(t.appState).where(eq(t.appState.key, key));
 }
 
+/** Forgets a value, whatever it is. */
+export async function clearAppState(userId: string, key: string) {
+  await getDb().delete(t.appState).where(and(eq(t.appState.userId, userId), eq(t.appState.key, key)));
+}
+
 /** Forgets a value, only if it is still the one the caller read. */
 export async function dropAppState(userId: string, key: string, value: string) {
   await getDb().delete(t.appState).where(and(eq(t.appState.userId, userId), eq(t.appState.key, key), eq(t.appState.value, value)));
@@ -755,6 +760,19 @@ export async function listPractice(userId: string, since: Date): Promise<Practic
     ...steps.map((r) => ({ at: iso(r.at), minutes: r.minutes, kind: "step" as const })),
     ...talks.map((r) => ({ at: iso(r.at), minutes: (r.durationSec ?? 0) / 60, kind: "talk" as const })),
   ];
+}
+
+/**
+ * True for someone who has recordings, all of them calls or dictation, and never did a lesson step or a talk on the
+ * site. Calls don't fill the daily goal, so its minutes mean nothing to them.
+ */
+export async function onlyRecordsOutside(userId: string): Promise<boolean> {
+  const db = getDb();
+  const [sources, steps] = await Promise.all([
+    db.selectDistinct({ source: t.sessions.source }).from(t.sessions).where(eq(t.sessions.userId, userId)),
+    db.select({ ref: t.practiceLog.ref }).from(t.practiceLog).where(eq(t.practiceLog.userId, userId)).limit(1),
+  ]);
+  return sources.length > 0 && steps.length === 0 && sources.every((s) => s.source !== "practice");
 }
 
 // --- Desktop app keys -------------------------------------------------------------------------------

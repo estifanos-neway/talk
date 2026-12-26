@@ -114,6 +114,7 @@ function refreshTray() {
     ...(configured && consent.dictationOn(settings.all()) && !state.micKnown ? [{ label: "Dictation: this computer can't tell when the mic is in use", enabled: false }] : []),
   ];
   const pending = uploader.pendingCount();
+  const waitsFor = settings.get("freePaused") ? "kept here: free recordings are paused" : "waiting to upload";
   // Calls the server holds for an hour before checking: each can still be removed from here.
   const held = heldCalls.list();
   const heldItems = held.length
@@ -134,7 +135,7 @@ function refreshTray() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: status, enabled: false },
-      ...(pending ? [{ label: `${pending} recording${pending > 1 ? "s" : ""} waiting to upload`, enabled: false }] : []),
+      ...(pending ? [{ label: `${pending} recording${pending > 1 ? "s" : ""} ${waitsFor}`, enabled: false }] : []),
       ...heldItems,
       { type: "separator" },
       r
@@ -421,6 +422,22 @@ function noMinutes(message) {
   notify("Your recording wasn't checked", message || "Your minutes for this month are used.", `${base}/pricing`);
 }
 
+/** Free recordings are paused: said once per pause. The recordings stay in the queue, which the menu shows. */
+function recordingsPaused() {
+  if (settings.get("freePaused")) return;
+  settings.update({ freePaused: true });
+  refreshTray();
+  const base = settings.get("serverUrl").replace(/\/+$/, "");
+  notify("Free recordings are paused", "Yours are kept on this computer and will be checked when they're open again.", `${base}/pricing`);
+}
+
+/** A recording got through, so a pause is over. */
+function recordingAccepted(s) {
+  if (settings.get("freePaused")) settings.update({ freePaused: false });
+  refreshTray();
+  return watchSession(s);
+}
+
 /** "Remove this call" in the menu: deleted on the server before it is checked (audio and recording, no minutes used). */
 async function removeHeld(call) {
   try {
@@ -501,7 +518,7 @@ app.whenReady().then(() => {
     if (n || heldShown) refreshTray();
     heldShown = n;
   }, 60_000);
-  uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: (s) => watchSession(s), onNoMinutes: noMinutes });
+  uploader = new Uploader({ dir: app.getPath("userData"), settings, log, onUploaded: recordingAccepted, onNoMinutes: noMinutes, onPaused: recordingsPaused });
   // Mac: Talk shows in the Dock like any app (as well as in the menu bar); the Dock icon opens the Talk window.
   app.dock?.show();
 

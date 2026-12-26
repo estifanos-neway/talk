@@ -17,6 +17,8 @@ One gentle nudge a day for learners who turn it on (Linear TAL-39). Code in `src
   zone) and the way: a **notification** on this device, or an **email** (accounts only; guests have no address).
 - The reminder names the next stop on the path and its minutes ("4 minutes to today's goal / Pause at the end of a
   thought is next. About 4 min."). Three wordings take turns so it doesn't wear out. No emoji, no guilt.
+- Someone whose recordings are all calls and dictation, with no lesson done, gets the next thing to work on without
+  the goal's minutes: calls don't fill the goal.
 - Tapping it, or the email's Continue button, opens `/continue`, which goes straight to what Today's Continue opens.
 - A short **"Today's goal, done"** note when a talk recorded in the desktop app (dictation) meets the goal, as a
   notification only, once a day, and not if Today already showed the goal moment.
@@ -36,6 +38,9 @@ One gentle nudge a day for learners who turn it on (Linear TAL-39). Code in `src
 - **"Your minutes for this month are used"** (`minutesUsedNote`): the desktop app's recordings are refused once the
   minutes are used, and someone who never opens the site wouldn't know. One email per month of minutes, sent when a
   recording is refused, with the same rules and stop link. The app also shows a notification, once a day.
+- **Free recordings paused** (a provider's month is spent): the desktop app says so once per pause (`onPaused`), keeps
+  the recordings on the computer and shows that in its menu. No email: when the pause ends the app sends them by
+  itself, and "Your feedback is ready" follows.
 - Why: the owner used the desktop app for nine days and heard nothing from Talk.
 
 ## When it stays quiet (`schedule.ts`)
@@ -44,6 +49,10 @@ One gentle nudge a day for learners who turn it on (Linear TAL-39). Code in `src
   before sending, so a day with a feedback email has no reminder email.
 - None in the first three hours after signing up, and none while a limit stops them from practising (minutes used, or
   free checks paused): `refusalNow` in `src/lib/limits/`. It starts again by itself when new minutes arrive.
+- **Slower for someone who stays away** (TAL-84): after 7 reminders in a row without opening Talk, one a week; after 4
+  weekly ones, none, and the last one says so. Any page opened while signed in makes it daily again (`cameBack`, from
+  `src/lib/current-user.ts`). Only the count of unanswered reminders is kept (`app_state.reminders_unanswered`), never
+  when someone visited. Days without a reminder for another reason don't count.
 - At most one a day: `reminders.last_sent_day` is claimed in one UPDATE before sending, so overlapping runs can't
   send twice. A failed send isn't retried that day.
 - None once today's goal is met, and none on a rest day (the goal already met on 5 days this week).

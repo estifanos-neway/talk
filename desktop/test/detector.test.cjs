@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { findCall, CallTracker } = require("../src/detector.cjs");
+const { findCall, findCallByMic, CallTracker } = require("../src/detector.cjs");
 
 test("finds Google Meet tabs in common browsers", () => {
   assert.deepStrictEqual(findCall(["Meet - abc-defg-hij - Google Chrome"])?.app, "Google Meet");
@@ -29,4 +29,18 @@ test("tracker debounces start and stop", () => {
   assert.strictEqual(t.update(null), null);
   assert.strictEqual(t.update(null), null);
   assert.strictEqual(t.update(null), "stop");
+});
+
+test("a call app with the mic open is a call, even with no call window (Slack huddles)", () => {
+  assert.strictEqual(findCallByMic([{ app: "Slack", bundleId: "com.tinyspeck.slackmacgap" }])?.app, "Slack");
+  assert.strictEqual(findCallByMic([{ app: "Unknown app", bundleId: "com.tinyspeck.slackmacgap" }])?.app, "Slack");
+  assert.strictEqual(findCallByMic([{ app: "zoom.us", bundleId: "us.zoom.xos" }])?.app, "Zoom");
+  assert.strictEqual(findCallByMic([{ app: "Microsoft Teams", bundleId: "com.microsoft.teams2" }])?.app, "Microsoft Teams");
+  assert.strictEqual(findCallByMic([{ app: "FaceTime" }])?.app, "FaceTime");
+});
+
+test("a browser or a notes app using the mic is not a call (it may be dictation)", () => {
+  assert.strictEqual(findCallByMic([{ app: "Google Chrome", bundleId: "com.google.Chrome" }, { app: "Notes", bundleId: "com.apple.Notes" }]), null);
+  assert.strictEqual(findCallByMic([]), null);
+  assert.strictEqual(findCallByMic(null), null);
 });

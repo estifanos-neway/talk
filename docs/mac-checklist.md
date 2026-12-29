@@ -30,6 +30,7 @@ npm start
 | 3 | Talk for a minute, have someone (or a YouTube video in the call) speak too | |
 | 4 | Leave the call | About 15 s later: "Analysing your call" notification, then "Your feedback is ready" |
 | 5 | Open the recording in the web app | The **Conversation** tab shows the other people's lines as grey bubbles |
+| 6 | Start a Slack huddle (or a Zoom, Teams or FaceTime call) and talk for a minute | Recorded as a call, not as dictation: the app goes by which call app has the mic open, since a huddle has no window of its own |
 
 If step 5 shows only your own lines, macOS didn't give the app system audio. Then:
 

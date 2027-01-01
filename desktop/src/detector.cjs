@@ -21,6 +21,40 @@ const PATTERNS = [
   { app: "Jitsi", test: /^(.+?)\s\|\sJitsi Meet/i },
 ];
 
+/**
+ * Call apps that use the microphone only for a call (a Slack huddle, a Zoom meeting, a FaceTime call). When one of
+ * them has the mic open, that is a call, whatever its windows are called. Slack huddles live inside Slack's main
+ * window, so on a Mac they were never seen by their title and were saved as dictation instead (2026-12-29).
+ * Browsers are left out: a browser using the mic may be dictation into a web page, so Meet in a browser goes by its
+ * tab title as before.
+ */
+const CALL_APPS = [
+  { app: "Slack", test: /^(slack|com\.tinyspeck\.slackmacgap)$/i },
+  { app: "Zoom", test: /^(zoom(\.us)?|us\.zoom\.xos|zoom meetings?)$/i },
+  { app: "Microsoft Teams", test: /^(microsoft teams( \(work or school\))?|ms-teams|teams|com\.microsoft\.teams2?)$/i },
+  { app: "Webex", test: /^(webex|cisco webex meetings|com\.cisco\.webexmeetingsapp|com\.webex\.meetingmanager)$/i },
+  { app: "FaceTime", test: /^(facetime|com\.apple\.facetime)$/i },
+  { app: "Discord", test: /^(discord|com\.hnc\.discord)$/i },
+  { app: "WhatsApp", test: /^(whatsapp|net\.whatsapp\.whatsapp)$/i },
+  { app: "Skype", test: /^(skype|com\.skype\.skype)$/i },
+];
+
+/** The call app among the apps using the mic ([{ app, bundleId? }]), or null. */
+function callAppUsingMic(users) {
+  for (const u of users ?? []) {
+    for (const c of CALL_APPS) {
+      if (c.test.test((u.app || "").trim()) || (u.bundleId && c.test.test(u.bundleId))) return c.app;
+    }
+  }
+  return null;
+}
+
+/** A call from the apps using the mic, shaped like findCall's answer. */
+function findCallByMic(users) {
+  const app = callAppUsingMic(users);
+  return app ? { app, title: app === "Slack" ? "Slack huddle or call" : `${app} call`, windowTitle: null } : null;
+}
+
 /** Returns the first call found among window titles, or null. */
 function findCall(titles) {
   for (const title of titles) {
@@ -70,4 +104,4 @@ class CallTracker {
   }
 }
 
-module.exports = { findCall, CallTracker, PATTERNS };
+module.exports = { findCall, findCallByMic, callAppUsingMic, CallTracker, PATTERNS, CALL_APPS };

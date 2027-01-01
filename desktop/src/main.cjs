@@ -5,7 +5,7 @@
 const { app, BrowserWindow, Menu, Notification, Tray, desktopCapturer, ipcMain, nativeImage, session, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { CallTracker, findCall } = require("./detector.cjs");
+const { CallTracker, callAppUsingMic, findCall, findCallByMic } = require("./detector.cjs");
 const { DictationTracker, HourBucket, allowed } = require("./dictation.cjs");
 const { micUsers } = require("./mic-activity.cjs");
 const signin = require("./signin.cjs");
@@ -264,7 +264,12 @@ async function pollForCalls() {
   if (!settings.isConfigured()) return;
   try {
     const sources = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
-    const call = findCall(sources.map((s) => s.name));
+    // By window title first (Meet in a browser, Zoom's meeting window); then by which call app has the mic open
+    // (a Slack huddle has no window of its own, and macOS hides other apps' titles without Screen Recording access).
+    let call = findCall(sources.map((s) => s.name));
+    if (!call && consent.autoRecordsCalls(settings.all())) {
+      call = findCallByMic(await micUsers({ ownPids: app.getAppMetrics().map((m) => m.pid), helperPath: micHelperPath() }));
+    }
     const event = tracker.update(call);
     if (event === "start" && consent.autoRecordsCalls(settings.all()) && !state.recording) {
       startRecording({ app: call.app, title: call.title, source: "meeting", auto: true });
@@ -348,7 +353,9 @@ async function pollDictation() {
       if (!state.micKnown) log("dictation: can't tell when the mic is in use on this computer");
       refreshTray();
     }
-    const { event, app: appName } = dictationTracker.update(users, gate, settings.get("dictationOptOut"));
+    // A call app using the mic is a call, recorded as one (pollForCalls), never as dictation.
+    const callApps = consent.autoRecordsCalls(settings.all()) ? (users ?? []).filter((u) => callAppUsingMic([u])).map((u) => u.app) : [];
+    const { event, app: appName } = dictationTracker.update(users, gate, [...settings.get("dictationOptOut"), ...callApps]);
     if (event === "start") beginSnippet(appName);
     else if (event === "stop") endSnippet(gate.ok ? `${appName} stopped using the mic` : gate.why);
     if (state.dictation?.due(Date.now())) finishHour();

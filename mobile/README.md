@@ -1,6 +1,6 @@
 # Talk for iPhone and Android
 
-One set of screens: the app is a native shell (Capacitor 8) around the live web app at https://talk.estifanos.dev,
+One set of screens: the app is a native shell (Capacitor 8) around the live web app at https://talk.training,
 so every web change ships to the phone apps at once, with no store update. The shell adds what a browser tab can't:
 an app icon and splash, microphone permission, and a home-screen app that stays signed in.
 

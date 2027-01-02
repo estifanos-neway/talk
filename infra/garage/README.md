@@ -35,7 +35,7 @@ the bytes themselves when it isn't. An unsigned or expired link gets 403. CORS o
 2. `docker compose -f infra/compose.yml up -d garage`
 3. `COMPOSE_FILE=infra/compose.yml infra/garage/init.sh` (or `infra/garage/init.sh <container>`) with the `S3_*` values in the environment (and `S3_ENDPOINT=http://127.0.0.1:3900` so it can
    set CORS from the host). It assigns the node, imports the app key, creates the bucket and sets CORS. Safe to re-run.
-4. For direct playback links, route a host name to Garage's port 3900 (e.g. `audio.talk.estifanos.dev` in Caddy) and set
+4. For direct playback links, route a host name to Garage's port 3900 (e.g. `audio.talk.training` in Caddy) and set
    `S3_PUBLIC_ENDPOINT` to it. Without that, audio streams through the app, which also works.
 5. Existing audio from the old folders: `node scripts/move-audio-to-store.mjs` (copies only; `--dry-run` first).
 

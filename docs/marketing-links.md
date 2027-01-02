@@ -4,8 +4,8 @@ Every link in a post carries a label, so the admin dashboard can say which post 
 account and made a first recording.
 
 ```
-https://talk.estifanos.dev/?utm_source=tiktok&utm_campaign=launch&utm_content=video-12
-https://talk.estifanos.dev/?ref=reddit            the short form: channel only
+https://talk.training/?utm_source=tiktok&utm_campaign=launch&utm_content=video-12
+https://talk.training/?ref=reddit            the short form: channel only
 ```
 
 | Label | Means | Example |

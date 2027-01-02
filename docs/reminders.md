@@ -74,7 +74,7 @@ Notifications need a VAPID key pair (free, made once). Without it, Settings offe
 npx web-push generate-vapid-keys --json        # prints {"publicKey": "...", "privateKey": "..."}
 printf '%s' "<publicKey>"  | sudo talk-secret set VAPID_PUBLIC_KEY
 printf '%s' "<privateKey>" | sudo talk-secret set VAPID_PRIVATE_KEY
-# optional: VAPID_SUBJECT (default mailto:hello@talk.estifanos.dev)
+# optional: VAPID_SUBJECT (default mailto:hello@talk.training)
 ```
 
 Both the web app (Settings shows the public key) and the worker (signs the pushes) read them. Changing the pair later

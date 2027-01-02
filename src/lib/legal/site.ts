@@ -9,13 +9,13 @@
  */
 
 /** Where privacy questions and requests go. Must be an inbox someone reads. */
-export const CONTACT_EMAIL = "hello@talk.estifanos.dev";
+export const CONTACT_EMAIL = "hello@talk.training";
 
 /**
  * The live site's address, for link previews: they need a full address for the picture, and the pages are built before
  * the server's own settings are known.
  */
-export const SITE_URL = "https://talk.estifanos.dev";
+export const SITE_URL = "https://talk.training";
 
 /** People must be at least this old to use Talk. */
 export const MINIMUM_AGE = 16;

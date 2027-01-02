@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 /** The Talk server. Fixed: only tests point the app elsewhere, through TALK_SERVER_URL. */
-const SERVER = (process.env.TALK_SERVER_URL || "https://talk.estifanos.dev").replace(/\/+$/, "");
+const SERVER = (process.env.TALK_SERVER_URL || "https://talk.training").replace(/\/+$/, "");
 
 /** Addresses the same server had before: a key saved for one of them still works, so a move never signs anyone out. */
 const FORMER_SERVERS = ["https://talk.estifanos.dev"]; // former address

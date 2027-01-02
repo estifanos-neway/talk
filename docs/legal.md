@@ -90,7 +90,7 @@ One row in `reopen_notes`, deleted as its one email is sent (`src/lib/limits/reo
 
 ## Open points for the owner (TAL-31)
 
-- `CONTACT_EMAIL` is `hello@talk.estifanos.dev`. It must be a working inbox before people are invited.
+- `CONTACT_EMAIL` is `hello@talk.training`. It must be a working inbox before people are invited.
 - The pages name "Talk" as the operator, never the owner personally, and name no country or governing law (his call, 2026-12-01). The contact address still carries his name in the domain until the domain move.
 - Minimum age is 16. It is in the terms; the consent checkbox no longer repeats it (his call, 2026-12-01).
 - Hostinger is named as the server host, without a country.

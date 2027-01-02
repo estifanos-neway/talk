@@ -1,0 +1,865 @@
+2027-01-02 14:26:24.109 xcodebuild[55524:155362] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 14:26:24.130 xcodebuild[55524:155362] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:16682C28-2453-4BAF-9691-5EC066D0EB9D, OS:26.2027-01-02 14:26:46.982610+0000 maestro-driver-iosUITests-Runner[56764:158346] [Default] Running tests...
+2027-01-02 14:26:47.368939+0000 maestro-driver-iosUITests-Runner[56764:158346] snapshotKeyHonorModalViews configured to value: (null)
+    t =      nans Interface orie** BUILD INTERRUPTED **
+ait
+Test Suite 'Selected tests' started at 2027-01-02 14:26:54.644.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2027-01-02 14:26:54.647.
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' started at 2027-01-02 14:26:54.648.
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.651
+    t =     0.01s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' passed (0.012 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.663
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' passed (0.005 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.701
+    t =     0.01s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' passed (0.015 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.717
+    t =     0.00s Set Up
+    t =     0.02s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' passed (0.019 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.736
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' passed (0.002 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.738
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' passed (0.005 seconds).
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' passed at 2027-01-02 14:26:54.747.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.058 (0.099) seconds
+Test Suite 'maestro_driver_iosUITests' started at 2027-01-02 14:26:54.747.
+    t =      nans Suite Set Up
+Test Case '-[maestro_driver_iosUITests.maestro_driver_iosUITests testHttpServer]' started.
+    t =     0.00s Start Test at 2027-01-02 14:26:54.748
+    t =     0.00s Set Up
+2027-01-02 14:26:54.752158+0000 maestro-driver-iosUITests-Runner[56764:159227] [maestro_driver_iosUITests] Will start HTTP server
+2027-01-02 14:26:54.995384+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] starting server 127.0.0.1:61881
+2027-01-02 14:26:55.160045+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> open connection
+2027-01-02 14:26:55.170256+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: GET /status
+2027-01-02 14:26:55.624825+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> open connection
+2027-01-02 14:26:55.628888+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =     0.88s Getting device orientation
+2027-01-02 14:26:57.059362+0000 maestro-driver-iosUITests-Runner[56764:158346] Using singleton test manager
+2027-01-02 14:26:57.070365+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =     2.39s Getting device orientation
+    t =     2.39s Find the Application 'app.talk.mobile'
+2027-01-02 14:26:57.416769+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:12.344256+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /setPermissions
+2027-01-02 14:27:12.433464+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /terminateApp
+2027-01-02 14:27:12.437816+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] Terminating app app.talk.mobile
+    t =    17.69s Terminate app.talk.mobile:0
+2027-01-02 14:27:12.452536+0000 maestro-driver-iosUITests-Runner[56764:158346] [End] Terminating app app.talk.mobile
+2027-01-02 14:27:16.051931+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    21.31s Getting device orientation
+2027-01-02 14:27:16.552315+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    21.81s Getting device orientation
+2027-01-02 14:27:16.558373+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:16.558664+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:20.734076+0000 maestro-driver-iosUITests-Runner[56764:159223] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:20.760842+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:20.763177+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    26.02s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:20.951761+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:20.951882+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    26.21s Checking existence of `StatusBar (First Match)`
+    t =    26.25s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    26.31s Find the StatusBar (Element at index 0)
+    t =    26.38s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:21.173132+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.22117900848388672
+2027-01-02 14:27:21.173390+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:21.177964+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.004549980163574219
+2027-01-02 14:27:21.178328+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:21.186632+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.008275985717773438
+    t =    26.44s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:21.216541+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:22.092181+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    27.35s Getting device orientation
+2027-01-02 14:27:22.109393+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    27.36s Getting device orientation
+2027-01-02 14:27:22.112503+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:22.112799+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:22.164349+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:22.172221+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:22.172958+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    27.43s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:22.195565+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:22.195691+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    27.45s Checking existence of `StatusBar (First Match)`
+    t =    27.46s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    27.50s Find the StatusBar (Element at index 0)
+    t =    27.54s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:22.337497+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14175796508789062
+2027-01-02 14:27:22.337643+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:22.338301+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006489753723144531
+2027-01-02 14:27:22.338367+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:22.339309+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0009210109710693359
+    t =    27.59s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:22.383235+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:22.422659+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    27.67s Getting device orientation
+2027-01-02 14:27:22.431042+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    27.68s Getting device orientation
+2027-01-02 14:27:22.433067+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:22.433158+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:22.436037+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:22.443900+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:22.444790+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    27.70s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:22.469761+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:22.470296+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    27.72s Checking existence of `StatusBar (First Match)`
+    t =    27.75s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    27.79s Find the StatusBar (Element at index 0)
+    t =    27.83s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:22.614000+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14367902278900146
+2027-01-02 14:27:22.626551+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:22.627269+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0007050037384033203
+2027-01-02 14:27:22.627361+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:22.628279+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0009289979934692383
+    t =    27.88s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:22.652728+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:22.875720+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    28.13s Getting device orientation
+2027-01-02 14:27:22.897521+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    28.15s Getting device orientation
+2027-01-02 14:27:22.900616+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:22.900781+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:22.906033+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:22.915197+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:22.916864+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    28.17s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:23.035455+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:23.035634+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    28.29s Checking existence of `StatusBar (First Match)`
+    t =    28.31s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    28.34s Find the StatusBar (Element at index 0)
+    t =    28.38s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:23.167011+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1313459873199463
+2027-01-02 14:27:23.167189+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:23.167723+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0005229711532592773
+2027-01-02 14:27:23.167889+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:23.168790+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0008809566497802734
+    t =    28.42s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:23.195544+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:23.238337+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    28.49s Getting device orientation
+2027-01-02 14:27:23.245878+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    28.50s Getting device orientation
+2027-01-02 14:27:23.247702+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:23.247804+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:23.269425+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:23.273713+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:23.274290+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    28.53s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:23.343570+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:23.343809+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    28.60s Checking existence of `StatusBar (First Match)`
+    t =    28.61s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    28.63s Find the StatusBar (Element at index 0)
+    t =    28.69s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:23.531250+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.18740200996398926
+2027-01-02 14:27:23.584530+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:23.586930+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.002333998680114746
+2027-01-02 14:27:23.587086+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:23.589415+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0022829771041870117
+    t =    28.84s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:23.666679+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:23.988527+0000 maestro-driver-iosUITests-Runner[56764:159223] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2027-01-02 14:27:24.236140+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    29.49s Getting device orientation
+2027-01-02 14:27:24.248219+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    29.50s Getting device orientation
+2027-01-02 14:27:24.252825+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:24.253004+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:24.278916+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:24.284246+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:24.284910+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    29.54s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:24.387394+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:24.387487+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    29.64s Checking existence of `StatusBar (First Match)`
+    t =    29.66s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    29.71s Find the StatusBar (Element at index 0)
+    t =    29.74s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:24.545707+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.15817797183990479
+2027-01-02 14:27:24.545844+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:24.546661+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0008020401000976562
+2027-01-02 14:27:24.546720+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:24.547961+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0012030601501464844
+    t =    29.80s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:24.587548+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:24.638398+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2027-01-02 14:27:28.910487+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2027-01-02 14:27:29.575081+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2027-01-02 14:27:30.137897+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    35.39s Getting device orientation
+2027-01-02 14:27:30.160454+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    35.41s Getting device orientation
+2027-01-02 14:27:30.164985+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:30.165118+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:30.170657+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:30.181009+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:30.182739+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    35.44s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:30.276399+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:30.276659+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    35.53s Checking existence of `StatusBar (First Match)`
+    t =    35.54s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    35.58s Find the StatusBar (Element at index 0)
+    t =    35.61s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:30.427243+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.15054893493652344
+2027-01-02 14:27:30.427359+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:30.428279+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0008549690246582031
+2027-01-02 14:27:30.428506+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:30.431032+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.002454996109008789
+    t =    35.68s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:30.460739+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:30.481174+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    35.73s Getting device orientation
+2027-01-02 14:27:30.491490+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    35.74s Getting device orientation
+2027-01-02 14:27:30.495601+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:30.495820+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:30.498634+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:30.504605+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:30.505417+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    35.76s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:30.585376+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:30.585572+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    35.84s Checking existence of `StatusBar (First Match)`
+    t =    35.86s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    35.89s Find the StatusBar (Element at index 0)
+    t =    35.94s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:30.745778+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.16008591651916504
+2027-01-02 14:27:30.746027+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:30.747921+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0018039941787719727
+2027-01-02 14:27:30.748210+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:30.749652+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0013120174407958984
+    t =    36.00s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:30.807651+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:30.843794+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    36.10s Getting device orientation
+2027-01-02 14:27:30.850193+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    36.10s Getting device orientation
+2027-01-02 14:27:30.853581+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:30.853788+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:30.864446+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:30.871865+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:30.872972+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    36.13s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:31.029097+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:31.029504+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    36.28s Checking existence of `StatusBar (First Match)`
+    t =    36.32s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    36.37s Find the StatusBar (Element at index 0)
+    t =    36.43s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:31.249904+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.22037005424499512
+2027-01-02 14:27:31.249993+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:31.250581+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0005840063095092773
+2027-01-02 14:27:31.250641+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:31.251368+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.000716090202331543
+    t =    36.50s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:31.335367+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:31.360879+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    36.61s Getting device orientation
+2027-01-02 14:27:31.367179+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    36.62s Getting device orientation
+2027-01-02 14:27:31.369069+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:31.369172+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:31.375769+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:31.383018+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:31.383877+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    36.64s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:31.448389+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:31.449032+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    36.70s Checking existence of `StatusBar (First Match)`
+    t =    36.72s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    36.75s Find the StatusBar (Element at index 0)
+    t =    36.79s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:31.591769+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14270401000976562
+2027-01-02 14:27:31.592701+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:31.594185+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.001466989517211914
+2027-01-02 14:27:31.594500+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:31.595591+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0010780096054077148
+    t =    36.85s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:31.634188+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:31.677321+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    36.93s Getting device orientation
+2027-01-02 14:27:31.705231+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    36.96s Getting device orientation
+2027-01-02 14:27:31.707255+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:31.707370+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:31.711428+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:31.716606+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:31.718581+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    36.97s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:31.810248+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:31.810473+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    37.06s Checking existence of `StatusBar (First Match)`
+    t =    37.08s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    37.11s Find the StatusBar (Element at index 0)
+    t =    37.17s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:31.976108+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.16561901569366455
+2027-01-02 14:27:31.976469+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:31.977146+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006569623947143555
+2027-01-02 14:27:31.977627+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:31.979775+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0021129846572875977
+    t =    37.23s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:32.013903+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:32.036415+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    37.29s Getting device orientation
+2027-01-02 14:27:32.046099+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    37.30s Getting device orientation
+2027-01-02 14:27:32.049988+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:32.050175+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:32.053513+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:32.058708+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:32.059236+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    37.31s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:32.150090+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:32.150325+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    37.40s Checking existence of `StatusBar (First Match)`
+    t =    37.43s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    37.47s Find the StatusBar (Element at index 0)
+    t =    37.51s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:32.330797+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1804560422897339
+2027-01-02 14:27:32.331069+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:32.331718+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006400346755981445
+2027-01-02 14:27:32.331900+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:32.332797+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0008820295333862305
+    t =    37.59s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:32.369863+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:32.379308+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    37.63s Getting device orientation
+2027-01-02 14:27:32.387617+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    37.64s Getting device orientation
+2027-01-02 14:27:32.391106+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:32.391233+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:32.394780+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:32.401417+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:32.402019+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    37.65s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:32.561791+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:32.561920+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    37.81s Checking existence of `StatusBar (First Match)`
+    t =    37.84s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    37.89s Find the StatusBar (Element at index 0)
+    t =    37.95s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:32.778256+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.21626102924346924
+2027-01-02 14:27:32.778405+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:32.779941+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0014799833297729492
+2027-01-02 14:27:32.780070+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:32.785366+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.005211949348449707
+    t =    38.04s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:32.829038+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:32.858563+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    38.11s Getting device orientation
+2027-01-02 14:27:32.866994+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    38.12s Getting device orientation
+2027-01-02 14:27:32.869810+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:32.870734+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:32.878897+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:32.883103+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:32.883749+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    38.14s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:32.970393+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:32.970701+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    38.22s Checking existence of `StatusBar (First Match)`
+    t =    38.26s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    38.30s Find the StatusBar (Element at index 0)
+    t =    38.33s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:33.107489+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.13675200939178467
+2027-01-02 14:27:33.107557+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:33.108075+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0005090236663818359
+2027-01-02 14:27:33.108127+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:33.109063+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0009230375289916992
+    t =    38.36s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:33.139534+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:33.151346+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    38.40s Getting device orientation
+2027-01-02 14:27:33.162105+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    38.41s Getting device orientation
+2027-01-02 14:27:33.164672+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:33.164795+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:33.167182+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:33.173701+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:33.175586+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    38.43s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:33.260869+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:33.260947+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    38.51s Checking existence of `StatusBar (First Match)`
+    t =    38.52s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    38.55s Find the StatusBar (Element at index 0)
+    t =    38.58s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:33.379686+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.11867392063140869
+2027-01-02 14:27:33.379894+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:33.381264+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0013270378112792969
+2027-01-02 14:27:33.381407+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:33.382423+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0010010004043579102
+    t =    38.63s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:33.407858+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:33.420504+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    38.67s Getting device orientation
+2027-01-02 14:27:33.427205+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    38.68s Getting device orientation
+2027-01-02 14:27:33.429939+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:33.430057+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:33.433990+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:33.438472+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:33.440012+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    38.69s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:33.496975+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:33.497147+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    38.75s Checking existence of `StatusBar (First Match)`
+    t =    38.76s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    38.79s Find the StatusBar (Element at index 0)
+    t =    38.83s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:33.641398+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14421606063842773
+2027-01-02 14:27:33.641531+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:33.642263+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0007150173187255859
+2027-01-02 14:27:33.642345+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:33.644066+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0016950368881225586
+    t =    38.90s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:33.676274+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:33.691807+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    38.94s Getting device orientation
+2027-01-02 14:27:33.697095+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    38.95s Getting device orientation
+2027-01-02 14:27:33.698816+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:33.698893+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:33.700729+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:33.704940+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:33.705466+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    38.96s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:33.760543+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:33.760683+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    39.01s Checking existence of `StatusBar (First Match)`
+    t =    39.02s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    39.05s Find the StatusBar (Element at index 0)
+    t =    39.08s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:33.879738+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.11899590492248535
+2027-01-02 14:27:33.879962+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:33.880726+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0007439851760864258
+2027-01-02 14:27:33.880787+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:33.881564+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0007649660110473633
+    t =    39.13s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:33.918634+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:33.945258+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    39.20s Getting device orientation
+2027-01-02 14:27:33.953375+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    39.21s Getting device orientation
+2027-01-02 14:27:33.955102+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:33.955201+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:33.959472+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:33.967898+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:33.968541+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    39.22s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:34.071087+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:34.071188+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    39.32s Checking existence of `StatusBar (First Match)`
+    t =    39.34s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    39.38s Find the StatusBar (Element at index 0)
+    t =    39.44s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:34.241691+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.17044901847839355
+2027-01-02 14:27:34.241843+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:34.242641+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0008019208908081055
+2027-01-02 14:27:34.242704+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:34.244189+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0014569759368896484
+    t =    39.50s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:34.297380+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:34.328576+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    39.58s Getting device orientation
+2027-01-02 14:27:34.339430+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    39.59s Getting device orientation
+2027-01-02 14:27:34.343479+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:34.343707+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:34.349884+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:34.357955+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:34.358959+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    39.61s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:34.453471+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:34.453543+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    39.71s Checking existence of `StatusBar (First Match)`
+    t =    39.73s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    39.77s Find the StatusBar (Element at index 0)
+    t =    39.80s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:34.596852+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14327502250671387
+2027-01-02 14:27:34.596932+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:34.597571+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006309747695922852
+2027-01-02 14:27:34.597655+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:34.598534+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.000865936279296875
+    t =    39.85s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:34.625096+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:34.659169+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    39.91s Getting device orientation
+2027-01-02 14:27:34.666397+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    39.92s Getting device orientation
+2027-01-02 14:27:34.668417+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:34.668487+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:34.671098+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:34.676323+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:34.677440+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    39.93s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:34.790892+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:34.791022+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    40.04s Checking existence of `StatusBar (First Match)`
+    t =    40.07s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    40.11s Find the StatusBar (Element at index 0)
+    t =    40.15s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:34.955073+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1640089750289917
+2027-01-02 14:27:34.955178+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:34.955948+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0007590055465698242
+2027-01-02 14:27:34.956244+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:34.957158+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0009039640426635742
+    t =    40.21s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:34.987261+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:34.995432+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    40.25s Getting device orientation
+2027-01-02 14:27:35.007955+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    40.26s Getting device orientation
+2027-01-02 14:27:35.009502+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:35.009790+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:35.024248+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:35.028671+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:35.029270+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    40.28s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:35.108497+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:35.108593+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    40.36s Checking existence of `StatusBar (First Match)`
+    t =    40.38s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    40.42s Find the StatusBar (Element at index 0)
+    t =    40.47s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:35.276980+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.16836106777191162
+2027-01-02 14:27:35.277161+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:35.278441+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.001277923583984375
+2027-01-02 14:27:35.278537+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:35.279447+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0008970499038696289
+    t =    40.53s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:35.318045+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:35.329539+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    40.58s Getting device orientation
+2027-01-02 14:27:35.337154+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    40.59s Getting device orientation
+2027-01-02 14:27:35.341079+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:35.341332+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:35.345333+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:35.351267+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:35.351926+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    40.60s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:35.428090+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:35.428170+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    40.68s Checking existence of `StatusBar (First Match)`
+    t =    40.69s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    40.73s Find the StatusBar (Element at index 0)
+    t =    40.80s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:35.588552+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1603480577468872
+2027-01-02 14:27:35.588793+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:35.589472+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006639957427978516
+2027-01-02 14:27:35.589544+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:35.590604+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.001042008399963379
+    t =    40.84s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:35.631434+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:35.698164+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    40.95s Getting device orientation
+2027-01-02 14:27:35.709197+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    40.96s Getting device orientation
+2027-01-02 14:27:35.710749+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:35.710884+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:35.715446+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:35.726456+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:35.728185+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    40.98s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:35.836084+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:35.836312+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    41.09s Checking existence of `StatusBar (First Match)`
+    t =    41.11s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    41.17s Find the StatusBar (Element at index 0)
+    t =    41.24s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:36.042841+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.2064589262008667
+2027-01-02 14:27:36.043098+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:36.043841+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0007240772247314453
+2027-01-02 14:27:36.043925+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:36.044905+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0009649991989135742
+    t =    41.30s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:36.088913+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:36.116059+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    41.37s Getting device orientation
+2027-01-02 14:27:36.122563+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    41.38s Getting device orientation
+2027-01-02 14:27:36.124585+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:36.124836+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:36.127676+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:36.133846+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:36.135165+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    41.39s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:36.238845+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:36.239313+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    41.49s Checking existence of `StatusBar (First Match)`
+    t =    41.52s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    41.57s Find the StatusBar (Element at index 0)
+    t =    41.60s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:36.392320+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.15297305583953857
+2027-01-02 14:27:36.392500+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:36.393838+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0013060569763183594
+2027-01-02 14:27:36.393924+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:36.395482+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0015270709991455078
+    t =    41.65s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:36.427716+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:36.446772+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    41.70s Getting device orientation
+2027-01-02 14:27:36.455765+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    41.71s Getting device orientation
+2027-01-02 14:27:36.457549+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:36.457643+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:36.459919+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:36.468191+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:36.469647+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    41.72s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:36.605808+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:36.605927+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    41.86s Checking existence of `StatusBar (First Match)`
+    t =    41.87s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    41.93s Find the StatusBar (Element at index 0)
+    t =    41.98s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:36.782040+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.17608189582824707
+2027-01-02 14:27:36.782144+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:36.782639+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.00047707557678222656
+2027-01-02 14:27:36.782813+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:36.783747+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.000926971435546875
+    t =    42.04s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:36.809870+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:36.833660+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    42.09s Getting device orientation
+2027-01-02 14:27:36.839876+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    42.09s Getting device orientation
+2027-01-02 14:27:36.843482+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:36.843603+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:36.846410+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:36.851367+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:36.851993+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    42.10s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:36.922469+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:36.922687+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    42.17s Checking existence of `StatusBar (First Match)`
+    t =    42.20s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    42.24s Find the StatusBar (Element at index 0)
+    t =    42.28s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:37.065293+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14257991313934326
+2027-01-02 14:27:37.065395+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:37.065932+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0005309581756591797
+2027-01-02 14:27:37.065993+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:37.066766+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0007619857788085938
+    t =    42.32s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:37.098080+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:37.143112+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    42.40s Getting device orientation
+2027-01-02 14:27:37.149799+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    42.40s Getting device orientation
+2027-01-02 14:27:37.151726+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:37.151832+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:37.154399+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:37.163105+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:37.163994+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    42.42s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:37.243409+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:37.243767+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    42.50s Checking existence of `StatusBar (First Match)`
+    t =    42.51s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    42.55s Find the StatusBar (Element at index 0)
+    t =    42.60s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:37.392904+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.149056077003479
+2027-01-02 14:27:37.393127+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:37.394774+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0015779733657836914
+2027-01-02 14:27:37.394999+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:37.397664+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0025839805603027344
+    t =    42.65s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:37.438943+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:37.488207+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    42.74s Getting device orientation
+2027-01-02 14:27:37.502600+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    42.76s Getting device orientation
+2027-01-02 14:27:37.506467+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:37.506609+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:37.511704+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:37.520361+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:37.521157+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    42.77s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:37.610386+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:37.610706+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    42.86s Checking existence of `StatusBar (First Match)`
+    t =    42.88s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    42.94s Find the StatusBar (Element at index 0)
+    t =    42.97s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:37.757248+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14651596546173096
+2027-01-02 14:27:37.757345+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:37.757981+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006229877471923828
+2027-01-02 14:27:37.758052+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:37.759062+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0009989738464355469
+    t =    43.01s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:37.784789+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:37.814592+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2027-01-02 14:27:38.009554+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    43.26s Getting device orientation
+2027-01-02 14:27:38.016444+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    43.27s Getting device orientation
+2027-01-02 14:27:38.019555+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:38.021409+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:38.025096+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:38.030410+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:38.031140+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    43.28s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:38.098449+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:38.098843+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    43.35s Checking existence of `StatusBar (First Match)`
+    t =    43.37s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    43.40s Find the StatusBar (Element at index 0)
+    t =    43.44s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:38.245178+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.14627504348754883
+2027-01-02 14:27:38.245361+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:38.246691+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0012780427932739258
+2027-01-02 14:27:38.246830+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:38.248440+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0015909671783447266
+    t =    43.50s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:38.281401+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:38.295124+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2027-01-02 14:27:38.461144+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    43.71s Getting device orientation
+2027-01-02 14:27:38.468910+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    43.72s Getting device orientation
+2027-01-02 14:27:38.470617+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:38.470755+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:38.473469+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:38.479672+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:38.481631+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    43.73s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:38.563583+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:38.563763+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    43.82s Checking existence of `StatusBar (First Match)`
+    t =    43.83s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    43.88s Find the StatusBar (Element at index 0)
+    t =    43.96s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:38.781802+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.21803200244903564
+2027-01-02 14:27:38.782836+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:38.784254+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.001401066780090332
+2027-01-02 14:27:38.785208+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:38.786716+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0014940500259399414
+    t =    44.04s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:38.831009+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:38.945141+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2027-01-02 14:27:39.443013+0000 maestro-driver-iosUITests-Runner[56764:159227] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2027-01-02 14:27:40.173618+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /touch
+2027-01-02 14:27:40.186234+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    45.44s Getting device orientation
+2027-01-02 14:27:40.190759+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+    t =    45.44s Getting device orientation
+2027-01-02 14:27:40.192889+0000 maestro-driver-iosUITests-Runner[56764:158346] Tapping 370.0, 460.0
+    t =    45.45s Getting device orientation
+2027-01-02 14:27:40.578955+0000 maestro-driver-iosUITests-Runner[56764:158346] Tapping took 0.3699089288711548
+2027-01-02 14:27:40.602565+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2027-01-02 14:27:41.046052+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    46.30s Getting device orientation
+2027-01-02 14:27:41.060142+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    46.31s Getting device orientation
+2027-01-02 14:27:41.063826+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:41.063992+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:41.068996+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:41.076870+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:41.077638+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    46.33s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:41.176283+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:41.176533+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    46.43s Checking existence of `StatusBar (First Match)`
+    t =    46.45s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    46.50s Find the StatusBar (Element at index 0)
+    t =    46.54s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:41.359187+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1826111078262329
+2027-01-02 14:27:41.365819+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:41.366887+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0010401010513305664
+2027-01-02 14:27:41.366987+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:41.369990+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.002971053123474121
+    t =    46.63s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:41.416326+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:41.442594+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2027-01-02 14:27:41.578226+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    46.83s Getting device orientation
+2027-01-02 14:27:41.583567+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    46.84s Getting device orientation
+2027-01-02 14:27:41.585145+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:41.585221+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:41.587070+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:41.590747+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:41.591381+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    46.84s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:41.652031+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:41.652116+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    46.90s Checking existence of `StatusBar (First Match)`
+    t =    46.91s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    46.94s Find the StatusBar (Element at index 0)
+    t =    46.98s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:41.771912+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1197659969329834
+2027-01-02 14:27:41.772000+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:41.772657+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0006480216979980469
+2027-01-02 14:27:41.772720+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:41.773791+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0010559558868408203
+    t =    47.03s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:41.817178+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:41.890151+0000 maestro-driver-iosUITests-Runner[56764:162534] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    47.14s Getting device orientation
+2027-01-02 14:27:41.900086+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    47.15s Getting device orientation
+2027-01-02 14:27:41.904018+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:41.904155+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:41.909450+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:41.923693+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:41.924422+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    47.18s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:42.059784+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:42.059938+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    47.31s Checking existence of `StatusBar (First Match)`
+    t =    47.34s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    47.37s Find the StatusBar (Element at index 0)
+    t =    47.42s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:42.218825+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.1588529348373413
+2027-01-02 14:27:42.218980+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:42.219580+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0005919933319091797
+2027-01-02 14:27:42.219640+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:42.220551+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0008959770202636719
+    t =    47.47s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:42.253146+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:42.264970+0000 maestro-driver-iosUITests-Runner[56764:160085] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =    47.52s Getting device orientation
+2027-01-02 14:27:42.276411+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+    t =    47.53s Getting device orientation
+2027-01-02 14:27:42.278118+0000 maestro-driver-iosUITests-Runner[56764:158346] Returning cached screen size
+2027-01-02 14:27:42.278220+0000 maestro-driver-iosUITests-Runner[56764:158346] Device orientation is 1
+2027-01-02 14:27:42.284930+0000 maestro-driver-iosUITests-Runner[56764:159225] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2027-01-02 14:27:42.301878+0000 maestro-driver-iosUITests-Runner[56764:158346] Detected running apps: ["app.talk.mobile"]
+2027-01-02 14:27:42.302522+0000 maestro-driver-iosUITests-Runner[56764:158346] [Start] View hierarchy snapshot for Application 'app.talk.mobile'
+    t =    47.55s Find the Application 'app.talk.mobile'
+2027-01-02 14:27:42.383837+0000 maestro-driver-iosUITests-Runner[56764:158346] Foreground app is not springboard skipping auto tapping on permissions
+2027-01-02 14:27:42.384000+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch status bar hierarchy - start
+    t =    47.64s Checking existence of `StatusBar (First Match)`
+    t =    47.67s Get all elements bound by index for: Descendants matching type StatusBar
+    t =    47.71s Find the StatusBar (Element at index 0)
+    t =    47.77s Find the StatusBar (Element at index 1)
+2027-01-02 14:27:42.562855+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch status bar hierarchy - duration 0.17882907390594482
+2027-01-02 14:27:42.562947+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch Safari WebView hierarchy - start
+2027-01-02 14:27:42.563502+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch Safari WebView hierarchy - duration 0.0005429983139038086
+2027-01-02 14:27:42.563553+0000 maestro-driver-iosUITests-Runner[56764:158346] [ViewHierarchyHandler] Fetch hosted extension hierarchy - start
+2027-01-02 14:27:42.565208+0000 maestro-driver-iosUITests-Runner[56764:158346] Fetch hosted extension hierarchy - duration 0.0016369819641113281
+    t =    47.82s Find the Application 'com.apple.springboard'
+2027-01-02 14:27:42.593580+0000 maestro-driver-iosUITests-Runner[56764:158346] [Done] View hierarchy snapshot for Application 'app.talk.mobile' 
+2027-01-02 14:27:46.123031+0000 maestro-driver-iosUITests-Runner[56764:159224] [FlyingFox] <127.0.0.1> request: GET /status

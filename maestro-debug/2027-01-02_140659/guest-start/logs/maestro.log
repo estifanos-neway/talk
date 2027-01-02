@@ -1,0 +1,54 @@
+14:08:44.301 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+14:08:44.320 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+14:08:44.330 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+14:08:44.331 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+14:08:44.331 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+14:08:44.333 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+14:08:44.334 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+14:09:10.308 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+14:09:10.328 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+14:09:12.096 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+14:09:12.560 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+14:09:29.144 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+14:09:30.516 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:09:30.521 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:09:31.806 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+14:09:31.853 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Explore Talk" is visible RUNNING
+14:09:32.658 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Explore Talk" is visible COMPLETED
+14:09:32.663 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+14:09:32.664 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-01-welcome RUNNING
+14:09:32.678 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:09:32.683 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:09:33.286 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-01-welcome COMPLETED
+14:09:33.287 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 3 times RUNNING
+14:09:33.288 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Explore Talk" RUNNING
+14:09:33.622 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Explore Talk, title=, value=, text=, hintText=, resource-id=, bounds=[24,697][396,749], enabled=true, focused=true, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=24, y=697, width=372, height=52))
+14:09:33.939 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+14:09:34.045 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (210, 723) using hierarchy based logic for wait
+14:09:34.146 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+14:09:34.146 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:09:42.515 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+14:09:42.518 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Explore Talk" COMPLETED
+14:09:42.519 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*speak better for.*" is visible RUNNING
+14:09:43.114 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*speak better for.*" is visible COMPLETED
+14:09:43.114 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 3 times COMPLETED
+14:09:43.114 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-02-first-question RUNNING
+14:09:43.168 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:09:43.210 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:09:43.381 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-02-first-question COMPLETED
+14:09:43.399 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Meetings at work" RUNNING
+14:09:43.695 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Meetings at work, title=, value=, text=, hintText=, resource-id=, bounds=[24,281][205,385], enabled=true, focused=true, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=24, y=281, width=181, height=104))
+14:09:44.030 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+14:09:44.032 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (114, 333) using hierarchy based logic for wait
+14:09:44.035 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+14:09:44.036 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:09:45.157 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+14:09:45.157 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Meetings at work" COMPLETED
+14:09:45.157 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Talk about anything you like." is visible RUNNING
+14:09:46.648 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Talk about anything you like." is visible COMPLETED
+14:09:46.649 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-03-warm-up RUNNING
+14:09:46.651 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:09:46.652 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:09:46.814 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-03-warm-up COMPLETED
+14:09:46.815 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(That didn't work|couldn't run|Something went wrong).*" is not visible RUNNING
+14:09:47.735 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(That didn't work|couldn't run|Something went wrong).*" is not visible COMPLETED

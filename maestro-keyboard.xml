@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="iPhone Air - iOS 26.2 - 16682C28-2453-4BAF-9691-5EC066D0EB9D" tests="1" failures="0" time="57.834" timestamp="2027-01-02T14:25:00">
+    <testcase id="keyboard" name="keyboard" classname="keyboard" file="e2e/stack/keyboard.yaml" time="57.782" timestamp="2027-01-02T14:25:00" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

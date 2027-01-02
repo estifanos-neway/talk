@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="iPhone Air - iOS 26.2 - 16682C28-2453-4BAF-9691-5EC066D0EB9D" tests="1" failures="0" time="62.364" timestamp="2027-01-02T14:23:08">
+    <testcase id="limit" name="limit" classname="limit" file="e2e/stack/limit.yaml" time="62.292" timestamp="2027-01-02T14:23:08" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

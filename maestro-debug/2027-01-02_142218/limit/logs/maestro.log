@@ -1,0 +1,53 @@
+14:23:10.411 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+14:23:10.416 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+14:23:10.417 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+14:23:10.417 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+14:23:10.418 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run no-minutes.js RUNNING
+14:23:13.395 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run no-minutes.js COMPLETED
+14:23:13.396 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+14:23:13.397 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+14:23:13.398 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+14:23:26.025 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+14:23:26.032 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+14:23:27.597 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+14:23:27.732 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+14:23:35.406 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+14:23:35.838 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:23:35.841 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:23:36.280 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+14:23:36.283 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Explore Talk" is visible RUNNING
+14:23:37.981 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Explore Talk" is visible COMPLETED
+14:23:37.983 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+14:23:37.984 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run fresh-link.js RUNNING
+14:23:39.745 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run fresh-link.js COMPLETED
+14:23:39.747 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Open ${output.link} RUNNING
+14:23:39.794 [ INFO] maestro.Maestro.openLink: Opening link talkapp://auth?token=61sR8v6B479MJBC61WpXRrJwp05SFNoX&next=%2Fpractice for app: app.talk.mobile with autoVerify config as false
+14:23:43.831 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Open ${output.link} COMPLETED
+14:23:43.834 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Open" RUNNING
+14:23:44.417 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Open, title=, value=, text=, hintText=, resource-id=, bounds=[214,472][354,520], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=214, y=472, width=140, height=48))
+14:23:46.058 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+14:23:46.074 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (284, 496) using hierarchy based logic for wait
+14:23:46.089 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+14:23:46.089 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:23:49.795 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+14:23:49.799 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Open" COMPLETED
+14:23:49.800 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*minutes are used.*" is visible RUNNING
+14:23:58.206 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*minutes are used.*" is visible COMPLETED
+14:23:58.213 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-10-limit RUNNING
+14:23:58.225 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:23:58.226 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:23:58.537 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-10-limit COMPLETED
+14:23:58.538 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on "Get Pro" RUNNING
+14:23:58.924 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Get Pro, title=, value=, text=, hintText=, resource-id=, bounds=[44,818][136,862], enabled=true, focused=true, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=true, checked=false, selected=false), bounds=Bounds(x=44, y=818, width=92, height=44))
+14:23:59.270 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+14:23:59.277 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (90, 840) using hierarchy based logic for wait
+14:23:59.278 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+14:23:59.278 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:24:01.552 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+14:24:01.592 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on "Get Pro" COMPLETED
+14:24:01.597 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*Payments aren't open yet.*" is visible RUNNING
+14:24:05.979 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*Payments aren't open yet.*" is visible COMPLETED
+14:24:05.980 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-11-get-pro RUNNING
+14:24:05.981 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:24:05.982 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:24:06.142 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-11-get-pro COMPLETED

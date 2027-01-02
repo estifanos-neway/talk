@@ -80,10 +80,10 @@ account. Until then the built-in user keeps it.
 | Name | Needed | Notes |
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | yes, in production | `openssl rand -base64 32 \| sudo talk-secret set BETTER_AUTH_SECRET` |
-| `BETTER_AUTH_URL` | yes, in production | the public address, e.g. `https://talk.estifanos.dev`; changes with the domain move; the addresses before it then hand people over (`src/lib/site-address.ts`) |
+| `BETTER_AUTH_URL` | yes, in production | the public address, e.g. `https://talk.training`; changes with the domain move; the addresses before it then hand people over (`src/lib/site-address.ts`) |
 | `TALK_OWNER_EMAIL` | for the switch | the owner's email |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for Google | already on the server |
-| `RESEND_API_KEY`, `EMAIL_FROM` | for emails | key already on the server; sender defaults to `hello@talk.estifanos.dev` (domain verified in Resend) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | for emails | key already on the server; sender defaults to `hello@talk.training` (domain verified in Resend) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | for the bot check | |
 
 `TALK_PASSWORD` and `TALK_API_TOKEN` are no longer read and can be removed after the switch.

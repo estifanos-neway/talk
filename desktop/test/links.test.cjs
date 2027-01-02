@@ -1,14 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { placeFor, pageOf, isSignedOutPage, isSignOut } = require("../src/links.cjs");
-const S = "https://talk.estifanos.dev";
+const S = "https://talk.training";
 
 test("Talk's pages stay in the window, other sites open in the browser", () => {
   assert.strictEqual(placeFor(`${S}/path`, S), "window");
   assert.strictEqual(placeFor("https://checkout.stripe.com/c/pay", S), "browser");
-  assert.strictEqual(placeFor("https://talk.estifanos.dev.evil.example/", S), "browser");
+  assert.strictEqual(placeFor("https://talk.training.evil.example/", S), "browser");
   assert.strictEqual(placeFor("mailto:hello@example.com", S), "browser");
-  for (const odd of ["http://talk.estifanos.dev/", "file:///etc/passwd", "javascript:alert(1)", "talkapp://auth", "nonsense"]) assert.strictEqual(placeFor(odd, S), "nowhere", odd);
+  for (const odd of ["http://talk.training/", "file:///etc/passwd", "javascript:alert(1)", "talkapp://auth", "nonsense"]) assert.strictEqual(placeFor(odd, S), "nowhere", odd);
 });
 
 test("a notification opens its own page; anything else opens Today", () => {

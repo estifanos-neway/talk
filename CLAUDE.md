@@ -90,7 +90,7 @@ no `pull_request_target`.
 
 ## Deployment
 
-- Live at https://talk.estifanos.dev on the production stack in `infra/compose.yml` (Compose project `talk`: postgres,
+- Live at https://talk.training on the production stack in `infra/compose.yml` (Compose project `talk`: postgres,
   garage, web, worker, admin; images from GHCR, never built on the server). Caddy imports Talk's site files from
   `/etc/caddy/talk/` (copied from `infra/caddy/`) and proxies to 127.0.0.1:3010 (web) and :3310 (admin). Staging is
   the `talk-staging` project (`compose.staging.yml`, web on :3400), started only for tests. The old `talk` systemd
@@ -109,10 +109,10 @@ no `pull_request_target`.
 - Sign-in: accounts on Better Auth (`docs/accounts.md`); each desktop app has its own key. Learners' data is in the
   `talk` PostgreSQL and Garage volumes; `~/.talk` is the old app's data, kept read-only.
 - Admin dashboard: a separate app in `admin/` (own package.json, own image `talk-admin`, own sign-in
-  `TALK_ADMIN_PASSWORD`) at admin.talk.estifanos.dev. It reads PostgreSQL with a read-only login (`ADMIN_DATABASE_URL`)
+  `TALK_ADMIN_PASSWORD`) at admin.talk.training. It reads PostgreSQL with a read-only login (`ADMIN_DATABASE_URL`)
   and shares no code with the site; its `test/db.test.ts` reads a database built from `drizzle/`, so a schema change
   that breaks it fails the `admin` check. See `admin/README.md`.
-- Talk will move off `talk.estifanos.dev` to its own domain after release. Before touching DNS, addresses or redirects
+- Talk will move off `talk.training` to its own domain after release. Before touching DNS, addresses or redirects
   for that, follow `.claude/domain-move.md` (owner's steps vs Claude's steps; Linear TAL-40 and TAL-41).
   The code is ready: `BETTER_AUTH_URL` decides the address, former ones hand over (`src/lib/site-address.ts`), and
   `scripts/move-domain.mjs <domain>` writes a new name everywhere.

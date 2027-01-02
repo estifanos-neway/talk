@@ -1,5 +1,5 @@
 # Talk staging (Compose project talk-staging). Managed from infra/caddy/staging.caddy in the repo.
-staging.talk.estifanos.dev {
+staging.talk.training, staging.talk.estifanos.dev {
 	header {
 		X-Robots-Tag "noindex, nofollow"
 		-Server

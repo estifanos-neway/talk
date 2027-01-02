@@ -10,8 +10,8 @@ What search engines may show, and how a page gets there.
 - **Caddy must not send `X-Robots-Tag`** for the live site (`infra/caddy/talk.caddy`); it overrides every page. Staging and
   the admin dashboard keep it. Site files are copied by `infra/bin/install-server`, **not** by `talk-deploy`.
 
-Check the live site: `curl -sI https://talk.estifanos.dev/welcome | grep -i x-robots` prints nothing, and
-`curl -s https://talk.estifanos.dev/sitemap.xml` lists the pages.
+Check the live site: `curl -sI https://talk.training/welcome | grep -i x-robots` prints nothing, and
+`curl -s https://talk.training/sitemap.xml` lists the pages.
 
 ## Speaking guides
 

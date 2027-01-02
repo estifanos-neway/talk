@@ -33,7 +33,7 @@ The builds aren't code-signed yet, so your computer warns about them:
 1. Open Talk (the Talk window opens by itself the first time; later, click the Dock icon or choose **Open Talk** in
    the menu bar).
 2. Choose **Sign in with Talk**. Your browser opens Talk; confirm with **Connect** and the app signs itself in. This
-   is the only way in: there are no keys to paste and no server to pick (the app always uses talk.estifanos.dev;
+   is the only way in: there are no keys to paste and no server to pick (the app always uses talk.training;
    tests point it elsewhere with `TALK_SERVER_URL`). **Sign out** (in Talk's own menu or under **Recording settings**) forgets this computer's key;
    the Connect page's **Connected computers** disconnects it for good.
 3. Allow **Microphone** and **Screen recording** when asked (Mac: System Settings, Privacy & Security). Screen

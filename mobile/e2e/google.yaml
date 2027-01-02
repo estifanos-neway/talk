@@ -28,7 +28,7 @@ appId: app.talk.mobile
     maxRetries: 3
     commands:
       - tapOn: "Continue with Google"
-# iOS asks once: "Talk" Wants to Use "talk.estifanos.dev" to Sign In.
+# iOS asks once: "Talk" Wants to Use "talk.training" to Sign In.
 - tapOn:
     text: "Continue"
     optional: true

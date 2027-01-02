@@ -15,7 +15,7 @@ export LC_ALL=C
 INFRA="${TALK_INFRA:-/srv/talk/repo/infra}"
 REPO="$(dirname "$INFRA")"
 STATE=/var/lib/talk
-SITE="${TALK_PUBLIC_URL:-https://talk.estifanos.dev}"
+SITE="${TALK_PUBLIC_URL:-https://talk.training}"
 live=1; [ "${1:-}" = "--no-live" ] && live=0
 bad=0
 say()  { printf '%s\n' "$*"; }

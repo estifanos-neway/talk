@@ -59,7 +59,7 @@ connection, so a write fails even if it is pointed at a stronger login.
 ## How it is locked
 
 1. **Its own address and port.** It listens on `127.0.0.1:3310` (the container) or `3300` (local), so it is only reachable through Caddy, on its own
-   subdomain (for example `admin.talk.estifanos.dev`). The site's address has no `/admin` route at all.
+   subdomain (for example `admin.talk.training`). The site's address has no `/admin` route at all.
 2. **Its own sign-in.** `src/proxy.ts` sends every request without the admin cookie to `/login`, and every page checks
    the cookie again on the server before reading data. Five wrong passwords lock an address out for 15 minutes.
    The cookie is HttpOnly, SameSite=Strict, Secure over HTTPS, and lasts 12 hours.
@@ -72,7 +72,7 @@ connection, so a write fails even if it is pointed at a stronger login.
 The image `ghcr.io/estifanos-neway/talk-admin:main` is built by GitHub Actions on every merge (`.github/workflows/image.yml`)
 and runs as the `admin` service of the production stack (`infra/compose.yml`), on `127.0.0.1:3310`, with
 `/etc/talk/admin.env` for its settings and `/var/lib/talk` mounted read-only. Caddy serves it at
-`admin.talk.estifanos.dev` (`infra/caddy/admin.caddy`).
+`admin.talk.training` (`infra/caddy/admin.caddy`).
 
 ```bash
 sudo docker compose -p talk -f /srv/talk/repo/infra/compose.yml pull admin

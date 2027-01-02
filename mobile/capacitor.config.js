@@ -8,7 +8,7 @@ const fs = require("node:fs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const path = require("node:path");
 
-const url = process.env.TALK_APP_URL || "https://talk.estifanos.dev";
+const url = process.env.TALK_APP_URL || "https://talk.training";
 // Addresses Talk had before: the app fetches the sign-in it had there once (src/proxy.ts), inside its own web view.
 const formerSites = ["talk.estifanos.dev"]; // former address
 const plainHttp = url.startsWith("http://");

@@ -16,7 +16,7 @@ function withSaved(saved, fn) {
 }
 
 test("the server is always Talk's own", () => {
-  assert.strictEqual(SERVER, (process.env.TALK_SERVER_URL || "https://talk.estifanos.dev").replace(/\/+$/, ""));
+  assert.strictEqual(SERVER, (process.env.TALK_SERVER_URL || "https://talk.training").replace(/\/+$/, ""));
   withSaved(null, (s) => {
     assert.strictEqual(s.get("serverUrl"), SERVER);
     assert.strictEqual(s.isConfigured(), false);

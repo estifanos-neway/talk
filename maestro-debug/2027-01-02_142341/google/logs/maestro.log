@@ -1,0 +1,35 @@
+14:23:47.024 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+14:23:47.027 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+14:23:47.028 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+14:23:47.028 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+14:23:47.028 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run set-google.js RUNNING
+14:23:47.896 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run set-google.js COMPLETED
+14:23:47.897 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+14:23:47.898 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+14:23:47.899 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+14:23:48.667 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+14:23:48.668 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+14:23:48.739 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+14:23:48.740 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+14:23:55.827 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+14:23:55.981 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:23:55.983 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:23:56.307 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+14:23:56.308 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Explore Talk" is visible RUNNING
+14:23:56.388 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Explore Talk" is visible COMPLETED
+14:23:56.388 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+14:23:56.388 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 3 times RUNNING
+14:23:56.389 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Sign in", Below "Explore Talk" RUNNING
+14:23:56.470 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Sign in, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[469,2070][609,2125], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=false, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=469, y=2070, width=140, height=55))
+14:23:57.656 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+14:23:57.659 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (539, 2097) using hierarchy based logic for wait
+14:23:58.876 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+14:23:58.876 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Sign in", Below "Explore Talk" COMPLETED
+14:23:58.876 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(Continue with Google|make an account|Welcome back|Forgot your password).*" is visible RUNNING
+14:23:58.940 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(Continue with Google|make an account|Welcome back|Forgot your password).*" is visible COMPLETED
+14:23:58.940 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 3 times COMPLETED
+14:23:58.940 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Continue with Google" is visible RUNNING
+14:25:29.031 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Continue with Google" is visible
+14:25:29.048 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:25:29.049 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:25:29.222 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Continue with Google" is visible FAILED

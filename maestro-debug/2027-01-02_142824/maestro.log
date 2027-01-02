@@ -1,0 +1,76 @@
+14:28:24.970 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /home/runner/.maestro/tests/2027-01-02_142824
+14:28:24.975 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+14:28:24.975 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.14.0
+14:28:24.976 [ INFO] MAESTRO.logSystemInfo: CI: github
+14:28:24.976 [ INFO] MAESTRO.logSystemInfo: OS Name: Linux
+14:28:24.977 [ INFO] MAESTRO.logSystemInfo: OS Version: 7.0.0-1024-azure
+14:28:24.977 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+14:28:24.978 [ INFO] MAESTRO.logSystemInfo: Java Version: 21
+14:28:24.985 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+14:28:24.993 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+14:28:24.998 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+14:28:24.998 [ INFO] MAESTRO.logSystemInfo: ---------------------
+14:28:27.537 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 46773 with execution plan ExecutionPlan(flowsToRun=[/home/runner/work/talk/talk/mobile/e2e/stack/reminder.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=null), ios=IOSConfiguration(disableAnimations=null, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+14:28:29.777 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow reminder
+14:28:29.785 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+14:28:29.938 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+14:28:30.014 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+14:28:30.017 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+14:28:30.018 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+14:28:30.018 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+14:28:30.019 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 2 times RUNNING
+14:28:30.020 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+14:28:30.020 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+14:28:30.684 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+14:28:30.684 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+14:28:30.759 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+14:28:30.761 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+14:28:37.955 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandWarned: Element not found: Text matching regex: Wait
+14:28:38.112 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:28:38.114 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:28:38.411 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+14:28:38.411 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "Explore Talk" is visible RUNNING
+14:28:38.493 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "Explore Talk" is visible COMPLETED
+14:28:38.493 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 2 times COMPLETED
+14:28:38.494 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-15-notch-welcome RUNNING
+14:28:38.495 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:28:38.495 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:28:38.734 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-15-notch-welcome COMPLETED
+14:28:38.734 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run fresh-link.js RUNNING
+14:28:39.226 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run fresh-link.js COMPLETED
+14:28:39.227 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Open ${output.link} RUNNING
+14:28:39.235 [ INFO] maestro.Maestro.openLink: Opening link talkapp://auth?token=t_nQKLxG7ZlzHhsxXTSO4Xs843UDTZXZ&next=%2Fsettings for app: app.talk.mobile with autoVerify config as false
+14:28:39.385 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Open ${output.link} COMPLETED
+14:28:39.385 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Open" RUNNING
+14:28:46.459 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: Open
+14:28:46.489 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:28:46.490 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:28:46.622 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Open" WARNED
+14:28:46.622 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*One nudge a day.*" is visible RUNNING
+14:28:46.693 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*One nudge a day.*" is visible COMPLETED
+14:28:46.693 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-16-notch-settings RUNNING
+14:28:46.693 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:28:46.694 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:28:46.792 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-16-notch-settings COMPLETED
+14:28:46.792 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Retry 3 times RUNNING
+14:28:46.793 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is ANDROID RUNNING
+14:28:46.794 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Daily reminder" RUNNING
+14:28:46.866 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Daily reminder, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=true, bounds=[882,1123][1021,1204], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.ToggleButton, important-for-accessibility=false, error=}, children=[], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=882, y=1123, width=139, height=81))
+14:28:48.045 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+14:28:48.048 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (951, 1163) using hierarchy based logic for wait
+14:28:48.889 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+14:28:48.889 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Daily reminder" COMPLETED
+14:28:48.890 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is ANDROID COMPLETED
+14:28:48.890 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Run flow when Platform is IOS RUNNING
+14:28:48.890 [ INFO] maestro.orchestra.Orchestra.executeSubflowCommands: [Command execution subflow] CommandSkipped: null
+14:28:48.890 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Run flow when Platform is IOS SKIPPED
+14:28:48.890 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*by email.*" is visible RUNNING
+14:28:48.952 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*by email.*" is visible COMPLETED
+14:28:48.953 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Retry 3 times COMPLETED
+14:28:48.953 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-17-reminder-on RUNNING
+14:28:48.953 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:28:48.953 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:28:49.078 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-17-reminder-on COMPLETED
+14:28:49.078 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that ".*(couldn't|Something went wrong|That didn't work).*" is not visible RUNNING
+14:28:49.663 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that ".*(couldn't|Something went wrong|That didn't work).*" is not visible COMPLETED
+14:28:50.015 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /home/runner/.maestro/tests

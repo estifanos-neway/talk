@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="31.361" timestamp="2027-01-02T14:25:35">
+    <testcase id="google" name="google" classname="google" file="e2e/stack/google.yaml" time="31.343" timestamp="2027-01-02T14:25:35" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

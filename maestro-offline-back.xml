@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="3.808" timestamp="2027-01-02T14:29:11">
+    <testcase id="offline-back" name="offline-back" classname="offline-back" file="e2e/stack/offline-back.yaml" time="3.795" timestamp="2027-01-02T14:29:11" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

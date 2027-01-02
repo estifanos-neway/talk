@@ -1,0 +1,37 @@
+14:28:51.866 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /home/runner/.maestro/tests/2027-01-02_142851
+14:28:51.868 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+14:28:51.868 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.14.0
+14:28:51.869 [ INFO] MAESTRO.logSystemInfo: CI: github
+14:28:51.869 [ INFO] MAESTRO.logSystemInfo: OS Name: Linux
+14:28:51.869 [ INFO] MAESTRO.logSystemInfo: OS Version: 7.0.0-1024-azure
+14:28:51.869 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+14:28:51.871 [ INFO] MAESTRO.logSystemInfo: Java Version: 21
+14:28:51.876 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+14:28:51.879 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+14:28:51.882 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+14:28:51.882 [ INFO] MAESTRO.logSystemInfo: ---------------------
+14:28:54.318 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 35471 with execution plan ExecutionPlan(flowsToRun=[/home/runner/work/talk/talk/mobile/e2e/stack/offline.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=null), ios=IOSConfiguration(disableAnimations=null, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+14:28:56.423 [ INFO] maestro.cli.runner.TestSuiteInteractor.runFlow:  Running flow offline
+14:28:56.431 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+14:28:56.566 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=1080, heightPixels=2400, widthGrid=1080, heightGrid=2400)
+14:28:56.651 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Define variables RUNNING
+14:28:56.653 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Define variables COMPLETED
+14:28:56.654 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Apply configuration RUNNING
+14:28:56.654 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Apply configuration COMPLETED
+14:28:56.654 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Launch app "app.talk.mobile" with clear state RUNNING
+14:28:56.655 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state app.talk.mobile
+14:28:57.501 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app app.talk.mobile
+14:28:57.501 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping app.talk.mobile app during launch
+14:28:57.552 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Launch app "app.talk.mobile" with clear state COMPLETED
+14:28:57.553 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Tap on (Optional) "Wait" RUNNING
+14:29:04.625 [ INFO] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandWarned: Element not found: Text matching regex: Wait
+14:29:04.801 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:29:04.802 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:29:05.014 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Tap on (Optional) "Wait" WARNED
+14:29:05.014 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Assert that "No connection." is visible RUNNING
+14:29:05.078 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Assert that "No connection." is visible COMPLETED
+14:29:05.079 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandStart: Take screenshot shots/stack-12-offline RUNNING
+14:29:05.080 [ INFO] maestro.Maestro.takeScreenshot: Taking screenshot
+14:29:05.080 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+14:29:05.184 [ INFO] maestro.cli.runner.CliConsoleListener.onCommandFinished: Take screenshot shots/stack-12-offline COMPLETED
+14:29:05.478 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /home/runner/.maestro/tests

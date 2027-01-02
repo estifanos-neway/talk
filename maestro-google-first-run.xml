@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="102.849" timestamp="2027-01-02T14:23:46">
+    <testcase id="google" name="google" classname="google" file="e2e/stack/google.yaml" time="102.831" timestamp="2027-01-02T14:23:46" status="ERROR">
+      <failure>Assertion is false: "Continue with Google" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
